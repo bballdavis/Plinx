@@ -225,11 +225,22 @@ struct MyAsksView: View {
         return youtarrLoading || seerrLoading
     }
 
+    /// Every source the profile has failed. One that answered, even with nothing, shows its answer: a Youtarr key
+    /// without request access must not hide the child's Seerr asks behind an error.
     private var hasFailed: Bool {
-        if case .failed = youtarr.model?.phase {
-            return true
+        guard youtarr.model != nil || seerrAsks != nil else { return false }
+        let youtarrFailed: Bool
+        if let model = youtarr.model {
+            if case .failed = model.phase {
+                youtarrFailed = true
+            } else {
+                youtarrFailed = false
+            }
+        } else {
+            youtarrFailed = true
         }
-        return seerrAsks?.phase == .failed
+        let seerrFailed = seerrAsks.map { $0.phase == .failed } ?? true
+        return youtarrFailed && seerrFailed
     }
 
     @ViewBuilder
