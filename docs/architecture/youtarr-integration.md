@@ -108,7 +108,15 @@ authoritative; Plinx does not duplicate legacy role-name checks. Plinx sends
 `POST /external-api/v1/requests/videos` with the video's YouTube ID, the
 numeric Youtarr channel database ID from the video response, and a
 fresh UUID idempotency key. It updates catalog state only after Youtarr returns
-`created`, `duplicate`, or `already_downloaded`.
+`created`, `duplicate`, or `already_downloaded`
+(`YoutarrVideoActionState(requestResponse:)`, shared by Discover and a
+channel's page): a new or duplicate request is requested, pending unless the
+answer carries another status; any other answer, or a request Youtarr marks
+failed, is a failure the child can retry. Discover then drops the video from its
+requestable catalog but keeps its requested state, so a Video Details sheet
+still showing it reads Waiting for a grown-up, as My asks does, and a second tap
+sends nothing. A later refresh keeps that state only for a video the catalog no
+longer lists; a video it lists again takes the catalog's state.
 
 My asks (`MyAsksView`) is shared with Seerr. Its Youtarr part
 (`YoutarrRequestsViewModel`) reads the paginated `GET /external-api/v1/requests`

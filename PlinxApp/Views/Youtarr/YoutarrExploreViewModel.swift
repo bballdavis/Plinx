@@ -158,9 +158,13 @@ final class YoutarrExploreViewModel: ObservableObject {
                 )
                 nextVideoCursor = catalog.nextCursor
                 catalogErrorMessage = nil
+                // The fresh catalog is the truth for every video it lists; a request Youtarr confirmed for a video it
+                // no longer lists keeps its state, for a Video Details sheet still showing that video.
+                let confirmedRequests = requestStates.filter { $0.value.isConfirmedByServer }
                 requestStates = [:]
                 requestGenerations = [:]
                 seedRequestStates(for: videos)
+                requestStates.merge(confirmedRequests) { catalogState, _ in catalogState }
                 catalogSucceeded = true
             case let .failure(error):
                 if !hadReadyCatalog {
@@ -258,7 +262,7 @@ final class YoutarrExploreViewModel: ObservableObject {
         requestStates[video.youtubeId] = .submitting
 
         do {
-            _ = try await requestService.requestVideo(
+            let response = try await requestService.requestVideo(
                 youtubeID: video.youtubeId,
                 channelID: channelDatabaseID,
                 idempotencyKey: UUID()
@@ -268,9 +272,14 @@ final class YoutarrExploreViewModel: ObservableObject {
                   requestGenerations[video.youtubeId] == requestGeneration else {
                 return
             }
-            videos.removeAll { $0.youtubeId == video.youtubeId }
-            requestStates[video.youtubeId] = nil
             requestGenerations[video.youtubeId] = nil
+            // Discover lists only requestable videos, so a confirmed video leaves the catalog. Its state stays: Video
+            // Details holds its own copy of the video and must read Asked, not Ask, so a second tap sends nothing.
+            let state = YoutarrVideoActionState(requestResponse: response)
+            requestStates[video.youtubeId] = state
+            if state.isConfirmedByServer {
+                videos.removeAll { $0.youtubeId == video.youtubeId }
+            }
         } catch is CancellationError {
             guard operationGeneration == generation,
                   requestGenerations[video.youtubeId] == requestGeneration else {
@@ -286,8 +295,10 @@ final class YoutarrExploreViewModel: ObservableObject {
         }
     }
 
+    /// Gives each newly listed video its catalog state. A request in flight or failed here keeps its state; a confirmed
+    /// request does not, since the catalog lists only videos Youtarr says can be requested now.
     private func seedRequestStates(for videos: [YoutarrVideo]) {
-        for video in videos where requestStates[video.youtubeId] == nil {
+        for video in videos where requestStates[video.youtubeId]?.isConfirmedByServer ?? true {
             requestStates[video.youtubeId] = serverState(for: video)
         }
     }

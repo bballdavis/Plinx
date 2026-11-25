@@ -49,6 +49,13 @@ final class YoutarrExploreOfflineUITests: XCTestCase {
         XCTAssertEqual(body["youtubeId"] as? String, "abcdefghijk")
         XCTAssertEqual(body["channelId"] as? Int, 8)
         XCTAssertNotNil(UUID(uuidString: try XCTUnwrap(body["idempotencyKey"] as? String)))
+        // The open Video Details moves to the requested state (Waiting for a grown-up, as My asks groups it), so a
+        // second tap can't send the request again.
+        XCTAssertTrue(
+            app.descendants(matching: .any)["youtarr.details.status.waiting"].waitForExistence(timeout: 10),
+            "Video Details must read the requested state once Youtarr confirms the request."
+        )
+        XCTAssertFalse(requestButton.exists, "The Ask button must not come back after a confirmed request.")
 
         app.buttons["youtarr.details.close"].tap()
         XCTAssertTrue(

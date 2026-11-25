@@ -142,18 +142,16 @@ final class YoutarrChannelViewModel: ObservableObject {
                 return
             }
 
+            requestStates[video.youtubeId] = YoutarrVideoActionState(requestResponse: response)
             switch response.outcome {
             case .created, .duplicate:
-                let status = response.request?.status
-                requestStates[video.youtubeId] = actionState(for: status)
                 updateVideo(
                     video.youtubeId,
                     isDownloaded: false,
                     isRequested: true,
-                    requestStatus: status?.rawValue
+                    requestStatus: response.request?.status.rawValue
                 )
             case .alreadyDownloaded:
-                requestStates[video.youtubeId] = .downloaded
                 updateVideo(
                     video.youtubeId,
                     isDownloaded: true,
@@ -161,9 +159,7 @@ final class YoutarrChannelViewModel: ObservableObject {
                     requestStatus: nil
                 )
             case .unknown:
-                requestStates[video.youtubeId] = .failed(
-                    YoutarrStrings.value("youtarr.request.failed")
-                )
+                break
             }
         } catch is CancellationError {
             guard operationGeneration == generation,
@@ -217,20 +213,11 @@ final class YoutarrChannelViewModel: ObservableObject {
             return .downloaded
         }
         if video.isRequested {
-            return actionState(
-                for: video.requestStatus.flatMap(YoutarrRequestStatus.init(rawValue:))
+            return YoutarrVideoActionState(
+                requestStatus: video.requestStatus.flatMap(YoutarrRequestStatus.init(rawValue:))
             )
         }
         return canRequestVideos ? .eligible : .unavailable
-    }
-
-    private func actionState(
-        for status: YoutarrRequestStatus?
-    ) -> YoutarrVideoActionState {
-        if status == .failed {
-            return .failed(YoutarrStrings.value("youtarr.request.failed"))
-        }
-        return .requested(status)
     }
 
     private func updateVideo(

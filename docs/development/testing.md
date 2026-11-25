@@ -416,8 +416,23 @@ gate:
 The runner mounts Youtarr's real external API router over the canonical
 sanitized dataset; it does not start the full Youtarr app or a database. Plinx
 uses its production HTTP client and UI to verify authentication, query and
-response compatibility, safety filtering, artwork, details, request writes,
-request lifecycles, cancellation, and explicit empty/error states.
+response compatibility, safety filtering, artwork, details, request writes
+(after which the open Video Details reads Waiting for a grown-up, not Ask),
+request lifecycles, cancellation, and explicit empty/error states. The script
+refuses to run unless `../Youtarr` is at its pinned commit; to run
+`YoutarrExploreOfflineUITests` against another checkout, start the contract
+server by hand (`YOUTARR_CONTRACT_PORT=39087 node
+../Youtarr/scripts/external-api-contract-server.js`) and run the class with
+`-only-testing`.
+
+`YoutarrRequestTests` covers how Youtarr's answer to a request moves a video:
+on a channel's page and in Discover (`YoutarrExploreViewModel`), a new or
+duplicate request reads requested (pending unless the answer says more), an
+already downloaded video reads downloaded, and an unknown answer or a request
+Youtarr marks failed can be retried. In Discover the requested video leaves the
+catalog but keeps its state, so Video Details' own copy of the video never
+offers Ask again and a second tap sends nothing; a refresh keeps that state only
+for a video the catalog no longer lists.
 
 The unit-test bundle also contains Youtarr's canonical sanitized external API
 fixture. Before changing the client contract, verify that the vendored fixture
