@@ -1,4 +1,5 @@
 import Foundation
+import PlinxCore
 
 /// The family's Seerr server as one profile's Seerr user sees it. Its catalog is the `SafeSeerrCatalogService` wrapper
 /// of the raw one: built here, so no unfiltered Seerr catalog can exist.
@@ -12,6 +13,8 @@ final class SeerrServices {
     let server: String
     let catalog: any SeerrCatalogService
     let contentGate: ContentSafetyGate
+    /// The certifications the safe catalog judged titles on.
+    let certificationStore: SeerrCertificationStore
 
     /// - Parameters:
     ///   - contentGate: The app's shared gate unless a test gives its own.
@@ -24,13 +27,20 @@ final class SeerrServices {
     ) {
         let server = SeerrCertificationStore.serverKey(for: baseURL)
         let gate = contentGate ?? .shared
+        let store = certificationStore ?? .shared
         self.server = server
-        self.catalog = SafeSeerrCatalogService(
-            base: catalog,
-            gate: gate,
-            store: certificationStore ?? .shared,
-            server: server,
-        )
+        self.catalog = SafeSeerrCatalogService(base: catalog, gate: gate, store: store, server: server)
         self.contentGate = gate
+        self.certificationStore = store
+    }
+
+    /// The US rating a card shows for a title the catalog handed out: its strictest recognized certification
+    /// (`ContentSafetyGate.shownRating(of:)`), so a kid always sees the rating that let it through. `nil` when the
+    /// certification is no longer cached or no longer passes the current policy.
+    func rating(of ref: SeerrTitleRef) -> String? {
+        guard let certification = certificationStore.certification(of: ref, server: server),
+              contentGate.isAllowed(certification)
+        else { return nil }
+        return ContentSafetyGate.shownRating(of: certification)?.rawValue
     }
 }

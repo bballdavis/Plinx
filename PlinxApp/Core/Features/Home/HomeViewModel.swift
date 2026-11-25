@@ -24,10 +24,11 @@ final class HomeViewModel {
     /// The day's selection is only saved once trending titles are in, or they could never take a place in it.
     @ObservationIgnored private var isTrendingPending = false
     @ObservationIgnored private var hasLoadedTrending = false
-    /// Set by the home while the user is signed in to Seerr, whose trending titles the hero can show.
-    @ObservationIgnored var seerrBaseURL: URL? {
+    /// The active profile's Seerr services while it is signed in to Seerr, whose trending titles the hero can show.
+    /// Nothing sets it while the hero is off in Plinx.
+    @ObservationIgnored var seerrServices: SeerrServices? {
         didSet {
-            guard seerrBaseURL != oldValue else { return }
+            guard seerrServices !== oldValue else { return }
             trendingCandidates = []
             hasLoadedTrending = false
             guard heroSource == .discover, refreshGate.hasStartedInitialLoad else { return }
@@ -550,7 +551,7 @@ final class HomeViewModel {
     /// Trending titles load after the home, as they take a search per title on every server.
     private func loadTrending() {
         trendingTask?.cancel()
-        guard settingsManager.interface.homeHeroIncludesTrending, let seerrBaseURL else {
+        guard settingsManager.interface.homeHeroIncludesTrending, let seerrServices else {
             isTrendingPending = false
             return
         }
@@ -558,7 +559,7 @@ final class HomeViewModel {
         let sessions = registry.sessions
         let hidden = settingsManager.libraryPreferences(profileID: profileID).hiddenLibraries
         let hiddenByServer = Dictionary(grouping: hidden, by: \.server).mapValues { Set($0.map(\.libraryID)) }
-        let loader = FeaturedTrendingLoader(baseURL: seerrBaseURL, aggregation: sessionManager.aggregation)
+        let loader = FeaturedTrendingLoader(catalog: seerrServices.catalog, aggregation: sessionManager.aggregation)
         trendingTask = Task { [weak self] in
             let candidates = await loader.candidates(sessions: sessions, hiddenLibraryIDs: hiddenByServer)
             guard let self, !Task.isCancelled else { return }

@@ -59,6 +59,11 @@ struct SeerrPermissionReview: Equatable, Sendable {
         isAdministrator || has(.request) || has(.requestMovie) || has(.requestTV)
     }
 
+    /// Whether the user may ask for a title of this kind: Request, or Request Movie or Request TV for that kind.
+    func canRequest(_ kind: SeerrTitleRef.Kind) -> Bool {
+        isAdministrator || has(.request) || has(kind == .movie ? .requestMovie : .requestTV)
+    }
+
     /// The user's own bits only: unlike `SeerrPermissionService`, Admin does not stand for every other permission here.
     private func has(_ permission: SeerrPermission) -> Bool {
         permissions & permission.rawValue != 0
