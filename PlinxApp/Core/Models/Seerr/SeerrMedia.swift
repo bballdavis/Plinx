@@ -38,6 +38,12 @@ struct SeerrMedia: Identifiable, Hashable, Decodable {
     let createdBy: [SeerrCreatedBy]?
     let collection: SeerrCollectionSummary?
     let relatedVideos: [SeerrVideo]?
+    /// TMDB's adult flag: movie details and movie listing results carry it; Seerr gives shows none.
+    let adult: Bool?
+    /// Movie details: TMDB's `release_dates`, the certification of every release in every country.
+    let releases: SeerrMovieReleases?
+    /// Show details: TMDB's `content_ratings`, one rating per country.
+    let contentRatings: SeerrContentRatings?
 }
 
 extension SeerrMedia {
@@ -74,7 +80,46 @@ extension SeerrMedia {
             createdBy: nil,
             collection: nil,
             relatedVideos: nil,
+            adult: nil,
+            releases: nil,
+            contentRatings: nil,
         )
+    }
+}
+
+/// TMDB `release_dates` as Seerr passes it through (`GET /movie/{id}`).
+struct SeerrMovieReleases: Hashable, Decodable {
+    let results: [SeerrMovieReleaseCountry]
+}
+
+struct SeerrMovieReleaseCountry: Hashable, Decodable {
+    let countryCode: String
+    let releaseDates: [SeerrMovieRelease]
+
+    private enum CodingKeys: String, CodingKey {
+        case countryCode = "iso_3166_1"
+        case releaseDates = "release_dates"
+    }
+}
+
+struct SeerrMovieRelease: Hashable, Decodable {
+    let certification: String?
+    /// TMDB release type: 1 premiere, 2 limited theatrical, 3 theatrical, 4 digital, 5 physical, 6 TV.
+    let type: Int?
+}
+
+/// TMDB `content_ratings` as Seerr passes it through (`GET /tv/{id}`).
+struct SeerrContentRatings: Hashable, Decodable {
+    let results: [SeerrContentRating]
+}
+
+struct SeerrContentRating: Hashable, Decodable {
+    let countryCode: String
+    let rating: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case countryCode = "iso_3166_1"
+        case rating
     }
 }
 

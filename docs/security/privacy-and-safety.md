@@ -171,7 +171,7 @@ fail-closed control:
 |---|---|
 | Youtarr Explore | `YoutarrExploreSafetyPolicy`: a video must pass both the Youtarr key's server policy and the local policy. Unknown and adult-only labels are rejected, and unrated videos show only when both policies allow them. See [Youtarr privacy and safety](youtarr-privacy-and-safety.md) |
 | Downloads and the offline store | `DownloadAccessPolicy` checks each download's stored metadata and its pinned media with the gate again. The "downloaded only" library listing checks every item it reads from the offline store. A downloaded season or episode is judged against its series' rating as the gate last learned it; on iOS the gate keeps those ratings in the app's caches (`SeriesRatingStore`: series IDs and rating text, no titles, never sent anywhere), so this works offline. Preparing a download writes its series' rating at once. If the system has purged them, or a download predates them, an unrated downloaded episode stays hidden until Plinx sees its series again online (browsing the show, or any listing that includes its episodes); a rated one is judged on its own rating until then. Log Out leaves them, since they hold no titles and downloads stay on the device |
-| Seerr discovery and requests | Off for kids until the Seerr kid model ships (a Seerr user per kid and certification filtering). `PlinxSettingsSanitizer` turns off the discover tab and the Home hero. Trending candidates are only library titles fetched through the boundary, and are checked again |
+| Seerr discovery and requests | Off for kids until the owner has tested the Seerr kid flow on a live Seerr 3.4 or later server. `PlinxSettingsSanitizer` turns off the discover tab and the Home hero, and no kid screen builds the Seerr catalog. The catalog boundary is built: `SafeSeerrCatalogService`, applied by `SeerrServices`, shows a Seerr title only when its US certification is known and within the ceiling (strictest across a movie's release types), never when TMDB flags it adult or it carries an adult-only certification, and never uncertified, whatever the unrated setting says. A failed lookup hides the title. Requests are judged again before they are sent and carry only the title. `SeerrCertificationStore` keeps Seerr server addresses, TMDB IDs and certification text in the app's caches, no titles, never sent anywhere. Trending candidates are only library titles fetched through the boundary, and are checked again |
 | Artwork | Passed through: it only draws paths the caller already has, and the boundary hands out no path that draws a blocked title. Collections and playlists lose their server composite, which shows every entry, blocked ones too |
 | Plex account, Home user, and server lists | Carry no titles |
 
@@ -355,7 +355,9 @@ administration, on iPhone, iPad and Apple TV:
   without signing in again:
   1. On iPhone and iPad, it first sends watch progress recorded offline to
      each server.
-  2. It removes every account's tokens, profile links, and server choices.
+  2. It removes every account's tokens, profile links, and server choices,
+     logs the active profile out of Seerr, and deletes every profile's Seerr
+     local user (Keychain) and Seerr permission override.
   3. It clears the active download owners, so no download is listed or
      playable until a profile signs in again. Files stay on the device, still
      owned by the profile that made them.
@@ -363,6 +365,37 @@ administration, on iPhone, iPad and Apple TV:
   5. It deletes the retired offline-session Keychain item.
   6. On Apple TV, it clears any Top Shelf credentials an earlier build stored.
   7. It locks the parental gate.
+
+### Seerr sign-in
+
+Seerr stays off for kids, but its sign-in is built (`SeerrProfileSession`,
+held by `SessionManager.seerr`). When it is used:
+
+- **One Seerr user per profile.** Plinx signs in as the active profile itself:
+  its own Plex Home token (`POST /auth/plex`), or its own Jellyfin user through
+  Seerr's Quick Connect, approved on the Jellyfin server with that user's own
+  token. `SessionManager.seerrIdentity(for:)` never falls back to the account
+  owner's token: the owner, a Plex Home admin, a Home token equal to the
+  account token, and a Jellyfin administrator get no Seerr identity. A
+  profile without one signs in only as a Seerr local user a parent created
+  for it, whose email and password Plinx keeps in the Keychain for that
+  profile; that local user is also used when Seerr refuses the profile's own
+  identity. Plinx never stores or sends Seerr's API key, never acts for a kid
+  with `userId`, and never collects a Jellyfin password.
+- **Cookies stay with the profile.** Each profile activation has its own
+  ephemeral `URLSession` with in-memory cookie storage; nothing Seerr-related
+  touches `HTTPCookieStorage.shared`. Redirects to another origin are refused.
+- **Switching ends it.** A profile switch, a change to the profile's links,
+  removing the profile, and Log Out log the session out on Seerr
+  (`POST /auth/logout`, best effort), invalidate the session and empty its
+  cookies. Services still held after that send nothing.
+- **Permissions are checked at every sign-in.** A Seerr Admin user is refused
+  outright. Managing settings, users or requests, auto-approve and
+  auto-request are refused until a parent allows them for that profile and
+  that Seerr user; the allowance is cleared when either changes.
+- **Only Seerr 3.4.0 or later** is signed in to.
+- Seerr keeps the kid's Plex token or Jellyfin session on the family's own
+  server. The user-facing privacy pages say so when Seerr ships for kids.
 
 ### Downloads
 

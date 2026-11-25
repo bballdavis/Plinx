@@ -1,12 +1,17 @@
 import Foundation
 import Observation
 
+/// The family's Seerr server address, and what the dormant upstream Seerr screens read.
+///
+/// It no longer signs in or calls Seerr at launch: Plinx signs in to Seerr only as the active profile's own Seerr user,
+/// through `SeerrProfileSession` (`SessionManager.seerrSession(baseURL:)`), whose cookies never reach
+/// `HTTPCookieStorage.shared`.
 @MainActor
 @Observable
 final class SeerrStore {
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let baseURLKey = "strimr.seerr.baseURL"
-    @ObservationIgnored private let sessionService: SeerrSessionService
+    /// Kept from Strimr, so a family's saved server stays.
+    static let baseURLKey = "strimr.seerr.baseURL"
 
     private(set) var baseURLString: String?
     private(set) var user: SeerrUser?
@@ -14,20 +19,26 @@ final class SeerrStore {
     private(set) var settings: SeerrSettings?
     private(set) var isHydrating = false
 
-    init(userDefaults: UserDefaults = .standard, sessionService: SeerrSessionService? = nil) {
+    init(userDefaults: UserDefaults = .standard) {
         defaults = userDefaults
-        self.sessionService = sessionService ?? SeerrSessionService()
-        baseURLString = userDefaults.string(forKey: baseURLKey)
-        Task { await hydrateCurrentUser() }
+        baseURLString = userDefaults.string(forKey: Self.baseURLKey)
     }
 
     var isLoggedIn: Bool {
         user != nil
     }
 
+    /// The saved server, when it is a URL Plinx can reach.
+    var baseURL: URL? {
+        guard let baseURLString, let url = URL(string: baseURLString), url.scheme != nil, url.host != nil else {
+            return nil
+        }
+        return url
+    }
+
     func setBaseURL(_ urlString: String) {
         baseURLString = urlString
-        defaults.set(baseURLString, forKey: baseURLKey)
+        defaults.set(baseURLString, forKey: Self.baseURLKey)
     }
 
     func setUser(_ user: SeerrUser?) {
@@ -45,37 +56,5 @@ final class SeerrStore {
     func clearUser() {
         user = nil
         quota = nil
-    }
-
-    private func hydrateCurrentUser() async {
-        guard
-            let baseURLString,
-            let baseURL = URL(string: baseURLString)
-        else {
-            return
-        }
-
-        isHydrating = true
-        defer { isHydrating = false }
-
-        do {
-            let settings = try await sessionService.fetchPublicSettings(baseURL: baseURL)
-            setSettings(settings)
-        } catch {
-            setSettings(nil)
-        }
-
-        do {
-            let user = try await sessionService.hydrateCurrentUser(baseURL: baseURL)
-            setUser(user)
-            do {
-                let quota = try await sessionService.fetchUserQuota(baseURL: baseURL, userId: user.id)
-                setQuota(quota)
-            } catch {
-                setQuota(nil)
-            }
-        } catch {
-            clearUser()
-        }
     }
 }

@@ -2,11 +2,27 @@ import Foundation
 
 final class SeerrNetworkClient {
     private let session: URLSession
+    private let connection: SeerrConnection?
     private let baseURL: URL
 
     init(baseURL: URL, session: URLSession = .shared) {
         self.baseURL = baseURL
         self.session = session
+        connection = nil
+    }
+
+    /// A profile's own connection (`SeerrProfileSession`): requests fail with `SeerrSessionError.ended` once it closes.
+    init(baseURL: URL, connection: SeerrConnection) {
+        self.baseURL = baseURL
+        session = connection.session
+        self.connection = connection
+    }
+
+    private func perform(_ request: URLRequest, whileClosing: Bool) async throws -> (Data, URLResponse) {
+        if let connection {
+            return try await connection.data(for: request, whileClosing: whileClosing)
+        }
+        return try await session.data(for: request)
     }
 
     func request<Response: Decodable>(
@@ -35,7 +51,7 @@ final class SeerrNetworkClient {
             body: body,
         )
 
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request, whileClosing: false)
         try validateResponse(response)
 
         do {
@@ -45,16 +61,19 @@ final class SeerrNetworkClient {
         }
     }
 
+    /// - Parameter whileClosing: Sent even once the profile's connection began closing: only the logout.
     func send(
         path: String,
         method: String = "GET",
         queryItems: [URLQueryItem]? = nil,
+        whileClosing: Bool = false,
     ) async throws {
         try await send(
             path: path,
             method: method,
             queryItems: queryItems,
             body: Never?.none,
+            whileClosing: whileClosing,
         )
     }
 
@@ -63,6 +82,7 @@ final class SeerrNetworkClient {
         method: String = "GET",
         queryItems: [URLQueryItem]? = nil,
         body: (some Encodable)? = nil,
+        whileClosing: Bool = false,
     ) async throws {
         let request = try buildRequest(
             path: path,
@@ -71,7 +91,7 @@ final class SeerrNetworkClient {
             body: body,
         )
 
-        let (_, response) = try await session.data(for: request)
+        let (_, response) = try await perform(request, whileClosing: whileClosing)
         try validateResponse(response)
     }
 

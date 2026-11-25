@@ -71,9 +71,18 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   (offline playback, demo fixtures, quick actions, download integrity, parity
   tests). `DownloadOwnershipMigrationTests` is added and `PlinxApp/CoreTests`
   is compiled into `Plinx-iOS-UnitTests`; both need a passing run.
-- **Seerr protocol (P2) and kid flow (P5).** There is no `SeerrCatalogService`
-  yet, so Seerr stays off for kids. Seerr and Youtarr Explore share one
-  navigation path today; give them separate paths before Seerr is enabled.
+- **Seerr kid flow (P5).** The Seerr protocol is done (P2):
+  `SeerrCatalogService`, its raw repository, `SeerrCertificationStore` and the
+  gate's Seerr judgment, wrapped by `SafeSeerrCatalogService` through
+  `SeerrServices` and covered by `SafeMediaServicesTests`. The per-profile
+  Seerr session is built too: `SeerrProfileSession` signs in as the profile's
+  own Seerr user with no owner-token fallback and logs out on profile switch
+  and Log Out ([Seerr in Discover](../product/seerr-discover.md), steps 2 and
+  3). The navigation split, parent settings, kid screens and live
+  verification remain. Seerr stays off for kids until the owner tests the
+  flow on a live Seerr 3.4 or later server. Seerr and Youtarr Explore share
+  one navigation path today; give them separate paths before Seerr is
+  enabled.
 - **Jellyfin (P4).** End-to-end kid flow and live parity on a Jellyfin server.
   Seasons and episodes now must pass on their own rating and their series'
   rating, and one with no rating of its own is judged by its series
@@ -511,10 +520,10 @@ The durations are estimates, not commitments.
 |---|---|---|---|---|
 | P0 | Decisions D1–D10 | Recorded in this document | days | Done; D10 changed (see Status) |
 | P1 | Fork day | Builds and tests pass on both platforms; no collection strings in the archive | 2–4 days | Done on the branch; build, test and archive checks pending |
-| P2 | Safety boundary, rating normalization, Seerr protocol, launcher coverage | Conformance test passes; live parity tests pass on Plex | 1–2 weeks | Done except the Seerr protocol; conformance and parity runs pending |
+| P2 | Safety boundary, rating normalization, Seerr protocol, launcher coverage | Conformance test passes; live parity tests pass on Plex | 1–2 weeks | Done, Seerr protocol included; parity runs pending |
 | P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; UI and focus test runs pending |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
-| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Not started; Seerr is off for kids |
+| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session and boundary built; navigation, parent settings, kid screens and live verification open. Seerr is off for kids |
 | P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone and iPad UI tests pass; Apple TV Remote tests compiled but not run |
 | P7 | Shrink pass | Items above closed or ticketed | ~1 week, then ongoing | Partly; see Status |
 | P8 | Live TV allowlist, filtered Top Shelf, in-app approvals | Separate privacy and safety review | Later | Later |

@@ -7,19 +7,31 @@ final class SeerrDiscoverRepository {
         client = SeerrNetworkClient(baseURL: baseURL, session: session)
     }
 
+    /// On a profile's own connection (`SeerrProfileSession`).
+    init(baseURL: URL, connection: SeerrConnection) {
+        client = SeerrNetworkClient(baseURL: baseURL, connection: connection)
+    }
+
     func getTrending(page: Int) async throws -> SeerrPaginatedResponse<SeerrMedia> {
         let queryItems = paginationQueryItems(page: page, primaryReleaseDateGte: nil)
         return try await client.request(path: "discover/trending", queryItems: queryItems)
     }
 
+    /// `certificationLte` asks Seerr (and TMDB) for US certifications up to that one. It is a hint only: TMDB documents
+    /// it for movies alone, and every result is still judged by the safety boundary.
     func discoverMovies(
         page: Int,
         primaryReleaseDateGte: String? = nil,
+        certificationLte: String? = nil,
     ) async throws -> SeerrPaginatedResponse<SeerrMedia> {
-        let queryItems = paginationQueryItems(
+        var queryItems = paginationQueryItems(
             page: page,
             primaryReleaseDateGte: primaryReleaseDateGte,
         )
+        if let certificationLte, !certificationLte.isEmpty {
+            queryItems.append(URLQueryItem(name: "certificationCountry", value: "US"))
+            queryItems.append(URLQueryItem(name: "certificationLte", value: certificationLte))
+        }
         return try await client.request(path: "discover/movies", queryItems: queryItems)
     }
 
