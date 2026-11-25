@@ -92,6 +92,11 @@ final class PlaybackLauncherTests: XCTestCase {
             lookup: { _ in throw URLError(.notConnectedToInternet) },
         )
         let fixture = makeFixture(launcherGate: gate)
+        // The services' own gate looks each series up too, and an unrated episode of a series it cannot find is
+        // blocked whatever its policy. The provider knows every series, so each block below is the launcher's.
+        fixture.service.titles["kids-show"] = series("kids-show", rating: "TV-Y7")
+        fixture.service.titles["teen-show"] = series("teen-show", rating: "TV-14")
+        fixture.service.titles["unknown-show"] = series("unknown-show", rating: "TV-Y")
         fixture.service.titles["ep1"] = episode("ep1", rating: nil, series: "kids-show")
         fixture.service.queueTitles = [
             episode("ep1", rating: nil, series: "kids-show"),
@@ -111,7 +116,7 @@ final class PlaybackLauncherTests: XCTestCase {
         fixture.service.titles["ep4"] = episode("ep4", rating: nil, series: "unknown-show")
         fixture.service.queueTitles = [episode("ep4", rating: nil, series: "unknown-show")]
         let unknown = await fixture.launcher.play(ratingKey: "ep4", type: .episode)
-        XCTAssertEqual(unknown, .blocked, "Without its series' rating an unrated episode stays blocked")
+        XCTAssertEqual(unknown, .blocked, "The launcher's gate never learned this series, so its unrated episode stays blocked")
 
         XCTAssertEqual(fixture.presenter.presentedQueues.count, 1, "Only the allowed queue was presented")
     }
