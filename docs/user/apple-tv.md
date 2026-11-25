@@ -27,6 +27,14 @@ open the focused item or activate a control. Press Menu to dismiss a sheet or
 return to the previous level. Settings remain behind the parental gate; unlock
 them before changing profiles, servers, ratings, or library visibility.
 
+Settings lists its sections on the left and shows the selected section on the
+right. Move down the list to see each section, and press Right to change its
+settings. Pages you open inside a section show their path at the top. Press
+Menu to go back one page, again to return to the section list, and once more
+to close Settings, which locks it again. Apple TV has no Downloads and
+storage section, and About and legal shows the source, privacy, and support
+addresses as text to visit on another device.
+
 Press and hold Select on a media card to open Quick Actions without also
 opening or playing the card. The menu can mark playable media watched or
 unwatched and open More Info. Library Recommended, Browse, and Collections use

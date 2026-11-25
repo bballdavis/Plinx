@@ -314,13 +314,12 @@ struct AppleTVBrowseFocusUITestHarness: View {
     }
 }
 
-/// Network-free wrapper that exercises the same nested Menu contract as the
-/// production gated Settings destination: one press pops a subpage, and only a
-/// press at the Settings root closes the experience.
+/// Network-free host of the production Settings split below the persistent
+/// shell header: Menu on a subpage pops it, Menu on a section's first page
+/// moves focus to the sidebar, and only Menu in the sidebar closes Settings.
 struct AppleTVSettingsNavigationUITestHarness: View {
     @State private var isSettingsPresented = true
     @State private var selectedTab: MainCoordinator.Tab = .home
-    @State private var navigationCoordinator = PlinxSettingsNavigationCoordinator()
     @State private var settingsContentFocusRequest = 0
     @FocusState private var focusedShellTarget: PlinxTVShellFocusTarget?
     @FocusState private var focusedRestoredTab: MainCoordinator.Tab?
@@ -334,18 +333,17 @@ struct AppleTVSettingsNavigationUITestHarness: View {
                         contentFocusRequest: settingsContentFocusRequest,
                         onRequestShellNavigationFocus: {
                             focusedShellTarget = .settings
+                        },
+                        onClose: {
+                            isSettingsPresented = false
                         }
                     )
+                    .toolbar(.hidden, for: .navigationBar)
                     .safeAreaInset(edge: .top, spacing: 0) {
                         Color.clear
-                            .frame(height: PlinxTVShellMetrics.contentClearance)
+                            .frame(height: PlinxTVShellMetrics.contentClearance + 12)
                             .accessibilityHidden(true)
                     }
-                }
-                .environment(\.plinxSettingsNavigationCoordinator, navigationCoordinator)
-                .onExitCommand {
-                    guard !navigationCoordinator.dismissTopDestination() else { return }
-                    isSettingsPresented = false
                 }
             } else {
                 VStack(spacing: 16) {

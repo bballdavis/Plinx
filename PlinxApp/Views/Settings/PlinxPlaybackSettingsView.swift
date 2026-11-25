@@ -410,7 +410,7 @@ struct PlinxSubtitleSettingsView: View {
                 Button("settings.playback.subtitles.reset", role: .destructive) {
                     viewModel.resetSubtitleAppearance()
                 }
-                .plinxSettingsRowButton()
+                .plinxSettingsRowButton(focusID: "settings.subtitles.reset")
                 .accessibilityIdentifier("settings.subtitles.reset")
             } footer: {
                 Text(.everyProfile)

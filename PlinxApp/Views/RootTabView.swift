@@ -52,7 +52,6 @@ struct RootTabView: View {
     #if os(tvOS)
     @State var mediaFocusModel = MediaFocusModel()
     @StateObject var tvFocusCoordinator = PlinxTVFocusCoordinator()
-    @State var settingsNavigationCoordinator = PlinxSettingsNavigationCoordinator()
     @State var settingsExitDestination: MainCoordinator.Tab?
     @State var tvLibraryShellTitle: String?
     @FocusState var focusedShellTarget: PlinxTVShellFocusTarget?

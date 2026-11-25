@@ -15,7 +15,10 @@ struct SetPinView: View {
     @State private var entryError = false
 
     var body: some View {
-        List {
+        PlinxSettingsPage(
+            Text("settings.parentalPIN.navigationTitle", tableName: "Plinx"),
+            identifier: "settings.parentalPIN.screen"
+        ) {
             if parentalAccessCoordinator.hasPIN {
                 // MARK: Current PIN status
                 Section {
@@ -122,21 +125,9 @@ struct SetPinView: View {
                     .font(.caption)
             }
         }
-        #if os(tvOS)
-        .listStyle(.plain)
-        #else
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        #endif
-        .background(Color.appBackground.ignoresSafeArea())
-        .plinxSettingsChrome()
-        .navigationTitle(Text("settings.parentalPIN.navigationTitle", tableName: "Plinx"))
         .onAppear {
             step = parentalAccessCoordinator.hasPIN ? .verifyCurrent : .enter
         }
-        #if !os(tvOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
     }
 
     private func handleNext() {

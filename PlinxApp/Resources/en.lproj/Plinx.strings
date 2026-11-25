@@ -297,10 +297,8 @@
 /* Settings — Playback */
 "settings.playback.section" = "Playback";
 "settings.playback.pauseWhenScreenTurnsOff.title" = "Pause playback when screen turns off";
-"settings.playback.plinx.bedtime.section" = "Bedtime and Autoplay";
-"settings.playback.plinx.bedtime.footer" = "The sleep timer starts with every video and pauses playback when it runs out. Set Play next episode to Off to stop after each episode.";
+"settings.playback.plinx.bedtime.footer" = "The bedtime timer starts with every video and pauses playback when it runs out. Set Play next episode to Off to stop after each episode.";
 "settings.playback.plinx.outsideApp.footer" = "Picture in Picture and background audio are off until you turn them on. While both are off, leaving Plinx closes the player, and the video picks up where it left off when you come back.";
-"settings.player.plinx.section" = "Player";
 "settings.player.plinx.footer" = "Videos always play in Plinx, at normal speed.";
 
 /* Content safety boundary */
@@ -358,7 +356,6 @@
 /* Settings — Account */
 "settings.profile.section" = "Account";
 "settings.profile.switch" = "Switch Profile";
-"settings.accounts.plinx.section" = "Accounts and Profiles";
 "settings.accounts.plinx.footer" = "Add a Plex account or a Jellyfin server and choose which servers this profile uses. Every server follows the same content ratings.";
 
 /* Settings — About */
@@ -460,3 +457,6 @@
 "settings.profiles.footer" = "Switch profile changes who is watching. Manage profiles adds, edits or removes profiles and chooses whether Plinx asks who is watching at launch.";
 "settings.parental.pin.section" = "Parent PIN";
 "settings.about.version" = "Version";
+"settings.actions.decrease" = "Decrease";
+"settings.actions.increase" = "Increase";
+"settings.appearance.banners.section" = "Library Artwork";

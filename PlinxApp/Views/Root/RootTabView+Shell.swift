@@ -111,6 +111,9 @@ extension RootTabView {
             .padding(.top, PlinxTVShellMetrics.contentClearance)
     }
 
+    /// The gate, then the Settings split. Menu inside the split pops a page,
+    /// returns to the sidebar or, from the sidebar, closes Settings through
+    /// `closeSettings()`, which relocks the gate; on the gate, Menu closes.
     var tvOSSettingsContent: some View {
         Group {
             if parentalAccessCoordinator.isUnlocked {
@@ -119,7 +122,8 @@ extension RootTabView {
                         contentFocusRequest: settingsContentFocusRequest,
                         onRequestShellNavigationFocus: {
                             focusedShellTarget = .settings
-                        }
+                        },
+                        onClose: closeSettings
                     )
                     .toolbar(.hidden, for: .navigationBar)
                     .safeAreaInset(edge: .top, spacing: 0) {
@@ -137,15 +141,13 @@ extension RootTabView {
                     },
                     contentFocusRequest: settingsContentFocusRequest
                 )
+                .onExitCommand {
+                    closeSettings()
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)
-        .environment(\.plinxSettingsNavigationCoordinator, settingsNavigationCoordinator)
-        .onExitCommand {
-            guard !settingsNavigationCoordinator.dismissTopDestination() else { return }
-            closeSettings()
-        }
     }
     #endif
 

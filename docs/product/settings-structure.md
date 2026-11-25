@@ -930,8 +930,24 @@ Status:
   Switch profile, a direct Manage profiles entry and Log Out (last), and the
   `PlinxAccountsSettingsView` wrapper is deleted. About shows the version and
   build. Section footers name where a setting applies. Seerr stays out of
-  Requests (`RequestsSettingsGroup.isSeerrKidFlowAvailable`). Apple TV keeps
-  its single list, now linking to these pages, until step 3.
+  Requests (`RequestsSettingsGroup.isSeerrKidFlowAvailable`).
+- **Step 3 landed.** Apple TV shows upstream's split, restored from
+  `32d0881` into `PlinxApp/Platform/tvOS/Settings/` (`PlinxTVSettingsSplitView`,
+  `SettingsNavigation`, `SettingsList`) with the sidebar of `SettingsSection`,
+  the 150 ms preview, the divider focus gates, per-section page stacks with
+  remembered focus and scroll, and the breadcrumb. It draws the Plinx focus
+  surface and row styles on the ambient background below the shell header.
+  `PlinxSettingsPage`, `PlinxSettingsLink`, `PlinxSettingsChoice` (now
+  upstream's picker page, `SettingsOptionsView`) and `PlinxSettingsToggle`
+  render the same section pages there and register with `settingsFocus`.
+  Menu follows the remote rules and closes through the shell's
+  `closeSettings()`. `PlinxSettingsNavigationCoordinator`, `TvRatingChooser`,
+  `PlinxSettingsChoiceList` and the private tvOS row types are deleted; the
+  server detail and Manage profiles open as modals, as upstream's
+  `TVAccountsSettingsView` did, and About's addresses are text. Pages that
+  start with a text field (Youtarr, Parent PIN) register no control and fall
+  back to Back. None of this has run on an Apple TV runtime yet: it compiles,
+  and the Remote tests are updated but unrun.
 
 1. **Section model and shells.** `SettingsSection`; `PlinxSettingsView`
    becomes the gated shell with the iPhone section menu and the iPad sidebar;

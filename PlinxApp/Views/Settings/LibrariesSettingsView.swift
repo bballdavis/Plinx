@@ -250,6 +250,7 @@ struct LibraryRecommendedRowsSettingsView: View {
                             Toggle(isOn: visibilityBinding(for: section)) {
                                 Text(section.title)
                             }
+                            .plinxSettingsFocus("settings.recommended.\(section.id)")
                             Button { moveSection(at: index, by: -1) } label: {
                                 Image(systemName: "arrow.up")
                             }
@@ -257,6 +258,7 @@ struct LibraryRecommendedRowsSettingsView: View {
                             .focusEffectDisabled()
                             .disabled(index == 0)
                             .accessibilityLabel(Text("settings.actions.moveUp", tableName: "Plinx"))
+                            .plinxSettingsFocus("settings.recommended.\(section.id).up", exitsLeft: false)
                             Button { moveSection(at: index, by: 1) } label: {
                                 Image(systemName: "arrow.down")
                             }
@@ -264,6 +266,7 @@ struct LibraryRecommendedRowsSettingsView: View {
                             .focusEffectDisabled()
                             .disabled(index == sections.count - 1)
                             .accessibilityLabel(Text("settings.actions.moveDown", tableName: "Plinx"))
+                            .plinxSettingsFocus("settings.recommended.\(section.id).down", exitsLeft: false)
                         }
                     }
                     #else

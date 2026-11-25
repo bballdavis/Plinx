@@ -12,7 +12,7 @@ import SwiftUI
 
 struct PlinxLicensesSettingsView: View {
     var body: some View {
-        List {
+        PlinxSettingsPage(Text("settings.licenses.title"), identifier: "settings.licenses.screen") {
             Section {
                 row(Self.plinx)
                 row(.strimr)
@@ -26,29 +26,16 @@ struct PlinxLicensesSettingsView: View {
                 Text("settings.licenses.dependencies")
             }
         }
-        .plinxSettingsListPage(title: Text("settings.licenses.title"))
-        .accessibilityIdentifier("settings.licenses.screen")
     }
 
     private func row(_ license: OpenSourceLicense) -> some View {
-        NavigationLink {
+        PlinxSettingsLink(
+            Text(verbatim: license.name),
+            value: Text(verbatim: license.license),
+            identifier: "settings.licenses.\(license.name)"
+        ) {
             PlinxLicenseDetailView(license: license)
-        } label: {
-            HStack(spacing: 18) {
-                Text(verbatim: license.name)
-                Spacer(minLength: 18)
-                Text(verbatim: license.license)
-                    .foregroundStyle(.secondary)
-                #if os(tvOS)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.6))
-                #endif
-            }
         }
-        #if os(tvOS)
-        .plinxSettingsListButton()
-        #endif
     }
 
     static let plinx = OpenSourceLicense(
@@ -74,16 +61,16 @@ private struct PlinxLicenseDetailView: View {
     var body: some View {
         #if os(tvOS)
         // Each paragraph takes focus so the remote can scroll the whole text.
-        List {
+        PlinxSettingsPage(Text(verbatim: license.name), identifier: "settings.licenses.detail") {
             Section {
-                ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                ForEach(Array(paragraphs.enumerated()), id: \.offset) { index, paragraph in
                     PlinxLicenseParagraph(text: paragraph)
+                        .plinxSettingsFocus("license.paragraph.\(index)")
                 }
             } header: {
-                Text(verbatim: license.url.absoluteString)
+                Text(verbatim: PlinxSettingsAddressRow.displayAddress(license.url))
             }
         }
-        .plinxSettingsListPage(title: Text(verbatim: license.name))
         #else
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -113,8 +100,8 @@ private struct PlinxLicenseParagraph: View {
     var body: some View {
         Button {} label: {
             Text(verbatim: text)
-                .font(.system(size: 22, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.85))
+                .font(.cardMetadata.monospaced())
+                .foregroundStyle(.textSupporting)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 12)
         }

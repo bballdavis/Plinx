@@ -19,7 +19,7 @@ folders in `PlinxApp/`, plus the local packages and Swift packages below.
 | App shell | `App/` | Composition root (`PlinxApp.swift`), lifecycle hardening, `ParentalAccessCoordinator`, settings sanitizing, the App Review demo, UI-test bootstraps, Youtarr |
 | Plinx presentation | `Views/`, `ViewModels/`, `Adapters/` | Root tabs and onboarding, Home, Library, Search, detail screens, player chrome and timeline, parent settings, downloads grid, playback launch, watched state |
 | Shared media stack | `Core/` | Sessions and accounts, the provider layer, the safety boundary, feature view models, player controller, models, networking, offline store (iOS), settings store |
-| Platform screens | `Platform/iOS/`, `Platform/tvOS/` | Upstream platform screens Plinx kept: player wrappers and views, detail and library pieces, downloads (iOS), settings sections |
+| Platform screens | `Platform/iOS/`, `Platform/tvOS/` | Upstream platform screens Plinx kept: player wrappers and views, detail and library pieces, downloads (iOS), and upstream's tvOS settings split (`Platform/tvOS/Settings/`: `SettingsView`, `SettingsNavigation`, `SettingsList`), restored and adapted to the Plinx sections. The section pages themselves are Plinx's, in `Views/Settings/` |
 | Domain package | `Packages/PlinxCore` | `SafetyPolicy`, `SafetyInterceptor`, rating normalization, parental gate logic |
 | Design package | `Packages/PlinxUI` | Theme, brand components, loading and focus affordances |
 

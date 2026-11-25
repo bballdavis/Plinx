@@ -223,13 +223,25 @@ capture when the simulator is otherwise ready.
 - library, collection, playlist, and media details use a secondary Back/title/filter
   context row; Menu pops exactly one local level
 - empty and loading states must leave focus in the header until a real destination exists; content arrival must not steal focus
-- opening parent-gated Settings records the invoking screen and focus; Menu at
-  the root closes and immediately relocks Settings, while Menu on a subpage pops
-  exactly one level
-- Settings has no tvOS X control. Moving up from its first row reaches the
-  selected Settings header action; moving down returns to the first row.
-  Selecting Home, Library, Search, or Explore closes and relocks Settings and
-  restores that destination's saved stack/focus without resetting it
+- opening parent-gated Settings records the invoking screen and focus, and
+  focuses the selected sidebar row (Kids and content). Settings is upstream's
+  split layout (`PlinxTVSettingsSplitView`): a sidebar of sections and a
+  detail column whose pages push inside it with a breadcrumb. Moving through
+  the sidebar previews each section after 150 ms; Right enters the detail
+  column at its first control, Left from the detail returns to the selected
+  sidebar row through the divider's focus gate, and the detail column
+  restores each page's last focused control. Menu on a subpage pops exactly
+  one page, Menu on a section's first page moves focus to the sidebar, and
+  Menu in the sidebar closes and immediately relocks Settings
+- Settings has no tvOS X control. Moving up from the first sidebar row
+  reaches the selected Settings header action; moving down returns to the
+  selected sidebar row. Selecting Home, Library, Search, or Explore closes
+  and relocks Settings and restores that destination's saved stack/focus
+  without resetting it
+- a Settings control joins the detail column's focus through
+  `plinxSettingsFocus` (the shared rows, links, choices and toggles do it
+  themselves). A page with no registered control, such as one that starts with
+  a text field, falls back to the Back button after 400 ms
 - playback preparation exposes a default-focused Back action, supports Menu
   cancellation, and returns to the originating card after failure or exit
 - the tvOS parental gate Select action enters the focused digit and never submits or dismisses the gate; only the explicit Unlock action submits
@@ -246,10 +258,11 @@ header, coordinator transition policy, and production-style plain-button cards.
 Current Remote tests cover Home Down/Up, repeated Home/Library switching,
 header hover without selection, visible Library focus, populated and empty
 browse states, Library drill-down, Search field Down/Up with shell-focus trace,
-Settings Down/Up, navigation-based Settings exit and focus restoration,
-absence of `settings.close`, the high-contrast parental gate, Settings root and
-subpage Menu behavior, Youtarr dark single-surface entry focus, the rating
-chooser, playback preparation, profile/PIN focus surfaces, player controls,
+Settings sidebar Down/Up to the header, navigation-based Settings exit and
+focus restoration, absence of `settings.close`, the high-contrast parental
+gate, Settings subpage, first-page and sidebar Menu behavior, the sidebar
+selecting sections with About's addresses shown as text, Youtarr dark
+single-surface entry focus reached through Requests, the rating chooser page, playback preparation, profile/PIN focus surfaces, player controls,
 Plex-card long-press quick actions, and localized library loading copy. Search keyboard/results beyond the field
 handoff, Settings reordering,
 optional Explore states, and playback buffering/failure/exit remain required

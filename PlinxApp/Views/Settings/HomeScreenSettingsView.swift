@@ -97,12 +97,12 @@ struct HomeScreenSettingsView: View {
         ) {
             // MARK: Combine Movies & TV toggle
             Section {
-                Toggle(isOn: $combineMoviesTV) {
-                    Label(
-                        String(localized: "settings.homescreen.combine.label", table: "Plinx"),
-                        systemImage: "film.stack"
-                    )
-                }
+                PlinxSettingsToggle(
+                    Text("settings.homescreen.combine.label", tableName: "Plinx"),
+                    systemImage: "film.stack",
+                    isOn: $combineMoviesTV,
+                    identifier: "settings.home.combine"
+                )
             } footer: {
                 Text("settings.homescreen.combine.footer", tableName: "Plinx")
             }
@@ -111,7 +111,7 @@ struct HomeScreenSettingsView: View {
             Section {
                 #if os(tvOS)
                 ForEach(Array(orderedSections.enumerated()), id: \.element) { index, sectionId in
-                    HStack {
+                    HStack(spacing: PlinxSettingsMetrics.rowSpacing) {
                         Label {
                             Text(LocalizedStringKey(sectionDisplayKey(sectionId)), tableName: "Plinx")
                         } icon: {
@@ -119,28 +119,22 @@ struct HomeScreenSettingsView: View {
                         }
                         Spacer()
                         Button { moveSection(at: index, by: -1) } label: {
-                            Label {
-                                Text("settings.actions.moveUp", tableName: "Plinx")
-                            } icon: {
-                                Image(systemName: "arrow.up")
-                            }
+                            Image(systemName: "arrow.up")
                         }
                         .buttonStyle(PlinxSettingsActionButtonStyle())
                         .focusEffectDisabled()
                         .disabled(index == 0)
                         .accessibilityLabel(Text("settings.actions.moveUp", tableName: "Plinx"))
+                        .plinxSettingsFocus("settings.home.section.\(sectionId).up")
 
                         Button { moveSection(at: index, by: 1) } label: {
-                            Label {
-                                Text("settings.actions.moveDown", tableName: "Plinx")
-                            } icon: {
-                                Image(systemName: "arrow.down")
-                            }
+                            Image(systemName: "arrow.down")
                         }
                         .buttonStyle(PlinxSettingsActionButtonStyle())
                         .focusEffectDisabled()
                         .disabled(index == orderedSections.count - 1)
                         .accessibilityLabel(Text("settings.actions.moveDown", tableName: "Plinx"))
+                        .plinxSettingsFocus("settings.home.section.\(sectionId).down", exitsLeft: false)
                     }
                 }
                 #else
@@ -382,9 +376,12 @@ private struct HomeLibraryRow: View {
     let onToggle: (Bool) -> Void
 
     var body: some View {
-        Toggle(isOn: Binding(get: { isEnabled }, set: { onToggle($0) })) {
-            Label(library.title, systemImage: library.iconName)
-        }
+        PlinxSettingsToggle(
+            Text(verbatim: library.title),
+            systemImage: library.iconName,
+            isOn: Binding(get: { isEnabled }, set: { onToggle($0) }),
+            identifier: "settings.home.library.\(library.identity.stableKey)"
+        )
     }
 }
 

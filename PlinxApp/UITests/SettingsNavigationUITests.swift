@@ -138,7 +138,7 @@ final class SettingsNavigationUITests: XCTestCase {
         let menu = app.buttons["settings.sectionMenu"]
         guard menu.waitForExistence(timeout: 10) else { return }
         for (title, section) in [
-            ("Playback and audio", "playback"), ("Downloads and storage", "downloads"),
+            ("Playback and audio", "playback"), ("Appearance", "appearance"), ("Downloads and storage", "downloads"),
             ("Accounts and servers", "accounts"), ("Requests", "requests"), ("Parental controls", "parental"),
             ("About and legal", "about"),
         ] {

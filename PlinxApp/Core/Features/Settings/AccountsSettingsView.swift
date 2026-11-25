@@ -52,7 +52,7 @@ struct AccountsSettingsView: View {
                 Button { isAddingAccount = true } label: {
                     PlinxSettingsRowLabel(Text("settings.accounts.add"), systemImage: "plus.circle")
                 }
-                .plinxSettingsRowButton()
+                .plinxSettingsRowButton(focusID: "settings.accounts.add")
                 .accessibilityIdentifier("settings.accounts.add")
             } footer: {
                 if isDemo {
@@ -72,7 +72,7 @@ struct AccountsSettingsView: View {
                         systemImage: "person.2.fill"
                     )
                 }
-                .plinxSettingsRowButton()
+                .plinxSettingsRowButton(focusID: "settings.profile.switch")
                 .accessibilityIdentifier("settings.profile.switch")
 
                 manageProfilesRow
@@ -98,7 +98,7 @@ struct AccountsSettingsView: View {
                     }
                     .foregroundStyle(.destructive)
                 }
-                .plinxSettingsRowButton()
+                .plinxSettingsRowButton(focusID: "settings.logOut")
                 .disabled(isSigningOut)
                 .accessibilityIdentifier("settings.logOut")
             }
@@ -187,7 +187,7 @@ struct AccountsSettingsView: View {
                 showsChevron: true
             )
         }
-        .plinxSettingsRowButton()
+        .plinxSettingsRowButton(focusID: "settings.profiles.manage")
         .accessibilityIdentifier("settings.profiles.manage")
         #else
         PlinxSettingsLink(
@@ -213,18 +213,18 @@ struct AccountsSettingsView: View {
             serverRow(session)
             if session.status == .needsReauthentication {
                 Button("settings.accounts.reconnect") { reconnectingAccount = account }
-                    .plinxSettingsRowButton()
+                    .plinxSettingsRowButton(focusID: "settings.accounts.reconnect.\(session.identity.stableKey)")
             }
         }
         if sessionManager.registry.linkStatuses[account.id] == .needsReauthentication, sessions.isEmpty {
             Button("settings.accounts.reconnect") { reconnectingAccount = account }
-                .plinxSettingsRowButton()
+                .plinxSettingsRowButton(focusID: "settings.accounts.reconnect.\(account.id)")
         }
         Button(role: .destructive) { accountPendingRemoval = account } label: {
             Text("settings.accounts.remove")
                 .foregroundStyle(.destructive)
         }
-        .plinxSettingsRowButton()
+        .plinxSettingsRowButton(focusID: "settings.accounts.remove.\(account.id)")
         .accessibilityIdentifier("settings.accounts.remove.\(account.id)")
     }
 
@@ -241,7 +241,7 @@ struct AccountsSettingsView: View {
                     .foregroundStyle(.textTertiary)
             }
         }
-        .plinxSettingsRowButton()
+        .plinxSettingsRowButton(focusID: "settings.accounts.server.\(session.identity.stableKey)")
         .accessibilityIdentifier("settings.accounts.server.\(session.identity.stableKey)")
         #else
         // Separate controls rather than a NavigationLink, which would swallow taps on the toggle.

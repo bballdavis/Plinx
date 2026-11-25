@@ -215,25 +215,33 @@ final class AppleTVInteractionUITests: XCTestCase {
         assertFocused(field)
     }
 
+    /// Settings opens with focus on the selected sidebar row, Kids and content.
     func test_settings_hasDeterministicFirstFocus() {
         let app = launch(screen: "settings")
-        assertFocused(app.buttons["settings.libraries"], timeout: 8)
+        assertFocused(app.buttons["settings.section.kids"], timeout: 8)
         XCTAssertFalse(app.buttons["settings.close"].exists)
+        XCTAssertTrue(app.buttons["settings.rating.movie"].waitForExistence(timeout: 8))
         capture(name: "tvOS-4K-settings-focused-row")
     }
 
     func test_youtarrSettings_usesDarkSingleSurfaceEntryRows() {
         let app = launch(screen: "settings")
-        let libraries = app.buttons["settings.libraries"]
-        assertFocused(libraries, timeout: 8)
+        let kids = app.buttons["settings.section.kids"]
+        let requests = app.buttons["settings.section.requests"]
+        assertFocused(kids, timeout: 8)
 
-        move(.down, count: 3)
+        for _ in 0..<8 where !requests.hasFocus {
+            XCUIRemote.shared.press(.down)
+        }
+        assertFocused(requests)
+        XCUIRemote.shared.press(.right)
         let youtarr = app.buttons["settings.youtarr"]
-        assertFocused(youtarr)
+        assertFocused(youtarr, timeout: 8)
         XCUIRemote.shared.press(.select)
 
         let baseURL = app.textFields["youtarr.settings.baseURL.field"]
         XCTAssertTrue(baseURL.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["settings.breadcrumb"].exists || app.otherElements["settings.breadcrumb"].exists)
         if !baseURL.hasFocus {
             XCUIRemote.shared.press(.down)
         }
@@ -241,26 +249,28 @@ final class AppleTVInteractionUITests: XCTestCase {
         capture(name: "tvOS-4K-youtarr-dark-single-surface-fields")
     }
 
+    /// Up from the first sidebar row reaches the selected Settings header action; Down from the header returns to the
+    /// selected sidebar row.
     func test_settings_upAndDownMovesBetweenContentAndPersistentHeader() {
         let app = launch(screen: "settingsNavigation")
-        let libraries = app.buttons["settings.libraries"]
+        let kids = app.buttons["settings.section.kids"]
         let settings = app.buttons["main.tab.settings"]
 
-        assertFocused(libraries, timeout: 8)
+        assertFocused(kids, timeout: 8)
         XCTAssertEqual(app.staticTexts["tv.shell.context.title"].label, "Settings")
         XCUIRemote.shared.press(.up)
         assertFocused(settings)
         XCUIRemote.shared.press(.down)
-        assertFocused(libraries)
+        assertFocused(kids)
     }
 
     func test_settings_headerTabClosesAndRestoresDestinationFocus() {
         let app = launch(screen: "settingsNavigation")
-        let libraries = app.buttons["settings.libraries"]
+        let kids = app.buttons["settings.section.kids"]
         let settings = app.buttons["main.tab.settings"]
         let home = app.buttons["main.tab.home"]
 
-        assertFocused(libraries, timeout: 8)
+        assertFocused(kids, timeout: 8)
         XCUIRemote.shared.press(.up)
         assertFocused(settings)
         move(.left, count: 3)
@@ -276,42 +286,57 @@ final class AppleTVInteractionUITests: XCTestCase {
         assertFocused(app.buttons["settings.fixture.restored.home"])
     }
 
+    /// Menu on a subpage pops one page; Menu on a section's first page moves focus to the sidebar; Menu in the
+    /// sidebar closes Settings.
     func test_settings_menuPopsSubpageBeforeClosingRoot() {
         let app = launch(screen: "settingsNavigation")
-        let libraries = app.buttons["settings.libraries"]
+        let kids = app.buttons["settings.section.kids"]
         let movieRating = app.buttons["settings.rating.movie"]
 
-        assertFocused(libraries, timeout: 8)
-        XCUIRemote.shared.press(.select)
-        XCTAssertTrue(
-            app.descendants(matching: .any)["settings.libraries.screen"]
-                .waitForExistence(timeout: 8)
-        )
-        XCTAssertTrue(app.buttons["settings.back"].exists)
-        capture(name: "tvOS-4K-settings-subpage-back")
-
-        XCUIRemote.shared.press(.menu)
-        assertFocused(libraries, timeout: 8)
-        XCTAssertFalse(app.staticTexts["settings.fixture.closed"].exists)
-
-        for _ in 0..<20 where !movieRating.hasFocus {
-            XCUIRemote.shared.press(.down)
-        }
+        assertFocused(kids, timeout: 8)
+        XCUIRemote.shared.press(.right)
         assertFocused(movieRating, timeout: 8)
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(
             app.descendants(matching: .any)["settings.rating.screen"]
                 .waitForExistence(timeout: 8)
         )
+        XCTAssertTrue(app.buttons["settings.back"].exists)
+        capture(name: "tvOS-4K-settings-subpage-back")
 
         XCUIRemote.shared.press(.menu)
         assertFocused(movieRating, timeout: 8)
         XCTAssertFalse(app.staticTexts["settings.fixture.closed"].exists)
 
         XCUIRemote.shared.press(.menu)
+        assertFocused(kids, timeout: 8)
+        XCTAssertFalse(app.staticTexts["settings.fixture.closed"].exists)
+
+        XCUIRemote.shared.press(.menu)
         XCTAssertTrue(
             app.staticTexts["settings.fixture.closed"].waitForExistence(timeout: 8)
         )
+    }
+
+    /// Moving down the sidebar previews each section in the detail column; Right enters it.
+    func test_settings_sidebarSelectsSectionsAndRightEntersTheDetail() {
+        let app = launch(screen: "settingsNavigation")
+        let kids = app.buttons["settings.section.kids"]
+        let about = app.buttons["settings.section.about"]
+
+        assertFocused(kids, timeout: 8)
+        XCTAssertFalse(app.buttons["settings.section.downloads"].exists, "Apple TV has no Downloads section")
+        for _ in 0..<10 where !about.hasFocus {
+            XCUIRemote.shared.press(.down)
+        }
+        assertFocused(about)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.section.about.page"].waitForExistence(timeout: 8)
+        )
+        XCTAssertTrue(app.descendants(matching: .any)["settings.about.plinx"].exists, "Addresses show as text")
+        XCUIRemote.shared.press(.right)
+        assertFocused(app.buttons["settings.licenses"], timeout: 8)
+        capture(name: "tvOS-4K-settings-about")
     }
 
     func test_playerPreparation_hasFocusedBackAction() {
@@ -406,15 +431,15 @@ final class AppleTVInteractionUITests: XCTestCase {
 
     func test_settings_usesLargeGroupedRows_andReadableRatingChooser() {
         let app = launch(screen: "settings")
+        let kids = app.buttons["settings.section.kids"]
         let movieRating = app.buttons["settings.rating.movie"]
 
         XCTAssertTrue(movieRating.waitForExistence(timeout: 8))
         XCTAssertGreaterThanOrEqual(movieRating.frame.height, 72)
 
-        for _ in 0..<20 where !movieRating.hasFocus {
-            XCUIRemote.shared.press(.down)
-        }
-        XCTAssertTrue(movieRating.hasFocus)
+        assertFocused(kids, timeout: 8)
+        XCUIRemote.shared.press(.right)
+        assertFocused(movieRating, timeout: 8)
         XCUIRemote.shared.press(.select)
 
         let focusedChoice = app.buttons.matching(

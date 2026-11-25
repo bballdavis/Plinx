@@ -2,16 +2,110 @@ import PlinxUI
 import SwiftUI
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Shared controls for parent-only Settings subpages.
+// Shared building blocks of the Settings pages.
 //
-// iPhone and iPad use native grouped-list controls. Apple TV never shows the
-// native picker or toggle plates: a choice pushes a Plinx-styled list, and
-// toggles take `PlinxSettingsToggleStyle` from `plinxSettingsChrome()`, so
-// every focusable row keeps the Settings focus treatment.
+// iPhone and iPad use native grouped-list controls: a page is a List, a link
+// is a NavigationLink and a choice is a menu Picker. Apple TV renders the same
+// pages in the split layout (Platform/tvOS/Settings): a page is the eager
+// `SettingsList`, a link and a choice push a page with `SettingsNavigation`,
+// and every control registers with the settings focus system
+// (`plinxSettingsFocus`), so the detail column focuses the first control when a
+// page opens and restores the last one when it comes back. Apple TV never shows
+// the native picker or toggle plates; rows take the Plinx settings row styles.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// One page of Settings: a section's first page or a page pushed from it.
+///
+/// Every section and subpage is built from `Section`s inside this container,
+/// so the three layouts render the same content.
+struct PlinxSettingsPage<Content: View>: View {
+    private let title: Text
+    private let identifier: String?
+    private let content: Content
+
+    init(_ title: Text, identifier: String? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.identifier = identifier
+        self.content = content()
+    }
+
+    var body: some View {
+        #if os(tvOS)
+        // The split layout's header shows the title and the breadcrumb.
+        SettingsList(identifier: identifier) {
+            content
+        }
+        #else
+        List {
+            content
+        }
+        .plinxSettingsListPage(title: title)
+        .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
+        #endif
+    }
+}
+
+/// A row that opens another Settings page. The label carries an optional
+/// current value on its trailing side, like "4 of 5 shown".
+struct PlinxSettingsLink<Destination: View>: View {
+    private let title: Text
+    private let systemImage: String?
+    private let value: Text?
+    private let identifier: String?
+    private let destination: () -> Destination
+    #if os(tvOS)
+    @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+    @State private var fallbackFocusID = UUID().uuidString
+    #endif
+
+    init(
+        _ title: Text,
+        systemImage: String? = nil,
+        value: Text? = nil,
+        identifier: String? = nil,
+        @ViewBuilder destination: @escaping () -> Destination
+    ) {
+        self.title = title
+        self.systemImage = systemImage
+        self.value = value
+        self.identifier = identifier
+        self.destination = destination
+    }
+
+    var body: some View {
+        #if os(tvOS)
+        Group {
+            if let navigation {
+                Button {
+                    navigation.push(title, content: destination)
+                } label: {
+                    PlinxSettingsRowLabel(title, systemImage: systemImage, value: value, showsChevron: true)
+                }
+            } else {
+                NavigationLink {
+                    destination()
+                } label: {
+                    PlinxSettingsRowLabel(title, systemImage: systemImage, value: value, showsChevron: true)
+                }
+            }
+        }
+        .plinxSettingsListButton()
+        .settingsFocus(identifier ?? fallbackFocusID)
+        .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
+        #else
+        NavigationLink {
+            destination()
+        } label: {
+            // The list adds its own disclosure indicator.
+            PlinxSettingsRowLabel(title, systemImage: systemImage, value: value)
+        }
+        .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
+        #endif
+    }
+}
+
 /// One setting chosen from a short list of values: a menu on iPhone and iPad,
-/// a page of options on Apple TV.
+/// a page of options on Apple TV (upstream's `SettingsPicker`).
 struct PlinxSettingsChoice<Value: Hashable>: View {
     private let title: Text
     private let systemImage: String?
@@ -21,6 +115,10 @@ struct PlinxSettingsChoice<Value: Hashable>: View {
     private let optionIdentifier: ((Value) -> String)?
     private let pageIdentifier: String?
     private let optionLabel: (Value) -> Text
+    #if os(tvOS)
+    @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+    @State private var fallbackFocusID = UUID().uuidString
+    #endif
 
     init(
         _ title: Text,
@@ -44,19 +142,21 @@ struct PlinxSettingsChoice<Value: Hashable>: View {
 
     var body: some View {
         #if os(tvOS)
-        NavigationLink {
-            PlinxSettingsChoiceList(
-                title: title,
-                options: options,
-                selection: $selection,
-                optionIdentifier: optionIdentifier,
-                pageIdentifier: pageIdentifier,
-                optionLabel: optionLabel
-            )
+        Button {
+            navigation?.push(title) {
+                SettingsOptionsView(
+                    selection: $selection,
+                    options: options,
+                    optionIdentifier: optionIdentifier,
+                    pageIdentifier: pageIdentifier,
+                    optionTitle: optionLabel
+                )
+            }
         } label: {
             PlinxSettingsRowLabel(title, systemImage: systemImage, value: optionLabel(selection), showsChevron: true)
         }
         .plinxSettingsListButton()
+        .settingsFocus(identifier ?? fallbackFocusID)
         .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
         #else
         Picker(selection: $selection) {
@@ -80,59 +180,16 @@ struct PlinxSettingsChoice<Value: Hashable>: View {
     }
 }
 
-#if os(tvOS)
-/// The values of a `PlinxSettingsChoice`, one focusable row each. Choosing a
-/// value keeps the page open; Menu goes back.
-private struct PlinxSettingsChoiceList<Value: Hashable>: View {
-    let title: Text
-    let options: [Value]
-    @Binding var selection: Value
-    let optionIdentifier: ((Value) -> String)?
-    let pageIdentifier: String?
-    let optionLabel: (Value) -> Text
-
-    @FocusState private var focusedIndex: Int?
-
-    var body: some View {
-        PlinxSettingsPage(title, identifier: pageIdentifier) {
-            Section {
-                ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                    let isSelected = option == selection
-                    Button {
-                        selection = option
-                    } label: {
-                        HStack(spacing: PlinxSettingsMetrics.rowSpacing) {
-                            optionLabel(option)
-                            Spacer(minLength: PlinxSettingsMetrics.rowSpacing)
-                            if isSelected {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.rowTitle)
-                                    .foregroundStyle(Color.accentColor)
-                            }
-                        }
-                    }
-                    .plinxSettingsListButton(isSelected: isSelected)
-                    .focused($focusedIndex, equals: index)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                    .modifier(PlinxSettingsOptionalIdentifier(identifier: optionIdentifier?(option)))
-                }
-            }
-        }
-        .onAppear {
-            focusedIndex = options.firstIndex(of: selection) ?? 0
-        }
-    }
-}
-#endif
-
 /// A switch with an optional explanation underneath.
 struct PlinxSettingsToggle: View {
     private let title: Text
     private let systemImage: String?
     @Binding private var isOn: Bool
     private let description: Text?
-
     private let identifier: String?
+    #if os(tvOS)
+    @State private var fallbackFocusID = UUID().uuidString
+    #endif
 
     init(
         _ title: Text,
@@ -162,7 +219,8 @@ struct PlinxSettingsToggle: View {
                 }
             }
             #if os(tvOS)
-            .plinxSettingsSingleSurfaceRow()
+            .toggleStyle(PlinxSettingsToggleStyle())
+            .settingsFocus(identifier ?? fallbackFocusID)
             #endif
             .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
 
@@ -176,9 +234,6 @@ struct PlinxSettingsToggle: View {
                     #endif
             }
         }
-        #if os(tvOS)
-        .listRowBackground(Color.clear)
-        #endif
     }
 
     private var descriptionSpacing: CGFloat {
@@ -194,76 +249,6 @@ struct PlinxSettingsToggle: View {
         .cardMetadata
         #else
         .footnote
-        #endif
-    }
-}
-
-/// One page of Settings: a section's first page or a page pushed from it.
-///
-/// iPhone and iPad draw it as a grouped list with the page title in the
-/// navigation bar. Every section and subpage is built from `Section`s inside
-/// this container, so the three layouts render the same content.
-struct PlinxSettingsPage<Content: View>: View {
-    private let title: Text
-    private let identifier: String?
-    private let content: Content
-
-    init(_ title: Text, identifier: String? = nil, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.identifier = identifier
-        self.content = content()
-    }
-
-    var body: some View {
-        List {
-            content
-        }
-        .plinxSettingsListPage(title: title)
-        .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
-    }
-}
-
-/// A row that opens another Settings page. The label carries an optional
-/// current value on its trailing side, like "4 of 5 shown".
-struct PlinxSettingsLink<Destination: View>: View {
-    private let title: Text
-    private let systemImage: String?
-    private let value: Text?
-    private let identifier: String?
-    private let destination: () -> Destination
-
-    init(
-        _ title: Text,
-        systemImage: String? = nil,
-        value: Text? = nil,
-        identifier: String? = nil,
-        @ViewBuilder destination: @escaping () -> Destination
-    ) {
-        self.title = title
-        self.systemImage = systemImage
-        self.value = value
-        self.identifier = identifier
-        self.destination = destination
-    }
-
-    var body: some View {
-        NavigationLink {
-            destination()
-        } label: {
-            PlinxSettingsRowLabel(title, systemImage: systemImage, value: value, showsChevron: Self.drawsChevron)
-        }
-        #if os(tvOS)
-        .plinxSettingsListButton()
-        #endif
-        .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
-    }
-
-    /// iPhone and iPad lists add their own disclosure indicator.
-    private static var drawsChevron: Bool {
-        #if os(tvOS)
-        true
-        #else
-        false
         #endif
     }
 }
@@ -310,23 +295,32 @@ struct PlinxSettingsRowLabel: View {
 
 extension View {
     /// A button row of a Settings page: the Settings focus surface on Apple
-    /// TV; the list's own row on iPhone and iPad.
+    /// TV, registered with the settings focus system under `focusID`; the
+    /// list's own row on iPhone and iPad.
     @ViewBuilder
-    func plinxSettingsRowButton() -> some View {
+    func plinxSettingsRowButton(focusID: String? = nil) -> some View {
         #if os(tvOS)
-        plinxSettingsListButton()
+        if let focusID {
+            plinxSettingsListButton()
+                .settingsFocus(focusID)
+        } else {
+            plinxSettingsListButton()
+        }
         #else
         self
         #endif
     }
-}
 
-extension View {
     /// Registers a control with the Apple TV settings focus system, so the
     /// detail column can focus it when a page opens and restore it when the
     /// page comes back. Does nothing on iPhone and iPad.
+    @ViewBuilder
     func plinxSettingsFocus(_ id: String, isDefault: Bool = false, exitsLeft: Bool = true) -> some View {
+        #if os(tvOS)
+        settingsFocus(id, isDefault: isDefault, exitsLeft: exitsLeft)
+        #else
         self
+        #endif
     }
 }
 
@@ -355,7 +349,8 @@ struct PlinxSettingsOptionalIdentifier: ViewModifier {
 }
 
 extension View {
-    /// Grouped-list page treatment shared by Plinx Settings subpages.
+    /// Grouped-list treatment of a Settings page on iPhone and iPad, and of a
+    /// screen pushed or presented outside the Apple TV split.
     func plinxSettingsListPage(title: Text) -> some View {
         navigationTitle(title)
             #if os(tvOS)

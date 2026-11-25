@@ -31,7 +31,10 @@ struct YoutarrSettingsView: View {
     }
 
     var body: some View {
-        Form {
+        PlinxSettingsPage(
+            Text("youtarr.settings.title", tableName: "Plinx"),
+            identifier: "settings.youtarr.screen"
+        ) {
             Section {
                 #if os(tvOS)
                 PlinxTVTextEntry(
@@ -232,8 +235,6 @@ struct YoutarrSettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(Text("youtarr.settings.title", tableName: "Plinx"))
-        .plinxSettingsChrome()
         .task {
             baseURL = configurationStore.storedBaseURL ?? ""
             isConfigured = configurationStore.isConfigured()

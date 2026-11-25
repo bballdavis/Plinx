@@ -864,6 +864,12 @@ private struct ParentalGateUITestHarness: View {
                             focusedShellTarget = .settings
                         }
                     )
+                    .toolbar(.hidden, for: .navigationBar)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        Color.clear
+                            .frame(height: PlinxTVShellMetrics.contentClearance + 12)
+                            .accessibilityHidden(true)
+                    }
                 }
             } else {
                 ParentalGateView(
