@@ -190,17 +190,14 @@ struct PlinxPlaylistDetailView: View {
                     spacing: 38
                 ) {
                     ForEach(allowedEntries) { entry in
-                        PlinxLibraryPortraitMediaCard(
+                        MediaItemCard(
                             media: entry.media,
+                            shape: .poster,
                             width: 220,
-                            showsLabels: true
-                        ) {
-                            onSelectMedia(entry.media)
-                        }
-                        .plinxQuickActionLongPress {
-                            onLongPressMedia(entry.media)
-                        }
-                        .accessibilityIdentifier("playlist.item.\(entry.media.id)")
+                            cardIdentifier: "playlist.item.\(entry.media.id)",
+                            onTap: { onSelectMedia(entry.media) },
+                            onLongPress: { onLongPressMedia(entry.media) }
+                        )
                     }
                 }
             }

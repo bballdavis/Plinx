@@ -127,7 +127,7 @@ struct LiveTVProgramDetailView: View {
             badges
             if current.isCurrentlyAiring {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    CardProgressBar(progress: current.progress(at: context.date))
+                    PlinxCardProgress(value: current.progress(at: context.date))
                         .frame(maxWidth: 640)
                 }
             }

@@ -206,6 +206,16 @@ final class BrandingAssetsTests: XCTestCase {
             ("LiquidGlassButton(", "use .plinx(.brand) on the parental gate (step 5)"),
             ("PlinxActionButtonStyle", "use PlinxButtonStyle (step 5)"),
             ("PlinxOnboardingActionButton", "use PlinxButtonStyle (step 5)"),
+            ("HomeMediaCardBody", "use MediaItemCard (step 6)"),
+            ("PlinxLibraryPortraitMediaCard", "use MediaItemCard (step 6)"),
+            ("PlinxLibraryLandscapeMediaCard", "use MediaItemCard (step 6)"),
+            ("PlinxLibraryCardPlaceholder", "use PlinxMediaCard.placeholder (step 6)"),
+            ("PortraitMediaCard(", "use MediaItemCard (step 6)"),
+            ("LandscapeMediaCard(", "use MediaItemCard (step 6)"),
+            (" FolderCard(", "use MediaFolderCard (step 6)"),
+            ("WatchStatusBadge(", "use MediaWatchBadge or the card's badge (step 6)"),
+            ("CardProgressBar(", "use PlinxCardProgress (step 6)"),
+            (" SkeletonCard(", "use PlinxMediaCard.placeholder (step 6)"),
         ]
         let excludedFolders: Set<String> = ["UnitTests", "UnitTestsTV", "UITests", "UITestsTV", "CoreTests"]
         let root = Self.appSourceRoot

@@ -56,7 +56,7 @@ struct LiveTVChannelListView: View {
                         .font(.rowTitle)
                         .foregroundStyle(.textPrimary)
                         .lineLimit(1)
-                    CardProgressBar(progress: current.progress(at: now))
+                    PlinxCardProgress(value: current.progress(at: now))
                         .frame(maxWidth: 160)
                 } else {
                     Text(channel.displayTitle)

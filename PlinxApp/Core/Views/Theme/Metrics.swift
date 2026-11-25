@@ -41,10 +41,11 @@ extension LayoutMetrics {
         }
     }
 
+    /// Card size in a rail. Plinx cards ignore the upstream poster size setting, so only Live TV passes a scale.
     static func cardSize(
         for layout: MediaCarousel.Layout,
         sizeClass: UserInterfaceSizeClass?,
-        posterScale: CGFloat,
+        posterScale: CGFloat = 1,
     ) -> CGSize {
         let height = baseCardHeight(for: layout, sizeClass: sizeClass) * posterScale
         switch layout {

@@ -83,7 +83,7 @@ struct LiveTVProgramCard: View {
         .overlay(alignment: .bottomLeading) {
             if let program = item.program, program.isCurrentlyAiring {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    CardProgressBar(progress: program.progress(at: context.date))
+                    PlinxCardProgress(value: program.progress(at: context.date))
                 }
                 .padding(.horizontal, 10)
                 .padding(.bottom, 10)

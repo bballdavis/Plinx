@@ -21,7 +21,6 @@ struct PlinxCollectionDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(MediaServices.self) private var mediaServices
     @Environment(\.preferredLandscapeArtworkKind) private var preferredLandscapeArtworkKind
     #if os(tvOS)
     @FocusState private var focusedTarget: PlinxCollectionFocusTarget?
@@ -42,17 +41,29 @@ struct PlinxCollectionDetailView: View {
         self.contentFocusRequest = contentFocusRequest
     }
 
-    private var columns: [GridItem] {
-        #if os(tvOS)
-        if usesLandscapeCollectionGrid {
-            [GridItem(.adaptive(minimum: 320, maximum: 340), spacing: 28)]
-        } else {
-            [GridItem(.adaptive(minimum: 200, maximum: 220), spacing: 28)]
-        }
-        #else
-        [GridItem(.adaptive(minimum: 140, maximum: 180), spacing: 12)]
-        #endif
+    #if os(tvOS)
+    private var cardWidth: CGFloat {
+        usesLandscapeCollectionGrid ? 320 : 200
     }
+
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: cardWidth, maximum: cardWidth), spacing: 32)]
+    }
+    #else
+    @State private var gridContainerWidth: CGFloat = 0
+
+    /// The library's grid: as many poster columns as fit, widened to fill the width.
+    private var gridMetrics: LibraryCardLayoutPolicy.GridMetrics {
+        LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: libraryGridAvailableWidth(containerWidth: gridContainerWidth),
+            usesLandscapeCards: false
+        )
+    }
+
+    private var columns: [GridItem] {
+        libraryGridColumns(gridMetrics)
+    }
+    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -85,13 +96,16 @@ struct PlinxCollectionDetailView: View {
                                 .padding(.horizontal, 16)
                                 .padding(.top, 8)
                         }
-                        LazyVGrid(columns: columns, spacing: 12) {
+                        LazyVGrid(columns: columns, spacing: gridRowSpacing) {
                             ForEach(viewModel.items, id: \.id) { item in
                                 collectionItem(item)
                             }
                         }
                         .padding(collectionGridPadding)
                     }
+                    #if !os(tvOS)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { gridContainerWidth = $0 }
+                    #endif
                 }
             }
         }
@@ -137,16 +151,16 @@ struct PlinxCollectionDetailView: View {
         #if os(tvOS)
         36
         #else
-        16
+        libraryGridHorizontalPadding
         #endif
     }
 
-    private func artworkViewModel(for item: MediaDisplayItem) -> MediaImageViewModel {
-        MediaImageViewModel(
-            services: mediaServices,
-            artworkKind: .thumb,
-            media: item
-        )
+    private var gridRowSpacing: CGFloat {
+        #if os(tvOS)
+        32
+        #else
+        16
+        #endif
     }
 
     #if os(tvOS)
@@ -205,50 +219,37 @@ struct PlinxCollectionDetailView: View {
         preferredLandscapeArtworkKind != nil || viewModel.items.contains { $0.type == .clip }
     }
 
-    private func usesLandscapeCard(for item: MediaDisplayItem) -> Bool {
-        preferredLandscapeArtworkKind != nil || item.type == .clip
-    }
     #endif
 
     @ViewBuilder
     private func collectionItem(_ item: MediaDisplayItem) -> some View {
         #if os(tvOS)
-        let isFocused = focusedTarget == .item(item.id)
-        let aspectRatio = usesLandscapeCard(for: item) ? (16.0 / 9.0) : (2.0 / 3.0)
-        Button {
-            onSelectMedia(item)
-        } label: {
-            MediaImageView(viewModel: artworkViewModel(for: item))
-                .aspectRatio(aspectRatio, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .plinxFocusSurface(
-                    isSelected: false,
-                    isFocused: isFocused,
-                    style: PlinxFocusSurfaceStyle(cornerRadius: 14)
-                )
-        }
-        .buttonStyle(PlinkButtonStyle())
-        .focusEffectDisabled()
+        MediaItemCard(
+            media: item,
+            shape: usesLandscapeCollectionGrid ? .landscape : .poster,
+            width: cardWidth,
+            // The collection's own thumbnails, as the grid has always shown.
+            artworkKind: .thumb,
+            // The collection page has no hero to point at the focused card.
+            reportsFocus: false,
+            onTap: { onSelectMedia(item) },
+            onLongPress: { onLongPressMedia(item) }
+        )
         .focused($focusedTarget, equals: .item(item.id))
         .onMoveCommand { direction in
             guard direction == .up,
                   item.id == viewModel.items.first?.id else { return }
             focusedTarget = .back
         }
-        .plinxQuickActionLongPress {
-            onLongPressMedia(item)
-        }
-        .accessibilityLabel(Text(item.primaryLabel))
         #else
-        MediaImageView(viewModel: artworkViewModel(for: item))
-            .aspectRatio(2 / 3, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .contentShape(Rectangle())
-            .plinxMediaCardInteraction(
-                onTap: { onSelectMedia(item) },
-                onLongPress: { onLongPressMedia(item) }
-            )
-            .accessibilityLabel(Text(item.primaryLabel))
+        MediaItemCard(
+            media: item,
+            shape: .poster,
+            width: gridMetrics.cardWidth,
+            artworkKind: .thumb,
+            onTap: { onSelectMedia(item) },
+            onLongPress: { onLongPressMedia(item) }
+        )
         #endif
     }
 

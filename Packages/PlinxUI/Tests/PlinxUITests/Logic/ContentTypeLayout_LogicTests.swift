@@ -12,6 +12,7 @@
 //   - Fixture factories produce the correct aspect ratios
 //   - Progress clamping logic: values > 1.0 render at max (1.0)
 //   - nil progress → no bar; 0.0 progress → no bar
+//   - At most two metadata lines, without empty ones
 //
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -60,12 +61,12 @@ struct ContentTypeFixtureTests {
 
     @Test func movieCardHasPortraitRatio() {
         let card = ContentTypeFixtures.movieCard()
-        #expect(card.aspectRatio == .portraitCard)
+        #expect(card.shape.aspectRatio == .portraitCard)
     }
 
     @Test func movieCardHasYearSubtitle() {
         let card = ContentTypeFixtures.movieCard(title: "Encanto", subtitle: "2021")
-        #expect(card.subtitle == "2021")
+        #expect(card.metadata.first == "2021")
     }
 
     @Test func movieCardTitleIsPropagated() {
@@ -81,12 +82,12 @@ struct ContentTypeFixtureTests {
 
     @Test func tvCardHasPortraitRatio() {
         let card = ContentTypeFixtures.tvCard()
-        #expect(card.aspectRatio == .portraitCard)
+        #expect(card.shape.aspectRatio == .portraitCard)
     }
 
     @Test func tvCardHasSeasonCountSubtitle() {
         let card = ContentTypeFixtures.tvCard(title: "Bluey", subtitle: "3 Seasons")
-        #expect(card.subtitle == "3 Seasons")
+        #expect(card.metadata.first == "3 Seasons")
     }
 
     @Test func tvCardHasNoProgress() {
@@ -97,7 +98,7 @@ struct ContentTypeFixtureTests {
 
     @Test func episodeCardHasPortraitRatio() {
         let card = ContentTypeFixtures.episodeCard()
-        #expect(card.aspectRatio == .portraitCard)
+        #expect(card.shape.aspectRatio == .portraitCard)
     }
 
     @Test func episodeCardHasProgress() {
@@ -107,45 +108,45 @@ struct ContentTypeFixtureTests {
 
     @Test func episodeCardEpisodeInfoInSubtitle() {
         let card = ContentTypeFixtures.episodeCard(show: "Bluey", episodeInfo: "S3 • E12")
-        #expect(card.subtitle == "S3 • E12")
+        #expect(card.metadata.first == "S3 • E12")
     }
 
     // ── Clips / YouTube ───────────────────────────────────────────────────────
 
     @Test func clipCardHasLandscapeRatio() {
         let card = ContentTypeFixtures.clipCard()
-        #expect(card.aspectRatio == .landscapeCard)
+        #expect(card.shape.aspectRatio == .landscapeCard)
     }
 
     @Test func clipCardRatioIsSixteenNinths() {
         let card = ContentTypeFixtures.clipCard()
-        #expect(abs(card.aspectRatio - 16.0 / 9.0) < 0.001)
+        #expect(abs(card.shape.aspectRatio - 16.0 / 9.0) < 0.001)
     }
 
     @Test func clipCardLandscapeRatioDiffersFromMoviePortraitRatio() {
         let movie = ContentTypeFixtures.movieCard()
         let clip  = ContentTypeFixtures.clipCard()
-        #expect(clip.aspectRatio != movie.aspectRatio,
+        #expect(clip.shape.aspectRatio != movie.shape.aspectRatio,
             "Clip and movie cards must have DIFFERENT aspect ratios")
     }
 
     @Test func clipCardsArrayAllHaveLandscapeRatio() {
         for card in ContentTypeFixtures.clipCards {
-            #expect(card.aspectRatio == .landscapeCard,
+            #expect(card.shape.aspectRatio == .landscapeCard,
                 "All items in clipCards must be landscape — found portrait in: \(card.title)")
         }
     }
 
     @Test func movieCardsArrayAllHavePortraitRatio() {
         for card in ContentTypeFixtures.movieCards {
-            #expect(card.aspectRatio == .portraitCard,
+            #expect(card.shape.aspectRatio == .portraitCard,
                 "All items in movieCards must be portrait — found landscape in: \(card.title)")
         }
     }
 
     @Test func tvShowCardsArrayAllHavePortraitRatio() {
         for card in ContentTypeFixtures.tvShowCards {
-            #expect(card.aspectRatio == .portraitCard,
+            #expect(card.shape.aspectRatio == .portraitCard,
                 "All items in tvShowCards must be portrait — found landscape in: \(card.title)")
         }
     }
@@ -156,27 +157,57 @@ struct ContentTypeFixtureTests {
 @MainActor
 struct ProgressBarLogicTests {
 
+    private func card(progress: Double?) -> FixtureCard {
+        ContentTypeFixtures.card(.poster, title: "T", progress: progress)
+    }
+
     @Test func nilProgressIsHidden() {
-        #expect(PlinxMediaCard(title: "T").progress == nil)
+        #expect(card(progress: nil).resolvedProgress == nil)
     }
 
     @Test func positiveProgressIsPropagated() {
-        #expect(PlinxMediaCard(title: "T", progress: 0.5).progress == 0.5)
+        #expect(card(progress: 0.5).resolvedProgress == 0.5)
     }
 
-    @Test func zeroProgressIsZero() {
-        // 0.0 is a valid value — the view hides the bar when progress = 0.
-        #expect(PlinxMediaCard(title: "T", progress: 0.0).progress == 0.0)
+    @Test func zeroProgressDrawsNoBar() {
+        #expect(card(progress: 0.0).resolvedProgress == nil)
     }
 
-    @Test func progressCanExceedOneForClamping() {
-        // PlinxMediaCard accepts > 1.0; the View clamps rendering to max bar width.
-        let card = PlinxMediaCard(title: "T", progress: 1.5)
-        #expect((card.progress ?? 0) > 1.0, "Model accepts over-full; view must clamp")
+    @Test func overFullProgressClampsToAFullBar() {
+        let card = card(progress: 1.5)
+        #expect(card.progress == 1.5, "The card keeps what it is given")
+        #expect(card.resolvedProgress == 1.0, "and draws at most a full bar")
+    }
+
+    @Test func nonFiniteOrNegativeProgressDrawsNoBar() {
+        #expect(PlinxCardMetrics.clampedProgress(.nan) == nil)
+        #expect(PlinxCardMetrics.clampedProgress(.infinity) == nil)
+        #expect(PlinxCardMetrics.clampedProgress(-0.2) == nil)
     }
 
     @Test func progressAtExactlyOneIsFullBar() {
-        #expect(PlinxMediaCard(title: "T", progress: 1.0).progress == 1.0)
+        #expect(card(progress: 1.0).resolvedProgress == 1.0)
+    }
+
+    @Test func progressViewClampsItsFill() {
+        #expect(PlinxCardProgress(value: 1.4).clampedValue == 1)
+        #expect(PlinxCardProgress(value: -1).clampedValue == 0)
+        #expect(PlinxCardProgress(value: 0.25).clampedValue == 0.25)
+    }
+}
+
+// MARK: - Labels
+
+@MainActor
+struct CardLabelTests {
+
+    @Test func keepsAtMostTwoMetadataLines() {
+        let card = ContentTypeFixtures.card(.poster, title: "T", metadata: ["One", "Two", "Three"])
+        #expect(card.metadata == ["One", "Two"])
+    }
+
+    @Test func dropsEmptyMetadataLines() {
+        #expect(PlinxCardMetrics.metadataLines([nil, "", "  ", "2016", "PG"]) == ["2016", "PG"])
     }
 }
 
@@ -220,7 +251,7 @@ struct LayoutTypeRatioMappingTests {
         // All movie fixtures must match what .portrait layout expects.
         let expectedRatio: CGFloat = .portraitCard
         for card in ContentTypeFixtures.movieCards {
-            #expect(card.aspectRatio == expectedRatio)
+            #expect(card.shape.aspectRatio == expectedRatio)
         }
     }
 
@@ -228,14 +259,14 @@ struct LayoutTypeRatioMappingTests {
         // All clip fixtures must match what .landscape layout expects.
         let expectedRatio: CGFloat = .landscapeCard
         for card in ContentTypeFixtures.clipCards {
-            #expect(card.aspectRatio == expectedRatio)
+            #expect(card.shape.aspectRatio == expectedRatio)
         }
     }
 
     @Test func episodeFixturesMatchPortraitLayout() {
         let expectedRatio: CGFloat = .portraitCard
         for card in ContentTypeFixtures.episodeCards {
-            #expect(card.aspectRatio == expectedRatio)
+            #expect(card.shape.aspectRatio == expectedRatio)
         }
     }
 }

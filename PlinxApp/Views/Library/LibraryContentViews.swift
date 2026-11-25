@@ -6,6 +6,7 @@ import UIKit
 #if !os(tvOS)
 struct PlinxLibraryRecommendedContentView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State var model: PlinxLibraryRecommendedModel
     let onSelectMedia: (MediaDisplayItem) -> Void
@@ -88,20 +89,15 @@ struct PlinxLibraryRecommendedContentView: View {
         }
     }
 
-    @ViewBuilder
     private func recommendedCard(_ media: MediaDisplayItem, layout: MediaCarousel.Layout) -> some View {
-        switch layout {
-        case .portrait:
-            PlinxLibraryPortraitMediaCard(media: media, showsLabels: true) {
-                onSelectMedia(media)
-            }
-            .plinxQuickActionLongPress { onLongPressMedia(media) }
-        case .landscape:
-            PlinxLibraryLandscapeMediaCard(media: media, showsLabels: true) {
-                onSelectMedia(media)
-            }
-            .plinxQuickActionLongPress { onLongPressMedia(media) }
-        }
+        let shape: PlinxCardShape = layout == .landscape ? .landscape : .poster
+        return MediaItemCard(
+            media: media,
+            shape: shape,
+            width: LayoutMetrics.cardSize(for: layout, sizeClass: sizeClass).width,
+            onTap: { onSelectMedia(media) },
+            onLongPress: { onLongPressMedia(media) }
+        )
     }
 
     private func layout(for hub: Hub) -> MediaCarousel.Layout {
@@ -193,7 +189,7 @@ struct PlinxLibraryBrowseContentView: View {
                         }
 
                         if let nextIndex = listing.nextIndex {
-                            PlinxLibraryCardPlaceholder(width: cardWidth, usesLandscapeCard: usesLandscapeCards)
+                            PlinxMediaCard.placeholder(shape: usesLandscapeCards ? .landscape : .poster, width: cardWidth)
                                 .task(id: nextIndex) {
                                     viewModel.itemAppeared(at: nextIndex)
                                 }
@@ -257,24 +253,15 @@ struct PlinxLibraryBrowseContentView: View {
     private func browseCard(_ item: LibraryBrowseItem) -> some View {
         switch item {
         case let .media(media):
-            if usesLandscapeCards {
-                PlinxLibraryLandscapeMediaCard(media: media, width: cardWidth, showsLabels: true) {
-                    onSelectMedia(media)
-                }
-                .plinxQuickActionLongPress { onLongPressMedia(media) }
-            } else {
-                PlinxLibraryPortraitMediaCard(media: media, width: cardWidth, showsLabels: true) {
-                    onSelectMedia(media)
-                }
-                .plinxQuickActionLongPress { onLongPressMedia(media) }
-            }
-        case let .folder(folder):
-            FolderCard(
-                title: folder.title,
-                height: cardHeight,
+            MediaItemCard(
+                media: media,
+                shape: usesLandscapeCards ? .landscape : .poster,
                 width: cardWidth,
-                showsLabels: true
-            ) {
+                onTap: { onSelectMedia(media) },
+                onLongPress: { onLongPressMedia(media) }
+            )
+        case let .folder(folder):
+            MediaFolderCard(title: folder.title, width: cardWidth, height: cardHeight) {
                 viewModel.enterFolder(folder)
             }
         }
@@ -305,10 +292,13 @@ struct PlinxLibraryCollectionsContentView: View {
 
                 LazyVGrid(columns: libraryGridColumns(gridMetrics), spacing: 16) {
                     ForEach(viewModel.items) { media in
-                        PlinxLibraryPortraitMediaCard(media: media, width: gridMetrics.cardWidth, showsLabels: true) {
-                            onSelectMedia(media)
-                        }
-                        .plinxQuickActionLongPress { onLongPressMedia(media) }
+                        MediaItemCard(
+                            media: media,
+                            shape: .poster,
+                            width: gridMetrics.cardWidth,
+                            onTap: { onSelectMedia(media) },
+                            onLongPress: { onLongPressMedia(media) }
+                        )
                         .task {
                             if media == viewModel.items.last {
                                 await viewModel.loadMore()

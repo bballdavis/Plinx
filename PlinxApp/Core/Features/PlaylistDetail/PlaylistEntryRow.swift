@@ -81,11 +81,11 @@ struct PlaylistEntryRow: View {
         .frame(width: metrics.wideSize.width, height: metrics.wideSize.height)
         .mediaArtworkStyle(.compact)
         .overlay(alignment: .topTrailing) {
-            WatchStatusBadge(media: media)
+            MediaWatchBadge(media: media)
         }
         .overlay(alignment: .bottom) {
             if let progress = media.viewProgressPercentage.map({ $0 / 100 }) {
-                CardProgressBar(progress: progress)
+                PlinxCardProgress(value: progress)
                     .padding(.horizontal, 6)
                     .padding(.bottom, 6)
             }

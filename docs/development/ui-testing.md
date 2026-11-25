@@ -36,25 +36,29 @@ Tests/PlinxUITests/
 
 ### Logic tests
 
-- aspect ratios for portrait vs landscape content
-- card width/layout rules
-- progress-bar visibility and clamping assumptions
+- aspect ratios for poster vs landscape content
+- card width/layout rules, and the Apple TV label gap that keeps a focused
+  card clear of its labels (`PlinxMediaCardTests`)
+- progress clamping: none at zero, a full bar above one
 - fixture integrity before snapshot runs
 - design token values (`Tokens/TokenTests`)
 - glass role fallbacks and the Apple TV card focus geometry (`Surfaces/SurfaceTests`)
 
 ### Snapshot tests
 
-- movie, TV, clip, and continue-watching cards
-- section-row layouts
+- the shared `PlinxMediaCard`, as the app draws it through `MediaItemCard`:
+  movie, TV, clip and Continue Watching cards with their badges, progress,
+  rating chip and labels (`MovieCard_`, `TVCard_`, `ClipCard_`,
+  `ContinueWatching_`), Home's section rows (`SectionRow_`), the Apple TV card
+  focus (`CardFocus_`), and the loading placeholder, artwork stand-ins and
+  Discover status lines (`CardPlaceholder_`)
 - each `plinxGlass` role, normal and with Reduce Transparency
   (`GlassRole_SnapshotTests`; layer snapshots do not render system materials,
   so they pin the strokes, shadows, panel base and opaque fallbacks)
 - each `PlinxButtonStyle` role resting, pressed and disabled, and chips
   selected and not (`ButtonRole_SnapshotTests`)
-- placeholder states
 - truncation behavior
-- device-specific regressions on compact and regular widths
+- the loading indicator on compact and regular widths
 
 ### App UI tests
 
@@ -177,9 +181,10 @@ capture when the simulator is otherwise ready.
 - only the active tab stack is mounted and eligible for focus
 - every primary tvOS action must be reachable with remote UDLR navigation
 - do not rely on touch, pointer, or click-only interactions on Apple TV
-- Home cards and Library tiles are real plain Buttons with one custom focus
-  surface; disable the native focus plate and never stack a second ring or
-  independently scaled outline inside the artwork
+- every media card (`MediaItemCard`) is a real plain Button with the one card
+  focus (`plinxCardFocus`) on its artwork; disable the native focus plate and
+  never stack a second ring or independently scaled outline inside the
+  artwork
 - Profile selection, its modal presentation, profile PIN controls, logout,
   player controls, track choices, and quick actions must likewise suppress the
   native white focus plate and preserve readable white content on dark surfaces
@@ -264,13 +269,16 @@ required before release.
 
 ## Device Coverage
 
-Snapshot/device coverage intentionally spans:
+The loading-indicator, error-view and lock snapshots in `SnapshotHarnessTests`
+span three device sizes:
 
 - compact iPhone width
 - standard iPhone width
 - large iPad width
 
-This catches regressions that only appear at one size class.
+This catches regressions that only appear at one size class. The token,
+glass, button and card suites render each component at a fixed size on the
+dark shell instead, so a reference changes only when the component does.
 
 ## Common Commands
 

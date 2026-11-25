@@ -524,7 +524,7 @@ struct PlinxHomeView: View {
                 .accessibilityIdentifier("home.section.\(sectionKey)")
 
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: cardSpacing) {
+                LazyHStack(alignment: .top, spacing: cardSpacing) {
                     ForEach(Array(hub.items.enumerated()), id: \.element.homeItemKey) { index, item in
                         mediaCardButton(
                             item,
@@ -536,8 +536,7 @@ struct PlinxHomeView: View {
                         )
                     }
                 }
-                .padding(.vertical, cardFocusPadding)
-                .padding(.horizontal, 20)
+                .padding(cardRowInsets)
             }
             #if os(tvOS)
             .scrollClipDisabled()
@@ -558,13 +557,7 @@ struct PlinxHomeView: View {
         let card = mediaCard(item, layout: layout, sectionKey: sectionKey, index: index)
 
         #if os(tvOS)
-        Button {
-            onSelectMedia(item)
-        } label: {
-            card
-        }
-            .buttonStyle(PlinkButtonStyle())
-            .focusEffectDisabled()
+        card
             .focused($focusedCard, equals: .card(row: rowIndex, item: index))
             .onChange(of: focusedCard) { _, newTarget in
                 guard newTarget == .card(row: rowIndex, item: index),
@@ -573,15 +566,11 @@ struct PlinxHomeView: View {
                 selectHeroMedia(playableItem)
                 tvFocusCoordinator.rememberContentTarget(item.homeItemKey, in: .home)
             }
-            .plinxQuickActionLongPress { onLongPressMedia(item) }
             .onMoveCommand { direction in
                 handleMoveCommand(direction, fromRow: rowIndex, rowCount: rowCount)
             }
         #else
-        card.plinxMediaCardInteraction(
-            onTap: { onSelectMedia(item) },
-            onLongPress: { onLongPressMedia(item) }
-        )
+        card
         #endif
     }
 
@@ -611,28 +600,24 @@ struct PlinxHomeView: View {
 
     private func mediaCard(_ item: MediaDisplayItem, layout: CardLayout, sectionKey: String, index: Int) -> some View {
         let isLandscape = layout == .landscape
-        let cardWidth: CGFloat = isLandscape ? landscapeCardWidth : portraitCardWidth
-        let ratio: CGFloat = isLandscape ? 16.0 / 9.0 : 2.0 / 3.0
-        let isContinueWatching = sectionKey == "continueWatching"
-        let watched = isItemWatched(item)
-        let artworkKind = ArtworkSelectionPolicy.artworkKind(
-            forHomeSection: sectionKey,
-            item: item,
-            isLandscape: isLandscape
-        )
-        let imageViewModel = registry.services(for: item.server).map {
-            MediaImageViewModel(services: $0, artworkKind: artworkKind, media: item)
-        }
-
-        return HomeMediaCardBody(
-            item: item,
-            sectionKey: sectionKey,
-            index: index,
-            cardWidth: cardWidth,
-            ratio: ratio,
-            isContinueWatching: isContinueWatching,
-            watched: watched,
-            imageViewModel: imageViewModel
+        return MediaItemCard(
+            media: item,
+            shape: isLandscape ? .landscape : .poster,
+            width: isLandscape ? landscapeCardWidth : portraitCardWidth,
+            artworkKind: ArtworkSelectionPolicy.artworkKind(
+                forHomeSection: sectionKey,
+                item: item,
+                isLandscape: isLandscape
+            ),
+            context: sectionKey == "continueWatching" ? .continueWatching : .standard,
+            isWatched: isItemWatched(item),
+            cardIdentifier: "home.card.\(sectionKey).\(index)",
+            thumbnailIdentifier: "home.thumbnail.\(sectionKey).\(index)",
+            fadesLabelsWithScroll: true,
+            // Home drives its own hero from the focused card.
+            reportsFocus: false,
+            onTap: { onSelectMedia(item) },
+            onLongPress: { onLongPressMedia(item) }
         )
     }
 
@@ -644,9 +629,10 @@ struct PlinxHomeView: View {
         #endif
     }
 
+    /// Gap between cards. On Apple TV it includes the focus halo on both sides of each card.
     private var cardSpacing: CGFloat {
         #if os(tvOS)
-        24
+        24 + PlinxCardMetrics.focusHalo * 2
         #else
         12
         #endif
@@ -668,11 +654,14 @@ struct PlinxHomeView: View {
         #endif
     }
 
-    private var cardFocusPadding: CGFloat {
+    /// The row's padding around its cards. On Apple TV the cards keep a 10-point row inset plus the focus halo above
+    /// and beside them; the card's own label gap holds the halo below the artwork.
+    private var cardRowInsets: EdgeInsets {
         #if os(tvOS)
-        10
+        let halo = PlinxCardMetrics.focusHalo
+        return EdgeInsets(top: 10 + halo, leading: 20 + halo, bottom: 10, trailing: 20 + halo)
         #else
-        0
+        return EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20)
         #endif
     }
 
@@ -690,4 +679,14 @@ private extension MediaDisplayItem {
     var homeItemKey: String {
         HomeLibraryGrouping.itemKey(self)
     }
+}
+
+// MARK: - JSON helpers
+
+/// Decodes a stored JSON array of strings (section order, hidden libraries); empty when the value is not one.
+func decodeHomeStringArray(_ json: String) -> [String] {
+    guard let data = json.data(using: .utf8),
+          let arr = try? JSONDecoder().decode([String].self, from: data)
+    else { return [] }
+    return arr
 }

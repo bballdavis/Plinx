@@ -167,10 +167,16 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   - the UI-test hooks build only in Debug;
   - iPhone and iPad have one "see all" page, `PlinxHubDetailView`, for
     library rows and related rows; the absorbed `HubDetailView` is left only
-    on Apple TV (see below).
+    on Apple TV (see below);
+  - every kid-facing media card is one card: PlinxUI's `PlinxMediaCard`,
+    drawn through the app's `MediaItemCard` adapter. Home's and Library's
+    cards, upstream's `MediaCard`, `PortraitMediaCard`, `LandscapeMediaCard`,
+    `FolderCard`, `WatchStatusBadge`, the skeleton cards and the
+    never-activated upstream card context menu are deleted
+    ([design-system consolidation](../product/design-system-consolidation.md),
+    step 6).
 
-  Still to do: share one media card, and close the remaining dead-code items
-  below.
+  Still to do: close the remaining dead-code items below.
 - **P8** is unchanged: Live TV allowlist, a filtered Top Shelf, and in-app
   approvals.
 
@@ -471,12 +477,12 @@ offline plumbing and downstream patch 08.
 
 ### Duplication and dead code
 
-- **Duplicated card logic.** `LibraryMediaCards` and `PlinxHomeCards` (219 and
-  210 lines) should share one card view.
+- **Duplicated card logic.** Done: `LibraryMediaCards` and `PlinxHomeCards`
+  are deleted, and every card is `MediaItemCard` over `PlinxMediaCard`.
 - **Two "see all" pages.** iPhone and iPad use `PlinxHubDetailView` for
   library and related rows. Apple TV still opens related rows' "see all"
   through `MainCoordinator.Route.hubDetail` in the absorbed `HubDetailView`
-  (`PortraitMediaCard`, no quick actions, system title), and its library
+  (the shared card, no quick actions, system title), and its library
   rows offer no "see all". Give `PlinxHubDetailView` a tvOS layout (focus,
   shell clearance, larger cards), route both platforms to it, then delete
   `HubDetailView`.

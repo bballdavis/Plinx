@@ -1,1 +1,12 @@
 "plinx.loading.default" = "Loading";
+"plinx.card.badge.watched" = "Watched";
+"plinx.card.badge.unwatched %lld" = "%lld left to watch";
+"plinx.card.badge.downloaded" = "Downloaded";
+"plinx.card.badge.downloading" = "Downloading";
+"plinx.card.progress" = "Watched so far";
+"plinx.card.rating %@" = "Rated %@";
+"plinx.card.status.watch" = "Watch";
+"plinx.card.status.ask" = "Ask";
+"plinx.card.status.asked" = "Asked";
+"plinx.card.status.onItsWay" = "On its way";
+"plinx.card.status.video" = "Video";

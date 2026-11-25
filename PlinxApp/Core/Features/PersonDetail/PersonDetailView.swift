@@ -66,11 +66,7 @@ struct PersonDetailView: View {
         } else {
             PosterGrid(spacing: columnSpacing, rowSpacing: gridSpacing) { cardWidth in
                 ForEach(viewModel.items, id: \.id) { item in
-                    PortraitMediaCard(
-                        media: item,
-                        width: cardWidth,
-                        showsLabels: true,
-                    ) {
+                    MediaItemCard(media: item, shape: .poster, width: cardWidth) {
                         onSelectMedia(item)
                     }
                 }

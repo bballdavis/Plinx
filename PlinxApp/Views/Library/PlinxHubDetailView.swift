@@ -102,32 +102,14 @@ struct PlinxHubDetailView: View {
         }
     }
 
-    @ViewBuilder
     private func card(_ media: MediaDisplayItem) -> some View {
-        if usesLandscapeCards {
-            PlinxLibraryLandscapeMediaCard(media: media, width: gridMetrics.cardWidth, showsLabels: true) {
-                onSelectMedia(media)
-            }
-            .modifier(QuickActionLongPress(media: media, action: onLongPressMedia))
-        } else {
-            PlinxLibraryPortraitMediaCard(media: media, width: gridMetrics.cardWidth, showsLabels: true) {
-                onSelectMedia(media)
-            }
-            .modifier(QuickActionLongPress(media: media, action: onLongPressMedia))
-        }
-    }
-}
-
-private struct QuickActionLongPress: ViewModifier {
-    let media: MediaDisplayItem
-    let action: ((MediaDisplayItem) -> Void)?
-
-    func body(content: Content) -> some View {
-        if let action {
-            content.plinxQuickActionLongPress { action(media) }
-        } else {
-            content
-        }
+        MediaItemCard(
+            media: media,
+            shape: usesLandscapeCards ? .landscape : .poster,
+            width: gridMetrics.cardWidth,
+            onTap: { onSelectMedia(media) },
+            onLongPress: onLongPressMedia.map { action in { action(media) } }
+        )
     }
 }
 #endif

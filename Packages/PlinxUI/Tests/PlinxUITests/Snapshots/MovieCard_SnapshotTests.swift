@@ -1,15 +1,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// MovieCard_SnapshotTests.swift — Portrait layout, movie content type
-// ─────────────────────────────────────────────────────────────────────────────
+// MovieCard_SnapshotTests.swift — poster cards for movies
+// (docs/product/design-system-consolidation.md, step 6).
 //
-// Movies are always shown in portrait cards (2:3 aspect ratio). These tests
-// verify that the geometry, title + year label, and placeholder rendering
-// are correct at all three supported device sizes.
-//
-// Baselines live in __Snapshots__/MovieCard_SnapshotTests/
-// First-run recording: set `isRecording = true`, run on iPhone 16 sim, commit.
-//
-// References: docs/development/ui-testing.md — "Component rendering" layer
+// Movies use the poster shape (2:3) with the title and the year. These pin the
+// card the app draws through MediaItemCard: the artwork placeholder, the white
+// hairline, the watched badge, the rating chip and one-line labels on the dark
+// shell. Layer snapshots do not render system materials, and the package has
+// no tint, so the accent resolves to the system accent. Baselines live in
+// __Snapshots__/MovieCard_SnapshotTests/; missing ones are recorded on the
+// first run (which then fails once).
 // ─────────────────────────────────────────────────────────────────────────────
 
 #if canImport(XCTest) && canImport(UIKit)
@@ -20,84 +19,46 @@ import SwiftUI
 
 @MainActor
 final class MovieCard_SnapshotTests: XCTestCase {
+    private static let size = CGSize(width: 150, height: 250)
 
-    override func setUp() {
-        super.setUp()
-        // Flip to `true` to regenerate baselines, commit __Snapshots__/, flip back.
-        // isRecording = true
-    }
-
-    private static let deviceMatrix: [(name: String, config: ViewImageConfig)] = [
-        ("iphoneSE",  .iPhoneSe),
-        ("iphone",    .iPhoneX),
-        ("iPadPro13", .iPadPro12_9),
-    ]
-
-    // MARK: - Portrait geometry
-
-    /// Verifies: portrait 2:3 ratio renders correctly across all device classes.
-    func test_movieCard_portraitRatio_acrossDevices() {
-        let card = ContentTypeFixtures.movieCard()
-            .frame(width: 110)
-            .padding(8)
-        let host = UIHostingController(rootView: card)
-        for device in Self.deviceMatrix {
-            assertSnapshot(of: host, as: .image(on: device.config), named: device.name)
-        }
-    }
-
-    // MARK: - Labels
-
-    /// Verifies: title + year subtitle render without truncation at 110pt card width.
-    func test_movieCard_withYearSubtitle_iphone() {
-        let card = ContentTypeFixtures.movieCard(title: "The Lion King", subtitle: "1994")
-            .frame(width: 110)
-            .padding(8)
+    private func assertCard(_ card: FixtureCard, named name: String, file: StaticString = #filePath, testName: String = #function, line: UInt = #line) {
         assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "with-year-iphone"
+            of: CardSnapshotHost.controller(card.padding(20), size: Self.size),
+            as: .image(perceptualPrecision: 0.98, size: Self.size),
+            named: name,
+            file: file,
+            testName: testName,
+            line: line
         )
     }
 
-    /// Verifies: long titles are clamped to two lines without layout overflow.
-    func test_movieCard_longTitle_truncatesGracefully() {
-        let card = ContentTypeFixtures.movieCard(
-            title: "The Very Long Feature Film Documentary Title",
-            subtitle: "2023"
-        )
-        .frame(width: 110)
-        .padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "long-title-iphone"
+    /// Poster geometry, placeholder artwork, the title and the year.
+    func test_movieCard_withYear() {
+        assertCard(ContentTypeFixtures.movieCard(), named: "with-year")
+    }
+
+    /// A long title stays on one line and truncates.
+    func test_movieCard_longTitle_truncates() {
+        assertCard(
+            ContentTypeFixtures.movieCard(title: "Spirit Untamed: The Extra Long Director's Edition"),
+            named: "long-title"
         )
     }
 
-    /// Verifies: missing subtitle renders without empty-space gap.
-    func test_movieCard_noSubtitle_iphone() {
-        let card = ContentTypeFixtures.movieCard(title: "Brave", subtitle: nil)
-            .frame(width: 110)
-            .padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "no-subtitle-iphone"
-        )
+    /// Without metadata only the title shows.
+    func test_movieCard_noMetadata() {
+        assertCard(ContentTypeFixtures.movieCard(subtitle: nil), named: "no-metadata")
     }
 
-    // MARK: - Placeholder
+    /// A watched movie shows the checkmark badge at the top trailing corner.
+    func test_movieCard_watchedBadge() {
+        assertCard(ContentTypeFixtures.movieCard(badge: .watched), named: "watched")
+    }
 
-    /// Verifies: nil imageURL shows placeholder, not a crash or blank space.
-    func test_movieCard_nilImage_showsPlaceholder_acrossDevices() {
-        let card = ContentTypeFixtures.movieCard(title: "Encanto")
-            .frame(width: 110)
-            .padding(8)
-        let host = UIHostingController(rootView: card)
-        for device in Self.deviceMatrix {
-            assertSnapshot(of: host, as: .image(on: device.config), named: "placeholder-\(device.name)")
-        }
+    /// The US rating chip sits at the bottom leading corner, above any progress.
+    func test_movieCard_ratingChip() {
+        assertCard(ContentTypeFixtures.movieCard(rating: "PG"), named: "rating")
+        assertCard(ContentTypeFixtures.movieCard(progress: 0.4, rating: "G"), named: "rating-with-progress")
     }
 }
 #endif

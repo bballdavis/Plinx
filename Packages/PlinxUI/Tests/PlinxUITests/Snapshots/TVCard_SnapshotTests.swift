@@ -1,17 +1,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// TVCard_SnapshotTests.swift — Portrait layout, TV show & episode types
-// ─────────────────────────────────────────────────────────────────────────────
+// TVCard_SnapshotTests.swift — poster cards for shows and episodes
+// (docs/product/design-system-consolidation.md, step 6).
 //
-// TV shows and episodes use portrait cards (2:3 ratio). Episodes additionally
-// carry a season/episode subtitle and an optional watch-progress bar.
-//
-// These tests verify:
-//   - Portrait geometry is consistent with movie cards
-//   - Season-count subtitle renders ("3 Seasons")
-//   - S{n} • E{n} episode label fits at 110pt card width
-//   - Progress bar does NOT appear on show cards (only on episode cards)
-//
-// Baselines: __Snapshots__/TVCard_SnapshotTests/
+// Shows carry the unwatched count badge; episodes carry the watch progress
+// capsule inset 10 points from the artwork's bottom edge, clamped to a full
+// bar, and up to two metadata lines. Baselines live in
+// __Snapshots__/TVCard_SnapshotTests/.
 // ─────────────────────────────────────────────────────────────────────────────
 
 #if canImport(XCTest) && canImport(UIKit)
@@ -22,119 +16,50 @@ import SwiftUI
 
 @MainActor
 final class TVCard_SnapshotTests: XCTestCase {
+    private static let size = CGSize(width: 150, height: 260)
 
-    override func setUp() {
-        super.setUp()
-        // isRecording = true
-    }
-
-    private static let deviceMatrix: [(name: String, config: ViewImageConfig)] = [
-        ("iphoneSE",  .iPhoneSe),
-        ("iphone",    .iPhoneX),
-        ("iPadPro13", .iPadPro12_9),
-    ]
-
-    // MARK: - TV Show cards (portrait, no progress)
-
-    /// Verifies: portrait 2:3 geometry, season-count subtitle.
-    func test_tvShowCard_portraitRatio_acrossDevices() {
-        let card = ContentTypeFixtures.tvCard()
-            .frame(width: 110)
-            .padding(8)
-        let host = UIHostingController(rootView: card)
-        for device in Self.deviceMatrix {
-            assertSnapshot(of: host, as: .image(on: device.config), named: device.name)
-        }
-    }
-
-    /// Verifies: multi-word show title + long season count label both fit.
-    func test_tvShowCard_longSeasonCount_iphone() {
-        let card = ContentTypeFixtures.tvCard(title: "Sesame Street", subtitle: "54 Seasons")
-            .frame(width: 110)
-            .padding(8)
+    private func assertCard(_ card: FixtureCard, named name: String, file: StaticString = #filePath, testName: String = #function, line: UInt = #line) {
         assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "many-seasons-iphone"
+            of: CardSnapshotHost.controller(card.padding(20), size: Self.size),
+            as: .image(perceptualPrecision: 0.98, size: Self.size),
+            named: name,
+            file: file,
+            testName: testName,
+            line: line
         )
     }
 
-    /// Verifies: no progress bar appears on show cards.
-    func test_tvShowCard_noProgressBar_iphone() {
-        // PlinxMediaCard(progress: nil) must not render any progress bar element.
-        let card = ContentTypeFixtures.tvCard(title: "PAW Patrol", subtitle: "10 Seasons")
-            .frame(width: 110)
-            .padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "no-progress-iphone"
+    /// A show with episodes left shows the count in a capsule.
+    func test_tvShowCard_unwatchedCount() {
+        assertCard(ContentTypeFixtures.tvCard(badge: .unwatched(12)), named: "unwatched-count")
+    }
+
+    /// A show without a badge or progress.
+    func test_tvShowCard_noBadgeNoProgress() {
+        assertCard(ContentTypeFixtures.tvCard(title: "Sesame Street", subtitle: "54 Seasons"), named: "plain")
+    }
+
+    /// The title and two metadata lines, each on one line.
+    func test_episodeCard_threeLabelLines() {
+        assertCard(
+            ContentTypeFixtures.card(.poster, title: "Bluey", metadata: ["Sleepytime", "S2 · E26"], progress: 0.3),
+            named: "three-lines"
         )
     }
 
-    // MARK: - Episode cards (portrait, WITH progress)
-
-    /// Verifies: episode card renders S/E subtitle and a progress bar at 45%.
-    func test_episodeCard_withProgress_acrossDevices() {
-        let card = ContentTypeFixtures.episodeCard(
-            show: "Bluey",
-            episodeInfo: "S3 • E12",
-            progress: 0.45
-        )
-        .frame(width: 110)
-        .padding(8)
-        let host = UIHostingController(rootView: card)
-        for device in Self.deviceMatrix {
-            assertSnapshot(of: host, as: .image(on: device.config), named: device.name)
-        }
+    /// 45% progress fills a little under half the capsule.
+    func test_episodeCard_withProgress() {
+        assertCard(ContentTypeFixtures.episodeCard(progress: 0.45), named: "progress-45pct")
     }
 
-    /// Verifies: near-complete episode (90%) shows a nearly full progress bar.
-    func test_episodeCard_highProgress_iphone() {
-        let card = ContentTypeFixtures.episodeCard(
-            show: "Bluey",
-            episodeInfo: "S3 • E13",
-            progress: 0.90
-        )
-        .frame(width: 110)
-        .padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "progress-90pct-iphone"
-        )
+    /// Progress over 1 draws a full capsule and never overflows.
+    func test_episodeCard_clampedProgress() {
+        assertCard(ContentTypeFixtures.episodeCard(progress: 1.5), named: "progress-clamped")
     }
 
-    /// Verifies: progress > 1.0 is clamped and does not overflow the card width.
-    func test_episodeCard_clampedProgress_iphone() {
-        let card = ContentTypeFixtures.episodeCard(
-            show: "PAW Patrol",
-            episodeInfo: "S4 • E2",
-            progress: 1.5   // over-full — must clamp to 100%
-        )
-        .frame(width: 110)
-        .padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "progress-clamped-iphone"
-        )
-    }
-
-    /// Verifies: zero progress does not render any bar element.
-    func test_episodeCard_zeroProgress_noBar_iphone() {
-        let card = ContentTypeFixtures.episodeCard(
-            show: "Peppa Pig",
-            episodeInfo: "S2 • E6",
-            progress: 0.0
-        )
-        .frame(width: 110)
-        .padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "progress-zero-iphone"
-        )
+    /// Zero progress draws no capsule.
+    func test_episodeCard_zeroProgress_noBar() {
+        assertCard(ContentTypeFixtures.episodeCard(progress: 0), named: "progress-zero")
     }
 }
 #endif

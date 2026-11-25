@@ -2,8 +2,9 @@ import SwiftUI
 import PlinxUI
 
 enum MediaArtworkMetrics {
-    static let compactCornerRadius: CGFloat = 12
-    static let cornerRadius: CGFloat = 14
+    static let compactCornerRadius: CGFloat = Radius.compact
+    /// The card radius: 14, or 18 on Apple TV.
+    static var cornerRadius: CGFloat { Radius.card }
     static let largeDetailCornerRadius: CGFloat = 24
 }
 
@@ -51,6 +52,7 @@ extension View {
     }
 }
 
+/// Artwork while it loads or when an item has none: the shared card placeholder with the item's type glyph.
 struct MediaArtworkPlaceholder: View {
     let mediaKind: MediaKind?
 
@@ -59,34 +61,9 @@ struct MediaArtworkPlaceholder: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            let shortestSide = min(proxy.size.width, proxy.size.height)
-            let iconSize = min(max(shortestSide * 0.2, 18), 42)
-            let showsLabel = proxy.size.width >= 110 && proxy.size.height >= 100
-
-            ZStack {
-                ContainerRelativeShape()
-                    .fill(.surfaceSubtle)
-
-                VStack(spacing: 10) {
-                    Image(systemName: systemImage)
-                        .font(.system(size: iconSize, weight: .semibold))
-                        .foregroundStyle(.textTertiary)
-                        .frame(width: iconSize * 2, height: iconSize * 2)
-                        .background(.surfaceSubtle, in: Circle())
-
-                    if showsLabel {
-                        Text("media.placeholder.noArtwork")
-                            .font(.cardMetadata.weight(.medium))
-                            .foregroundStyle(.textTertiary)
-                            .multilineTextAlignment(.center)
-                    }
-                }
-                .padding(12)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("media.placeholder.noArtwork")
+        PlinxCardArtworkPlaceholder(systemImage: systemImage)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("media.placeholder.noArtwork")
     }
 
     private var systemImage: String {
@@ -105,6 +82,21 @@ struct MediaArtworkPlaceholder: View {
             "folder.fill"
         case .unknown, nil:
             "film.fill"
+        }
+    }
+}
+
+/// Artwork of an item loaded through its server's services; the placeholder when the server is not available.
+struct ItemArtworkView: View {
+    let services: MediaServices?
+    let kind: MediaImageViewModel.ArtworkKind
+    let media: MediaDisplayItem
+
+    var body: some View {
+        if let services {
+            MediaImageView(viewModel: MediaImageViewModel(services: services, artworkKind: kind, media: media))
+        } else {
+            MediaArtworkPlaceholder(mediaKind: media.type)
         }
     }
 }
@@ -193,5 +185,27 @@ struct SpoilerProtectionIndicator: View {
             .padding(7)
             .plinxGlass(.control(.compact), in: Circle())
             .accessibilityLabel("media.spoilerProtection.artworkHidden")
+    }
+}
+
+extension View {
+    /// Download badge on episode artwork; tvOS has no downloads.
+    func downloadStatusOverlay(_ media: MediaDisplayItem) -> some View {
+        #if os(tvOS)
+            self
+        #else
+            overlay(alignment: .bottomTrailing) {
+                DownloadStatusBadge(media: media)
+            }
+        #endif
+    }
+
+    /// Greys out items that cannot be played while their server is unreachable; tvOS has no offline mode.
+    func offlineAvailability(of media: MediaDisplayItem) -> some View {
+        #if os(tvOS)
+            self
+        #else
+            modifier(OfflineDimmingModifier(media: media, server: media.server))
+        #endif
     }
 }

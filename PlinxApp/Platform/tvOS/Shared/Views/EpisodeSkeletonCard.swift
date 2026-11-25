@@ -11,8 +11,8 @@ struct EpisodeSkeletonCard: View {
                 .fill(.surfaceSubtle)
                 .frame(width: width, height: width * 9 / 16)
             VStack(alignment: .leading, spacing: 4) {
-                SkeletonLine(font: .cardTitle, fraction: 0.7)
-                SkeletonLine(font: .cardMetadata, fraction: 0.25)
+                PlinxSkeletonLine(font: .cardTitle, fraction: 0.7)
+                PlinxSkeletonLine(font: .cardMetadata, fraction: 0.25)
             }
         }
         .frame(width: width, alignment: .leading)

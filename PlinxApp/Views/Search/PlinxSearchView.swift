@@ -311,7 +311,7 @@ struct PlinxSearchView: View {
                 #endif
 
                 Divider()
-                    .padding(.leading, 76)
+                    .padding(.leading, 20 + SearchResultThumbnail.posterWidth + 14)
                     .opacity(0.15)
             }
         }
@@ -331,40 +331,13 @@ struct PlinxSearchView: View {
     #if !os(tvOS)
     private func resultRow(_ item: MediaDisplayItem) -> some View {
         HStack(spacing: 14) {
-            ItemArtworkView(
-                services: registry.services(for: item.server),
-                kind: .thumb,
-                media: item
-            )
-            .frame(width: 56, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            SearchResultThumbnail(item: item, services: registry.services(for: item.server))
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.primaryLabel)
-                    .font(.body.bold())
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-
-                if let sub = item.secondaryLabel {
-                    Text(sub)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                }
-
-                if let rating = item.playableItem?.contentRating {
-                    Text(rating)
-                        .font(.caption2.bold())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.orange.opacity(0.8)))
-                }
-            }
+            SearchResultLabels(item: item)
             Spacer()
             Image(systemName: "chevron.right")
                 .font(.caption.bold())
-                .foregroundStyle(.white.opacity(0.3))
+                .foregroundStyle(.textTertiary)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
@@ -404,6 +377,60 @@ struct PlinxSearchView: View {
     #endif
 }
 
+/// A result's artwork, drawn by the shared card: a small poster with the watch progress and no labels, which the row
+/// shows beside it. The poster is too small for a badge. Every result uses the poster shape so the row text lines up.
+private struct SearchResultThumbnail: View {
+    let item: MediaDisplayItem
+    let services: MediaServices?
+
+    static var posterWidth: CGFloat {
+        #if os(tvOS)
+        72
+        #else
+        48
+        #endif
+    }
+
+    var body: some View {
+        let model = MediaItemCardModel(media: item)
+        PlinxMediaCard(
+            shape: .poster,
+            width: Self.posterWidth,
+            title: model.title,
+            showsLabels: false,
+            progress: model.progress
+        ) {
+            ItemArtworkView(services: services, kind: .thumb, media: item)
+        }
+    }
+}
+
+/// A result's title, metadata and rating chip.
+private struct SearchResultLabels: View {
+    let item: MediaDisplayItem
+
+    var body: some View {
+        let model = MediaItemCardModel(media: item, showsRating: true)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(model.title)
+                .font(.rowTitle)
+                .foregroundStyle(.textPrimary)
+                .lineLimit(1)
+
+            if let metadata = model.metadata.first {
+                Text(metadata)
+                    .font(.facts)
+                    .foregroundStyle(.textSecondary)
+                    .lineLimit(1)
+            }
+
+            if let rating = model.rating {
+                PlinxRatingChip(rating: rating)
+            }
+        }
+    }
+}
+
 #if os(tvOS)
 private struct SearchResultButton: View {
     let item: MediaDisplayItem
@@ -415,42 +442,19 @@ private struct SearchResultButton: View {
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: 18) {
-                ItemArtworkView(services: services, kind: .thumb, media: item)
-                    .frame(width: 82, height: 82)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                SearchResultThumbnail(item: item, services: services)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(item.primaryLabel)
-                        .font(.headline.bold())
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-
-                    if let sub = item.secondaryLabel {
-                        Text(sub)
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.68))
-                            .lineLimit(1)
-                    }
-
-                    if let rating = item.playableItem?.contentRating {
-                        Text(rating)
-                            .font(.caption2.bold())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(Color.orange.opacity(0.8)))
-                    }
-                }
+                SearchResultLabels(item: item)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.caption.bold())
-                    .foregroundStyle(.white.opacity(isFocused ? 0.8 : 0.32))
+                    .foregroundStyle(isFocused ? Color.textSecondary : Color.textTertiary)
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 14)
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(isFocused ? Color.white.opacity(0.12) : Color.clear)
+                RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                    .fill(isFocused ? Color.surfaceRaised : Color.clear)
             )
             .plinxFocusSurface(isSelected: false, isFocused: isFocused)
         }

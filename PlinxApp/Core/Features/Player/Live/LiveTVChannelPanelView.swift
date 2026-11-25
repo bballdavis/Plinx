@@ -108,7 +108,7 @@ struct LiveTVChannelPanelView: View {
                         .font(.rowTitle)
                         .lineLimit(1)
                     if let program {
-                        CardProgressBar(progress: program.progress)
+                        PlinxCardProgress(value: program.progress)
                     }
                 }
                 Spacer(minLength: 0)

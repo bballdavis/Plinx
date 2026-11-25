@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct HubDetailView: View {
-    @Environment(SettingsManager.self) private var settingsManager
     @State var viewModel: HubDetailViewModel
     let onSelectMedia: (MediaDisplayItem) -> Void
 
@@ -17,14 +16,10 @@ struct HubDetailView: View {
         ScrollView {
             PosterGrid(spacing: columnSpacing, rowSpacing: gridSpacing) { cardWidth in
                 if viewModel.isLoading, viewModel.items.isEmpty {
-                    PosterSkeletonCards(width: cardWidth, showsLabels: settingsManager.interface.showsCardLabels)
+                    PosterSkeletonCards(width: cardWidth)
                 }
                 ForEach(viewModel.items, id: \.id) { item in
-                    PortraitMediaCard(
-                        media: item,
-                        width: cardWidth,
-                        showsLabels: settingsManager.interface.showsCardLabels,
-                    ) {
+                    MediaItemCard(media: item, shape: .poster, width: cardWidth) {
                         onSelectMedia(item)
                     }
                     .task {

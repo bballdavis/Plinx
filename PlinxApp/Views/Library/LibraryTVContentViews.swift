@@ -123,10 +123,14 @@ private struct PlinxLibraryLandscapeCarousel: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 32) {
                 ForEach(items, id: \.id) { media in
-                    PlinxLibraryLandscapeMediaCard(media: media, showsLabels: showsLabels) {
-                        onSelectMedia(media)
-                    }
-                    .plinxQuickActionLongPress { onLongPressMedia(media) }
+                    MediaItemCard(
+                        media: media,
+                        shape: .landscape,
+                        width: LayoutMetrics.cardSize(for: .landscape, sizeClass: nil).width,
+                        showsLabels: showsLabels,
+                        onTap: { onSelectMedia(media) },
+                        onLongPress: { onLongPressMedia(media) }
+                    )
                 }
             }
             .padding(.vertical, 20)
@@ -148,10 +152,14 @@ private struct PlinxLibraryPortraitCarousel: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: 32) {
                 ForEach(items, id: \.id) { media in
-                    PlinxLibraryPortraitMediaCard(media: media, showsLabels: showsLabels) {
-                        onSelectMedia(media)
-                    }
-                    .plinxQuickActionLongPress { onLongPressMedia(media) }
+                    MediaItemCard(
+                        media: media,
+                        shape: .poster,
+                        width: LayoutMetrics.cardSize(for: .portrait, sizeClass: nil).width,
+                        showsLabels: showsLabels,
+                        onTap: { onSelectMedia(media) },
+                        onLongPress: { onLongPressMedia(media) }
+                    )
                 }
             }
             .padding(.vertical, 16)
@@ -386,7 +394,7 @@ struct PlinxLibraryBrowseRowsView: View {
                 }
 
                 if let nextIndex = listing.nextIndex {
-                    PlinxLibraryCardPlaceholder(width: cardWidth, usesLandscapeCard: usesLandscapeCards)
+                    PlinxMediaCard.placeholder(shape: usesLandscapeCards ? .landscape : .poster, width: cardWidth)
                         .task(id: nextIndex) {
                             viewModel.itemAppeared(at: nextIndex)
                         }
@@ -445,19 +453,15 @@ struct PlinxLibraryBrowseRowsView: View {
     private func browseCard(_ item: LibraryBrowseItem) -> some View {
         switch item {
         case let .media(media):
-            if usesLandscapeCards {
-                PlinxLibraryLandscapeMediaCard(media: media, width: cardWidth, showsLabels: true) {
-                    onSelectMedia(media)
-                }
-                .plinxQuickActionLongPress { onLongPressMedia(media) }
-            } else {
-                PlinxLibraryPortraitMediaCard(media: media, width: cardWidth, showsLabels: true) {
-                    onSelectMedia(media)
-                }
-                .plinxQuickActionLongPress { onLongPressMedia(media) }
-            }
+            MediaItemCard(
+                media: media,
+                shape: usesLandscapeCards ? .landscape : .poster,
+                width: cardWidth,
+                onTap: { onSelectMedia(media) },
+                onLongPress: { onLongPressMedia(media) }
+            )
         case let .folder(folder):
-            FolderCard(title: folder.title, height: cardHeight, width: cardWidth, showsLabels: true) {
+            MediaFolderCard(title: folder.title, width: cardWidth, height: cardHeight) {
                 viewModel.enterFolder(folder)
             }
         }
@@ -516,19 +520,15 @@ struct PlinxLibraryCollectionsRowsView: View {
                 ForEach(0 ..< viewModel.totalItemCount, id: \.self) { index in
                     Group {
                         if let media = viewModel.itemsByIndex[index] {
-                            if usesLandscapeCards {
-                                PlinxLibraryLandscapeMediaCard(media: media, width: cardWidth, showsLabels: true) {
-                                    onSelectMedia(media)
-                                }
-                                .plinxQuickActionLongPress { onLongPressMedia(media) }
-                            } else {
-                                PlinxLibraryPortraitMediaCard(media: media, width: cardWidth, showsLabels: true) {
-                                    onSelectMedia(media)
-                                }
-                                .plinxQuickActionLongPress { onLongPressMedia(media) }
-                            }
+                            MediaItemCard(
+                                media: media,
+                                shape: usesLandscapeCards ? .landscape : .poster,
+                                width: cardWidth,
+                                onTap: { onSelectMedia(media) },
+                                onLongPress: { onLongPressMedia(media) }
+                            )
                         } else {
-                            PlinxLibraryCardPlaceholder(width: cardWidth, usesLandscapeCard: usesLandscapeCards)
+                            PlinxMediaCard.placeholder(shape: usesLandscapeCards ? .landscape : .poster, width: cardWidth)
                         }
                     }
                     .id(index)

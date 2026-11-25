@@ -2,25 +2,27 @@
 // TestFixtures.swift — Realistic simulation data for PlinxUI component tests
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// Factories for PlinxMediaCard instances that mirror real Plex content types:
+// Factories for the shared PlinxMediaCard, shaped like the cards the app draws
+// through MediaItemCard (docs/product/design-system-consolidation.md, step 6):
 //
-//   ContentTypeFixtures.movieCards    → portrait 2:3, title + year
-//   ContentTypeFixtures.tvShowCards   → portrait 2:3, title + season count
-//   ContentTypeFixtures.episodeCards  → portrait 2:3, episode info + progress
+//   ContentTypeFixtures.movieCards    → poster 2:3, title + year
+//   ContentTypeFixtures.tvShowCards   → poster 2:3, title + season count
+//   ContentTypeFixtures.episodeCards  → poster 2:3, show + episode + progress
 //   ContentTypeFixtures.clipCards     → LANDSCAPE 16:9, title + source
 //
-// Image URLs are nil — tests validate layout geometry and label rendering
-// without a network connection. Placeholder rendering is an intentional fixture.
+// Artwork is the card's own placeholder (no network): the tests check the
+// card's geometry, badge, progress, chips and labels, not the pictures.
 //
-// SimulatedSectionRow mirrors the exact hub-row layout in PlinxHomeView:
-// a bold title above a horizontal array of cards at the correct cardWidth.
+// SimulatedSectionRow mirrors Home's row on iPhone: a bold section title over
+// a horizontal strip of cards 110 (poster) or 200 (landscape) points wide.
+// CardSnapshotHost puts a view on the dark shell, as the app shows it.
 //
 // ─────────────────────────────────────────────────────────────────────────────
 
 import SwiftUI
 @testable import PlinxUI
 
-// MARK: - Aspect ratio constants (match PlinxHomeView.mediaCard logic)
+// MARK: - Aspect ratio constants (match PlinxCardShape)
 
 extension CGFloat {
     /// Portrait aspect ratio used by movie / TV show / episode cards.
@@ -29,132 +31,145 @@ extension CGFloat {
     static let landscapeCard: CGFloat = 16.0 / 9.0
 }
 
+/// The card the fixtures build: placeholder artwork, as while artwork loads.
+typealias FixtureCard = PlinxMediaCard<PlinxCardArtworkPlaceholder>
+
 // MARK: - Card factory
 //
-// @MainActor required because PlinxMediaCard is a SwiftUI View, which is
-// @MainActor-isolated. Static computed properties are used (not stored `let`
-// constants) so each access is evaluated on the main actor.
+// @MainActor because PlinxMediaCard is a SwiftUI View. Static computed
+// properties (not stored constants) so each access runs on the main actor.
 
 @MainActor
 enum ContentTypeFixtures {
 
+    static func card(
+        _ shape: PlinxCardShape,
+        title: String,
+        metadata: [String] = [],
+        width: CGFloat? = nil,
+        badge: PlinxCardBadge? = nil,
+        progress: Double? = nil,
+        rating: String? = nil,
+        status: PlinxCardStatus? = nil,
+        isFocused: Bool = false
+    ) -> FixtureCard {
+        PlinxMediaCard(
+            shape: shape,
+            width: width ?? (shape == .landscape ? 200 : 110),
+            title: title,
+            metadata: metadata,
+            badge: badge,
+            progress: progress,
+            rating: rating,
+            status: status,
+            isFocused: isFocused
+        ) {
+            PlinxCardArtworkPlaceholder(systemImage: shape == .landscape ? "play.rectangle.fill" : "film.stack.fill")
+        }
+    }
+
     // ────────────────────────────────────────────────────────────────────────
-    // MOVIES — portrait cards, subtitle = release year
+    // MOVIES — poster cards, metadata = release year
     // ────────────────────────────────────────────────────────────────────────
 
-    static var movieCards: [PlinxMediaCard] {[
-        PlinxMediaCard(title: "Encanto",       subtitle: "2021", imageURL: nil),
-        PlinxMediaCard(title: "Inside Out 2",  subtitle: "2024", imageURL: nil),
-        PlinxMediaCard(title: "The Lion King", subtitle: "1994", imageURL: nil),
-        PlinxMediaCard(title: "Moana 2",       subtitle: "2024", imageURL: nil),
-        PlinxMediaCard(title: "Brave",         subtitle: "2012", imageURL: nil),
+    static var movieCards: [FixtureCard] {[
+        card(.poster, title: "Encanto", metadata: ["2021"]),
+        card(.poster, title: "Inside Out 2", metadata: ["2024"], badge: .watched),
+        card(.poster, title: "The Lion King", metadata: ["1994"]),
+        card(.poster, title: "Moana 2", metadata: ["2024"]),
+        card(.poster, title: "Brave", metadata: ["2012"]),
     ]}
 
     static func movieCard(
         title: String = "Encanto",
         subtitle: String? = "2021",
-        progress: Double? = nil
-    ) -> PlinxMediaCard {
-        PlinxMediaCard(
-            title: title,
-            subtitle: subtitle,
-            imageURL: nil,
-            progress: progress,
-            aspectRatio: .portraitCard
-        )
+        progress: Double? = nil,
+        badge: PlinxCardBadge? = nil,
+        rating: String? = nil
+    ) -> FixtureCard {
+        card(.poster, title: title, metadata: [subtitle].compactMap { $0 }, badge: badge, progress: progress, rating: rating)
     }
 
     // ────────────────────────────────────────────────────────────────────────
-    // TV SHOWS — portrait cards, subtitle = season count
+    // TV SHOWS — poster cards, metadata = season count, unwatched badge
     // ────────────────────────────────────────────────────────────────────────
 
-    static var tvShowCards: [PlinxMediaCard] {[
-        PlinxMediaCard(title: "Bluey",         subtitle: "3 Seasons",  imageURL: nil),
-        PlinxMediaCard(title: "Sesame Street", subtitle: "54 Seasons", imageURL: nil),
-        PlinxMediaCard(title: "PAW Patrol",    subtitle: "10 Seasons", imageURL: nil),
-        PlinxMediaCard(title: "Peppa Pig",     subtitle: "7 Seasons",  imageURL: nil),
-        PlinxMediaCard(title: "Pokémon",       subtitle: "22 Seasons", imageURL: nil),
+    static var tvShowCards: [FixtureCard] {[
+        card(.poster, title: "Bluey", metadata: ["3 Seasons"], badge: .unwatched(12)),
+        card(.poster, title: "Sesame Street", metadata: ["54 Seasons"]),
+        card(.poster, title: "PAW Patrol", metadata: ["10 Seasons"], badge: .unwatched(3)),
+        card(.poster, title: "Peppa Pig", metadata: ["7 Seasons"], badge: .watched),
+        card(.poster, title: "Pokémon", metadata: ["22 Seasons"]),
     ]}
 
     static func tvCard(
         title: String = "Bluey",
-        subtitle: String? = "3 Seasons"
-    ) -> PlinxMediaCard {
-        PlinxMediaCard(title: title, subtitle: subtitle, imageURL: nil, aspectRatio: .portraitCard)
+        subtitle: String? = "3 Seasons",
+        badge: PlinxCardBadge? = nil
+    ) -> FixtureCard {
+        card(.poster, title: title, metadata: [subtitle].compactMap { $0 }, badge: badge)
     }
 
     // ────────────────────────────────────────────────────────────────────────
-    // EPISODES — portrait cards with watch progress (continue-watching hub)
+    // EPISODES — poster cards with watch progress
     // ────────────────────────────────────────────────────────────────────────
 
-    static var episodeCards: [PlinxMediaCard] {[
-        PlinxMediaCard(title: "Bluey",      subtitle: "S3 • E12 · Stories",     imageURL: nil, progress: 0.45),
-        PlinxMediaCard(title: "PAW Patrol", subtitle: "S4 • E2 · Mission PAW",  imageURL: nil, progress: 0.67),
-        PlinxMediaCard(title: "Peppa Pig",  subtitle: "S2 • E6 · Camping",      imageURL: nil, progress: 0.15),
-        PlinxMediaCard(title: "Bluey",      subtitle: "S3 • E13 · Neighbours",  imageURL: nil, progress: 0.90),
+    static var episodeCards: [FixtureCard] {[
+        card(.poster, title: "Bluey", metadata: ["Stories", "S3 · E12"], progress: 0.45),
+        card(.poster, title: "PAW Patrol", metadata: ["Mission PAW", "S4 · E2"], progress: 0.67),
+        card(.poster, title: "Peppa Pig", metadata: ["Camping", "S2 · E6"], progress: 0.15),
+        card(.poster, title: "Bluey", metadata: ["Neighbours", "S3 · E13"], progress: 0.90),
     ]}
 
     static func episodeCard(
         show: String = "Bluey",
-        episodeInfo: String? = "S3 • E12",
-        progress: Double = 0.45
-    ) -> PlinxMediaCard {
-        PlinxMediaCard(
-            title: show,
-            subtitle: episodeInfo,
-            imageURL: nil,
-            progress: progress,
-            aspectRatio: .portraitCard
-        )
+        episodeInfo: String? = "S3 · E12",
+        progress: Double? = 0.45
+    ) -> FixtureCard {
+        card(.poster, title: show, metadata: [episodeInfo].compactMap { $0 }, progress: progress)
     }
 
     // ────────────────────────────────────────────────────────────────────────
     // CLIPS / YOUTUBE ("Other Videos") — LANDSCAPE 16:9 cards
     //
-    // This is the critical variant: Plex "clip" type items must render with
-    // landscape thumbnails (16:9), NOT the portrait 2:3 used for movies/TV.
+    // Plex "clip" items must render landscape (16:9), never the 2:3 poster.
     // ────────────────────────────────────────────────────────────────────────
 
-    static var clipCards: [PlinxMediaCard] {[
-        PlinxMediaCard(title: "How Rainbows Form",     subtitle: "Educational",    imageURL: nil, aspectRatio: .landscapeCard),
-        PlinxMediaCard(title: "Baby Animals Learning", subtitle: "Discovery Kids", imageURL: nil, aspectRatio: .landscapeCard),
-        PlinxMediaCard(title: "Science Fun for Kids",  subtitle: "Fun Learning",   imageURL: nil, aspectRatio: .landscapeCard),
-        PlinxMediaCard(title: "Animated Alphabet",     subtitle: "ABCs + Animals", imageURL: nil, aspectRatio: .landscapeCard),
-        PlinxMediaCard(title: "Space for Young Minds", subtitle: "NASA Jr.",       imageURL: nil, aspectRatio: .landscapeCard),
+    static var clipCards: [FixtureCard] {[
+        card(.landscape, title: "How Rainbows Form", metadata: ["Educational"]),
+        card(.landscape, title: "Baby Animals Learning", metadata: ["Discovery Kids"]),
+        card(.landscape, title: "Science Fun for Kids", metadata: ["Fun Learning"]),
+        card(.landscape, title: "Animated Alphabet", metadata: ["ABCs + Animals"]),
+        card(.landscape, title: "Space for Young Minds", metadata: ["NASA Jr."]),
     ]}
 
     static func clipCard(
         title: String = "How Rainbows Form",
         subtitle: String? = "Educational",
-        progress: Double? = nil
-    ) -> PlinxMediaCard {
-        PlinxMediaCard(
-            title: title,
-            subtitle: subtitle,
-            imageURL: nil,
-            progress: progress,
-            aspectRatio: .landscapeCard
-        )
+        progress: Double? = nil,
+        badge: PlinxCardBadge? = nil
+    ) -> FixtureCard {
+        card(.landscape, title: title, metadata: [subtitle].compactMap { $0 }, badge: badge, progress: progress)
     }
 
     // ────────────────────────────────────────────────────────────────────────
-    // MIXED — portrait + landscape interleaved (for mixed-section tests)
+    // MIXED — poster movies and shows interleaved
     // ────────────────────────────────────────────────────────────────────────
 
-    static var mixedMoviesAndTV: [PlinxMediaCard] {
+    static var mixedMoviesAndTV: [FixtureCard] {
         Array(zip(movieCards, tvShowCards).flatMap { [$0.0, $0.1] }.prefix(6))
     }
 }
 
-// MARK: - SimulatedSectionRow
+// MARK: - SimulatedSectionRow and the snapshot host
 //
-// UIKit types (UIColor.systemBackground) require the UIKit guard.
+// UIKit types (UIHostingController) require the UIKit guard.
 
 #if canImport(UIKit)
 import UIKit
 
-/// Renders a hub section row exactly as PlinxHomeView does:
-/// a bold title header above a horizontal strip of cards.
+/// Renders a hub section row as Home does on iPhone: a bold section title over
+/// a horizontal strip of cards.
 ///
 /// - `layout: .portrait`  → 110pt-wide cards (movies / TV / episodes)
 /// - `layout: .landscape` → 200pt-wide cards (clips / YouTube)
@@ -164,28 +179,52 @@ struct SimulatedSectionRow: View {
     enum Layout { case portrait, landscape }
 
     let title: String
-    let cards: [PlinxMediaCard]
+    let cards: [FixtureCard]
     let layout: Layout
 
     var cardWidth: CGFloat { layout == .landscape ? 200 : 110 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.title3.bold())
-                .foregroundStyle(.primary)
+            Text(verbatim: title)
+                .font(.sectionTitle)
+                .foregroundStyle(.textPrimary)
                 .padding(.horizontal, 20)
 
             HStack(alignment: .top, spacing: 12) {
                 ForEach(Array(cards.prefix(4).enumerated()), id: \.offset) { _, card in
-                    card
-                        .frame(width: cardWidth)
+                    PlinxMediaCard(
+                        shape: layout == .landscape ? .landscape : .poster,
+                        width: cardWidth,
+                        title: card.title,
+                        metadata: card.metadata,
+                        badge: card.badge,
+                        progress: card.progress
+                    ) {
+                        PlinxCardArtworkPlaceholder(
+                            systemImage: layout == .landscape ? "play.rectangle.fill" : "film.stack.fill"
+                        )
+                    }
                 }
             }
             .padding(.horizontal, 20)
         }
         .padding(.vertical, 12)
-        .background(Color(uiColor: .systemBackground))
+    }
+}
+
+/// Hosts a view on the dark shell at a fixed size, with the teal accent, as the app draws cards.
+@MainActor
+enum CardSnapshotHost {
+    static func controller(_ content: some View, size: CGSize) -> UIViewController {
+        let view = content
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .background(PlinxBrand.shell)
+            .tint(PlinxBrand.teal)
+            .environment(\.colorScheme, .dark)
+        let controller = UIHostingController(rootView: view)
+        controller.view.frame = CGRect(origin: .zero, size: size)
+        return controller
     }
 }
 #endif

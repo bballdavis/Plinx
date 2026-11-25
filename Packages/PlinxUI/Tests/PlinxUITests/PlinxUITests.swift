@@ -77,32 +77,70 @@ struct PlinxBrandAndGlassTests {
 @MainActor
 struct PlinxMediaCardTests {
 
-    @Test func defaultAspectRatioIsPortrait() {
-        #expect(abs(PlinxMediaCard(title: "Test").aspectRatio - (2.0 / 3.0)) < 0.0001)
+    @Test func shapesHaveTheirAspectRatios() {
+        #expect(abs(PlinxCardShape.poster.aspectRatio - 2.0 / 3.0) < 0.0001)
+        #expect(abs(PlinxCardShape.landscape.aspectRatio - 16.0 / 9.0) < 0.0001)
+        #expect(abs(PlinxCardShape.folder.aspectRatio - 2.0 / 3.0) < 0.0001)
     }
 
-    @Test func optionalPropertiesDefaultToNil() {
-        let card = PlinxMediaCard(title: "Test")
-        #expect(card.subtitle == nil)
-        #expect(card.imageURL == nil)
+    @Test func artworkHeightFollowsTheShape() {
+        #expect(PlinxCardShape.poster.artworkHeight(forWidth: 110) == 165)
+        #expect(PlinxCardShape.landscape.artworkHeight(forWidth: 320) == 180)
+    }
+
+    @Test func folderTakesAnExplicitHeight() {
+        let folder = PlinxMediaCard.folder(title: "Holiday Specials", width: 320, height: 180)
+        #expect(folder.resolvedArtworkHeight == 180)
+        #expect(folder.showsLabels == false)
+        #expect(PlinxMediaCard.folder(title: "T", width: 120).resolvedArtworkHeight == 180)
+    }
+
+    @Test func optionalPartsDefaultToNil() {
+        let card = ContentTypeFixtures.card(.poster, title: "Test")
+        #expect(card.metadata.isEmpty)
+        #expect(card.badge == nil)
         #expect(card.progress == nil)
+        #expect(card.rating == nil)
+        #expect(card.status == nil)
+        #expect(card.isFocused == false)
+        #expect(card.thumbnailIdentifier == nil)
     }
 
     @Test func titleIsPropagated() {
-        #expect(PlinxMediaCard(title: "Adventure Time").title == "Adventure Time")
+        #expect(ContentTypeFixtures.card(.poster, title: "Adventure Time").title == "Adventure Time")
     }
 
-    @Test func subtitleIsPropagated() {
-        #expect(PlinxMediaCard(title: "T", subtitle: "Season 1").subtitle == "Season 1")
+    @Test func badgesExposeStableIdentifiers() {
+        #expect(PlinxCardBadge.watched.accessibilityIdentifier == "card.badge.watched")
+        #expect(PlinxCardBadge.unwatched(3).accessibilityIdentifier == "card.badge.unwatched")
+        #expect(PlinxCardBadge.downloaded.accessibilityIdentifier == "card.badge.downloaded")
+        #expect(PlinxCardBadge.downloading(0.4).accessibilityIdentifier == "card.badge.downloading")
     }
 
-    @Test func progressIsPropagated() {
-        #expect(PlinxMediaCard(title: "T", progress: 0.75).progress == 0.75)
+    @Test func onlyWatchStatusUsesTheAccent() {
+        for status in PlinxCardStatus.allCases {
+            #expect(status.isProminent == (status == .watch))
+        }
     }
 
-    @Test func landscapeAspectRatioIsAccepted() {
-        let card = PlinxMediaCard(title: "T", aspectRatio: 16.0 / 9.0)
-        #expect(abs(card.aspectRatio - (16.0 / 9.0)) < 0.0001)
+    @Test func cardInsetsMatchTheSpecification() {
+        #expect(PlinxCardMetrics.badgeInset == 8)
+        #expect(PlinxCardMetrics.progressInset == 10)
+        #expect(PlinxCardMetrics.hairlineOpacity == 0.08)
+        #expect(PlinxCardMetrics.cornerRadius == Radius.card)
+        #if os(tvOS)
+            #expect(PlinxCardMetrics.progressHeight == 6)
+        #else
+            #expect(PlinxCardMetrics.progressHeight == 4)
+        #endif
+    }
+
+    @Test func appleTVLabelSpacingClearsTheFocusedCard() {
+        // The label gap on Apple TV reserves the focus halo: half the 1.08 scale growth plus the 4-point ring, for
+        // artwork up to 390 points tall (Library posters are 300, the tallest grid cards about 375).
+        let needed = PlinxCardMetrics.focusClearance(forArtworkHeight: PlinxCardMetrics.tvLargestClearedArtworkHeight)
+        #expect(PlinxCardMetrics.tvLabelSpacing >= needed)
+        #expect(abs(PlinxCardMetrics.focusClearance(forArtworkHeight: 300) - 16) < 0.0001)
     }
 }
 

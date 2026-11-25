@@ -775,6 +775,14 @@ so steps 1 to 3 need a machine with simulator runtimes.
   `Core/Views/FolderCard.swift`, the `MediaListRow` struct and
   `ListRowSkeleton`.
 - Update the fork plan: "share one media card" is done.
+- As built: search keeps its list rows (the unified search in
+  [Seerr in Discover](seerr-discover.md#unified-search) turns them into card
+  rows) and draws each row's thumbnail with the card and its rating with the
+  card's chip. Collection pages use the library grid and show card labels.
+  Upstream's card context menu (`MediaCardContextMenu`), which no Plinx
+  screen ever enabled, is deleted with `MediaCard`; long press opens Plinx
+  quick actions wherever a screen offers them. The downloads poster and the
+  Youtarr cards are not yet on the card.
 - **Tests:**
   - Rewrite the PlinxUI snapshot suites (`MovieCard_`, `TVCard_`, `ClipCard_`,
     `ContinueWatching_`, `SectionRow_`) for the new API. Add

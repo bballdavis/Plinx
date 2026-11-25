@@ -24,6 +24,9 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Radius.swift` (corner radii)
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Motion.swift` and `Tokens/Metrics.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxButtonStyle.swift` (buttons, chips, the press)
+- `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxMediaCard.swift` (the media card, its badge, progress, rating chip,
+  status line and placeholder)
+- `PlinxApp/Views/Common/MediaItemCard.swift` (the card adapter for app items and its touch contract)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift` (glass roles and variants)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxCardFocus.swift`
@@ -190,6 +193,11 @@ and choose one role:
 | `content` | Regular beacon inside an established page; delayed briefly to prevent flashes |
 | `inline` | Compact logo-free perimeter inside an existing action or row |
 | `playback` | High-contrast medium beacon on black video for preparation and buffering |
+
+Card rails and grids show the card placeholder
+(`PlinxMediaCard.placeholder(shape:width:showsLabels:)`, the card's footprint
+in `surfaceSubtle`) while their first page or next page loads; whole screens
+use the `content` beacon.
 
 Visible and spoken labels must arrive as caller-resolved
 `LocalizedStringResource` values. Never pass a localization key as ordinary
@@ -966,7 +974,7 @@ Rules:
   local filter row returns focus to the persistent Library destination; Menu
   dismisses the detail screen.
 - On tvOS, hero artwork should overscan slightly past the top and right edges so the shell background never peeks through there. The pinned artwork backdrop continues beyond the hero content guide while navigation, identity, and metadata keep their stable positions.
-- tvOS selected media tiles should scale up slightly and use a 4-point solid accent border around the scaled outer artwork bounds plus a short, fully fading accent glow. Reserve at least 24 points around horizontal carousels for the halo; only horizontal carousel clipping may be disabled.
+- tvOS selected media tiles should scale up slightly and use a 4-point solid accent border around the scaled outer artwork bounds plus a short, fully fading accent glow (`plinxCardFocus`, through the shared card). Reserve at least 24 points around horizontal carousels for the halo; only horizontal carousel clipping may be disabled.
 
 ## Expanding iPhone displays
 
@@ -1185,6 +1193,32 @@ Card design should prioritize:
 
 Branding on cards is intentionally restrained.
 
+## The media card
+
+Every kid-facing media card is one card: `PlinxMediaCard` in PlinxUI, drawn
+for app items by `MediaItemCard`. Home, Library (Recommended, Browse and
+Collections on both platforms), collection pages, the Apple TV playlist grid,
+the "see all" pages, the detail Extras and Related rails, and hub and person
+pages use it. Search results are list rows whose thumbnails are the card with
+its labels off, with the rating chip beside the title.
+
+| Part | Rule |
+|---|---|
+| Shapes | `.poster` (2:3) for movies, shows, seasons and collections; `.landscape` (16:9) for clips, Other Videos and Continue Watching; `.folder`, a 2:3 `surfaceRaised` tile with the folder glyph and the folder's name inside (`rowTitle`, with a chevron) |
+| Artwork | Clipped to `Radius.card` with a 1-point white 8% hairline. While it loads, or when the item has none, a `surfaceSubtle` block with the item's type glyph in 20% white. A title-only tile (`surfaceRaised`, the title in `cardTitle`) stands in when only the title is known |
+| Badge | One mark at the top trailing corner, 8 points in, on a `badgeBackground` circle or capsule: watched (checkmark), episodes left (a count), downloaded or downloading (iPhone and iPad). Watch state comes first; the download badge shows only when there is none. Continue Watching shows no watch-state badge |
+| Progress | A capsule 10 points in from the artwork's sides and bottom edge, 4 points tall (6 on Apple TV), `progressFill` on `progressTrack`. Clamped to a full bar; none at zero. Its accessibility value is a percentage |
+| Rating chip | The US rating (`G`, `PG`, `TV-Y7`) at the bottom leading corner in a `badgeBackground` capsule, above the progress when both show. Search rows and Discover cards show it, so a kid can always see the rating that let a title through |
+| Status line | Discover only: one line under the artwork, Watch (the accent), Ask, Asked, On its way or Video (`textSecondary`) |
+| Labels | The title in `cardTitle` and `textPrimary`, then up to two metadata lines in `cardMetadata` and `textSecondary`, each on one line. Never dimmed on Apple TV. On Apple TV Home they fade only as the artwork's last visible slice leaves the shelf |
+| Focus (Apple TV) | `plinxCardFocus` on the artwork only. The 20-point label gap reserves the halo, so a focused card (scale 1.08 plus the 4-point ring) never covers its labels and the labels never move |
+| Touch | A tap opens. A completed long press opens quick actions and never also opens the item. On Apple TV the card is a plain button without the native focus plate; holding Select opens quick actions |
+| Settings | Cards ignore the upstream interface settings (poster size, watch badges, card labels, spoiler protection), which no Plinx screen exposes |
+
+Rails leave room for the halo: on Apple TV Home, 14 points above and beside
+each card (so the visible gap between cards is 52 points) on top of the row's
+own inset. Library rails and grids keep their 28 to 32-point gutters.
+
 ## Card rules
 
 - Poster and tile art should retain rounded corners.
@@ -1192,10 +1226,10 @@ Branding on cards is intentionally restrained.
 - Brand overlays should not obscure content art.
 - Accent-colored status chips are allowed, but should be small and meaningful.
 - Use neutral or white text first; use accent only when it communicates state or action.
+- A screen never draws its own card. If a screen needs a card part that is
+  missing, add it to `PlinxMediaCard` and document it here.
 
 ## Card geometry
-
-Current patterns in the app rely on:
 
 - portrait cards for movies/TV
 - landscape cards for clips/other videos

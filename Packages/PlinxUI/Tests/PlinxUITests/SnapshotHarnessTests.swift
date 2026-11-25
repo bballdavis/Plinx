@@ -39,52 +39,6 @@ final class SnapshotHarnessTests: XCTestCase {
         ("iPadPro13", .iPadPro12_9),
     ]
 
-    // MARK: - PlinxMediaCard
-    //
-    // Verifies: placeholder visible when imageURL is nil, progress bar renders,
-    // overflowing progress is clamped to full bar width.
-
-    func test_mediaCard_placeholder_acrossDevices() {
-        let card = PlinxMediaCard(
-            title: "Adventure Time",
-            subtitle: "Season 1, Ep 1",
-            imageURL: nil
-        )
-        .frame(width: 120)
-        .padding(8)
-        let host = UIHostingController(rootView: card)
-        for device in Self.deviceMatrix {
-            assertSnapshot(of: host, as: .image(on: device.config), named: device.name)
-        }
-    }
-
-    func test_mediaCard_withProgress_iphone() {
-        let card = PlinxMediaCard(
-            title: "Now Watching",
-            subtitle: nil,
-            imageURL: nil,
-            progress: 0.5
-        )
-        .frame(width: 120)
-        .padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "progress-50pct"
-        )
-    }
-
-    func test_mediaCard_clampedProgress_iphone() {
-        // progress > 1.0 should render as a full bar, not overflow.
-        let card = PlinxMediaCard(title: "Completed", imageURL: nil, progress: 1.5)
-            .frame(width: 120).padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "progress-full-clamped"
-        )
-    }
-
     // MARK: - PlinxErrorView
     //
     // Verifies: message text is visible, retry button present/absent.

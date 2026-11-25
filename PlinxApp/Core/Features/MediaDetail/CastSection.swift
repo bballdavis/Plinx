@@ -206,9 +206,9 @@ struct CastSkeleton: View {
                             .fill(.surfaceSubtle)
                             .frame(width: LayoutMetrics.castAvatarSize, height: LayoutMetrics.castAvatarSize)
                         VStack(spacing: 2) {
-                            SkeletonLine(font: .cardTitle, fraction: 1)
+                            PlinxSkeletonLine(font: .cardTitle, fraction: 1)
                                 .frame(width: LayoutMetrics.castCardWidth * 0.7)
-                            SkeletonLine(font: .cardMetadata, fraction: 1)
+                            PlinxSkeletonLine(font: .cardMetadata, fraction: 1)
                                 .frame(width: LayoutMetrics.castCardWidth * 0.5)
                         }
                     }

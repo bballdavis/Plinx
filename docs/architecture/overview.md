@@ -98,7 +98,10 @@ The Plinx design system:
 
 - design tokens in `Tokens/` with Plinx values: color roles, text roles, corner radii, motion and generic layout metrics
 - surfaces in `Surfaces/`: the `plinxGlass` roles, the focus surface and the Apple TV card focus
-- components in `Components/`: `PlinxButtonStyle`, the one button style, with chips and the press
+- components in `Components/`: `PlinxButtonStyle`, the one button style, with chips and the press; and
+  `PlinxMediaCard`, the one media card (poster, landscape and folder shapes, badge, progress, rating chip, Discover
+  status line and loading placeholder), which the app draws through its `MediaItemCard` adapter
+  (`PlinxApp/Views/Common/MediaItemCard.swift`)
 - reusable kid-facing components
 - loading, lock, and interaction affordances
 

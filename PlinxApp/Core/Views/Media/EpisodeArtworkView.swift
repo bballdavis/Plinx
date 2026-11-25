@@ -25,7 +25,7 @@ struct EpisodeArtworkView: View {
         .background(Color.black)
         .overlay(alignment: .bottomLeading) {
             if let progress {
-                CardProgressBar(progress: progress)
+                PlinxCardProgress(value: progress)
                     .padding(.horizontal, 10)
                     .padding(.bottom, 10)
             }
@@ -34,7 +34,7 @@ struct EpisodeArtworkView: View {
         .clipped()
         .mediaArtworkStyle(.compact, borderColor: .white.opacity(0.05))
         .overlay(alignment: .topTrailing) {
-            WatchStatusBadge(media: .playable(episode))
+            MediaWatchBadge(media: .playable(episode))
         }
         .downloadStatusOverlay(.playable(episode))
         .overlay(alignment: .topLeading) {

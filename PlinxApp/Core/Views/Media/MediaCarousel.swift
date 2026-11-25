@@ -5,7 +5,6 @@ struct MediaCarousel: View {
     enum Layout { case portrait, landscape }
 
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(SettingsManager.self) private var settingsManager
     @Environment(\.railPageMargin) private var pageMargin
     #if os(tvOS)
         @FocusState private var isViewAllFocused: Bool
@@ -86,18 +85,14 @@ struct MediaCarousel: View {
         }
     #endif
 
-    @ViewBuilder
     private func card(for media: MediaDisplayItem) -> some View {
-        switch layout {
-        case .portrait:
-            PortraitMediaCard(media: media, showsLabels: showsLabels) {
-                onSelectMedia(media)
-            }
-        case .landscape:
-            LandscapeMediaCard(media: media, showsLabels: showsLabels) {
-                onSelectMedia(media)
-            }
-        }
+        MediaItemCard(
+            media: media,
+            shape: layout == .landscape ? .landscape : .poster,
+            width: cardSize(for: layout).width,
+            showsLabels: showsLabels,
+            onTap: { onSelectMedia(media) }
+        )
     }
 
     private func viewAllCard(action: @escaping () -> Void) -> some View {
@@ -142,11 +137,7 @@ struct MediaCarousel: View {
     }
 
     private func cardSize(for layout: Layout) -> CGSize {
-        LayoutMetrics.cardSize(
-            for: layout,
-            sizeClass: sizeClass,
-            posterScale: settingsManager.interface.posterSize.scale,
-        )
+        LayoutMetrics.cardSize(for: layout, sizeClass: sizeClass)
     }
 
     private func iconSize(for layout: Layout) -> CGFloat {

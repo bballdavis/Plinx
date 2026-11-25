@@ -21,7 +21,7 @@ struct LiveTVZapBannerView: View {
                     .lineLimit(1)
                 if let current {
                     TimelineView(.periodic(from: .now, by: 30)) { context in
-                        CardProgressBar(progress: current.progress(at: context.date))
+                        PlinxCardProgress(value: current.progress(at: context.date))
                     }
                     .frame(maxWidth: 320)
                 }

@@ -8,10 +8,12 @@ import PackageDescription
 // PlinxUI is the presentation layer for Plinx. It owns:
 //   • Tokens — color, type, radius, metric and motion roles every screen uses
 //   • Surfaces — the plinxGlass roles, the focus surface and the card focus
-//   • Components — PlinxButtonStyle, the one button style, with its press
+//   • Components — PlinxButtonStyle, the one button style, with its press;
+//     PlinxMediaCard, the one media card, with its badge, progress and
+//     placeholder
 //   • BabyLockOverlay — touch-absorbing parental protection
 //   • PlinxieLoadingView — mascot loading animation
-//   • PlinxMediaCard / PlinxErrorView — reusable view components
+//   • PlinxErrorView — reusable view components
 //
 // Module Boundary:
 //   PlinxUI imports PlinxCore (for HapticManager and model types).
