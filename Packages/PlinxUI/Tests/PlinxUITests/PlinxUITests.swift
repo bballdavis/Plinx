@@ -144,22 +144,56 @@ struct PlinxMediaCardTests {
     }
 }
 
-// MARK: - PlinxErrorView
+// MARK: - PlinxStateView
 
 @MainActor
-struct PlinxErrorViewTests {
+struct PlinxStateViewTests {
 
-    @Test func messageIsPropagated() {
-        #expect(PlinxErrorView(message: "Connection failed").message == "Connection failed")
+    @Test func eachKindHasItsGlyph() {
+        #expect(PlinxStateView.Kind.empty.systemImage == "sparkles.tv")
+        #expect(PlinxStateView.Kind.error.systemImage == "wifi.exclamationmark")
+        #expect(PlinxStateView.Kind.offline.systemImage == "wifi.slash")
+        #expect(PlinxStateView.Kind.unavailable.systemImage == "eye.slash")
     }
 
-    @Test func retryIsNilByDefault() {
-        #expect(PlinxErrorView(message: "Error").onRetry == nil)
+    @Test func retryDrawsOnlyOnErrors() {
+        for kind in PlinxStateView.Kind.allCases {
+            #expect(PlinxStateView(kind, onRetry: {}).showsRetry == (kind == .error))
+        }
+        #expect(PlinxStateView(.error).showsRetry == false)
     }
 
-    @Test func retryClosureIsPresentWhenProvided() {
-        let view = PlinxErrorView(message: "Error") { /* retry */ }
-        #expect(view.onRetry != nil)
+    @Test func downloadsActionDrawsOnlyOffline() {
+        for kind in PlinxStateView.Kind.allCases {
+            #expect(PlinxStateView(kind, onGoToDownloads: {}).showsDownloads == (kind == .offline))
+        }
+        #expect(PlinxStateView(.offline).showsDownloads == false)
+    }
+
+    @Test func unavailableNeverShowsCallerCopy() {
+        // The unavailable state must never name a title the safety boundary refused, so it ignores any title or
+        // message it is given.
+        let view = PlinxStateView(.unavailable, title: "Secret Movie", message: "Secret Movie is hidden")
+        #expect(view.resolvedTitle.key == "plinx.state.unavailable.title")
+        #expect(view.resolvedMessage == nil)
+        #expect(PlinxStateView(.unavailable, verbatimMessage: "Secret Movie").resolvedMessage == nil)
+    }
+
+    @Test func otherKindsTakeCallerCopy() {
+        let view = PlinxStateView(.empty, title: "No Requests Yet")
+        #expect(view.resolvedTitle.key == "No Requests Yet")
+        #expect(PlinxStateView(.error).resolvedTitle.key == "plinx.state.error.title")
+        #expect(PlinxStateView(.error, verbatimMessage: "Server said no").resolvedMessage != nil)
+    }
+
+    @Test func messageFallsBackToTheDefaultUnlessTheCallerSaysNone() {
+        #expect(PlinxStateView(.empty).resolvedMessage != nil)
+        #expect(PlinxStateView(.empty, title: "No Images Available", verbatimMessage: nil).resolvedMessage == nil)
+    }
+
+    @Test func kindsExposeStableIdentifiers() {
+        #expect(PlinxStateView.Kind.empty.accessibilityIdentifier == "state.empty")
+        #expect(PlinxStateView.Kind.unavailable.accessibilityIdentifier == "state.unavailable")
     }
 }
 

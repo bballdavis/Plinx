@@ -69,6 +69,12 @@ final class PlinxLibraryRecommendedModel {
         await fetch(preservingExistingContent: true)
     }
 
+    /// Loads the rows again now, for Try again after an error.
+    func reload() async {
+        guard !isLoading else { return }
+        await fetch(preservingExistingContent: true)
+    }
+
     private var usesExtendedRows: Bool {
         LibraryDiscoveryProjection.usesExtendedRows(for: library)
     }

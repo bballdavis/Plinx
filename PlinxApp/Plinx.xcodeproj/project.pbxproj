@@ -100,7 +100,6 @@
 		112A126A08078F1FD2199C4A /* SearchRankingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A68773BE5DAC0A08A56474 /* SearchRankingTests.swift */; };
 		1152F4EC213EF8327942C761 /* PlexPlaylistService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE572D50EDEA927DF3569952 /* PlexPlaylistService.swift */; };
 		11A15CFBF2692C9A38923726 /* PlinxAccountsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE636BAF7C1017897B115C55 /* PlinxAccountsSettingsView.swift */; };
-		11F40F9400206CDD4FFCBB36 /* YoutarrExploreStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36AEF96839F1FA3ED63BDE29 /* YoutarrExploreStateView.swift */; };
 		122C18EB996764B0D025DC39 /* SeasonDownloadSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EFD34E0D0BF62641462672D /* SeasonDownloadSelectionTests.swift */; };
 		124B67F285A05C4E610339A5 /* SignInViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60E083A461306A53AFB97A79 /* SignInViewModel.swift */; };
 		12A7650F090E3688ED017967 /* RootTabView+Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14163BBBE172771A589C4F3 /* RootTabView+Navigation.swift */; };
@@ -1348,7 +1347,6 @@
 		FED1CB39674D993B2CAB70F4 /* PlayerVersionSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A3DCBD7A50578F1822841A /* PlayerVersionSelectionView.swift */; };
 		FED482140654A3776060A99A /* PlexPlaylistService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE572D50EDEA927DF3569952 /* PlexPlaylistService.swift */; };
 		FF0DD5AF37F6BF4CB6B6F0E7 /* TitleLogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B37DFBC47F596106B6B8233 /* TitleLogoView.swift */; };
-		FF2DD09EE9C1A990BCF96C1A /* YoutarrExploreStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36AEF96839F1FA3ED63BDE29 /* YoutarrExploreStateView.swift */; };
 		FF53A2689524E86BCBF15E33 /* SeerrMediaFactsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35D03569DFC6772193D07914 /* SeerrMediaFactsTests.swift */; };
 		FF88D4672DA22D408B5F926A /* JellyfinLiveTVService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEB07DE2A9E3CC254F293D5A /* JellyfinLiveTVService.swift */; };
 		FF94958B4010486754358D8C /* PlayerInfoPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A1ED2564A008A2346BBDE2 /* PlayerInfoPanelView.swift */; };
@@ -1587,7 +1585,6 @@
 		367F5CD184ABD1EB652FC813 /* MediaDetailEpisodesRefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaDetailEpisodesRefreshTests.swift; sourceTree = "<group>"; };
 		368AA92CCE32E5E5517BE3B2 /* JellyfinMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinMapping.swift; sourceTree = "<group>"; };
 		368C098B7A81E5088B76B6A8 /* SectionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionRepository.swift; sourceTree = "<group>"; };
-		36AEF96839F1FA3ED63BDE29 /* YoutarrExploreStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YoutarrExploreStateView.swift; sourceTree = "<group>"; };
 		376507DD7B5EB6B8ABB68395 /* NowPlayingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingController.swift; sourceTree = "<group>"; };
 		3783E8DE3A54C075F0DEFDE1 /* AccountPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountPreferences.swift; sourceTree = "<group>"; };
 		37AAAAA6B8CDDCAD5DE7D8A8 /* PlinxBrandLogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlinxBrandLogoView.swift; sourceTree = "<group>"; };
@@ -4394,7 +4391,6 @@
 				AF3BDB4649385424E9CAB0DB /* YoutarrChannelViewModel.swift */,
 				61B6F579C67FDB356590ECFC /* YoutarrChannelViews.swift */,
 				27AA9D620DF4DA902A23E3BA /* YoutarrDetailViews.swift */,
-				36AEF96839F1FA3ED63BDE29 /* YoutarrExploreStateView.swift */,
 				FD591B1C7CA22869EED71F33 /* YoutarrExploreView.swift */,
 				F7E45636B8DF92DDFDFB776E /* YoutarrExploreViewModel.swift */,
 				2D49D5147CC31EFDDA289A7C /* YoutarrImageViews.swift */,
@@ -5429,7 +5425,6 @@
 				504240537A23A4449CCA732D /* YoutarrClient.swift in Sources */,
 				2A36971973948E203780052E /* YoutarrConfiguration.swift in Sources */,
 				49AA71E6BF72C43BF7FED081 /* YoutarrDetailViews.swift in Sources */,
-				FF2DD09EE9C1A990BCF96C1A /* YoutarrExploreStateView.swift in Sources */,
 				19B9F8CD906475B117105D36 /* YoutarrExploreUITestBootstrap.swift in Sources */,
 				8AC8DB0E3B9980C1D6266014 /* YoutarrExploreView.swift in Sources */,
 				4521BBE4F1B1642A46D96CFE /* YoutarrExploreViewModel.swift in Sources */,
@@ -6138,7 +6133,6 @@
 				0D60EFAA837B1CBF739A7785 /* YoutarrClient.swift in Sources */,
 				990C87B2FD2BA248F5A403B2 /* YoutarrConfiguration.swift in Sources */,
 				8D337BA8D5FE80FC57C0FD75 /* YoutarrDetailViews.swift in Sources */,
-				11F40F9400206CDD4FFCBB36 /* YoutarrExploreStateView.swift in Sources */,
 				E7E619A89A73A28DCEA05DFC /* YoutarrExploreUITestBootstrap.swift in Sources */,
 				0972A4B67CF86CB76793FE9A /* YoutarrExploreView.swift in Sources */,
 				477E2692F8C971C2B49E13A6 /* YoutarrExploreViewModel.swift in Sources */,

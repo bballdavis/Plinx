@@ -105,11 +105,9 @@ struct PlinxHomeView: View {
         Group {
             if isAwaitingContent && !hasContent {
                 fullscreenLoading
-            } else if let error = errorMessage, !hasContent {
-                PlinxErrorView(message: error) {
-                    Task { await refreshContent() }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if errorMessage != nil, !hasContent {
+                PlinxStateView(.error, onRetry: { Task { await refreshContent() } })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 scrollContent
             }

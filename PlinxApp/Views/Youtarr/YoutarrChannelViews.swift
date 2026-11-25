@@ -30,17 +30,20 @@ struct YoutarrChannelView: View {
         Group {
             switch viewModel.phase {
             case .idle, .loading:
-                YoutarrExploreStateView(
-                    systemImage: "play.rectangle.on.rectangle",
-                    titleKey: "youtarr.explore.loadingVideos",
-                    showsProgress: true
+                PlinxLoadingStateView(
+                    role: .content,
+                    label: LocalizedStringResource("youtarr.explore.loadingVideos", table: "Plinx"),
+                    accessibilityIdentifier: "youtarr.loading"
                 )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed(let message):
-                YoutarrExploreStateView(
-                    systemImage: "wifi.exclamationmark",
-                    titleKey: "youtarr.explore.error",
-                    message: message,
-                    retry: startReload
+                PlinxStateView(
+                    .error,
+                    title: LocalizedStringResource("youtarr.explore.error", table: "Plinx"),
+                    verbatimMessage: message,
+                    titleIdentifier: "youtarr.explore.error",
+                    actionIdentifier: "youtarr.explore.retry",
+                    onRetry: startReload
                 )
             case .ready:
                 videoGrid
@@ -98,11 +101,11 @@ struct YoutarrChannelView: View {
                 }
 
                 if viewModel.videos.isEmpty {
-                    YoutarrExploreStateView(
-                        systemImage: "play.slash",
-                        titleKey: "youtarr.explore.emptyVideos",
-                        messageKey: "youtarr.explore.emptyVideos.help",
-                        retry: startReload
+                    PlinxStateView(
+                        .empty,
+                        title: LocalizedStringResource("youtarr.explore.emptyVideos", table: "Plinx"),
+                        message: LocalizedStringResource("youtarr.explore.emptyVideos.help", table: "Plinx"),
+                        titleIdentifier: "youtarr.explore.emptyVideos"
                     )
                     .frame(minHeight: 320)
                 } else {

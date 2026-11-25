@@ -54,16 +54,11 @@ struct AddToPlaylistView: View {
             ProgressView("library.browse.loading")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let errorMessage = viewModel.errorMessage {
-            ContentUnavailableView {
-                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                    .symbolRenderingMode(.multicolor)
-            } description: {
-                Text("common.errors.tryAgainLater")
-            } actions: {
-                Button("common.actions.retry") {
-                    Task { await viewModel.load() }
-                }
-            }
+            PlinxStateView(
+                .error,
+                verbatimMessage: errorMessage,
+                onRetry: { Task { await viewModel.load() } }
+            )
         } else {
             List {
                 Section {

@@ -118,11 +118,7 @@ struct OfflineStatusPill: View {
 
 struct OfflineUnavailableView: View {
     var body: some View {
-        ContentUnavailableView(
-            "offline.unavailable",
-            systemImage: "wifi.slash",
-            description: Text("offline.unavailable.description"),
-        )
+        PlinxStateView(.offline)
     }
 }
 

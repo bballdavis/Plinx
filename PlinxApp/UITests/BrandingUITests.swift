@@ -217,6 +217,32 @@ final class BrandingUITests: XCTestCase {
         )
     }
 
+    /// Each state kind shows one composition: a glyph, a title and a message, with no spinner. Only `.error` offers
+    /// Try again, only `.offline` Go to Downloads, and `.unavailable` never shows the title it was handed.
+    func test_stateGallery_showsOneCompositionPerKind() {
+        let app = launch(screen: "stateGallery")
+
+        for kind in ["empty", "error", "offline", "unavailable"] {
+            let state = app.descendants(matching: .any)["state.\(kind)"].firstMatch
+            if !state.waitForExistence(timeout: 8) {
+                app.swipeUp()
+            }
+            XCTAssertTrue(state.waitForExistence(timeout: 4), "The \(kind) state should render")
+        }
+        XCTAssertEqual(app.buttons.matching(identifier: "state.action.retry").count, 1, "Only the error state offers Try again")
+        XCTAssertEqual(
+            app.buttons.matching(identifier: "state.action.downloads").count,
+            1,
+            "Only the offline state offers Go to Downloads"
+        )
+        XCTAssertFalse(
+            app.staticTexts["Secret Movie"].exists,
+            "The unavailable state must never show the title it was handed"
+        )
+        XCTAssertTrue(app.staticTexts["This isn’t available"].exists, "The unavailable state keeps its fixed copy")
+        XCTAssertEqual(app.activityIndicators.count, 0, "States never show a spinner")
+    }
+
     func test_playerBuffering_usesExactlyOnePlinxOverlay_withoutNativeSpinner() {
         let app = launch(screen: "playerBuffering")
         let overlays = app.descendants(matching: .any)

@@ -1,3 +1,4 @@
+import PlinxUI
 import SwiftUI
 
 /// A server of the active profile: its activation, how it is reached and, for Plex, its custom address.
@@ -18,7 +19,7 @@ struct ServerDetailView: View {
             if let session = registry.session(for: server) {
                 form(for: session)
             } else {
-                ContentUnavailableView("settings.server.missing", systemImage: "server.rack")
+                PlinxStateView(.unavailable)
             }
         }
         .taskModalTitle(verbatim: registry.serverName(for: server) ?? "")

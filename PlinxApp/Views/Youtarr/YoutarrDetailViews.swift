@@ -66,11 +66,13 @@ struct YoutarrVideoDetailSheet: View {
                         }
 
                         if case .failed(let message) = viewModel.phase {
-                            YoutarrExploreStateView(
-                                systemImage: "wifi.exclamationmark",
-                                titleKey: "youtarr.details.error",
-                                message: message,
-                                retry: retryDetails
+                            PlinxStateView(
+                                .error,
+                                title: LocalizedStringResource("youtarr.details.error", table: "Plinx"),
+                                verbatimMessage: message,
+                                titleIdentifier: "youtarr.details.error",
+                                actionIdentifier: "youtarr.explore.retry",
+                                onRetry: retryDetails
                             )
                             .frame(minHeight: 180)
                         }

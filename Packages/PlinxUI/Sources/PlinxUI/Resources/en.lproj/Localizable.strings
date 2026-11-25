@@ -10,3 +10,12 @@
 "plinx.card.status.asked" = "Asked";
 "plinx.card.status.onItsWay" = "On its way";
 "plinx.card.status.video" = "Video";
+"plinx.state.empty.title" = "Nothing here yet";
+"plinx.state.empty.message" = "Ask a grown-up to add videos.";
+"plinx.state.error.title" = "We couldn’t reach your videos";
+"plinx.state.error.message" = "Check the Wi-Fi, then try again.";
+"plinx.state.offline.title" = "You’re offline";
+"plinx.state.offline.message" = "Your downloads still work.";
+"plinx.state.unavailable.title" = "This isn’t available";
+"plinx.state.action.retry" = "Try again";
+"plinx.state.action.downloads" = "Go to Downloads";

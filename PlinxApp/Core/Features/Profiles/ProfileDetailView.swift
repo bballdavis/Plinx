@@ -27,7 +27,7 @@ struct ProfileDetailView: View {
             if let profile {
                 form(for: profile)
             } else {
-                ContentUnavailableView("profiles.missing", systemImage: "person.crop.circle.badge.questionmark")
+                PlinxStateView(.unavailable)
             }
         }
         .taskModalTitle(verbatim: profile?.name ?? "")

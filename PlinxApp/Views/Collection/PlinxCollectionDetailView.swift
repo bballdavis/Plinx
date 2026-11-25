@@ -75,17 +75,12 @@ struct PlinxCollectionDetailView: View {
                 if viewModel.isLoading && viewModel.items.isEmpty {
                     PlinxBrandedLoadingView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let error = viewModel.errorMessage, viewModel.items.isEmpty {
-                    PlinxErrorView(message: error) {
-                        Task { await viewModel.reload() }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if viewModel.errorMessage != nil, viewModel.items.isEmpty {
+                    PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if viewModel.items.isEmpty {
-                    ContentUnavailableView(
-                        "common.empty.nothingToShow",
-                        systemImage: "rectangle.stack",
-                        description: Text("media.collection.empty", tableName: "Plinx")
-                    )
+                    PlinxStateView(.empty)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
                         if let years = viewModel.yearsText ?? viewModel.elementsCountText {

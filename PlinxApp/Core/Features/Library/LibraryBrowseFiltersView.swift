@@ -307,18 +307,10 @@ private struct FilterOptionsContent<Content: View>: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if let errorMessage {
-            ContentUnavailableView(
-                errorMessage,
-                systemImage: "exclamationmark.triangle.fill",
-                description: Text("common.errors.tryAgainLater"),
-            )
-            .symbolRenderingMode(.multicolor)
+        } else if errorMessage != nil {
+            PlinxStateView(.error)
         } else if isEmpty {
-            ContentUnavailableView(
-                "common.empty.nothingToShow",
-                systemImage: "line.3.horizontal.decrease",
-            )
+            PlinxStateView(.empty)
         } else {
             content()
         }

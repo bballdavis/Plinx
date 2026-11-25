@@ -419,18 +419,3 @@ private struct PlinxProgressViewStyleBody: View {
         }
     }
 }
-
-/// Backward-compatible wrapper for the original placeholder loading view.
-@available(*, deprecated, message: "Use PlinxLoadingIndicator instead.")
-public struct PlinxieLoadingView: View {
-    public init() {}
-
-    public var body: some View {
-        PlinxLoadingIndicator(
-            size: .regular,
-            surface: .glass,
-            label: "Plinx"
-        )
-        .padding()
-    }
-}

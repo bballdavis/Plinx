@@ -33,12 +33,10 @@ struct PlinxLibraryRecommendedRowsView: View {
                     .frame(maxWidth: .infinity)
             }
 
-            if let errorMessage = viewModel.errorMessage {
-                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-            } else if !viewModel.hasContent, !viewModel.isLoading {
-                Text("common.empty.nothingToShow")
-                    .foregroundStyle(.secondary)
+            if viewModel.errorMessage != nil, !viewModel.hasContent {
+                PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
+            } else if !viewModel.hasContent, !viewModel.isLoading, viewModel.errorMessage == nil {
+                PlinxStateView(.empty)
             }
         }
         .task {
@@ -410,19 +408,10 @@ struct PlinxLibraryBrowseRowsView: View {
                     )
                 )
                     .frame(maxWidth: .infinity)
-            } else if let errorMessage = viewModel.errorMessage, listing.items.isEmpty {
-                ContentUnavailableView(
-                    errorMessage,
-                    systemImage: "exclamationmark.triangle.fill",
-                    description: Text("common.errors.tryAgainLater")
-                )
-                .symbolRenderingMode(.multicolor)
+            } else if viewModel.errorMessage != nil, listing.items.isEmpty {
+                PlinxStateView(.error, onRetry: { Task { await viewModel.refresh() } })
             } else if listing.items.isEmpty, listing.nextIndex == nil, !viewModel.isLoading {
-                ContentUnavailableView(
-                    "library.browse.empty.title",
-                    systemImage: "square.grid.2x2.fill",
-                    description: Text("library.browse.empty.description")
-                )
+                PlinxStateView(.empty)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -549,19 +538,10 @@ struct PlinxLibraryCollectionsRowsView: View {
                     )
                 )
                     .frame(maxWidth: .infinity)
-            } else if let errorMessage = viewModel.errorMessage, viewModel.itemsByIndex.isEmpty {
-                ContentUnavailableView(
-                    errorMessage,
-                    systemImage: "exclamationmark.triangle.fill",
-                    description: Text("common.errors.tryAgainLater")
-                )
-                .symbolRenderingMode(.multicolor)
+            } else if viewModel.errorMessage != nil, viewModel.itemsByIndex.isEmpty {
+                PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
             } else if viewModel.totalItemCount == 0, !viewModel.isLoading {
-                ContentUnavailableView(
-                    "library.browse.empty.title",
-                    systemImage: "square.grid.2x2.fill",
-                    description: Text("library.browse.empty.description")
-                )
+                PlinxStateView(.empty)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

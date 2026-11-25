@@ -52,6 +52,9 @@ Tests/PlinxUITests/
   `ContinueWatching_`), Home's section rows (`SectionRow_`), the Apple TV card
   focus (`CardFocus_`), and the loading placeholder, artwork stand-ins and
   Discover status lines (`CardPlaceholder_`)
+- `PlinxStateView` in each kind, with actions only where the kind allows them
+  (`StateView_SnapshotTests`); its action and copy rules are logic tests in
+  `PlinxStateViewTests`
 - each `plinxGlass` role, normal and with Reduce Transparency
   (`GlassRole_SnapshotTests`; layer snapshots do not render system materials,
   so they pin the strokes, shadows, panel base and opaque fallbacks)
@@ -109,6 +112,7 @@ the app also receives `--ui-testing`:
 - `playerSettings`
 - `downloadsGrid`
 - `loadingGallery`
+- `stateGallery`
 - `homeLoading`
 - `playerBuffering`
 - `playerLoading`
@@ -131,7 +135,11 @@ plate, hierarchy, and initial Refresh Code focus state can be captured without
 network access.
 
 `loadingGallery` renders the compact inline, regular glass, and hero video
-variants together. `playerBuffering` renders the actual Plinx-owned video
+variants together. `stateGallery` renders every `PlinxStateView` kind, each
+handed both actions and the unavailable state a title it must not show;
+`BrandingUITests/test_stateGallery_showsOneCompositionPerKind` checks that only
+the error offers Try again, only offline offers Go to Downloads, and nothing
+spins. `playerBuffering` renders the actual Plinx-owned video
 overlay against a deterministic colorful frame. Branding UI tests assert that
 these fixtures contain the expected Plinx accessibility identifiers and no
 native activity indicator. `playerLoading` renders the immediate playback
@@ -269,7 +277,7 @@ required before release.
 
 ## Device Coverage
 
-The loading-indicator, error-view and lock snapshots in `SnapshotHarnessTests`
+The loading-indicator and lock snapshots in `SnapshotHarnessTests`
 span three device sizes:
 
 - compact iPhone width

@@ -517,6 +517,8 @@ extension PlinxContentView {
             PlayerTimelineUITestHarness()
         case "loadingGallery":
             loadingGalleryPreview
+        case "stateGallery":
+            stateGalleryPreview
         case "homeLoading":
             homeLoadingPreview
         case "appHydrating":
@@ -647,6 +649,19 @@ extension PlinxContentView {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
+        .background(Color.appBackground.ignoresSafeArea())
+    }
+
+    /// Every `PlinxStateView` kind, each handed both actions and, for `.unavailable`, a title it must not show.
+    private var stateGalleryPreview: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                PlinxStateView(.empty, onRetry: {}, onGoToDownloads: {})
+                PlinxStateView(.error, onRetry: {}, onGoToDownloads: {})
+                PlinxStateView(.offline, onRetry: {}, onGoToDownloads: {})
+                PlinxStateView(.unavailable, title: "Secret Movie", message: "Secret Movie", onRetry: {})
+            }
+        }
         .background(Color.appBackground.ignoresSafeArea())
     }
 

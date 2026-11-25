@@ -1,3 +1,4 @@
+import PlinxUI
 import SwiftUI
 
 struct HubDetailView: View {
@@ -42,18 +43,10 @@ struct HubDetailView: View {
             .overlay {
                 if viewModel.isLoading, viewModel.items.isEmpty {
                     EmptyView()
-                } else if let errorMessage = viewModel.errorMessage, viewModel.items.isEmpty {
-                    ContentUnavailableView(
-                        errorMessage,
-                        systemImage: "exclamationmark.triangle.fill",
-                        description: Text("common.errors.tryAgainLater"),
-                    )
-                    .symbolRenderingMode(.multicolor)
+                } else if viewModel.errorMessage != nil, viewModel.items.isEmpty {
+                    PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
                 } else if viewModel.items.isEmpty, !viewModel.isLoading {
-                    ContentUnavailableView(
-                        "hub.empty",
-                        systemImage: "square.grid.2x2.fill",
-                    )
+                    PlinxStateView(.empty)
                 }
             }
             .task {

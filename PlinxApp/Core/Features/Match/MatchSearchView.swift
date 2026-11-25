@@ -124,17 +124,15 @@ struct MatchSearchView: View {
     @ViewBuilder
     private var results: some View {
         if let errorMessage = viewModel.errorMessage {
-            ContentUnavailableView {
-                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                    .symbolRenderingMode(.multicolor)
-            } description: {
-                Text("common.errors.tryAgainLater")
-            }
+            PlinxStateView(
+                .error,
+                verbatimMessage: errorMessage,
+            )
         } else if viewModel.hasSearched, viewModel.results.isEmpty, !viewModel.isSearching {
-            ContentUnavailableView(
-                "media.match.empty",
-                systemImage: "magnifyingglass",
-                description: Text("media.match.empty.description"),
+            PlinxStateView(
+                .empty,
+                title: LocalizedStringResource("media.match.empty"),
+                message: LocalizedStringResource("media.match.empty.description")
             )
         } else if !viewModel.results.isEmpty {
             Section("media.match.results") {

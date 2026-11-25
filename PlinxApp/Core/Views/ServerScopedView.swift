@@ -1,3 +1,4 @@
+import PlinxUI
 import SwiftUI
 
 /// Shows a screen bound to one server with that server's services in the environment, or a placeholder when the
@@ -13,11 +14,8 @@ struct ServerScopedView<Content: View>: View {
             content(services)
                 .environment(services)
         } else {
-            ContentUnavailableView(
-                "server.unavailable.title",
-                systemImage: "server.rack",
-                description: Text("server.unavailable.message"),
-            )
+            // The item's server left the profile: say only that it is not available.
+            PlinxStateView(.unavailable)
         }
     }
 }

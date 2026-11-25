@@ -216,6 +216,17 @@ final class BrandingAssetsTests: XCTestCase {
             ("WatchStatusBadge(", "use MediaWatchBadge or the card's badge (step 6)"),
             ("CardProgressBar(", "use PlinxCardProgress (step 6)"),
             (" SkeletonCard(", "use PlinxMediaCard.placeholder (step 6)"),
+            ("PlinxErrorView(", "use PlinxStateView(.error) (step 7)"),
+            ("YoutarrExploreStateView(", "use PlinxStateView (step 7)"),
+        ]
+        // Kid-facing screens draw empty, error, offline and unavailable states with PlinxStateView (step 7).
+        // Seerr and Live TV are unreachable until their own designs (decision 9), and Debug test harnesses are not
+        // shipped screens.
+        let stateExemptPaths = [
+            "Core/Features/LiveTV/", "Core/Views/Seerr/", "Platform/tvOS/Seerr/", "Core/Features/Seerr/",
+            "Views/PlinxContentView.swift",
+            // Its success confirmation is not one of the four states.
+            "Core/Features/Match/MatchSearchView.swift",
         ]
         let excludedFolders: Set<String> = ["UnitTests", "UnitTestsTV", "UITests", "UITestsTV", "CoreTests"]
         let root = Self.appSourceRoot
@@ -237,6 +248,9 @@ final class BrandingAssetsTests: XCTestCase {
             scanned += 1
             for banned in bannedPatterns where source.contains(banned.pattern) {
                 XCTFail("\(relative) uses \(banned.pattern): \(banned.reason)")
+            }
+            if source.contains("ContentUnavailableView"), !stateExemptPaths.contains(where: relative.hasPrefix) {
+                XCTFail("\(relative) uses ContentUnavailableView: use PlinxStateView (step 7)")
             }
         }
         XCTAssertGreaterThan(scanned, 100, "The scan should see the app sources")

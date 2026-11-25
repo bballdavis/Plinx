@@ -49,20 +49,12 @@ struct PersonDetailView: View {
         if viewModel.isLoading, viewModel.items.isEmpty {
             ProgressView("person.detail.loading")
                 .frame(maxWidth: .infinity, minHeight: 180)
-        } else if let errorMessage = viewModel.mediaErrorMessage, viewModel.items.isEmpty {
-            ContentUnavailableView(
-                errorMessage,
-                systemImage: "exclamationmark.triangle.fill",
-                description: Text("common.errors.tryAgainLater"),
-            )
-            .symbolRenderingMode(.multicolor)
-            .frame(maxWidth: .infinity, minHeight: 240)
+        } else if viewModel.mediaErrorMessage != nil, viewModel.items.isEmpty {
+            PlinxStateView(.error)
+                .frame(maxWidth: .infinity, minHeight: 240)
         } else if viewModel.items.isEmpty {
-            ContentUnavailableView(
-                "person.detail.empty",
-                systemImage: "film.stack",
-            )
-            .frame(maxWidth: .infinity, minHeight: 240)
+            PlinxStateView(.empty)
+                .frame(maxWidth: .infinity, minHeight: 240)
         } else {
             PosterGrid(spacing: columnSpacing, rowSpacing: gridSpacing) { cardWidth in
                 ForEach(viewModel.items, id: \.id) { item in

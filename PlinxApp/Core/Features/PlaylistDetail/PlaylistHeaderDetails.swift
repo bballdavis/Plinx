@@ -66,23 +66,10 @@ struct PlaylistEntriesPlaceholder: View {
         Group {
             if viewModel.isLoading {
                 ProgressView("library.browse.loading")
-            } else if let errorMessage = viewModel.errorMessage {
-                ContentUnavailableView {
-                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .symbolRenderingMode(.multicolor)
-                } description: {
-                    Text("common.errors.tryAgainLater")
-                } actions: {
-                    Button("common.actions.retry") {
-                        Task { await viewModel.reload() }
-                    }
-                }
+            } else if viewModel.errorMessage != nil {
+                PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
             } else {
-                ContentUnavailableView(
-                    "playlist.empty.title",
-                    systemImage: "list.bullet",
-                    description: Text("playlist.empty.description"),
-                )
+                PlinxStateView(.empty)
             }
         }
         .frame(maxWidth: .infinity)

@@ -45,11 +45,9 @@ struct PlinxLibraryView: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea(.container, edges: .horizontal)
-            } else if let error = viewModel.errorMessage, libraries.isEmpty {
-                PlinxErrorView(message: error) {
-                    Task { await viewModel.load() }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if viewModel.errorMessage != nil, libraries.isEmpty {
+                PlinxStateView(.error, onRetry: { Task { await viewModel.load() } })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 libraryList
             }

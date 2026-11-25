@@ -39,27 +39,6 @@ final class SnapshotHarnessTests: XCTestCase {
         ("iPadPro13", .iPadPro12_9),
     ]
 
-    // MARK: - PlinxErrorView
-    //
-    // Verifies: message text is visible, retry button present/absent.
-
-    func test_errorView_withRetry_acrossDevices() {
-        let view = PlinxErrorView(message: "Could not load content.") { /* retry */ }
-        let host = UIHostingController(rootView: view)
-        for device in Self.deviceMatrix {
-            assertSnapshot(of: host, as: .image(on: device.config), named: device.name)
-        }
-    }
-
-    func test_errorView_noRetryButton() {
-        let view = PlinxErrorView(message: "No connection — check your network.")
-        assertSnapshot(
-            of: UIHostingController(rootView: view),
-            as: .image(on: .iPhoneX),
-            named: "no-retry-iphone"
-        )
-    }
-
     // MARK: - BabyLockModifier
     //
     // Verifies: badge is visible when locked; no overlay when unlocked.

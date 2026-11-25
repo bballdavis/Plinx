@@ -101,7 +101,8 @@ The Plinx design system:
 - components in `Components/`: `PlinxButtonStyle`, the one button style, with chips and the press; and
   `PlinxMediaCard`, the one media card (poster, landscape and folder shapes, badge, progress, rating chip, Discover
   status line and loading placeholder), which the app draws through its `MediaItemCard` adapter
-  (`PlinxApp/Views/Common/MediaItemCard.swift`)
+  (`PlinxApp/Views/Common/MediaItemCard.swift`); and `PlinxStateView`, the one empty, error, offline and unavailable
+  state
 - reusable kid-facing components
 - loading, lock, and interaction affordances
 

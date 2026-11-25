@@ -81,18 +81,10 @@ struct PlinxHubDetailView: View {
                         table: "Plinx"
                     )
                 )
-            } else if let errorMessage = viewModel.errorMessage, viewModel.items.isEmpty {
-                ContentUnavailableView(
-                    errorMessage,
-                    systemImage: "exclamationmark.triangle.fill",
-                    description: Text("common.errors.tryAgainLater")
-                )
-                .symbolRenderingMode(.multicolor)
+            } else if viewModel.errorMessage != nil, viewModel.items.isEmpty {
+                PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
             } else if viewModel.items.isEmpty {
-                ContentUnavailableView(
-                    "hub.empty",
-                    systemImage: "square.grid.2x2.fill"
-                )
+                PlinxStateView(.empty)
             }
         }
         .navigationBarBackButtonHidden(true)

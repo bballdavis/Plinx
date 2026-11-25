@@ -27,6 +27,7 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxMediaCard.swift` (the media card, its badge, progress, rating chip,
   status line and placeholder)
 - `PlinxApp/Views/Common/MediaItemCard.swift` (the card adapter for app items and its touch contract)
+- `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxStateView.swift` (empty, error, offline and unavailable states)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift` (glass roles and variants)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxCardFocus.swift`
@@ -208,6 +209,32 @@ remain valid.
 Loading and focus transitions use 180-240 ms easing. Reduce Motion renders a
 static complete loading perimeter and suppresses focus scaling. Do not add
 random tilt, repeated bounce, or independently animated logo pieces.
+
+## Empty, error, offline and unavailable states
+
+Every screen draws these four states with one view, `PlinxStateView`. It
+shows one static glyph in the accent on a `surfaceSubtle` circle (64 points,
+88 on Apple TV), a `sectionTitle` and a `bodyText` message in
+`textSecondary`, at most 320 points wide (640 on Apple TV). Nothing animates,
+so Reduce Motion has nothing to remove; a state never bounces or spins.
+
+| Kind | Glyph | Default copy | Action |
+|---|---|---|---|
+| `.empty` | `sparkles.tv` | "Nothing here yet" / "Ask a grown-up to add videos." | None |
+| `.error` | `wifi.exclamationmark` | "We couldn't reach your videos" / "Check the Wi-Fi, then try again." | Secondary "Try again" |
+| `.offline` | `wifi.slash` | "You're offline" / "Your downloads still work." | Secondary "Go to Downloads", where Downloads exists |
+| `.unavailable` | `eye.slash` | "This isn't available" | None |
+
+- Kid screens use the default copy. They never show a server's error text, and
+  an empty playlist or library never hints that the content controls hid
+  something.
+- Try again draws only on `.error` and Go to Downloads only on `.offline`; the
+  view ignores either action on any other kind.
+- `.unavailable` always uses its fixed copy, so it can never name a title the
+  safety boundary refused. A screen whose server left the profile shows it.
+- Parent screens (Manage sheets, profiles, server details, subtitle search)
+  may pass their own title and the service's message.
+- Loading is not one of these states: use the loading hierarchy above.
 
 ## Selection and focus
 

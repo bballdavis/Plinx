@@ -1,3 +1,4 @@
+import PlinxUI
 import SwiftUI
 
 struct ItemSettingsView: View {
@@ -37,20 +38,15 @@ struct ItemSettingsView: View {
     @ViewBuilder
     private var content: some View {
         if let errorMessage = viewModel.errorMessage {
-            ContentUnavailableView {
-                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                    .symbolRenderingMode(.multicolor)
-            } description: {
-                Text("common.errors.tryAgainLater")
-            } actions: {
-                Button("common.actions.retry") {
-                    Task { await viewModel.load() }
-                }
-            }
+            PlinxStateView(
+                .error,
+                verbatimMessage: errorMessage,
+                onRetry: { Task { await viewModel.load() } }
+            )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let settings = viewModel.settings {
             if settings.isEmpty {
-                ContentUnavailableView("media.advancedSettings.empty", systemImage: "slider.horizontal.3")
+                PlinxStateView(.empty, title: LocalizedStringResource("media.advancedSettings.empty"), verbatimMessage: nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 form(settings)

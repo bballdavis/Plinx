@@ -10,10 +10,10 @@ import PackageDescription
 //   • Surfaces — the plinxGlass roles, the focus surface and the card focus
 //   • Components — PlinxButtonStyle, the one button style, with its press;
 //     PlinxMediaCard, the one media card, with its badge, progress and
-//     placeholder
+//     placeholder; PlinxStateView, the empty, error, offline and
+//     unavailable states
 //   • BabyLockOverlay — touch-absorbing parental protection
-//   • PlinxieLoadingView — mascot loading animation
-//   • PlinxErrorView — reusable view components
+//   • PlinxLoadingStateView and PlinxLoadingIndicator — the loading system
 //
 // Module Boundary:
 //   PlinxUI imports PlinxCore (for HapticManager and model types).

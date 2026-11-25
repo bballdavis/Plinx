@@ -79,18 +79,13 @@ struct PlinxPlaylistDetailView: View {
                 if viewModel.isLoading && viewModel.entries.isEmpty {
                     PlinxBrandedLoadingView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let errorMessage = viewModel.errorMessage, viewModel.entries.isEmpty {
-                    ContentUnavailableView(
-                        errorMessage,
-                        systemImage: "exclamationmark.triangle.fill",
-                        description: Text("common.errors.tryAgainLater")
-                    )
+                } else if viewModel.errorMessage != nil, viewModel.entries.isEmpty {
+                    PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if items.isEmpty {
-                    ContentUnavailableView(
-                        "library.browse.empty.title",
-                        systemImage: "lock.shield.fill",
-                        description: Text("media.playlist.noAllowedItems", tableName: "Plinx")
-                    )
+                    // Never hints that the content controls hid entries.
+                    PlinxStateView(.empty)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     playlistContent
                 }

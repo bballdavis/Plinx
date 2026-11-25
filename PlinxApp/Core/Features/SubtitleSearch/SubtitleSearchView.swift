@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import PlinxUI
 import SwiftUI
 
 struct SubtitleLanguageOption: Hashable, Identifiable {
@@ -342,18 +343,18 @@ private struct SubtitleSearchContentView: View {
     private var resultsSection: some View {
         if let errorMessage = viewModel.errorMessage {
             Section {
-                ContentUnavailableView(
-                    "subtitles.search.error",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(errorMessage),
+                PlinxStateView(
+                    .error,
+                    title: LocalizedStringResource("subtitles.search.error"),
+                    verbatimMessage: errorMessage
                 )
             }
         } else if viewModel.hasSearched, viewModel.results.isEmpty {
             Section {
-                ContentUnavailableView(
-                    "subtitles.search.empty",
-                    systemImage: "captions.bubble",
-                    description: Text("subtitles.search.empty.description"),
+                PlinxStateView(
+                    .empty,
+                    title: LocalizedStringResource("subtitles.search.empty"),
+                    message: LocalizedStringResource("subtitles.search.empty.description")
                 )
             }
         } else if !viewModel.results.isEmpty {

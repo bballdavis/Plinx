@@ -1,4 +1,5 @@
 #if !os(tvOS)
+    import PlinxUI
     import SwiftUI
 
     struct MetadataEditorView: View {
@@ -74,16 +75,11 @@
                 form(draft)
                     .disabled(viewModel.isSaving)
             } else if let message = viewModel.loadErrorMessage {
-                ContentUnavailableView {
-                    Label(message, systemImage: "exclamationmark.triangle.fill")
-                        .symbolRenderingMode(.multicolor)
-                } description: {
-                    Text("common.errors.tryAgainLater")
-                } actions: {
-                    Button("common.actions.retry") {
-                        Task { await viewModel.load() }
-                    }
-                }
+                PlinxStateView(
+                    .error,
+                    verbatimMessage: message,
+                    onRetry: { Task { await viewModel.load() } }
+                )
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

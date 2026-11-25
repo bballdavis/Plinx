@@ -371,19 +371,20 @@ struct YoutarrRequestsView: View {
                 Group {
                     switch viewModel.phase {
                     case .idle, .loading:
-                        YoutarrExploreStateView(
-                            systemImage: "tray.full",
-                            titleKey: "youtarr.requests.loading",
-                            showsProgress: true
+                        PlinxLoadingStateView(
+                            role: .content,
+                            label: LocalizedStringResource("youtarr.requests.loading", table: "Plinx"),
+                            accessibilityIdentifier: "youtarr.loading"
                         )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     case .failed(let message):
-                        YoutarrExploreStateView(
-                            systemImage: "wifi.exclamationmark",
-                            titleKey: "youtarr.requests.error",
-                            message: message,
-                            retry: {
-                                Task { await viewModel.reload() }
-                            }
+                        PlinxStateView(
+                            .error,
+                            title: LocalizedStringResource("youtarr.requests.error", table: "Plinx"),
+                            verbatimMessage: message,
+                            titleIdentifier: "youtarr.requests.error",
+                            actionIdentifier: "youtarr.explore.retry",
+                            onRetry: { Task { await viewModel.reload() } }
                         )
                     case .ready:
                         requestList
@@ -427,23 +428,22 @@ struct YoutarrRequestsView: View {
     private var requestList: some View {
         Group {
             if viewModel.requests.isEmpty {
-                YoutarrExploreStateView(
-                    systemImage: "tray",
-                    titleKey: "youtarr.requests.empty",
-                    messageKey: "youtarr.requests.empty.help",
-                    retry: {
-                        Task { await viewModel.reload() }
-                    }
+                PlinxStateView(
+                    .empty,
+                    title: LocalizedStringResource("youtarr.requests.empty", table: "Plinx"),
+                    message: LocalizedStringResource("youtarr.requests.empty.help", table: "Plinx"),
+                    titleIdentifier: "youtarr.requests.empty"
                 )
             } else {
                 VStack(spacing: 0) {
                     requestControls
 
                     if presentedRequests.isEmpty {
-                        YoutarrExploreStateView(
-                            systemImage: "line.3.horizontal.decrease.circle",
-                            titleKey: "youtarr.requests.noMatches",
-                            messageKey: "youtarr.requests.noMatches.help"
+                        PlinxStateView(
+                            .empty,
+                            title: LocalizedStringResource("youtarr.requests.noMatches", table: "Plinx"),
+                            message: LocalizedStringResource("youtarr.requests.noMatches.help", table: "Plinx"),
+                            titleIdentifier: "youtarr.requests.noMatches"
                         )
                     } else {
                         ScrollView {

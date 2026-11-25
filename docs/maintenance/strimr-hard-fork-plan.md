@@ -496,9 +496,10 @@ offline plumbing and downstream patch 08.
   `SettingsView` differ by under 10 lines each. Unify them.
 - **Duplicate tests.** The `MathGate` XCTest and Swift Testing files duplicate
   each other; keep one.
-- **Dead declarations.** `SpringyButtonStyle`, `TvHeroIdentityView`,
-  `PlinxPlaceholderView`, and `MockPlexServer` (a mock shipped in the
-  production `PlinxCore` target). Each appears only in its own declaration.
+- **Dead declarations.** `SpringyButtonStyle`, `TvHeroIdentityView` and
+  `MockPlexServer` (a mock shipped in the production `PlinxCore` target).
+  Each appears only in its own declaration. (`PlinxPlaceholderView` is
+  deleted.)
 - **Unused package API.** 9 `PlinxCore` and 17 `PlinxUI` public types have no
   app reference. Delete them or make them internal.
 - **Leftover directory.** `Packages/PlinxTestSupport` contains only an empty

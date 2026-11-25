@@ -48,23 +48,28 @@ struct YoutarrExploreView: View {
                 Group {
                     switch viewModel.phase {
                     case .idle, .loading:
-                        YoutarrExploreStateView(
-                            systemImage: "sparkles.tv",
-                            titleKey: "youtarr.explore.loading",
-                            showsProgress: true
+                        PlinxLoadingStateView(
+                            role: .content,
+                            label: LocalizedStringResource("youtarr.explore.loading", table: "Plinx"),
+                            accessibilityIdentifier: "youtarr.loading"
                         )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     case .unavailable:
-                        YoutarrExploreStateView(
-                            systemImage: "lock.shield",
-                            titleKey: "youtarr.explore.unavailable",
-                            messageKey: "youtarr.explore.unavailable.help"
+                        // The key has no catalog access: nothing to show, and the help says who can fix it.
+                        PlinxStateView(
+                            .empty,
+                            title: LocalizedStringResource("youtarr.explore.unavailable", table: "Plinx"),
+                            message: LocalizedStringResource("youtarr.explore.unavailable.help", table: "Plinx"),
+                            titleIdentifier: "youtarr.explore.unavailable"
                         )
                     case .failed(let message):
-                        YoutarrExploreStateView(
-                            systemImage: "wifi.exclamationmark",
-                            titleKey: "youtarr.explore.error",
-                            message: message,
-                            retry: startReload
+                        PlinxStateView(
+                            .error,
+                            title: LocalizedStringResource("youtarr.explore.error", table: "Plinx"),
+                            verbatimMessage: message,
+                            titleIdentifier: "youtarr.explore.error",
+                            actionIdentifier: "youtarr.explore.retry",
+                            onRetry: startReload
                         )
                     case .ready:
                         exploreContent
@@ -302,12 +307,11 @@ struct YoutarrExploreView: View {
             sectionError(message, retry: startReload)
         } else {
             let emptyPresentation = emptyPresentation(for: viewModel.emptyReason)
-            YoutarrExploreStateView(
-                systemImage: emptyPresentation.systemImage,
-                titleKey: emptyPresentation.titleKey,
-                titleAccessibilityIdentifier: emptyPresentation.accessibilityIdentifier,
-                messageKey: emptyPresentation.messageKey,
-                retry: startReload
+            PlinxStateView(
+                .empty,
+                title: LocalizedStringResource(String.LocalizationValue(emptyPresentation.titleKey), table: "Plinx"),
+                message: LocalizedStringResource(String.LocalizationValue(emptyPresentation.messageKey), table: "Plinx"),
+                titleIdentifier: emptyPresentation.accessibilityIdentifier
             )
             .frame(minHeight: viewModel.channels.isEmpty ? 360 : 240)
         }

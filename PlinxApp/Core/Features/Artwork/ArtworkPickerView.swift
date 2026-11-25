@@ -77,22 +77,17 @@ struct ArtworkPickerView: View {
     @ViewBuilder
     private var options: some View {
         if let errorMessage = viewModel.errorMessage {
-            ContentUnavailableView {
-                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                    .symbolRenderingMode(.multicolor)
-            } description: {
-                Text("common.errors.tryAgainLater")
-            } actions: {
-                Button("common.actions.retry") {
-                    Task { await viewModel.load(force: true) }
-                }
-            }
+            PlinxStateView(
+                .error,
+                verbatimMessage: errorMessage,
+                onRetry: { Task { await viewModel.load(force: true) } }
+            )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if !viewModel.hasLoadedOptions {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.visibleOptions.isEmpty {
-            ContentUnavailableView("media.artwork.empty", systemImage: "photo")
+            PlinxStateView(.empty, title: LocalizedStringResource("media.artwork.empty"), verbatimMessage: nil)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {

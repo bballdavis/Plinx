@@ -5,9 +5,10 @@ Status: proposal, 2026-11-25, written against `feat/strimr-hard-fork` at
 (tokens moved into `PlinxUI/Tokens`, no visual change) and step 3 (Plinx token
 values, radius tokens, `PlinxTheme` and `Background.colorset` retired) and
 step 4 (`plinxGlass` roles, `plinxCardFocus`, the focus surface in PlinxUI)
-and step 5 (one `PlinxButtonStyle`) have landed; steps 6 and later are still
-to do. Until a step below lands, the code
-wins over this page. Each step updates [branding](branding.md) in the
+and step 5 (one `PlinxButtonStyle`), step 6 (one `PlinxMediaCard` through
+`MediaItemCard`) and step 7 (one `PlinxStateView`) have landed; steps 8 and
+later are still to do. Until a step below lands, the code wins over this
+page. Each step updates [branding](branding.md) in the
 same change, and branding stays the canonical description of the Plinx look.
 
 This page audits where the app still looks like Strimr, or like several apps
@@ -811,6 +812,17 @@ so steps 1 to 3 need a machine with simulator runtimes.
 - Wherever the boundary answers "not found", use `.unavailable`.
 - Delete `PlinxErrorView.swift`, `PlinxieLoadingView`, `PlinxPlaceholderView`
   and `BabyLockModifier`.
+- As built: `BabyLockModifier` stays, because the app applies it through
+  `.babyLock(isEnabled:)` (`App/PlinxApp.swift`); the audit missed that
+  caller. Kid screens use the default copy and never a server's error text;
+  parent screens pass their own title and the service's message. Seerr and
+  Live TV keep their system empty states until their own designs
+  ([decision 9](#9-unreachable-seerr-and-live-tv-screens)), as do the Debug
+  test harnesses and the Match sheet's success confirmation, which is not one
+  of the four states. No screen offers Go to Downloads yet: offline, the app
+  already switches to Downloads. The Youtarr screens keep their copy and
+  identifiers through the view's title, message and identifier options, and
+  their empty states lose the refresh button (retry is for errors only).
 - **Tests:** PlinxUI snapshots for each kind (and no animation under Reduce
   Motion); the [state gallery UI test](#brandinguitests).
 
