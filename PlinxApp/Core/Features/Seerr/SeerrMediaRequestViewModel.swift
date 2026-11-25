@@ -36,7 +36,7 @@ final class SeerrMediaRequestViewModel {
         media: SeerrMedia,
         store: SeerrStore,
         editing editingRequest: SeerrRequest? = nil,
-        session: URLSession = .shared,
+        session: URLSession = SeerrNetworkClient.detachedSession,
     ) {
         self.media = media
         self.store = store

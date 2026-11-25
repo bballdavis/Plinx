@@ -1,11 +1,25 @@
 import Foundation
 
 final class SeerrNetworkClient {
+    /// The session of a client built without a profile's `SeerrConnection`: the dormant upstream Seerr screens and the
+    /// Home trending loader. Ephemeral, with no cookie storage, so no Seerr request reads or writes
+    /// `HTTPCookieStorage.shared`, and a Seerr sign-in an earlier build left there is never sent. Seerr refuses these
+    /// unauthenticated calls; only `SeerrProfileSession` signs in.
+    static let detachedSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }()
+
     private let session: URLSession
     private let connection: SeerrConnection?
     private let baseURL: URL
 
-    init(baseURL: URL, session: URLSession = .shared) {
+    init(baseURL: URL, session: URLSession = SeerrNetworkClient.detachedSession) {
         self.baseURL = baseURL
         self.session = session
         connection = nil

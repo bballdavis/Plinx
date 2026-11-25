@@ -2,14 +2,33 @@ import Foundation
 
 /// What a profile's Seerr user may do, judged for a kid. Re-read at every sign-in.
 ///
-/// - Admin is blocked outright: it means the profile resolved to the owner or an admin.
+/// - Admin is blocked outright: it means the profile resolved to the owner or an admin. Seerr's first user (id 1) owns
+///   the server and counts as Admin whatever its bits say.
+/// - A user Seerr sends without its permissions is never reviewed: `SeerrProfileSession` refuses it
+///   (`SeerrSessionError.unreadablePermissions`), so a missing value never reads as "no permissions".
 /// - Managing settings, users or requests, auto-approve (any variant) and auto-request (any variant) are blocked until
 ///   a parent taps Allow anyway for this profile and this Seerr user: requests would skip the parent, or the user could
 ///   act on other family members' requests.
 /// - Request View, advanced requests and 4K only warn: Plinx lists only the kid's own requests and never sends those
 ///   options.
 struct SeerrPermissionReview: Equatable, Sendable {
+    /// Seerr's first user, the server owner.
+    static let ownerUserID = 1
+
     let permissions: Int
+    /// The user is Seerr's owner (`ownerUserID`).
+    var isOwner = false
+
+    /// The review of `user`, or `nil` when Seerr sent no permissions for it: unknown permissions are not reviewed.
+    init?(user: SeerrUser) {
+        guard let permissions = user.permissions else { return nil }
+        self.init(permissions: permissions, isOwner: user.id == Self.ownerUserID)
+    }
+
+    init(permissions: Int, isOwner: Bool = false) {
+        self.permissions = permissions
+        self.isOwner = isOwner
+    }
 
     static let needsParentApproval: [SeerrPermission] = [
         .manageSettings, .manageUsers, .manageRequests,
@@ -23,7 +42,7 @@ struct SeerrPermissionReview: Equatable, Sendable {
     ]
 
     var isAdministrator: Bool {
-        has(.admin)
+        isOwner || has(.admin)
     }
 
     /// The permissions that keep the user blocked until a parent allows them.
@@ -47,7 +66,8 @@ struct SeerrPermissionReview: Equatable, Sendable {
 }
 
 /// A parent's "Allow anyway" for a profile whose Seerr user has risky permissions, by profile. It holds for that Seerr
-/// user with exactly those permissions, and is cleared when either changes.
+/// user with exactly those permissions, and is cleared when either changes. A user whose permissions Seerr did not send
+/// is never allowed.
 @MainActor
 final class SeerrPermissionOverrideStore {
     static let storageKey = "plinx.seerr.permissionOverrides"
@@ -64,22 +84,24 @@ final class SeerrPermissionOverrideStore {
     }
 
     func allows(profileID: String, user: SeerrUser) -> Bool {
-        load()[profileID] == Override(seerrUserID: user.id, permissions: user.permissions ?? 0)
+        guard let permissions = user.permissions else { return false }
+        return load()[profileID] == Override(seerrUserID: user.id, permissions: permissions)
     }
 
-    /// The parent's "Allow anyway". Never for an administrator.
+    /// The parent's "Allow anyway". Never for an administrator or the owner, nor for unknown permissions.
     func allow(profileID: String, user: SeerrUser) {
-        guard !SeerrPermissionReview(permissions: user.permissions ?? 0).isAdministrator else { return }
+        guard let review = SeerrPermissionReview(user: user), !review.isAdministrator else { return }
         var overrides = load()
-        overrides[profileID] = Override(seerrUserID: user.id, permissions: user.permissions ?? 0)
+        overrides[profileID] = Override(seerrUserID: user.id, permissions: review.permissions)
         save(overrides)
     }
 
-    /// Clears the profile's override when it was given for another Seerr user or other permissions.
+    /// Clears the profile's override when it was given for another Seerr user or other permissions, or when Seerr sent
+    /// none.
     func reconcile(profileID: String, user: SeerrUser) {
         var overrides = load()
         guard let override = overrides[profileID],
-              override != Override(seerrUserID: user.id, permissions: user.permissions ?? 0)
+              user.permissions.map({ override != Override(seerrUserID: user.id, permissions: $0) }) ?? true
         else { return }
         overrides[profileID] = nil
         save(overrides)

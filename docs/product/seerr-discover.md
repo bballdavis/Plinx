@@ -822,9 +822,14 @@ Each step lands with its tests and doc updates.
 - **Family-wide ceiling.** Today's policy is family-wide. If per-profile
   ceilings arrive, the Seerr judgment follows the gate's policy and needs no
   change, but the certification cache must stay policy-free, as designed.
-- **Home hero trending.** `FeaturedTrendingLoader` still calls Seerr with the
-  shared session. The hero is forced off; if it comes back, move it onto
-  `SeerrCatalogService`.
+- **Home hero trending.** `FeaturedTrendingLoader` still builds its own
+  Seerr repository, outside the profile's session and the catalog boundary.
+  Its client uses `SeerrNetworkClient.detachedSession`, which has no cookie
+  storage, so it cannot send a shared or stale Seerr cookie and Seerr refuses
+  it. The hero is forced off; before it comes back, move it onto
+  `SessionManager.seerrSession(baseURL:)` and `SeerrServices.catalog`. The
+  dormant upstream Seerr view models use the same detached session until
+  step 5 deletes them.
 
 ## Dependencies On The Other Designs
 

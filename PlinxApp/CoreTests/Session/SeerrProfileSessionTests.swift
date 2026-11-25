@@ -115,6 +115,16 @@ struct SeerrProfileSessionTests {
         #expect(HTTPCookieStorage.shared.cookies(for: seerrServerURL)?.contains { $0.value == "mia-session" } != true)
     }
 
+    /// The dormant upstream Seerr screens and the Home trending loader build clients without a profile connection: they
+    /// get a session with no cookie storage, never `URLSession.shared` and its shared cookie jar.
+    @Test func `clients without a profile connection never use the shared cookie jar`() {
+        let detached = SeerrNetworkClient.detachedSession
+        #expect(detached !== URLSession.shared)
+        #expect(detached.configuration.httpCookieStorage == nil)
+        #expect(!detached.configuration.httpShouldSetCookies)
+        #expect(detached.configuration.httpCookieAcceptPolicy == .never)
+    }
+
     @Test func `redirects to another origin are refused`() {
         let same = SeerrSameOriginRedirects.hasSameOrigin
         #expect(same(URL(string: "http://seerr.local:5055/api/v1/a"), URL(string: "http://SEERR.local:5055/b")))
@@ -257,6 +267,35 @@ struct SeerrProfileSessionTests {
         await #expect(throws: SeerrSessionError.blockedPermissions(SeerrPermissionReview(permissions: admin))) {
             _ = try await session.signIn()
         }
+        #expect(session.services == nil)
+        #expect(Self.posts(to: "/api/v1/auth/logout", in: stub).count == 1)
+    }
+
+    @Test func `a user sent without permissions is refused and logged out`() async throws {
+        let stub = seerrServer(plexSeerr(user: #"{"id":7,"displayName":"Mia","userType":1}"#))
+        let session = makeSession(stub, identity: kid())
+        let user = SeerrUser(id: 7, permissions: nil, displayName: "Mia", avatar: nil)
+        overrides.allow(profileID: "plex.kid", user: user)
+        #expect(!overrides.allows(profileID: "plex.kid", user: user), "Unknown permissions are never allowed")
+
+        await #expect(throws: SeerrSessionError.unreadablePermissions) { _ = try await session.signIn() }
+        #expect(session.services == nil)
+        #expect(session.permissionReview == nil)
+        #expect(session.state == .failed(.unreadablePermissions))
+        #expect(Self.posts(to: "/api/v1/auth/logout", in: stub).count == 1)
+    }
+
+    @Test func `Seerr's owner is refused even without the Admin bit`() async throws {
+        let request = SeerrPermission.request.rawValue
+        let stub = seerrServer(plexSeerr(user: seerrUser(id: SeerrPermissionReview.ownerUserID, permissions: request)))
+        let session = makeSession(stub, identity: kid())
+        let owner = SeerrUser(id: SeerrPermissionReview.ownerUserID, permissions: request, displayName: nil, avatar: nil)
+        overrides.allow(profileID: "plex.kid", user: owner)
+
+        await #expect(throws: SeerrSessionError.blockedPermissions(SeerrPermissionReview(permissions: request, isOwner: true))) {
+            _ = try await session.signIn()
+        }
+        #expect(session.permissionReview?.isAdministrator == true)
         #expect(session.services == nil)
         #expect(Self.posts(to: "/api/v1/auth/logout", in: stub).count == 1)
     }
@@ -407,7 +446,12 @@ struct SeerrIdentityTests {
     )
     private static let mia = PlexHomeUser(
         id: 2, uuid: "mia-uuid", title: "Mia", username: nil, email: nil, friendlyName: nil, thumb: nil,
-        protected: false, pin: nil, restricted: true,
+        protected: false, pin: nil, admin: false, restricted: true,
+    )
+    /// A Home user stored without plex.tv's admin flag, as an older cache or a migrated user is.
+    private static let unknownAdmin = PlexHomeUser(
+        id: 4, uuid: "unknown-admin-uuid", title: "Unknown", username: nil, email: nil, friendlyName: nil, thumb: nil,
+        protected: false, pin: nil,
     )
     private static let coParent = PlexHomeUser(
         id: 3, uuid: "co-parent-uuid", title: "Co-parent", username: nil, email: nil, friendlyName: nil, thumb: nil,
@@ -435,7 +479,7 @@ struct SeerrIdentityTests {
         try accounts.save(.plex(PlexAccount(id: Self.ownerUUID, displayName: "Family")), token: "account-token")
         accounts.setHomeToken("account-token", accountID: Self.accountID, userUUID: Self.ownerUUID)
         let profiles = ProfileStore(userDefaults: defaults)
-        profiles.updatePlexHomeUsers([Self.owner, Self.mia, Self.coParent], accountID: Self.accountID)
+        profiles.updatePlexHomeUsers([Self.owner, Self.mia, Self.coParent, Self.unknownAdmin], accountID: Self.accountID)
         return Stores(
             accounts: accounts,
             profiles: profiles,
@@ -466,6 +510,12 @@ struct SeerrIdentityTests {
         let stores = try makeStores()
         stores.accounts.setHomeToken("co-parent-token", accountID: Self.accountID, userUUID: Self.coParent.uuid)
         #expect(stores.resolver.identity(for: stores.profile(Self.coParent)).plexHomeToken == nil)
+    }
+
+    @Test func `a Home user whose admin flag is unknown gets no Seerr identity`() throws {
+        let stores = try makeStores()
+        stores.accounts.setHomeToken("unknown-token", accountID: Self.accountID, userUUID: Self.unknownAdmin.uuid)
+        #expect(stores.resolver.identity(for: stores.profile(Self.unknownAdmin)).plexHomeToken == nil)
     }
 
     @Test func `a profile with no identity of its own signs in only as a linked local user`() throws {
@@ -512,18 +562,51 @@ struct SeerrIdentityTests {
         let overrides = SeerrPermissionOverrideStore(defaults: TestDefaults.make())
         let user = SeerrUser(id: 7, permissions: SeerrPermission.autoApprove.rawValue, displayName: nil, avatar: nil)
         overrides.allow(profileID: "plex.mia", user: user)
+        let certificationFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("SeerrCertifications-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: certificationFile) }
+        let certifications = SeerrCertificationStore(fileURL: certificationFile)
+        let server = SeerrCertificationStore.serverKey(for: seerrServerURL)
+        certifications.record(SeerrCertification(ref: .movie(42), isAdult: false, usCertifications: ["G"]), server: server)
+        certifications.save()
         let sessions = SeerrSessions(
             localCredentials: credentials,
             permissionOverrides: overrides,
             quickConnect: FakeQuickConnectAuthorizer(),
+            certificationStore: certifications,
         )
 
         sessions.forget(profileIDs: ["plex.mia"])
         #expect(credentials.credential(forProfile: "plex.mia") == nil)
         #expect(credentials.credential(forProfile: "plex.leo") == local)
         #expect(!overrides.allows(profileID: "plex.mia", user: user))
+        #expect(certifications.certification(of: .movie(42), server: server) != nil, "Removing a profile keeps the cache")
 
         sessions.forgetAll()
         #expect(credentials.credential(forProfile: "plex.leo") == nil)
+        #expect(certifications.certification(of: .movie(42), server: server) == nil)
+        #expect(
+            SeerrCertificationStore(fileURL: certificationFile).certification(of: .movie(42), server: server) == nil,
+            "Log Out deletes the titles a child looked at from the caches file too"
+        )
+    }
+
+    @Test func `changing the Seerr server forgets the old server's certifications`() {
+        let certifications = SeerrCertificationStore(fileURL: nil)
+        let old = SeerrCertificationStore.serverKey(for: seerrServerURL)
+        let other = SeerrCertificationStore.serverKey(for: URL(string: "http://other.local:5055")!)
+        let certification = SeerrCertification(ref: .movie(42), isAdult: false, usCertifications: ["G"])
+        certifications.record(certification, server: old)
+        certifications.record(certification, server: other)
+        let defaults = TestDefaults.make()
+        let store = SeerrStore(userDefaults: defaults, certifications: certifications)
+        store.setBaseURL(seerrServerURL.absoluteString)
+
+        store.setBaseURL("HTTP://SEERR.local:5055/")
+        #expect(certifications.certification(of: .movie(42), server: old) != nil, "The same server keeps its cache")
+
+        store.setBaseURL("http://new.local:5055")
+        #expect(certifications.certification(of: .movie(42), server: old) == nil)
+        #expect(certifications.certification(of: .movie(42), server: other) != nil)
     }
 }

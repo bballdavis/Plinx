@@ -38,8 +38,11 @@ enum SeerrSessionError: Error, Equatable {
     case refused
     /// The profile's Jellyfin user administers its server; Plinx does not sign it in to Seerr.
     case jellyfinAdministrator
-    /// The Seerr user is an administrator (never allowed), or has permissions a parent hasn't allowed for it.
+    /// The Seerr user is an administrator or the owner (never allowed), or has permissions a parent hasn't allowed for
+    /// it.
     case blockedPermissions(SeerrPermissionReview)
+    /// Seerr sent the user without its permissions. Unknown permissions are refused rather than read as none.
+    case unreadablePermissions
     /// The session ended: the profile was switched, removed, or signed out.
     case ended
     /// Seerr or the network failed.
@@ -218,7 +221,12 @@ final class SeerrProfileSession {
         instance: SeerrInstance,
         auth: SeerrAuthRepository,
     ) async throws -> SeerrServices {
-        let review = SeerrPermissionReview(permissions: user.permissions ?? 0)
+        // A missing permission field is unknown, not "no permissions": refuse rather than admit an unreviewed user.
+        guard let review = SeerrPermissionReview(user: user) else {
+            permissionReview = nil
+            try? await auth.signOut()
+            throw SeerrSessionError.unreadablePermissions
+        }
         permissionReview = review
         permissionOverrides.reconcile(profileID: profileID, user: user)
         let isAllowed = !review.isAdministrator
@@ -378,10 +386,14 @@ final class SeerrSessions {
         permissionOverrides.remove(profileIDs: profileIDs)
     }
 
-    /// Log Out: ends the session and forgets every profile's local user and override.
+    /// Log Out: ends the session, forgets every profile's local user and override, and deletes the cached
+    /// certifications, whose TMDB IDs would otherwise show which titles a child browsed and searched.
     func forgetAll() {
         endCurrent()
         localCredentials.removeAll()
         permissionOverrides.removeAll()
+        let certifications = certificationStore ?? .shared
+        certifications.removeAll()
+        certifications.save()
     }
 }

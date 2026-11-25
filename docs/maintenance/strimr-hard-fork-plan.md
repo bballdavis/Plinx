@@ -78,8 +78,11 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   Seerr session is built too: `SeerrProfileSession` signs in as the profile's
   own Seerr user with no owner-token fallback and logs out on profile switch
   and Log Out ([Seerr in Discover](../product/seerr-discover.md), steps 2 and
-  3). The navigation split, parent settings, kid screens and live
-  verification remain. Seerr stays off for kids until the owner tests the
+  3). It fails closed on what it cannot read: a Seerr user sent without its
+  permissions, Seerr's owner and a Plex Home user whose admin flag is unknown
+  are refused, and the dormant upstream Seerr clients use a session with no
+  cookie storage. Log Out deletes the certification cache. The navigation
+  split, parent settings, kid screens and live verification remain. Seerr stays off for kids until the owner tests the
   flow on a live Seerr 3.4 or later server. Seerr and Youtarr Explore share
   one navigation path today; give them separate paths before Seerr is
   enabled.

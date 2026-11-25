@@ -8,7 +8,8 @@ import Foundation
 // owned by that kid's Seerr user and waits for a parent in Seerr:
 //
 //   • Seerr on Plex: the profile's own Plex Home token (`POST /auth/plex`),
-//     from a Home user other than the account owner or a Home admin.
+//     from a Home user other than the account owner that plex.tv marks as
+//     not a Home admin (an unknown admin flag counts as an admin).
 //   • Seerr on Jellyfin (3.4.0 or later): the profile's own Jellyfin user,
 //     through Quick Connect authorized with that user's own token.
 //   • Either, as fallback: a Seerr local user a parent created for this kid,
@@ -114,8 +115,8 @@ struct SeerrIdentityResolver {
         )
     }
 
-    /// The Home token of a Plex Home user the profile is linked to, other than the account owner or a Home admin, on
-    /// the profile's watchlist account first. Only a Home token counts: there is no fallback to the account token.
+    /// The Home token of a Plex Home user the profile is linked to, other than the account owner, whose Home admin flag
+    /// is known to be false, on the profile's watchlist account first. Only a Home token counts: there is no fallback to the account token.
     private func plexHomeToken(for profile: PlinxProfile, links: [ProfileLink]) -> String? {
         let candidates = links.filter { link in
             guard case let .plexHome(uuid) = link.user,
@@ -124,7 +125,8 @@ struct SeerrIdentityResolver {
                   uuid != account.id,
                   let homeUser = profileStore.plexHomeUsers(accountID: link.accountID).first(where: { $0.uuid == uuid })
             else { return false }
-            return homeUser.admin != true
+            // Only a Home user plex.tv says is not an admin: an unknown flag (an older cache) counts as an admin.
+            return homeUser.admin == false
         }
         let preferredAccount = profileStore.watchlistAccountID(for: profile, accounts: accountStore.accounts)
         guard let link = candidates.first(where: { $0.accountID == preferredAccount }) ?? candidates.first,

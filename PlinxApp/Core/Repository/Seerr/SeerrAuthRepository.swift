@@ -5,7 +5,7 @@ import Foundation
 final class SeerrAuthRepository {
     private let client: SeerrNetworkClient
 
-    init(baseURL: URL, session: URLSession = .shared) {
+    init(baseURL: URL, session: URLSession = SeerrNetworkClient.detachedSession) {
         client = SeerrNetworkClient(baseURL: baseURL, session: session)
     }
 

@@ -13,7 +13,7 @@ final class SeerrManageRequestsViewModel {
     var updatingRequestIDs: Set<Int> = []
     var statusOverrides: [Int: SeerrMediaRequestStatus] = [:]
 
-    init(media: SeerrMedia, store: SeerrStore, session: URLSession = .shared) {
+    init(media: SeerrMedia, store: SeerrStore, session: URLSession = SeerrNetworkClient.detachedSession) {
         self.media = media
         self.store = store
         self.session = session

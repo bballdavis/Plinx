@@ -41,7 +41,7 @@ final class SeerrMediaDetailViewModel {
     init(
         media: SeerrMedia,
         store: SeerrStore,
-        session: URLSession = .shared,
+        session: URLSession = SeerrNetworkClient.detachedSession,
     ) {
         self.media = media
         self.store = store

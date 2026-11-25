@@ -3,7 +3,7 @@ import Foundation
 final class SeerrSettingsRepository {
     private let client: SeerrNetworkClient
 
-    init(baseURL: URL, session: URLSession = .shared) {
+    init(baseURL: URL, session: URLSession = SeerrNetworkClient.detachedSession) {
         client = SeerrNetworkClient(baseURL: baseURL, session: session)
     }
 

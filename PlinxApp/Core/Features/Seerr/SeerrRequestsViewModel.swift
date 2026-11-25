@@ -24,7 +24,7 @@ final class SeerrRequestsViewModel {
     private var totalResults = 0
     private let pageSize = 20
 
-    init(store: SeerrStore, query: SeerrRequestQuery = SeerrRequestQuery(), session: URLSession = .shared) {
+    init(store: SeerrStore, query: SeerrRequestQuery = SeerrRequestQuery(), session: URLSession = SeerrNetworkClient.detachedSession) {
         self.store = store
         self.query = query
         self.session = session
