@@ -986,6 +986,16 @@ Status:
   (`PLINX_UI_TEST_MANAGE=admin`) makes the sample account own its server for
   `ManageUITests` and `ManageTVUITests`. The iPhone tests pass; the Apple TV
   ones compile but have not run.
+- **Step 7 landed.** The parent guide has a Manage section with the fresh-PIN
+  rule; using-plinx, the Apple TV guide, downloads-and-offline, privacy and
+  safety ("Manage and the fresh-PIN rule"), the integration doc, the testing
+  and UI-testing docs, the branding file list and the fork plan's P6 status
+  describe the built structure, and `website/sidebars.ts` lists this page
+  under Product & Safety. The Manage empty state and a server whose libraries
+  cannot load use `PlinxStateView`, and the Apple TV PIN prompt's Confirm uses
+  the destructive `PlinxButtonStyle`, as the
+  [design-system consolidation](design-system-consolidation.md) asks. Find a
+  Title results stay rows, as this page asks, not `MediaItemCard`s.
 
 1. **Section model and shells.** `SettingsSection`; `PlinxSettingsView`
    becomes the gated shell with the iPhone section menu and the iPad sidebar;

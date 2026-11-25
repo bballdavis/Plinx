@@ -51,6 +51,9 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
   `PlinxSettingsControls.swift` (`PlinxSettingsPage`, rows, choices and
   toggles) and `PlinxSettingsShells.swift` (the iPhone section menu and the
   iPad sidebar)
+- `PlinxApp/Views/Settings/Manage/` (the Manage section: `ParentManageView`,
+  the server, library and title pages, and `ParentPINConfirmationView`, which
+  reuses the parental gate's number pads)
 
 ### Canonical semantic hooks
 
@@ -665,7 +668,8 @@ supports favorites, and Download. Its More menu holds Play from Start,
 Watchlist when supported, Mark Unwatched, Shuffle, file information, and the
 choice between copies of a title on several servers. SharePlay appears there
 only when the SharePlay presentation policy is enabled. Add to Playlist and the
-Manage menu appear only while the parental gate is unlocked. The earlier
+Manage menu appear only while the parental gate is unlocked; parents manage
+titles from Settings > Manage, not from a detail page. The earlier
 Plinx-only action style (`PlinxMediaDetailActionStyle`) was retired with the
 absorption.
 
@@ -1120,6 +1124,16 @@ Rules:
   text/icons, 14% accent fill, a 3-point accent-gradient outer ring, and a
   restrained shadow with no native white focus plate.
 - tvOS rating choices use neutral text and a selected checkmark. Accent outlines communicate focus; never place accent-colored rating text on an accent-colored pill.
+- Manage pages are ordinary Settings pages: rows of actions with their
+  symbols, Delete from Server and Unmatch in the destructive role, and a
+  trailing "PIN" value on the actions that ask for the parent PIN. Search
+  results, seasons and episodes are rows with a small poster, the title, and
+  a muted facts line (kind, year or episode number, rating); never playable
+  cards, and never a Play button.
+- The parent PIN prompt of a destructive Manage action is a compact modal
+  (a medium sheet on iPhone and iPad, a dialog on Apple TV) with the parental
+  gate's secure number entry or digit pad, a destructive Confirm and a Cancel.
+  Wrong-PIN and lockout messages are red caption text under the entry.
 
 ## Profile Selection
 

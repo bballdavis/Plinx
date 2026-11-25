@@ -143,6 +143,9 @@ title appear; the end time can be shown when that setting is on.
 When Plinx shows the family's profiles, continuing as the profile that was
 last used needs no parent. Choosing a different profile, managing profiles,
 adding a connection, or logging out asks for the parental gate. Parents manage
-accounts and servers from protected settings. Downloaded media remains associated with the profile and server
+accounts and servers from **Settings > Accounts and servers**, and a server
+they own or administer from **Settings > Manage** (see the
+[parent guide](parent-guide.md#manage)). Cards and detail pages never offer
+server actions to children. Downloaded media remains associated with the profile and server
 that created it, so switching profiles does not expose another profile's
 offline media.

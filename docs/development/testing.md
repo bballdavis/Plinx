@@ -499,6 +499,7 @@ Apple TV-specific policy and live parity coverage.
 | Real-data browse/render behavior, providers, or session code in `PlinxApp/Core` | Live UI smoke and/or live parity checks where applicable |
 | Provider protocols, providers, or the content-safety boundary | `SafeMediaServicesTests` plus `PlinxCore` tests |
 | `PlinxPlaybackLauncher`, playback queues, or a playback entry point | `PlaybackLauncherTests` plus `SafeMediaServicesTests` |
+| Manage, server management actions, or the fresh-PIN rule | `ParentPINApprovalTests`, `MediaQuickActionsTests`, `LibraryManageActionsTests`, `ParentManageViewModelTests`, `SafeMediaServicesTests`, `LaunchSmokeUITests/test_kidModeOffersNoManageMenu`, `ManageUITests`, and `ManageTVUITests` on an Apple TV runtime |
 | Release/archive/build pipeline changes | Archive validation and any touched script/workflow validation |
 
 ## Live Credentials

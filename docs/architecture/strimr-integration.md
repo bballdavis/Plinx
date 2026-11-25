@@ -17,7 +17,7 @@ folders in `PlinxApp/`, plus the local packages and Swift packages below.
 | Layer | Path | Owns |
 |---|---|---|
 | App shell | `App/` | Composition root (`PlinxApp.swift`), lifecycle hardening, `ParentalAccessCoordinator`, settings sanitizing, the App Review demo, UI-test bootstraps, Youtarr |
-| Plinx presentation | `Views/`, `ViewModels/`, `Adapters/` | Root tabs and onboarding, Home, Library, Search, detail screens, player chrome and timeline, parent settings, downloads grid, playback launch, watched state |
+| Plinx presentation | `Views/`, `ViewModels/`, `Adapters/` | Root tabs and onboarding, Home, Library, Search, detail screens, player chrome and timeline, parent settings and their Manage section (`Views/Settings/Manage/`), downloads grid, playback launch, watched state |
 | Shared media stack | `Core/` | Sessions and accounts, the provider layer, the safety boundary, feature view models, player controller, models, networking, offline store (iOS), settings store |
 | Platform screens | `Platform/iOS/`, `Platform/tvOS/` | Upstream platform screens Plinx kept: player wrappers and views, detail and library pieces, downloads (iOS), and upstream's tvOS settings split (`Platform/tvOS/Settings/`: `SettingsView`, `SettingsNavigation`, `SettingsList`), restored and adapted to the Plinx sections. The section pages themselves are Plinx's, in `Views/Settings/` |
 | Domain package | `Packages/PlinxCore` | `SafetyPolicy`, `SafetyInterceptor`, rating normalization, parental gate logic |
@@ -196,6 +196,26 @@ must judge them against a policy other than the parent's current one builds a
 `ContentSafetyGate(policy:)` rather than applying PlinxCore's rating rules
 itself. Such a gate knows no series ratings until it learns them, so it
 rejects every unrated season or episode.
+
+Server management has a second rule below the views. Delete from Server,
+Unmatch and Empty Trash need a fresh parent PIN on top of the unlocked gate:
+`MediaQuickActions.delete(_:approval:)`, `unmatch(_:approval:)` and
+`LibraryManageActions.perform(_:on:approval:)` consume a `ParentPINApproval`
+before any server call. Only `ParentPINApprover`
+(`Core/Safety/ParentPINApproval.swift`) mints one, from
+`ParentalAccessCoordinator.unlock(withPIN:)`; it is single-use, bound to the
+action and target, and lasts 60 seconds. Quick actions built without an
+approver, which is every kid screen, refuse these actions. The only parent
+entry to management is Settings > Manage (`Views/Settings/Manage/`), which
+reads rights from `services.authorization`, searches through
+`MediaServices`, and runs `MediaQuickActions.manageActions(for:)` with
+`MediaManageController`, `mediaManagePresentation` and the library actions'
+`LibraryManageController`. Upstream's `LibraryManageController` and action
+rows were restored from `32d0881` into
+`Core/Features/Library/LibraryManageMenu.swift`, with Empty Trash asking for
+the PIN after its confirmation; upstream's library Manage menu entry and its
+tvOS dialog were not restored, because no Plinx library screen offers them.
+See the [privacy and safety guide](../security/privacy-and-safety.md#manage-and-the-fresh-pin-rule).
 
 Later checks catch anything that reaches playback or storage some other way:
 
@@ -447,7 +467,7 @@ sign-in page say Plinx.
    `SafeMediaServicesTests`.
 4. Keep kid-facing UI free of external links, social actions and app
    hand-offs. Parent-only tools render only while the parental gate is
-   unlocked.
+   unlocked, and destructive server actions also need a `ParentPINApproval`.
 5. Port upstream changes by hand, following the
    [upstream provenance page](../maintenance/upstream-strimr.md). Judge each
    change against kid safety, zero collection and the no-external-links rule

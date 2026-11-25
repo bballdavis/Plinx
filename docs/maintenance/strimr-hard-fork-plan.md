@@ -80,55 +80,37 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   (`f2542cdf`). Confirm on a real Jellyfin library, where unrated episodes are
   common, that a normal family still sees episodes. Read Jellyfin's parental
   policy.
-- **Parent tools (P6), in progress.** The settings structure's steps 1 to 4
-  have landed ([settings structure](../product/settings-structure.md),
-  "Implementation order"): one section list on every platform, the iPhone
-  menu, the iPad sidebar, the restored Apple TV split, the merged Libraries,
-  Playback and audio and Accounts pages, and the Youtarr and per-download
-  confirmations. Step 5 landed too: Delete, Unmatch and Empty Trash need a
-  fresh parent PIN, enforced below the views (`ParentPINApprover`). Steps 6
-  and 7 (Manage, docs) remain. Parents cannot reach the Manage menu yet,
-  on iOS or tvOS. Its entries exist only while the parental gate is
-  unlocked, and the gate unlocks only behind Settings, Manage Downloads and
-  the profile picker's management sheet, which cover browsing and lock the
-  gate again when they close. No parent path shows a card or detail page
-  while the gate is unlocked, and the library Manage actions have no screen.
-  Build a **Manage** area inside Settings on iPhone, iPad and Apple TV,
-  behind one entry view so the settings redesign can move it:
-  - List only the servers whose account has management rights
-    (`services.authorization`). Hide the entry, or explain why it is empty,
-    when there are none.
-  - Under each server, list its libraries with the actions in
-    `LibraryManageActions`: scan, refresh metadata, analyze, and empty trash
-    where the server supports them. Their confirmation controller and menu
-    were deleted with the upstream library screen. They can be recovered
-    from `32d0881e:PlinxApp/Core/Features/Library/LibraryManageMenu.swift`.
-  - Let the parent find a title on the server through `MediaServices`
-    search, which stays filtered by the family's policy, and open its Manage
-    actions: refresh metadata, analyze, artwork, edit metadata, fix match,
-    unmatch, advanced settings and delete. Reuse
-    `MediaQuickActions.manageActions(for:)`, `MediaManageController` and
-    `mediaManagePresentation`, and show results as toasts.
-  - Delete, unmatch and empty trash ask for a fresh PIN
-    (`ParentalAccessCoordinator.unlock(withPIN:)`) and a confirmation every
-    time. Enforce this in the controller or view-model layer so the existing
-    card and detail menus inherit it, and fail closed when no PIN is set.
-    Today delete and unmatch ask only for a confirmation and rely on the
-    existing unlock.
-  - Make every screen reachable with the Siri Remote. Add no external links.
-    Seerr request management is a separate task.
-  - Add unit tests for the fresh-PIN rule and the rights and gate checks.
-    These existing tests must also pass:
-    - `LaunchSmokeUITests/test_kidModeOffersNoManageMenu` checks that kid
-      mode shows no Manage entry (nor Delete, Match or Empty Trash).
-    - `SafeMediaServicesTests/test_manageMenuIsEmptyAndRefusedWhileLocked`
-      checks the same for an administrator account.
-    - `SafeMediaServicesTests/test_everyParentOnlyRequirementIsRefusedWhileLockedAndAnsweredOnceUnlocked`
-      checks every parent-only requirement against an administrator's
-      server: all 25 management actions, playlist edits, the watchlist,
-      subtitle downloads and server rights.
-  - Update the parent guide, the Apple TV guide, the privacy and safety page
-    and the integration doc.
+- **Parent tools (P6), built; Apple TV verification open.** Every step of the
+  [settings structure](../product/settings-structure.md) ("Implementation
+  order") has landed: one section list on every platform, the iPhone menu,
+  the iPad sidebar, the restored Apple TV split, the merged Libraries,
+  Playback and audio and Accounts pages, the Youtarr and per-download
+  confirmations, the fresh-PIN rule, and **Manage**:
+  - Settings > Manage (`ParentManageView`) is the one parent entry to server
+    administration on iPhone, iPad and Apple TV. It lists the servers whose
+    `services.authorization` allows management, explains an empty list
+    (with Switch profile when the account owns a server the active profile
+    cannot manage), and shows offline servers disabled.
+  - Each server page searches titles through `MediaServices` (policy-filtered,
+    without the profile's hidden libraries) and lists every movie and TV
+    library with the restored `LibraryManageController` actions. A title's
+    Manage page runs `MediaQuickActions.manageActions(for:)` with
+    `MediaManageController`, `mediaManagePresentation` and toasts, and lists
+    a show's seasons and a season's episodes.
+  - Delete, Unmatch and Empty Trash confirm, then ask for a fresh parent PIN.
+    `ParentPINApprover` enforces it below the views: the actions consume a
+    single-use, target-bound, 60-second approval minted only from
+    `ParentalAccessCoordinator.unlock(withPIN:)`, and fail closed with no PIN,
+    no approver, an unreadable Keychain or a lockout.
+  - `ParentPINApprovalTests`, `ParentManageViewModelTests`, the additions to
+    `MediaQuickActionsTests` and `LibraryManageActionsTests`, two new
+    `SafeMediaServicesTests`, and the three existing gate tests pass, as do
+    `ManageUITests` on iPhone through a Debug-only admin fixture
+    (`PLINX_UI_TEST_MANAGE=admin`).
+  - Still open: `ManageTVUITests` and the rest of the Apple TV Settings split
+    have only been compiled. Run them on an Apple TV runtime, with a Remote
+    pass over Manage, before release. Seerr request management is a separate
+    task.
 - **Re-check the review fixes (`f2542cdf`).** They landed after the last
   review and have only been compiled. Check that:
   - judging seasons and episodes by their series' rating keeps episodes
@@ -533,7 +515,7 @@ The durations are estimates, not commitments.
 | P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; UI and focus test runs pending |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
 | P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Not started; Seerr is off for kids |
-| P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Partly: settings structure steps 1 to 4 landed (sections, shells, merges, confirmations); Manage is parent-only at the boundary; no parent entry point reaches Manage on either platform yet; per-action PIN open |
+| P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone UI tests pass; Apple TV Remote tests compiled but not run |
 | P7 | Shrink pass | Items above closed or ticketed | ~1 week, then ongoing | Partly; see Status |
 | P8 | Live TV allowlist, filtered Top Shelf, in-app approvals | Separate privacy and safety review | Later | Later |
 

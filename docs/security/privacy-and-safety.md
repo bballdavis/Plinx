@@ -107,7 +107,7 @@ iOS or tvOS. `SafeMediaServices` asks `ContentSafetyGate` about every title:
 - **Live TV is off.** The provider's Live TV service is replaced by one that
   is never available.
 - **Parent-only while locked.** Server rights, every management action (the
-  Manage menu), playlist edits, subtitle search and install, and watchlist
+  Manage menu and Settings > Manage), playlist edits, subtitle search and install, and watchlist
   writes are refused unless the parental gate is unlocked. Favorites, played
   state, and removing a title from Continue Watching stay available to kids.
   The screens hide these actions and the boundary refuses them from the same
@@ -248,6 +248,50 @@ offers a button that fails:
   also refuses them unless the parental gate is unlocked.
 - **SharePlay.** Hidden unless the SharePlay policy is enabled; see
   [Playback](#playback).
+- **Manage.** No kid screen offers server administration. The card and detail
+  Manage menus appear only while the gate is unlocked, which no kid screen
+  is; parents reach server administration only through Settings > Manage,
+  described below.
+
+### Manage and the fresh-PIN rule
+
+Settings > Manage (`ParentManageView`) is the one parent entry to server
+administration, on iPhone, iPad and Apple TV:
+
+- **Inside Settings only.** Every Manage page is a Settings page behind the
+  gate and its access lease. No page plays a title or opens a kid screen, and
+  leaving Settings relocks the gate. Manage has no external links.
+- **Rights come from the boundary.** Manage lists only servers whose
+  `services.authorization` allows managing libraries or deleting media, which
+  `SafeAuthorizationService` answers only while the gate is unlocked. Rights
+  follow the active profile: a Plex server counts only when the account owns
+  it and the profile is the Plex Home admin (or there is no Plex Home). An
+  offline server is listed but cannot be opened. With no server, Manage
+  explains why and never widens access.
+- **Search stays filtered.** Find a Title searches through `MediaServices`,
+  so the boundary drops titles above the family's limits, and Manage also
+  drops results from libraries the active profile hides. Parents manage
+  blocked titles on the server itself.
+- **Library actions show no titles**, so Manage lists every movie and TV
+  library, including ones hidden for the active profile.
+- **Fresh PIN for destructive actions.** Delete from Server, Unmatch and
+  Empty Trash need a confirmation and then the parent PIN, every time, from
+  every entry point. This is enforced below the views:
+  `MediaQuickActions.delete(_:approval:)`, `unmatch(_:approval:)` and
+  `LibraryManageActions.perform(_:on:approval:)` run only with a
+  `ParentPINApproval`, which only `ParentPINApprover` mints, from
+  `ParentalAccessCoordinator.unlock(withPIN:)` while the gate is unlocked.
+  An approval is single-use, bound to its action and its title or library
+  (server included), honored only by the approver that minted it, valid for
+  60 seconds, and void once the gate locks. The math challenge never
+  approves. With no PIN, an unreadable Keychain, an active lockout, or no
+  approver (every kid screen), the actions are refused and never reach the
+  server; Manage lists them disabled and links to Set Parent PIN. Wrong PINs
+  count toward the gate's shared lockout (five attempts, one minute).
+  `SafeManagementService` still refuses every management call while the gate
+  is locked.
+- **No collection.** Manage sends nothing anywhere but the family's own
+  server, and approvals live only in memory.
 
 ### Settings, profiles, and sign-out
 
@@ -474,7 +518,11 @@ builds only. In a Release build they do nothing:
 - the live Plex UI-test sign-in (`LivePlexUITestBootstrap`);
 - screenshot capture mode (`ReleaseScreenshotCaptureMode`), including its
   network mutation blocker, and the screenshot orientation override;
-- the sample library's UI-test auto-start.
+- the sample library's UI-test auto-start;
+- the Manage fixture (`PLINX_UI_TEST_MANAGE=admin`), which makes the sample
+  account own its server and has the sample server accept management calls
+  without changing anything. Release builds, and the App Review sample, never
+  own the sample server.
 
 Download fixtures replace the real downloads folder, so seeding them
 (`DownloadUITestFixtures`) needs both a Debug build and the `--ui-testing`
@@ -492,7 +540,7 @@ The App Review sample library is a temporary Plex account. It starts only when
 no account exists, so it never joins or replaces a family's session. It is
 added to the real session stores, so it goes through the same server registry
 and content boundary as a family account. Its server is marked as not owned,
-so no server-management screens appear.
+so Settings > Manage only explains that no server can be managed.
 
 - `DemoMediaServer` listens only on `127.0.0.1` and serves original bundled
   videos and synthetic Plex and Youtarr responses. It never proxies to or
@@ -566,6 +614,7 @@ Use:
 | Provider protocols, providers, `ContentSafetyGate`, or `SafeMediaServices` | `SafeMediaServicesTests` plus `PlinxCore` tests |
 | Download ownership, download access, or the download index | `OfflinePlaybackTests`, `OfflineEpisodeChainingTests` and `DownloadOwnershipMigrationTests` |
 | `PlinxPlaybackLauncher`, playback queues, or a playback entry point | `PlaybackLauncherTests` plus `SafeMediaServicesTests` |
+| Manage, server management actions, or the fresh-PIN rule | `ParentPINApprovalTests`, `MediaQuickActionsTests`, `LibraryManageActionsTests`, `ParentManageViewModelTests`, `SafeMediaServicesTests`, `LaunchSmokeUITests/test_kidModeOffersNoManageMenu` and `ManageUITests` |
 | Branding or kid-facing safety surfaces | Branding tests plus snapshot/UI coverage |
 | Logging, privacy manifest, reporter, or secret flow | App/unit tests touched by the change plus archive validation when packaging is affected |
 | Real-data filtering behavior | live smoke and/or live parity checks when applicable |

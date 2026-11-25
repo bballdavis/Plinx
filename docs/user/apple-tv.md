@@ -14,6 +14,7 @@ child.
 |---|---|---|
 | Browse, search, and play approved Plex or Jellyfin media | Yes | Yes |
 | Parent gate, rating limits, and library visibility | Yes | Yes |
+| Parent server management (Settings > Manage) | Yes, without Edit Metadata | Yes |
 | Optional parent-configured Youtarr Explore | Yes | Yes |
 | Download and offline playback | No | Yes |
 
@@ -34,6 +35,16 @@ Menu to go back one page, again to return to the section list, and once more
 to close Settings, which locks it again. Apple TV has no Downloads and
 storage section, and About and legal shows the source, privacy, and support
 addresses as text to visit on another device.
+
+**Manage** works on Apple TV as on iPhone and iPad (see the
+[parent guide](parent-guide.md#manage)), with the remote: choose a server,
+then a library or **Find a Title**. Select the search field to type with the
+on-screen keyboard; results, libraries, seasons, episodes and every action
+are rows you reach with Up and Down. **Edit Metadata** is not offered on
+Apple TV; use an iPhone or iPad for it. When **Delete from Server**,
+**Unmatch** or **Empty Trash** asks for your parent PIN, the same number pad
+as the parental gate appears: move to each digit, press Select, then select
+**Confirm**. Press Menu to cancel.
 
 Press and hold Select on a media card to open Quick Actions without also
 opening or playing the card. The menu can mark playable media watched or

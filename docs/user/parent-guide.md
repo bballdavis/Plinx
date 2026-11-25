@@ -37,7 +37,8 @@ under the Settings title; on iPad, Settings fills the screen and lists the
 sections in a sidebar. Settings always opens on **Kids and content**, so the
 rating limits come first. The sections are Kids and content, Playback and
 audio, Subtitles, Appearance, Downloads and storage (iPhone and iPad),
-Accounts and servers, Requests, Parental controls, and About and legal.
+Accounts and servers, Requests, Manage, Parental controls, and About and
+legal.
 
 Each section's notes say where its settings apply: to every profile on this
 device (ratings, Home rows, Recommended rows, the player, subtitles,
@@ -68,6 +69,8 @@ which servers it uses), or to the device (the parent PIN).
   Log Out.
 - **Requests**: the Youtarr connection. Removing it asks you to confirm
   first, and turns off Explore.
+- **Manage**: server administration for parents who own or administer a
+  server. See [Manage](#manage).
 - **Parental controls**: the parent PIN and, on iPhone and iPad, touch lock.
 - **About and legal**: the app version, open-source licenses, and the
   source, privacy, and support addresses.
@@ -76,6 +79,60 @@ The Plinx player plays at the maximum playback level you set (70% until you
 change it). The level affects only the Plinx player. It is not hearing
 protection and cannot limit device, headphone, AirPlay, receiver, or television
 volume.
+
+## Manage
+
+**Manage** lets a parent look after the server from Plinx: scan a library for
+new files, refresh metadata and artwork, fix a match, or delete a title from
+the server. It lives only inside Settings, behind the parental gate, and
+nothing in it plays a video or opens a kid screen. Leaving Settings locks the
+gate again.
+
+Manage lists the servers that the account in use may manage. On Plex, that is
+a server the Plex account owns, while the profile in use is the Plex Home
+admin (or the account has no Plex Home). On Jellyfin, it is a server where
+the user is an administrator or may delete media. Rights follow the profile
+in use, so with a child's Plex Home profile active, Manage is empty. It then
+explains why and, when the account owns a server, offers **Switch Profile**
+so you can switch to the admin profile. A server that is offline is listed
+but cannot be opened until it answers again. In the sample library, Manage
+only shows the explanation.
+
+Open a server to see:
+
+- **Find a Title**: search the server for a movie or show. Search follows your
+  rating limits and the libraries this profile shows, so a title above your
+  limits, or in a library hidden for this profile, does not appear. Manage
+  those titles on the server itself. Choose a result to open its Manage page.
+- **Libraries**: every movie and TV library on the server, including ones
+  hidden for this profile, because library actions show no titles. A library
+  offers **Scan Library Files** and **Refresh All Metadata**, and on Plex
+  also **Analyze Library** and **Empty Trash**. Each one asks first.
+
+A title's Manage page shows the title, then its actions: **Refresh
+Metadata**, **Analyze**, **Edit Artwork**, **Edit Metadata** (iPhone and iPad
+only), **Advanced Settings**, **Fix Match** (Plex) or **Identify**
+(Jellyfin), **Unmatch** (Plex), and **Delete from Server**, as the server
+supports them. A show lists its seasons, and a season its episodes, each with
+its own Manage page. Results appear as short notices at the top of the
+screen; the server finishes most changes in the background.
+
+Server actions change the server for every profile and every app that uses
+it.
+
+### The parent PIN for destructive actions
+
+**Delete from Server**, **Unmatch** and **Empty Trash** cannot be undone, so
+each one asks twice, every time: first a confirmation (Delete shows what it
+removes, such as the number of files or episodes), then your parent PIN. The
+math question never approves them, even when Settings was opened with it.
+A wrong PIN counts toward the same limit as the parental gate: after five
+wrong PINs, both wait one minute.
+
+Without a parent PIN, these three actions stay listed but cannot be used, and
+Manage shows a **Set Parent PIN** link. The other actions work without a PIN.
+Deleting a title from the server does not delete its downloads on this
+device; remove those in Manage Downloads.
 
 ## Accounts and servers
 
@@ -125,8 +182,9 @@ missing or uncertain. Live TV and requests to a Seerr server are not offered.
 
 Some actions change the family's server or account, so Plinx shows them only
 while the parental gate is unlocked: adding to a playlist and renaming or
-deleting one, the Plex watchlist, and subtitle search (including automatic
-subtitle search). Kids also don't see Shuffle on a media details page.
+deleting one, the Plex watchlist, subtitle search (including automatic
+subtitle search), and server administration, which parents reach only through
+[Manage](#manage). Kids also don't see Shuffle on a media details page.
 Starting SharePlay from Plinx is not offered.
 
 For the engineering policy behind these rules, see [privacy and safety](../security/privacy-and-safety.md).
