@@ -117,8 +117,11 @@ final class LaunchSmokeUITests: XCTestCase {
         // Interact as soon as controls appear: extra accessibility waits can
         // consume the three-second auto-hide interval on a larger simulator.
         let originalLabel = playPause.label
-        playPause.tap()
-        let changed = NSPredicate(format: "label != %@", originalLabel)
+        // Tap the button's center. On iPad XCUITest's own hit point for it falls in the rounded corner, outside the
+        // button's shape, so the tap reached the video and hid the controls instead of pausing.
+        playPause.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        // The button must still be on screen with the other state: a hidden button's empty label would pass too.
+        let changed = NSPredicate(format: "exists == true AND label != %@", originalLabel)
         expectation(for: changed, evaluatedWith: playPause)
         waitForExpectations(timeout: 5)
 
