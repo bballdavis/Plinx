@@ -43,6 +43,27 @@ enum YoutarrCardMetrics {
             16
         #endif
     }
+
+    /// The video grid's columns for a grid `availableWidth` wide (inside its padding): as many columns of at least
+    /// the standard video card width as fit, each card drawn at its column's full width. A narrow phone shows one
+    /// full-width card per row rather than one narrow card beside empty space. Before the grid is measured
+    /// (`availableWidth` 0) it is one column of the standard width.
+    static func videoGrid(availableWidth: CGFloat, sizeClass: UserInterfaceSizeClass?) -> VideoGrid {
+        let minimum = videoWidth(featured: false, sizeClass: sizeClass)
+        guard availableWidth > 0 else { return VideoGrid(columnCount: 1, cardWidth: minimum) }
+        let columnCount = max(1, Int(((availableWidth + spacing) / (minimum + spacing)).rounded(.down)))
+        let cardWidth = ((availableWidth - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount)).rounded(.down)
+        return VideoGrid(columnCount: columnCount, cardWidth: cardWidth)
+    }
+
+    struct VideoGrid: Equatable {
+        let columnCount: Int
+        let cardWidth: CGFloat
+
+        var columns: [GridItem] {
+            Array(repeating: GridItem(.fixed(cardWidth), spacing: YoutarrCardMetrics.spacing), count: columnCount)
+        }
+    }
 }
 
 struct YoutarrChannelCard: View {

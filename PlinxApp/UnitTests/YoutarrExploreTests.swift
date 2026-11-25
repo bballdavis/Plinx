@@ -1,5 +1,6 @@
 import XCTest
 import PlinxCore
+import SwiftUI
 @testable import Plinx
 
 final class YoutarrExploreTests: XCTestCase {
@@ -1229,5 +1230,49 @@ private final class ExploreRaceSession: YoutarrHTTPSession {
             }
             """.utf8
         )
+    }
+}
+
+/// The Youtarr video grids (Discover's All videos and a channel's page) fill the width: a narrow phone shows one
+/// full-width card per row, not one narrow card beside empty space.
+final class YoutarrVideoGridTests: XCTestCase {
+    func test_narrowPhoneShowsOneFullWidthCard() {
+        // iPhone SE and mini: 375 points minus 16 on each side.
+        let grid = YoutarrCardMetrics.videoGrid(availableWidth: 343, sizeClass: .compact)
+        XCTAssertEqual(grid.columnCount, 1)
+        XCTAssertEqual(grid.cardWidth, 343)
+    }
+
+    func test_widerPhoneShowsTwoCardsThatFillTheRow() {
+        let grid = YoutarrCardMetrics.videoGrid(availableWidth: 370, sizeClass: .compact)
+        XCTAssertEqual(grid.columnCount, 2)
+        XCTAssertEqual(grid.cardWidth, 177)
+        XCTAssertLessThanOrEqual(
+            grid.cardWidth * CGFloat(grid.columnCount) + YoutarrCardMetrics.spacing * CGFloat(grid.columnCount - 1),
+            370
+        )
+    }
+
+    func test_cardsNeverDrawNarrowerThanTheStandardCard() {
+        for width in stride(from: CGFloat(170), through: 1400, by: 7) {
+            for sizeClass in [UserInterfaceSizeClass.compact, .regular] {
+                let grid = YoutarrCardMetrics.videoGrid(availableWidth: width, sizeClass: sizeClass)
+                let minimum = YoutarrCardMetrics.videoWidth(featured: false, sizeClass: sizeClass)
+                XCTAssertGreaterThanOrEqual(grid.columnCount, 1)
+                XCTAssertEqual(grid.columns.count, grid.columnCount)
+                if width >= minimum {
+                    XCTAssertGreaterThanOrEqual(grid.cardWidth, minimum, "width \(width)")
+                }
+                let used = grid.cardWidth * CGFloat(grid.columnCount)
+                    + YoutarrCardMetrics.spacing * CGFloat(grid.columnCount - 1)
+                XCTAssertLessThanOrEqual(used, max(width, minimum), "width \(width)")
+            }
+        }
+    }
+
+    func test_unmeasuredGridIsOneStandardCard() {
+        let grid = YoutarrCardMetrics.videoGrid(availableWidth: 0, sizeClass: .compact)
+        XCTAssertEqual(grid.columnCount, 1)
+        XCTAssertEqual(grid.cardWidth, YoutarrCardMetrics.videoWidth(featured: false, sizeClass: .compact))
     }
 }

@@ -27,6 +27,8 @@ struct YoutarrExploreView: View {
     @FocusState private var isSearchFocused: Bool
     @State private var contentFocusGeneration = 0
     #endif
+    /// The All videos grid's width inside its padding, for `YoutarrCardMetrics.videoGrid`.
+    @State private var videoGridWidth: CGFloat = 0
 
     init(
         configuration: YoutarrConfiguration,
@@ -367,23 +369,23 @@ struct YoutarrExploreView: View {
     @ViewBuilder
     private var allVideosSection: some View {
         if !remainingVideos.isEmpty {
-            let width = YoutarrCardMetrics.videoWidth(featured: false, sizeClass: sizeClass)
+            let grid = YoutarrCardMetrics.videoGrid(availableWidth: videoGridWidth, sizeClass: sizeClass)
             VStack(alignment: .leading, spacing: 12) {
                 sectionTitle("youtarr.explore.allVideos")
                 LazyVGrid(
-                    columns: [
-                        GridItem(.adaptive(minimum: width, maximum: width), spacing: YoutarrCardMetrics.spacing)
-                    ],
+                    columns: grid.columns,
                     alignment: .leading,
                     spacing: YoutarrCardMetrics.spacing + PlinxCardMetrics.focusHalo
                 ) {
                     ForEach(remainingVideos) { video in
-                        videoCard(video, width: width)
+                        videoCard(video, width: grid.cardWidth)
                             .task {
                                 await viewModel.loadMoreVideosIfNeeded(after: video)
                             }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { videoGridWidth = $0 }
                 .padding(.horizontal, 16)
                 #if os(tvOS)
                 .focusSection()
