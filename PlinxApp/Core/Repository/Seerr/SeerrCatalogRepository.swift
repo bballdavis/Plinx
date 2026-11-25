@@ -24,12 +24,13 @@ final class SeerrCatalogRepository: SeerrCatalogService {
     private(set) var latestInstance: SeerrInstance?
 
     /// - Parameters:
-    ///   - session: The signed-in profile's own session (`SeerrProfileSession`).
+    ///   - connection: The signed-in profile's own connection (`SeerrProfileSession`); once it closes, every call
+    ///     fails with `SeerrSessionError.ended`.
     ///   - currentUserID: The signed-in Seerr user, the only requester whose requests are listed as the user's own.
     ///   - movieCertificationHint: The highest US movie certification worth asking Seerr for; a hint only.
     init(
         baseURL: URL,
-        session: URLSession,
+        connection: SeerrConnection,
         currentUserID: Int,
         instance: SeerrInstance? = nil,
         movieCertificationHint: @escaping @MainActor () -> String? = { nil },
@@ -40,11 +41,11 @@ final class SeerrCatalogRepository: SeerrCatalogService {
         self.movieCertificationHint = movieCertificationHint
         self.today = today
         latestInstance = instance
-        auth = SeerrAuthRepository(baseURL: baseURL, session: session)
-        settings = SeerrSettingsRepository(baseURL: baseURL, session: session)
-        discovery = SeerrDiscoverRepository(baseURL: baseURL, session: session)
-        media = SeerrMediaRepository(baseURL: baseURL, session: session)
-        requests = SeerrRequestRepository(baseURL: baseURL, session: session)
+        auth = SeerrAuthRepository(baseURL: baseURL, connection: connection)
+        settings = SeerrSettingsRepository(baseURL: baseURL, connection: connection)
+        discovery = SeerrDiscoverRepository(baseURL: baseURL, connection: connection)
+        media = SeerrMediaRepository(baseURL: baseURL, connection: connection)
+        requests = SeerrRequestRepository(baseURL: baseURL, connection: connection)
     }
 
     // MARK: - Server and user

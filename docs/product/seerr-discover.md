@@ -9,6 +9,19 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
 
 ## Implementation Status
 
+- **Step 2, per-profile session: built.** `SeerrProfileSession` on its own
+  `SeerrConnection` (ephemeral `URLSession`, in-memory cookies, cross-origin
+  redirects refused), held by `SessionManager.seerr` (`SeerrSessions`) and
+  built by `SessionManager.seerrSession(baseURL:)`.
+  `SessionManager.seerrIdentity(for:)` has no owner fallback. Plex Home,
+  Jellyfin Quick Connect (`JellyfinAPIContext.authorizeQuickConnect`) and
+  local sign-in, the permission review with per-profile overrides
+  (`SeerrPermissionReview`, `SeerrPermissionOverrideStore`), and logout on
+  profile switch, link change, profile removal and Log Out. The launch-time
+  `SeerrStore` hydration, the shared-cookie `SeerrSessionService`, the
+  unreachable upstream `SeerrViewModel`, Seerr's Jellyfin password sign-in and
+  `SessionManager.activePlexToken` (whose owner fallback this replaces) are
+  deleted.
 - **Step 3, protocol and boundary: built.** `SeerrCatalogService`
   (`Core/Services/Protocols`), `SeerrCatalogRepository`, the certification
   fields on `SeerrMedia` and `SeerrSettings`, `SeerrCertificationStore`, the
@@ -16,9 +29,30 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   `SafeSeerrCatalogService`, `SeerrServices`, the reviewed requirements and
   the `SafeMediaServicesTests` additions.
 - **Seerr stays off for kids** until the owner tests the flow on a live Seerr
-  3.4 or later server: no kid screen builds `SeerrServices`, and
-  `PlinxSettingsSanitizer` keeps the Seerr tab off.
+  3.4 or later server: no screen starts a Seerr session or builds
+  `SeerrServices`, and `PlinxSettingsSanitizer` keeps the Seerr tab off.
 - Steps 1 and 4 to 8 are not built here.
+
+Choices the implementation made where this page left room:
+
+- **Local user as fallback.** The profile's own identity is tried first; the
+  parent's local user is used when the profile has none for the server's kind
+  of media server, or when Seerr (or Jellyfin) refuses it with a 4xx answer. A
+  network or server failure does not fall back, so requests stay attributed
+  to one predictable user. An Admin or not-yet-allowed user never falls back:
+  the parent sees why in settings.
+- **One Jellyfin link.** A profile with several Jellyfin links gets no Quick
+  Connect identity, since which server Seerr uses is not known and a code must
+  never be approved on another server; it can use a local user.
+- **Owner detection.** Besides the account owner's own Home user, a Plex Home
+  admin and any Home token equal to the account token get no Seerr identity,
+  and a Jellyfin user whose policy is missing or says administrator is not
+  signed in through Quick Connect.
+- **Unreadable versions are unsupported.** A Seerr version that doesn't start
+  with `major.minor` (a development build) is treated as older than 3.4.0.
+- **Ended sessions fail safely.** Requests through a closed connection fail
+  with `SeerrSessionError.ended` rather than reaching the invalidated
+  `URLSession`, so a screen still holding services can't crash or send.
 
 ## Summary
 
@@ -48,7 +82,10 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
 
 ## What Exists Today
 
-Evidence from the fork working tree.
+Evidence from the fork working tree when this page was written. Steps 2 and 3
+have since replaced the shared cookies, the launch-time store, the
+owner-token fallback, the Jellyfin password sign-in and the missing
+certification and protocol (see [Implementation status](#implementation-status)).
 
 | Area | State | Evidence |
 |---|---|---|

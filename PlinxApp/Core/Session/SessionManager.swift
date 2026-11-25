@@ -59,7 +59,16 @@ final class SessionManager {
 
     private(set) var status: Status = .hydrating
     private(set) var loadingPhase: LoadingPhase = .preparing
-    private(set) var activeProfile: PlinxProfile?
+    private(set) var activeProfile: PlinxProfile? {
+        didSet {
+            // A profile's Seerr session never outlives it: switching profile or signing out logs it out.
+            guard oldValue?.id != activeProfile?.id else { return }
+            seerr.endCurrent()
+        }
+    }
+
+    /// The active profile's Seerr session, and the Seerr credentials and overrides parents set per profile.
+    @ObservationIgnored let seerr: SeerrSessions
 
     /// Set by the main view while the player is shown, so a return from the background never interrupts playback.
     @ObservationIgnored var isPlaybackActive = false
@@ -75,9 +84,11 @@ final class SessionManager {
         versionSelectionStore: MediaVersionSelectionStore,
         accountStore: AccountStore? = nil,
         profileStore: ProfileStore? = nil,
+        seerrSessions: SeerrSessions? = nil,
     ) {
         let accountStore = accountStore ?? AccountStore()
         let profileStore = profileStore ?? ProfileStore()
+        seerr = seerrSessions ?? SeerrSessions()
         self.settingsManager = settingsManager
         self.favoritesStore = favoritesStore
         self.trackSelectionCoordinator = trackSelectionCoordinator
@@ -123,23 +134,6 @@ final class SessionManager {
     /// Avatar of the active profile: the Plex avatar of a Home user; local profiles use their initials.
     var activeProfileAvatarURL: URL? {
         activeProfile?.plexHomeProfile?.user.thumb
-    }
-
-    /// plex.tv token of the active profile on its watchlist account, used by plex.tv features such as Seerr sign-in.
-    var activePlexToken: String? {
-        guard let activeProfile,
-              let accountID = profileStore.watchlistAccountID(for: activeProfile, accounts: accounts),
-              let link = profileStore.links(for: activeProfile).first(where: { $0.accountID == accountID })
-        else { return nil }
-        return accountStore.homeToken(accountID: accountID, userUUID: link.user.userID)
-            ?? (try? accountStore.token(forAccountID: accountID))
-    }
-
-    var activeProfileHasJellyfin: Bool {
-        guard let activeProfile else { return false }
-        return profileStore.links(for: activeProfile).contains {
-            accountStore.account(id: $0.accountID)?.provider == .jellyfin
-        }
     }
 
     func links(for profile: PlinxProfile) -> [ProfileLink] {
@@ -251,11 +245,13 @@ final class SessionManager {
         status = .ready
     }
 
-    /// Re-reads the links of the active profile, e.g. after a connection was added or removed.
+    /// Re-reads the links of the active profile, e.g. after a connection was added or removed. The profile's Seerr
+    /// identity may have changed with them, so its Seerr session ends; the next use signs in again.
     func reloadActiveProfile() {
         guard let activeProfile, let refreshed = profileStore.profile(id: activeProfile.id, accounts: accounts) else {
             return
         }
+        seerr.endCurrent()
         self.activeProfile = refreshed
         registry.activate(profile: refreshed, links: profileStore.links(for: refreshed))
     }
@@ -460,6 +456,8 @@ final class SessionManager {
             settingsManager.removeSettings(profileID: profileID)
             favoritesStore.removeProfile(profileID)
         }
+        // A removed profile's Seerr local user (Keychain) and permission override go with it.
+        seerr.forget(profileIDs: profileIDs)
     }
 
     // MARK: - Accounts

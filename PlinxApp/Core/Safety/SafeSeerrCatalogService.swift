@@ -191,7 +191,8 @@ final class SafeSeerrCatalogService: SeerrCatalogService {
                 store.record(certification, server: server)
                 return certification
             } catch {
-                if !error.isCancellation {
+                // A cancelled lookup, or one whose profile session ended, says nothing about the title.
+                if !error.isCancellation, error as? SeerrSessionError != .ended {
                     store.recordFailure(of: ref, server: server)
                 }
                 return nil

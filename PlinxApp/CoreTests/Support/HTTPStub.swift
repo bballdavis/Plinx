@@ -56,6 +56,15 @@ final nonisolated class HTTPStub: @unchecked Sendable {
         session.invalidateAndCancel()
     }
 
+    /// Serves this stub's responses to sessions built from `configuration` too, such as one a type under test builds
+    /// itself from a configuration it is given.
+    func install(in configuration: URLSessionConfiguration) {
+        configuration.protocolClasses = [StubURLProtocol.self] + (configuration.protocolClasses ?? [])
+        var headers = configuration.httpAdditionalHeaders ?? [:]
+        headers[Self.idHeader] = id
+        configuration.httpAdditionalHeaders = headers
+    }
+
     func respond(_ handler: @escaping Handler) {
         lock.withLock { self.handler = handler }
     }

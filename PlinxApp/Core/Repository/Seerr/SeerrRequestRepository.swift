@@ -7,6 +7,11 @@ final class SeerrRequestRepository {
         client = SeerrNetworkClient(baseURL: baseURL, session: session)
     }
 
+    /// On a profile's own connection (`SeerrProfileSession`).
+    init(baseURL: URL, connection: SeerrConnection) {
+        client = SeerrNetworkClient(baseURL: baseURL, connection: connection)
+    }
+
     func createRequest(_ payload: SeerrMediaRequestPayload) async throws {
         try await client.send(path: "request", method: "POST", body: payload)
     }

@@ -70,6 +70,19 @@ It adds the Plinx objects: `ParentalAccessCoordinator`, the watched-status
 store, the playback launch and playback coordinators, the theme, and the
 computed `SafetyPolicy`. All of them go into the SwiftUI environment.
 
+`SeerrStore` only keeps the family's Seerr address (`strimr.seerr.baseURL`)
+for the dormant upstream screens; it no longer calls Seerr at launch. Seerr
+sign-in is per profile: `SessionManager.seerr` (`SeerrSessions`) holds the
+active profile's `SeerrProfileSession`, which `seerrSession(baseURL:)` builds
+on first use and which signs in as the profile's own identity
+(`seerrIdentity(for:)`: its Plex Home token or Jellyfin user, never the
+owner's token, or a parent-linked Seerr local user). Each session has its own
+`SeerrConnection`, an ephemeral `URLSession` with in-memory cookies; it ends,
+logging out on Seerr, when the active profile changes, its links change, the
+profile is removed, or the family logs out. Once ended, requests through it
+fail with `SeerrSessionError.ended` rather than reaching the invalidated
+session. Only a signed-in session builds `SeerrServices`.
+
 `PlinxContentView` switches on `SessionManager.status`:
 
 | Status | Shown |
@@ -138,7 +151,8 @@ Every title a family sees passes one boundary in `Core/Safety`.
   of `MediaServices` rather than a field on it: `SeerrServices.init` applies
   the wrapper, so no unwrapped Seerr catalog exists. It judges titles with the
   same gate (`ContentSafetyGate+Seerr.swift`) under a stricter rule, described
-  below. Kids can't reach it yet: no kid screen builds `SeerrServices`, and
+  below. Only a signed-in `SeerrProfileSession` builds `SeerrServices`. Kids
+  can't reach it yet: no screen starts a Seerr session, and
   `PlinxSettingsSanitizer` keeps the Seerr tab off.
 - **The conformance test, `SafeMediaServicesTests`,** checks that a blocked
   item never leaves the wrapper, including through the offline caches and
@@ -436,7 +450,7 @@ into a screen without that work and a privacy and safety review.
 | Area | Where | Why it is inert | Kept for |
 |---|---|---|---|
 | Upstream Seerr screens | `Core/Features/Seerr`, `Core/Views/Seerr`, `Platform/*/Seerr`, `SeerrStore` | Seerr view models build their own repositories and don't go through `SafeSeerrCatalogService`. `PlinxSettingsSanitizer` turns off the discover tab and the Home hero, and the Seerr settings are hidden, so no kid screen opens them | Reference until the kid Discover page, title page and My asks replace them ([Seerr in Discover](../product/seerr-discover.md), implementation step 5), which deletes them |
-| Seerr catalog boundary | `SeerrCatalogService`, `SeerrCatalogRepository`, `SafeSeerrCatalogService`, `SeerrServices`, `SeerrCertificationStore` | Built and covered by `SafeMediaServicesTests`, but no screen builds `SeerrServices` yet | The kid Discover flow; Seerr stays off for kids until the owner tests it on a live Seerr 3.4 or later server |
+| Seerr sign-in and catalog boundary | `SeerrProfileSession`, `SeerrSessions`, `SeerrConnection`, `SeerrCatalogService`, `SeerrCatalogRepository`, `SafeSeerrCatalogService`, `SeerrServices`, `SeerrCertificationStore` | Built and covered by `SafeMediaServicesTests` and `SeerrProfileSessionTests`, but no screen calls `SessionManager.seerrSession(baseURL:)` yet, so nothing signs in to Seerr | The kid Discover flow and parent Seerr settings; Seerr stays off for kids until the owner tests it on a live Seerr 3.4 or later server |
 | Live TV and DVR | `Core/Features/LiveTV` and each provider's Live TV service | `SafeMediaServices` replaces every provider's `liveTV` with `DisabledLiveTVService`, which is never available, so these screens can't load a channel. The player presentation also closes a Live TV presentation | A parent-approved channel allowlist. Program and channel models carry no rating, so per-item filtering can't fail closed |
 
 ### Sample library and screenshots

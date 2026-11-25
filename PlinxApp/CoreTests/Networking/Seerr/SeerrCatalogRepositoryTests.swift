@@ -20,7 +20,7 @@ struct SeerrCatalogRepositoryTests {
     ) -> SeerrCatalogRepository {
         SeerrCatalogRepository(
             baseURL: seerrBaseURL,
-            session: stub.session,
+            connection: SeerrConnection(session: stub.session),
             currentUserID: Self.userID,
             instance: instance,
             movieCertificationHint: { hint },

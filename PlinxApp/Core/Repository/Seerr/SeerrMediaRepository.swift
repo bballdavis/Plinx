@@ -7,6 +7,11 @@ final class SeerrMediaRepository {
         client = SeerrNetworkClient(baseURL: baseURL, session: session)
     }
 
+    /// On a profile's own connection (`SeerrProfileSession`).
+    init(baseURL: URL, connection: SeerrConnection) {
+        client = SeerrNetworkClient(baseURL: baseURL, connection: connection)
+    }
+
     func getMovie(id: Int) async throws -> SeerrMedia {
         try await client.request(path: "movie/\(id)")
     }

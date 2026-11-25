@@ -219,6 +219,16 @@ final class JellyfinAPIContext {
         }
     }
 
+    /// Approves a Quick Connect code as the signed-in user (Jellyfin's `userId` defaults to the caller). Seerr uses
+    /// this to sign a profile's own Jellyfin user in without its password (`SeerrProfileSession`).
+    func authorizeQuickConnect(code: String) async throws {
+        try await send(
+            path: ["QuickConnect", "Authorize"],
+            method: "POST",
+            query: [URLQueryItem(name: "code", value: code)],
+        )
+    }
+
     func authenticateWithQuickConnect(
         server: JellyfinPublicSystemInfo,
         baseURL: URL,

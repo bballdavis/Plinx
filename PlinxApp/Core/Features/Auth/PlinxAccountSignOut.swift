@@ -10,6 +10,8 @@ extension SessionManager {
         if DemoFixtureBootstrap.isActive {
             DemoFixtureBootstrap.stop()
         }
+        // Logs the active profile out of Seerr and deletes every profile's Seerr local user and permission override.
+        seerr.forgetAll()
         // Jellyfin first: with no Jellyfin account left, removing the last Plex
         // account cannot create and activate a fallback profile mid-sign-out.
         let ordered = accounts.filter { $0.provider == .jellyfin } + accounts.filter { $0.provider != .jellyfin }

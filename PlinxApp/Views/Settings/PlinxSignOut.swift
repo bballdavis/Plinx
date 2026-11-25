@@ -6,6 +6,8 @@ import Foundation
 ///
 /// Revoked:
 /// - account tokens, profile links and server choices (`signOutAllAccounts`);
+/// - the active profile's Seerr session (logged out on Seerr), and every
+///   profile's Seerr local user and permission override;
 /// - the active download owners, so no download is listed or playable until a
 ///   profile signs in again (downloads stay on the device, still owned by the
 ///   profile that made them);

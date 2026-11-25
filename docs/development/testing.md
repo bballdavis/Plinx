@@ -191,6 +191,20 @@ own-requests query through `HTTPStub`, and `SeerrCertificationStoreTests`
 covers the cache. Run them when you change anything under Seerr's models,
 repositories or `Core/Safety`.
 
+Seerr sign-in is per profile. `SeerrProfileSessionTests` serves a Seerr
+server through `HTTPStub.install(in:)` and checks that each session keeps its
+cookies to itself (never `HTTPCookieStorage.shared`), that a kid signs in with
+their own Plex Home token or through Quick Connect approved by their own
+Jellyfin account, that a refused identity falls back to the parent's local
+user and a network failure doesn't, that old Seerr and profiles without an
+identity never sign in, that Admin blocks outright and auto-approve blocks
+until a parent allows it for that user, that requests carry no `userId` and
+the request list asks for the signed-in user's own, and that ending or
+switching a session logs it out and leaves held services sending nothing.
+`SeerrIdentityTests` covers `SeerrIdentityResolver`: the account owner, a
+Home admin, and a kid with no Home token of their own (or one equal to the
+account token) get no Seerr identity.
+
 Jellyfin titles carry two ratings. `JellyfinMappingTests` covers how
 `JellyfinContentRating` picks the stricter of `OfficialRating` and
 `CustomRating`, and that every Jellyfin `Fields` list asks for `CustomRating`.
@@ -478,7 +492,7 @@ Apple TV-specific policy and live parity coverage.
 | Kid-facing flows, major UI behavior, or visible layout changes | Targeted UI tests and snapshot tests |
 | Real-data browse/render behavior, providers, or session code in `PlinxApp/Core` | Live UI smoke and/or live parity checks where applicable |
 | Provider protocols, providers, or the content-safety boundary | `SafeMediaServicesTests` plus `PlinxCore` tests |
-| Seerr models, repositories or catalog boundary | `SafeMediaServicesTests`, `SeerrCatalogRepositoryTests` and `SeerrCertificationStoreTests` |
+| Seerr models, repositories, sign-in or catalog boundary | `SafeMediaServicesTests`, `SeerrCatalogRepositoryTests`, `SeerrCertificationStoreTests`, `SeerrProfileSessionTests` and `SeerrIdentityTests` |
 | `PlinxPlaybackLauncher`, playback queues, or a playback entry point | `PlaybackLauncherTests` plus `SafeMediaServicesTests` |
 | Release/archive/build pipeline changes | Archive validation and any touched script/workflow validation |
 

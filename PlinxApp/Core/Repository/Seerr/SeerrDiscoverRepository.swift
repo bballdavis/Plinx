@@ -7,6 +7,11 @@ final class SeerrDiscoverRepository {
         client = SeerrNetworkClient(baseURL: baseURL, session: session)
     }
 
+    /// On a profile's own connection (`SeerrProfileSession`).
+    init(baseURL: URL, connection: SeerrConnection) {
+        client = SeerrNetworkClient(baseURL: baseURL, connection: connection)
+    }
+
     func getTrending(page: Int) async throws -> SeerrPaginatedResponse<SeerrMedia> {
         let queryItems = paginationQueryItems(page: page, primaryReleaseDateGte: nil)
         return try await client.request(path: "discover/trending", queryItems: queryItems)

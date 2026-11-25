@@ -9,6 +9,11 @@ final class SeerrAuthRepository {
         client = SeerrNetworkClient(baseURL: baseURL, session: session)
     }
 
+    /// On a profile's own connection (`SeerrProfileSession`).
+    init(baseURL: URL, connection: SeerrConnection) {
+        client = SeerrNetworkClient(baseURL: baseURL, connection: connection)
+    }
+
     func checkStatus() async throws {
         try await client.send(path: "status")
     }
@@ -33,14 +38,6 @@ final class SeerrAuthRepository {
         )
     }
 
-    func signInWithJellyfin(username: String, password: String) async throws {
-        try await client.send(
-            path: "auth/jellyfin",
-            method: "POST",
-            body: SeerrJellyfinAuthRequest(username: username, password: password),
-        )
-    }
-
     /// Seerr 3.4.0 and later: Seerr asks its Jellyfin server for a Quick Connect code.
     func initiateJellyfinQuickConnect() async throws -> SeerrQuickConnectInitiation {
         try await client.request(path: "auth/jellyfin/quickconnect/initiate", method: "POST")
@@ -55,9 +52,10 @@ final class SeerrAuthRepository {
         )
     }
 
-    /// Ends the session on the server. Seerr also deletes its Jellyfin device for a Jellyfin user.
+    /// Ends the session on the server. Seerr also deletes its Jellyfin device for a Jellyfin user. Sent even while the
+    /// profile's connection is closing.
     func signOut() async throws {
-        try await client.send(path: "auth/logout", method: "POST")
+        try await client.send(path: "auth/logout", method: "POST", whileClosing: true)
     }
 
     func fetchCurrentUser() async throws -> SeerrUser {
