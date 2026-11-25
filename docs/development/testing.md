@@ -452,6 +452,9 @@ App integration logic such as:
   dropped) and the Recommended Rows list in Settings
   (`PlinxLibraryRecommendedModelTests`), and the move of those row settings
   from plain library ids to stable keys (`LibrariesSettingsMigrationTests`)
+- the Home library settings' plain library ids gaining stable keys while the
+  plain id stays for another profile's same-id library
+  (`HomeLibrarySettingKeysTests`)
 - layout policies, including the one-row library header
   (`LibraryHeaderLayoutPolicyTests`)
 - the sample library's YouTube-shaped Learning Videos, its Plinx rows through

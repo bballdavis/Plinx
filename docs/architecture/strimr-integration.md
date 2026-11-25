@@ -366,15 +366,19 @@ migrates those values when libraries load:
 
 - The migration waits until every enabled server's libraries have loaded, so
   an ID is never matched while another server is still missing.
-- A plain ID that exactly one library has becomes that library's stable key.
+- A plain ID that exactly one library has gains that library's stable key,
+  placed just before it. The plain ID stays: the settings are shared by every
+  profile on the device, but only the active profile's servers are loaded, so
+  a library with the same ID on another profile's server still reads it.
   Duplicates are dropped and the order is kept.
-- A plain ID that several libraries share, or none, is kept as stored rather
-  than guessed.
+- A plain ID that several libraries share, or none, gets no stable key rather
+  than a guess.
 
 `HomeRecentlyAddedProjection` reads both forms, so nothing a family set is
-lost either way. Turning a library back on removes its stable key; when an
-ambiguous plain ID was hiding it, that ID is replaced by the stable keys of
-the other libraries that share it, so they stay hidden. Library visibility
+lost either way. Turning a library back on removes its stable key and its
+plain ID; the other loaded libraries that share that ID get their own stable
+keys, so they stay hidden. A library with that ID on another profile's server
+is not loaded, so it is shown again too. Library visibility
 (Show in Plinx on Settings > Kids and content > Libraries) is a separate,
 per-profile setting and always wins: a
 hidden library is left out of Home whatever these keys say.
