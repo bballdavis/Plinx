@@ -239,8 +239,8 @@ random tilt, repeated bounce, or independently animated logo pieces.
 ## Empty, error, offline and unavailable states
 
 Every screen draws these four states with one view, `PlinxStateView`. It
-shows one static glyph in the accent on a `surfaceSubtle` circle (64 points,
-88 on Apple TV), a `sectionTitle` and a `bodyText` message in
+shows one static glyph (`IconSize.state`: 64 points, 88 on Apple TV) in the
+accent on a `surfaceSubtle` circle, a `sectionTitle` and a `bodyText` message in
 `textSecondary`, at most 320 points wide (640 on Apple TV). Nothing animates,
 so Reduce Motion has nothing to remove; a state never bounces or spins.
 
@@ -618,6 +618,30 @@ the rail (`PlinxApp/Core/Views/Media/MediaCarousel.swift`): spacing 12 between
 posters and 16 between landscape cards (28 and 32 on Apple TV), and a base card
 height of 180 or 240 points for posters and 90 or 124 for landscape cards by
 size class (320 and 180 on Apple TV).
+
+## Icon sizes
+
+An SF Symbol drawn on its own takes an `IconSize` token
+(`Packages/PlinxUI/Sources/PlinxUI/Tokens/IconSize.swift`) with its weight,
+`.font(.system(size: IconSize.prompt, weight: .bold))`; a glyph beside text
+in a `Label` takes the text's type role instead.
+
+| Token | iPhone and iPad | Apple TV | Use |
+|---|---:|---:|---|
+| `IconSize.state` | 64 | 88 | the glyph of `PlinxStateView` |
+| `IconSize.notice` | 56 | 56 | a page's notice that a title can't be shown (the blocked title page) |
+| `IconSize.prompt` | 48 | 48 | the glyph above a short prompt (Search's prompts) |
+| `IconSize.overArtwork` | 40 | 40 | a glyph over artwork (the play glyph on a downloaded poster) |
+| `IconSize.placeholder` | 36 | 36 | a glyph standing in for missing artwork or details (a library tile, File Information) |
+| `IconSize.tile` | 24 | 40 | the glyph on a text tile (the folder tile) |
+| `IconSize.control` | 24 | 24 | a glyph alone in a control (the Apple TV title page's Back) |
+| `IconSize.badge` | 13 | 16 | a glyph in a small badge (the touch lock's badge, a profile's badge on Apple TV) |
+| `IconSize.fact` | 12 | 12 | a glyph beside a fact (a rating's source on the Apple TV hero) |
+
+The frozen player chrome keeps its own glyph sizes, and sign-in and the
+parental gate's keypad, which are a grown-up's, keep theirs.
+`BrandingAssetsTests` fails a Plinx screen (`Views/`) that sizes a lone glyph
+with a point literal.
 
 ## Material system
 
@@ -1569,7 +1593,8 @@ Run these when branding, theme, assets, or branded shell behavior changes:
 
 - `PlinxApp/UnitTests/BrandingAssetsTests.swift`: asset names and bundle
   lookups, the asset catalog, token values and contrast, radii, and the source
-  scan that keeps one design system and Debug-only branding hooks
+  scan that keeps one design system, Debug-only branding hooks and `IconSize`
+  glyphs in Plinx screens
 - `PlinxApp/UITests/BrandingUITests.swift`: the parental PIN and gate, home and
   app-transition loading, content loading, the home header, sign-in, the
   loading and state galleries, the `designGallery` button roles and media card,

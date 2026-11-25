@@ -421,7 +421,7 @@ struct ProfileSwitcherView: View {
 
     private func profileBadge(systemImage: String, fill: Color) -> some View {
         Image(systemName: systemImage)
-            .font(.system(size: 16, weight: .bold))
+            .font(.system(size: IconSize.badge, weight: .bold))
             .foregroundStyle(.white)
             .frame(width: 38, height: 38)
             .background(Circle().fill(fill))

@@ -479,7 +479,7 @@ struct PlinxCardFolderTile: View {
                 .fill(.surfaceRaised)
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: "folder.fill")
-                    .font(.system(size: glyphSize, weight: .semibold))
+                    .font(.system(size: IconSize.tile, weight: .semibold))
                     .foregroundStyle(.textSecondary)
                 Spacer(minLength: 0)
                 HStack(alignment: .lastTextBaseline, spacing: 6) {
@@ -496,14 +496,6 @@ struct PlinxCardFolderTile: View {
             }
             .padding(padding)
         }
-    }
-
-    private var glyphSize: CGFloat {
-        #if os(tvOS)
-            40
-        #else
-            24
-        #endif
     }
 
     private var padding: CGFloat {

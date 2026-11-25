@@ -237,6 +237,16 @@ final class BrandingAssetsTests: XCTestCase {
             // Its success confirmation is not one of the four states.
             "Core/Features/Match/MatchSearchView.swift",
         ]
+        // A glyph drawn on its own in a Plinx screen takes an IconSize token, not a point literal (step 8). The frozen
+        // player chrome keeps its own glyph sizes, and sign-in and the parental gate's keypad are a grown-up's.
+        let iconLiteral = try NSRegularExpression(
+            pattern: #"Image\(systemName:[^\n]*\)\s*\n\s*\.font\(\.system\(size: *[0-9]"#
+        )
+        let iconLiteralExemptPaths = [
+            "Views/Player/",
+            "Views/Auth/SignInView.swift",
+            "Views/ParentalGateView.swift",
+        ]
         let excludedFolders: Set<String> = ["UnitTests", "UnitTestsTV", "UITests", "UITestsTV", "CoreTests"]
         let root = Self.appSourceRoot
         let enumerator = try XCTUnwrap(FileManager.default.enumerator(
@@ -260,6 +270,11 @@ final class BrandingAssetsTests: XCTestCase {
             }
             if source.contains("ContentUnavailableView"), !stateExemptPaths.contains(where: relative.hasPrefix) {
                 XCTFail("\(relative) uses ContentUnavailableView: use PlinxStateView (step 7)")
+            }
+            if relative.hasPrefix("Views/"), !relative.contains("UITestHarness"),
+               !iconLiteralExemptPaths.contains(where: relative.hasPrefix),
+               iconLiteral.firstMatch(in: source, range: NSRange(source.startIndex..., in: source)) != nil {
+                XCTFail("\(relative) sizes a glyph with a point literal: use an IconSize token (step 8)")
             }
         }
         XCTAssertGreaterThan(scanned, 100, "The scan should see the app sources")

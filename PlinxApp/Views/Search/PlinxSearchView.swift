@@ -382,7 +382,7 @@ struct PlinxSearchView: View {
     private var emptyPrompt: some View {
         VStack(spacing: 12) {
             Image(systemName: "sparkle.magnifyingglass")
-                .font(.system(size: 48, weight: .bold))
+                .font(.system(size: IconSize.prompt, weight: .bold))
                 .foregroundStyle(.selectionAccent)
                 .accessibilityHidden(true)
             Text("search.placeholder.prompt", tableName: "Plinx")
@@ -396,7 +396,7 @@ struct PlinxSearchView: View {
     private var liveSearchPrompt: some View {
         VStack(spacing: 12) {
             Image(systemName: "text.magnifyingglass")
-                .font(.system(size: 48, weight: .bold))
+                .font(.system(size: IconSize.prompt, weight: .bold))
                 .foregroundStyle(.selectionAccent)
                 .accessibilityHidden(true)
             Text("search.live.minimum \(Int64(remainingCharactersForLiveSearch))", tableName: "Plinx")

@@ -144,7 +144,7 @@ struct MediaFileInfoView: View {
     private var emptyState: some View {
         VStack(alignment: .center, spacing: 16) {
             Image(systemName: "doc.text.magnifyingglass")
-                .font(.system(size: 36))
+                .font(.system(size: IconSize.placeholder))
                 .foregroundStyle(.textTertiary)
             Text(viewModel.fileInfoErrorMessage == nil
                 ? "media.fileInfo.unavailable"

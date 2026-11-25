@@ -46,7 +46,7 @@ private struct BabyLockBadge: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock.fill")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: IconSize.badge, weight: .semibold))
             Text("Triple-tap to unlock")
                 .font(.caption.bold())
         }

@@ -116,6 +116,26 @@ struct RadiusTokenTests {
     }
 }
 
+struct IconSizeTokenTests {
+    @Test func glyphSizesMatchBranding() {
+        #expect(IconSize.notice == 56)
+        #expect(IconSize.prompt == 48)
+        #expect(IconSize.overArtwork == 40)
+        #expect(IconSize.placeholder == 36)
+        #expect(IconSize.control == 24)
+        #expect(IconSize.fact == 12)
+        #if os(tvOS)
+            #expect(IconSize.state == 88)
+            #expect(IconSize.tile == 40)
+            #expect(IconSize.badge == 16)
+        #else
+            #expect(IconSize.state == 64)
+            #expect(IconSize.tile == 24)
+            #expect(IconSize.badge == 13)
+        #endif
+    }
+}
+
 struct MotionTokenTests {
     @Test func fadesSurviveReduceMotion() {
         #expect(Motion.animation(Motion.crossfade, reduceMotion: true) == Motion.crossfade)

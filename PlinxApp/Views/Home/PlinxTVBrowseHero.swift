@@ -463,7 +463,7 @@ private struct TvHeroMetadataPanel: View {
                 .frame(width: 16, height: 16)
         } else {
             Image(systemName: ratingProviderSFSymbol(rating))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: IconSize.fact, weight: .semibold))
                 .foregroundStyle(Color.accentColor)
         }
     }

@@ -911,6 +911,23 @@ cannot be checked without an Apple TV runtime; Match and subtitle search's
 `.tint(.secondary)` search buttons. All Apple TV changes are compile-checked
 only.
 
+**Icon sizes landed (2026-11-25):** a lone glyph's point size is now an
+`IconSize` token in `PlinxUI/Tokens`, with every value unchanged:
+`PlinxStateView`'s glyph (`state`), Search's prompts (`prompt`), the blocked
+title page (`notice`), the downloaded poster's play glyph (`overArtwork`), the
+library tile placeholder and File Information's empty glyph (`placeholder`),
+the folder tile (`tile`), the Apple TV title page's Back
+(`control`), the touch lock's and the Apple TV profile's badges (`badge`) and
+the Apple TV hero's rating source (`fact`). `TokenTests` pins the values, and
+`BrandingAssetsTests` fails a screen under `Views/` that sizes a lone glyph
+with a literal. Left with literals, with the reason: the frozen player chrome
+and the player panels (area 4), and sign-in and onboarding
+(`Views/Auth/SignInView.swift`, `Core/Features/Auth`) and the parental gate's
+keypad, which are a grown-up's. The media card's artwork placeholder glyph is
+sized from the card, not a literal. The blocked
+title page still draws its own state instead of `PlinxStateView`, so it keeps
+its own layout and orange glyph.
+
 ### Step 9: Delete leftovers and update the docs
 
 - Delete what remains of `Core/Views/Theme`. `ThemeExtensions.swift` shrinks

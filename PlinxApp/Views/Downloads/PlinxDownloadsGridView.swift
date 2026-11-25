@@ -441,7 +441,7 @@ struct PlinxDownloadsGridView: View {
 
                     if item.isPlayable {
                         Image(systemName: "play.circle.fill")
-                            .font(.system(size: 40, weight: .semibold))
+                            .font(.system(size: IconSize.overArtwork, weight: .semibold))
                             .foregroundStyle(Color.accentColor)
                     }
                 }

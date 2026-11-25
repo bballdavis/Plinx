@@ -147,7 +147,7 @@ public struct PlinxStateView: View {
     public var body: some View {
         VStack(spacing: Metrics.spacing) {
             Image(systemName: kind.systemImage)
-                .font(.system(size: Metrics.glyphSize, weight: .semibold))
+                .font(.system(size: IconSize.state, weight: .semibold))
                 .foregroundStyle(Color.accentColor)
                 .frame(width: Metrics.circleSize, height: Metrics.circleSize)
                 .background(.surfaceSubtle, in: Circle())
@@ -202,14 +202,6 @@ public struct PlinxStateView: View {
     }
 
     enum Metrics {
-        static var glyphSize: CGFloat {
-            #if os(tvOS)
-                88
-            #else
-                64
-            #endif
-        }
-
         static var circleSize: CGFloat {
             #if os(tvOS)
                 168

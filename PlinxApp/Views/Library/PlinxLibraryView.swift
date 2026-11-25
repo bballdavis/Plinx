@@ -215,7 +215,7 @@ struct PlinxLibraryView: View {
         ZStack {
             Color.gray.opacity(0.2)
             Image(systemName: library.iconName)
-                .font(.system(size: 36, weight: .bold))
+                .font(.system(size: IconSize.placeholder, weight: .bold))
                 .foregroundStyle(.white.opacity(0.25))
         }
     }

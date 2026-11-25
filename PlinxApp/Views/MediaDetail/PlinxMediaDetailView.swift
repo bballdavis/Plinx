@@ -139,7 +139,7 @@ struct PlinxMediaDetailView: View {
     private var blockedView: some View {
         VStack(spacing: 24) {
             Image(systemName: "lock.shield.fill")
-                .font(.system(size: 56, weight: .bold))
+                .font(.system(size: IconSize.notice, weight: .bold))
                 .foregroundStyle(.orange)
             Text("media.unavailable.title", tableName: "Plinx")
                 .font(.title2.bold())
@@ -352,7 +352,7 @@ private struct PlinxMediaDetailTVView: View {
         HStack(spacing: 12) {
             Button(action: onDismiss) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 24, weight: .bold))
+                    .font(.system(size: IconSize.control, weight: .bold))
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(TvPillButtonStyle(isSelected: false, cornerRadius: 16))
