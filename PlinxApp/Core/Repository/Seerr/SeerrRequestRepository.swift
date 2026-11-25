@@ -1,31 +1,17 @@
 import Foundation
 
+/// A kid's own requests: list, ask and cancel. Approving, declining, retrying or editing requests is not here; parents
+/// do that in Seerr.
 final class SeerrRequestRepository {
     private let client: SeerrNetworkClient
 
-    init(baseURL: URL, session: URLSession = SeerrNetworkClient.detachedSession) {
-        client = SeerrNetworkClient(baseURL: baseURL, session: session)
-    }
-
-    /// On a profile's own connection (`SeerrProfileSession`).
+    /// On a Seerr connection of its own: a profile's (`SeerrProfileSession`) or the parent probe's.
     init(baseURL: URL, connection: SeerrConnection) {
         client = SeerrNetworkClient(baseURL: baseURL, connection: connection)
     }
 
-    func createRequest(_ payload: SeerrMediaRequestPayload) async throws {
-        try await client.send(path: "request", method: "POST", body: payload)
-    }
-
-    func updateRequest(id: Int, payload: SeerrMediaRequestPayload) async throws {
-        try await client.send(path: "request/\(id)", method: "PUT", body: payload)
-    }
-
     func cancelRequest(id: Int) async throws {
         try await client.send(path: "request/\(id)", method: "DELETE")
-    }
-
-    func getRequestCount() async throws -> SeerrRequestCount {
-        try await client.request(path: "request/count")
     }
 
     /// A kid's request: the title only, owned by the signed-in user.
@@ -56,21 +42,5 @@ final class SeerrRequestRepository {
             queryItems.append(URLQueryItem(name: "requestedBy", value: "\(requestedBy)"))
         }
         return try await client.request(path: "request", queryItems: queryItems)
-    }
-
-    func retryRequest(id: Int) async throws {
-        try await client.send(path: "request/\(id)/retry", method: "POST")
-    }
-
-    func updateRequestStatus(id: Int, status: SeerrMediaRequestStatus) async throws {
-        let action = switch status {
-        case .approved:
-            "approve"
-        case .declined:
-            "decline"
-        case .pending, .failed, .completed:
-            "approve"
-        }
-        try await client.send(path: "request/\(id)/\(action)", method: "POST")
     }
 }

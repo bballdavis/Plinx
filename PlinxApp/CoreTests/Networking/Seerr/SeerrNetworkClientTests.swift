@@ -8,7 +8,7 @@ struct SeerrNetworkClientTests {
         let stub = HTTPStub { _ in .status(204) }
         let client = try SeerrNetworkClient(
             baseURL: #require(URL(string: "https://seerr.example.com")),
-            session: stub.session,
+            connection: SeerrConnection(session: stub.session),
         )
 
         try await client.send(

@@ -418,3 +418,36 @@ final class KidSeerrCatalog: SeerrCatalogService {
         nil
     }
 }
+
+// MARK: - Leftover Seerr cookies
+
+struct SeerrLegacyCookieCleanupTests {
+    private func cookie(_ name: String, domain: String) -> HTTPCookie {
+        HTTPCookie(properties: [.domain: domain, .path: "/", .name: name, .value: "old-session"])!
+    }
+
+    @Test func `the configured host's leftover Seerr cookie is deleted once per install`() throws {
+        let defaults = try #require(UserDefaults(suiteName: "SeerrLegacyCookieCleanupTests.\(UUID().uuidString)"))
+        let storage = try #require(URLSessionConfiguration.ephemeral.httpCookieStorage)
+        storage.setCookie(cookie("connect.sid", domain: "seerr.local"))
+        storage.setCookie(cookie("connect.sid", domain: "other.local"))
+        storage.setCookie(cookie("theme", domain: "seerr.local"))
+        let baseURL = URL(string: "http://seerr.local:5055")
+
+        #expect(SeerrLegacyCookieCleanup.runOnce(baseURL: baseURL, defaults: defaults, storage: storage) == 1)
+        let left = (storage.cookies ?? []).map { "\($0.name)@\($0.domain)" }.sorted()
+        #expect(left == ["connect.sid@other.local", "theme@seerr.local"])
+
+        // A later launch leaves the jar alone.
+        storage.setCookie(cookie("connect.sid", domain: "seerr.local"))
+        #expect(SeerrLegacyCookieCleanup.runOnce(baseURL: baseURL, defaults: defaults, storage: storage) == 0)
+        #expect(storage.cookies?.contains { $0.name == "connect.sid" && $0.domain == "seerr.local" } == true)
+    }
+
+    @Test func `cookies match the host or a parent domain only`() {
+        #expect(SeerrLegacyCookieCleanup.matches(domain: "seerr.local", host: "seerr.local"))
+        #expect(SeerrLegacyCookieCleanup.matches(domain: ".example.com", host: "seerr.example.com"))
+        #expect(!SeerrLegacyCookieCleanup.matches(domain: "example.com", host: "badexample.com"))
+        #expect(!SeerrLegacyCookieCleanup.matches(domain: "", host: "seerr.local"))
+    }
+}

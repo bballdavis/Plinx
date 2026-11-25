@@ -52,11 +52,24 @@ protocol SeerrServerProbing: Sendable {
 
 /// `GET /settings/public` and `GET /status`, which need no sign-in, on a session with no cookie storage.
 struct SeerrPublicProbe: SeerrServerProbing {
-    var session: URLSession = SeerrNetworkClient.detachedSession
+    /// Ephemeral, with no cookie storage and no redirect to another origin: a probe never reads or writes a Seerr
+    /// sign-in, and never touches `HTTPCookieStorage.shared`.
+    static let cookielessSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration, delegate: SeerrSameOriginRedirects(), delegateQueue: nil)
+    }()
+
+    var session: URLSession = Self.cookielessSession
 
     func instance(at baseURL: URL) async throws -> SeerrInstance {
-        let settings = try await SeerrSettingsRepository(baseURL: baseURL, session: session).getPublicSettings()
-        let status = try await SeerrAuthRepository(baseURL: baseURL, session: session).fetchStatus()
+        let connection = SeerrConnection(session: session)
+        let settings = try await SeerrSettingsRepository(baseURL: baseURL, connection: connection).getPublicSettings()
+        let status = try await SeerrAuthRepository(baseURL: baseURL, connection: connection).fetchStatus()
         return SeerrCatalogRepository.instance(settings: settings, status: status)
     }
 }

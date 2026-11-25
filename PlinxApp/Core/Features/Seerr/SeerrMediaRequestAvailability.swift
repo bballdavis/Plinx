@@ -1,39 +1,8 @@
 import Foundation
 
+/// Which seasons of a show can still be asked for: the kid request asks for a show whole, every season that is neither
+/// available nor already requested (`SeerrCatalogRepository.ask(_:)`).
 enum SeerrMediaRequestAvailability {
-    static func seasonAvailabilityBadge(
-        media: SeerrMedia,
-        seasonNumber: Int,
-        is4k: Bool,
-    ) -> SeerrSeasonAvailabilityBadge? {
-        if let seasonStatus = seasonStatus(for: media, seasonNumber: seasonNumber, is4k: is4k),
-           seasonStatus != .unknown
-        {
-            return .media(seasonStatus)
-        }
-
-        let matchingStatuses = activeRequests(for: media, is4k: is4k)
-            .compactMap { request -> SeerrMediaRequestStatus? in
-                let requestStatus = request.status
-                if let requestSeasons = request.seasons, !requestSeasons.isEmpty {
-                    guard let seasonInfo = requestSeasons.first(where: { $0.seasonNumber == seasonNumber }) else {
-                        return nil
-                    }
-                    if let seasonStatus = seasonInfo.status, seasonStatus != .declined, seasonStatus != .completed {
-                        return seasonStatus
-                    }
-                    return requestStatus
-                }
-                return requestStatus
-            }
-
-        let requestBadgePriority: [SeerrMediaRequestStatus] = [.pending, .approved]
-        if let status = requestBadgePriority.first(where: { matchingStatuses.contains($0) }) {
-            return .request(status)
-        }
-        return nil
-    }
-
     static func isSeasonRequestable(
         media: SeerrMedia,
         seasonNumber: Int,

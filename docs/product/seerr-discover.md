@@ -84,7 +84,14 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   the same state line. Apple TV: Down from the shell header lands on the
   selected chip (`DiscoverChipBar`), Up from the chips returns to the header,
   rows and grids are focus sections, My asks is the chips' last stop, and the
-  title page focuses its action.
+  title page focuses its action. The upstream Seerr discover, search,
+  detail, request-sheet and request-management screens and their view
+  models, the repositories' `init(baseURL:session:)`,
+  `SeerrNetworkClient.detachedSession` and `TMDBImageService` are deleted;
+  the parent probe of Seerr's public settings has its own cookieless
+  connection. `FeaturedTrendingLoader` reads the safe catalog. Once per
+  install, launch deletes the configured Seerr host's leftover `connect.sid`
+  cookie from `HTTPCookieStorage.shared` (`SeerrLegacyCookieCleanup`).
 - Steps 6 to 8 are not built here.
 
 Choices the implementation made where this page left room:
@@ -595,7 +602,8 @@ the profile's links.
 **Approvals in v1** happen in Seerr. The parent-only link opens Seerr in the
 browser on iPhone and iPad. Apple TV has no browser, so it shows the address.
 In-app approvals with a separate parent session stay in P8; upstream's
-`SeerrManageRequestsViewModel` stays dormant for that.
+`SeerrManageRequestsViewModel` was deleted in step 5 and can be ported by hand
+from upstream Strimr then.
 
 ### Certification Filtering
 

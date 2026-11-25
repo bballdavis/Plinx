@@ -115,14 +115,14 @@ struct SeerrProfileSessionTests {
         #expect(HTTPCookieStorage.shared.cookies(for: seerrServerURL)?.contains { $0.value == "mia-session" } != true)
     }
 
-    /// The dormant upstream Seerr screens and the Home trending loader build clients without a profile connection: they
-    /// get a session with no cookie storage, never `URLSession.shared` and its shared cookie jar.
-    @Test func `clients without a profile connection never use the shared cookie jar`() {
-        let detached = SeerrNetworkClient.detachedSession
-        #expect(detached !== URLSession.shared)
-        #expect(detached.configuration.httpCookieStorage == nil)
-        #expect(!detached.configuration.httpShouldSetCookies)
-        #expect(detached.configuration.httpCookieAcceptPolicy == .never)
+    /// The only Seerr client without a profile connection is the parent probe of Seerr's public settings: its session
+    /// has no cookie storage, never `URLSession.shared` and its shared cookie jar.
+    @Test func `the public probe never uses the shared cookie jar`() {
+        let probe = SeerrPublicProbe.cookielessSession
+        #expect(probe !== URLSession.shared)
+        #expect(probe.configuration.httpCookieStorage == nil)
+        #expect(!probe.configuration.httpShouldSetCookies)
+        #expect(probe.configuration.httpCookieAcceptPolicy == .never)
     }
 
     @Test func `redirects to another origin are refused`() {

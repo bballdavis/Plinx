@@ -274,7 +274,9 @@ adult-flagged titles never do), a row shows under All only with four titles,
 an available title shows Watch only once the library lookup finds it, asking
 records the child's own request and Never mind cancels it, a blocked title is
 never asked for, and a user without request permission sees titles without
-Ask.
+Ask. `SeerrLegacyCookieCleanupTests` (same file) checks that the configured
+host's leftover `connect.sid` is deleted from the cookie jar once per install
+and nothing else is.
 
 Jellyfin titles carry two ratings. `JellyfinMappingTests` covers how
 `JellyfinContentRating` picks the stricter of `OfficialRating` and
@@ -599,6 +601,7 @@ Apple TV-specific policy and live parity coverage.
 | Real-data browse/render behavior, providers, or session code in `PlinxApp/Core` | Live UI smoke and/or live parity checks where applicable |
 | Provider protocols, providers, or the content-safety boundary | `SafeMediaServicesTests` plus `PlinxCore` tests |
 | Seerr models, repositories, sign-in or catalog boundary | `SafeMediaServicesTests`, `SeerrCatalogRepositoryTests`, `SeerrCertificationStoreTests`, `SeerrProfileSessionTests` and `SeerrIdentityTests` |
+| Seerr kid screens (Discover, title page, My asks) | `KidDiscoverTests`, and `SeerrDiscoverUITests` on iPhone and iPad against the Debug Seerr fixture |
 | `PlinxPlaybackLauncher`, playback queues, or a playback entry point | `PlaybackLauncherTests` plus `SafeMediaServicesTests` |
 | Manage, server management actions, or the fresh-PIN rule | `ParentPINApprovalTests`, `MediaQuickActionsTests`, `LibraryManageActionsTests`, `ParentManageViewModelTests`, `SafeMediaServicesTests`, `LaunchSmokeUITests/test_kidModeOffersNoManageMenu`, `ManageUITests`, and `ManageTVUITests` on an Apple TV runtime |
 | Release/archive/build pipeline changes | Archive validation and any touched script/workflow validation |

@@ -37,7 +37,6 @@ struct SeerrMedia: Identifiable, Hashable, Decodable {
     let seasons: [SeerrSeason]?
     let createdBy: [SeerrCreatedBy]?
     let collection: SeerrCollectionSummary?
-    let relatedVideos: [SeerrVideo]?
     /// TMDB's adult flag: movie details and movie listing results carry it; Seerr gives shows none.
     let adult: Bool?
     /// Movie details: TMDB's `release_dates`, the certification of every release in every country.
@@ -79,7 +78,6 @@ extension SeerrMedia {
             seasons: nil,
             createdBy: nil,
             collection: nil,
-            relatedVideos: nil,
             adult: nil,
             releases: nil,
             contentRatings: nil,
@@ -120,54 +118,6 @@ struct SeerrContentRating: Hashable, Decodable {
     private enum CodingKeys: String, CodingKey {
         case countryCode = "iso_3166_1"
         case rating
-    }
-}
-
-struct SeerrVideo: Hashable, Decodable {
-    let site: String?
-    let key: String?
-    let name: String?
-    let size: Int?
-    let type: String?
-    let url: String?
-}
-
-extension SeerrMedia {
-    /// Like Seerr's web client, the largest trailer wins and YouTube goes through the
-    /// instance's `youtubeUrl` override. Seerr only builds `url` for YouTube, so
-    /// trailers from other sites are skipped when they have none.
-    func trailerURL(youtubeBaseURL: String?, serverURL: URL?) -> URL? {
-        largestTrailerURL { $0.resolvedURL(youtubeBaseURL: youtubeBaseURL, serverURL: serverURL) }
-    }
-
-    /// tvOS has no browser, so trailers there can only open in the YouTube app, which ignores the
-    /// instance's `youtubeUrl` override.
-    var youtubeAppTrailerURL: URL? {
-        largestTrailerURL { video in
-            guard video.site == "YouTube", let key = video.key, !key.isEmpty else { return nil }
-            return URL(string: "youtube://watch/\(key)")
-        }
-    }
-
-    private func largestTrailerURL(_ resolve: (SeerrVideo) -> URL?) -> URL? {
-        (relatedVideos ?? [])
-            .filter { $0.type == "Trailer" }
-            .compactMap { video in resolve(video).map { (video, $0) } }
-            .max { ($0.0.size ?? 0) < ($1.0.size ?? 0) }?
-            .1
-    }
-}
-
-private extension SeerrVideo {
-    func resolvedURL(youtubeBaseURL: String?, serverURL: URL?) -> URL? {
-        if site == "YouTube", let youtubeBaseURL, !youtubeBaseURL.isEmpty, let key,
-           // Seerr accepts protocol-relative overrides, which its web client resolves against the page.
-           let override = URL(string: youtubeBaseURL + key, relativeTo: serverURL)?.absoluteURL,
-           override.scheme != nil
-        {
-            return override
-        }
-        return url.flatMap(URL.init(string:))
     }
 }
 

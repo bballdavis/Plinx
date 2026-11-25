@@ -1,42 +1,19 @@
 import Foundation
 
 final class SeerrNetworkClient {
-    /// The session of a client built without a profile's `SeerrConnection`: the dormant upstream Seerr screens and the
-    /// Home trending loader. Ephemeral, with no cookie storage, so no Seerr request reads or writes
-    /// `HTTPCookieStorage.shared`, and a Seerr sign-in an earlier build left there is never sent. Seerr refuses these
-    /// unauthenticated calls; only `SeerrProfileSession` signs in.
-    static let detachedSession: URLSession = {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpCookieStorage = nil
-        configuration.httpShouldSetCookies = false
-        configuration.httpCookieAcceptPolicy = .never
-        configuration.urlCache = nil
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        return URLSession(configuration: configuration)
-    }()
-
-    private let session: URLSession
-    private let connection: SeerrConnection?
+    private let connection: SeerrConnection
     private let baseURL: URL
 
-    init(baseURL: URL, session: URLSession = SeerrNetworkClient.detachedSession) {
-        self.baseURL = baseURL
-        self.session = session
-        connection = nil
-    }
-
-    /// A profile's own connection (`SeerrProfileSession`): requests fail with `SeerrSessionError.ended` once it closes.
+    /// Every Seerr request goes through a `SeerrConnection`: a profile's own (`SeerrProfileSession`), whose requests
+    /// fail with `SeerrSessionError.ended` once it closes, or the parent probe's, which keeps no cookies
+    /// (`SeerrPublicProbe`). There is no client on `URLSession.shared` or its shared cookie jar.
     init(baseURL: URL, connection: SeerrConnection) {
         self.baseURL = baseURL
-        session = connection.session
         self.connection = connection
     }
 
     private func perform(_ request: URLRequest, whileClosing: Bool) async throws -> (Data, URLResponse) {
-        if let connection {
-            return try await connection.data(for: request, whileClosing: whileClosing)
-        }
-        return try await session.data(for: request)
+        try await connection.data(for: request, whileClosing: whileClosing)
     }
 
     func request<Response: Decodable>(

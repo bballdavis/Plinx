@@ -161,7 +161,10 @@ Every title a family sees passes one boundary in `Core/Safety`.
   show Seerr only while `PlinxFeatureFlags.seerrKidRequests` is on (`false`
   in Release, off by default in Debug) and the profile has a working Seerr
   link (`SeerrKidAccess`); otherwise `DiscoverSeerr` starts no session and
-  holds nothing. Parent settings start check sessions
+  holds nothing. Upstream's Seerr discover, search, detail, request-sheet and
+  request-management screens, their view models, the repositories built on
+  a bare `URLSession`, and the direct TMDB image service are deleted; every
+  Seerr client is built on a `SeerrConnection`. Parent settings start check sessions
   (`SeerrSessions.checkSession`) to show each profile's link, and end them at
   once.
 - **The conformance test, `SafeMediaServicesTests`,** checks that a blocked
@@ -313,7 +316,7 @@ control:
 |---|---|
 | Youtarr videos in Discover | `YoutarrExploreSafetyPolicy`: a video must pass both the Youtarr key's server policy and the local policy. Unknown and adult-only labels are rejected, unrated videos need both policies to allow them, and the kid UI has no external links |
 | Downloaded files and the offline store | `DownloadAccessPolicy` checks stored and pinned metadata with the gate. The downloads screens list only the active profile's allowed downloads; other downloads appear only while the parental gate is unlocked and never play from that list. The "downloaded only" library listing checks every item it reads |
-| Upstream Seerr screens and Home trending | Off for kids. `PlinxSettingsSanitizer` disables the discover tab and the Home hero, and Discover refuses Seerr routes while `PlinxFeatureFlags.seerrKidRequests` is off. The upstream Seerr screens build their own repositories and bypass `SafeSeerrCatalogService`; they are replaced, not wired up, when Discover ships. Their clients and the trending loader's use `SeerrNetworkClient.detachedSession`, which has no cookie storage, so they never send a shared or stale Seerr cookie. Trending candidates are only library titles fetched through the boundary, and are checked again |
+| Home trending | Off for kids: `PlinxSettingsSanitizer` disables the Home hero. `FeaturedTrendingLoader` reads trending through the profile's `SeerrServices.catalog`, and the hero's candidates are only library titles found through the boundary (`SeerrLibraryMatcher`) and checked again |
 | Artwork | Passed through: it only draws paths the caller already has, and the boundary hands out no path that draws a blocked title. Collections and playlists lose their server composite, which shows every entry (blocked ones too), and draw a plain tile |
 | Plex account, Home user and server lists | Carry no titles |
 
@@ -490,7 +493,6 @@ into a screen without that work and a privacy and safety review.
 
 | Area | Where | Why it is inert | Kept for |
 |---|---|---|---|
-| Upstream Seerr screens | `Core/Features/Seerr`, `Core/Views/Seerr`, `Platform/*/Seerr`, `SeerrStore` | Seerr view models build their own repositories and don't go through `SafeSeerrCatalogService`. `PlinxSettingsSanitizer` turns off the discover tab and the Home hero, and the Seerr settings are hidden, so no kid screen opens them | Reference until the kid Discover page, title page and My asks replace them ([Seerr in Discover](../product/seerr-discover.md), implementation step 5), which deletes them |
 | Seerr kid flow | `SeerrProfileSession`, `SeerrSessions`, `SeerrConnection`, `SeerrCatalogService`, `SeerrCatalogRepository`, `SafeSeerrCatalogService`, `SeerrServices`, `SeerrCertificationStore`, `DiscoverSeerr` and the kid screens in `Views/Discover/` and `Views/Requests/` | Built and covered by `SafeMediaServicesTests`, `SeerrProfileSessionTests`, `KidDiscoverTests` and `SeerrDiscoverUITests`. `DiscoverSeerr` calls `SessionManager.seerrSession(baseURL:)` only while `PlinxFeatureFlags.seerrKidRequests` is on, which Release builds never are | Turning Seerr on in Release once the owner tests it on a live Seerr 3.4 or later server ([fork plan](../maintenance/strimr-hard-fork-plan.md), "Turning Seerr on") |
 | Live TV and DVR | `Core/Features/LiveTV` and each provider's Live TV service | `SafeMediaServices` replaces every provider's `liveTV` with `DisabledLiveTVService`, which is never available, so these screens can't load a channel. The player presentation also closes a Live TV presentation | A parent-approved channel allowlist. Program and channel models carry no rating, so per-item filtering can't fail closed |
 

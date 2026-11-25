@@ -1,17 +1,5 @@
 import Foundation
 
-struct SeerrMediaRequestPayload: Encodable {
-    let mediaId: Int
-    let mediaType: SeerrMediaType
-    let is4k: Bool
-    let tvdbId: Int?
-    let seasons: [Int]?
-    let serverId: Int?
-    let profileId: Int?
-    let rootFolder: String?
-    let tags: [Int]?
-}
-
 /// The body of a kid's request: `{ mediaId, mediaType, is4k: false, seasons }` and nothing else. It never names a user
 /// (Seerr attributes the request to the signed-in user), a server, a quality profile, a folder, tags, a language
 /// profile or a quota override, and never asks for 4K.

@@ -80,8 +80,8 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   and Log Out ([Seerr in Discover](../product/seerr-discover.md), steps 2 and
   3). It fails closed on what it cannot read: a Seerr user sent without its
   permissions, Seerr's owner and a Plex Home user whose admin flag is unknown
-  are refused, and the dormant upstream Seerr clients use a session with no
-  cookie storage. Log Out deletes the certification cache. The navigation
+  are refused. Log Out deletes the certification cache, and a leftover
+  `connect.sid` in the shared cookie jar is deleted once per install. The navigation
   split is built (step 1): the tab is **Discover**, and its stack pushes typed
   `DiscoverRoute`s per source, so Seerr and Youtarr no longer share a pushed
   type; Seerr routes are refused while the kid flow is off. Parent settings
@@ -92,8 +92,10 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   page with Ask a grown-up, the proxy-only artwork, the Seerr card on
   `PlinxMediaCard`, and My asks shared with Youtarr through one status model
   (`KidRequestStatus`); a Debug Seerr fixture drives them in
-  `SeerrDiscoverUITests`. Unified search (step 6) and live verification
-  remain. Seerr stays off for kids until the owner tests the flow on a live
+  `SeerrDiscoverUITests`. The upstream Seerr screens, their view models and
+  the clients built on a bare `URLSession` are deleted, and the Home hero's
+  trending reads the safe catalog. Unified search (step 6) and live
+  verification remain. Seerr stays off for kids until the owner tests the flow on a live
   Seerr 3.4 or later server; see [Turning Seerr on](#turning-seerr-on).
 - **Jellyfin (P4).** End-to-end kid flow and live parity on a Jellyfin server.
   Seasons and episodes now must pass on their own rating and their series'
@@ -401,8 +403,9 @@ Plinx model:
 5. **No outside links.** Trailers and external links are hidden in kid UI.
 6. **Approvals.** In v1, parents approve in Seerr itself, through a link from
    parent settings. Later, add in-app approvals using a separate parent Seerr
-   session. Upstream already has approve and decline calls
-   (`SeerrManageRequestsViewModel`).
+   session. Upstream's approve and decline screens
+   (`SeerrManageRequestsViewModel`) were deleted with the other upstream
+   Seerr screens; port them by hand from upstream Strimr when P8 starts.
 7. **Fold Youtarr in.** Plinx's Youtarr request flow (about 4.5k lines in
    `App/Youtarr` and `Views/Youtarr`) is the same "kid asks, parent approves"
    pattern. Share one request-status model and UI between Seerr and Youtarr.

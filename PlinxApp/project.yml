@@ -233,10 +233,6 @@ targets:
           - "Features/Player/Controls/PlayerControlButtonStyle.swift"
           - "Features/Player/DoubleTapSeek.swift"
           - "Features/Player/PlayerLayoutMode.swift"
-          - "Features/Seerr/SeerrDiscoverView.swift"
-          - "Features/Seerr/SeerrManageRequestsSheetView.swift"
-          - "Features/Seerr/SeerrMediaDetailView.swift"
-          - "Features/Seerr/SeerrMediaRequestSheetView.swift"
           - "Features/Settings/SubtitleAppearanceSections.swift"
           - "Library/Player/PictureInPictureCoordinator.swift"
           - "Offline/Artwork/CachedArtworkService.swift"
@@ -259,9 +255,6 @@ targets:
           - "Offline/Views/OfflineMediaState.swift"
           - "Offline/Views/OfflineViews.swift"
           - "Views/InsetListStyle.swift"
-          - "Views/Seerr/SeerrDetailHeroTitle.swift"
-          - "Views/Seerr/SeerrEpisodeCardView.swift"
-          - "Views/Seerr/SeerrSeasonEpisodesSection.swift"
       - path: Platform/tvOS
 
     resources:

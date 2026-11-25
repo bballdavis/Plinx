@@ -3,11 +3,7 @@ import Foundation
 final class SeerrMediaRepository {
     private let client: SeerrNetworkClient
 
-    init(baseURL: URL, session: URLSession = SeerrNetworkClient.detachedSession) {
-        client = SeerrNetworkClient(baseURL: baseURL, session: session)
-    }
-
-    /// On a profile's own connection (`SeerrProfileSession`).
+    /// On a Seerr connection of its own: a profile's (`SeerrProfileSession`) or the parent probe's.
     init(baseURL: URL, connection: SeerrConnection) {
         client = SeerrNetworkClient(baseURL: baseURL, connection: connection)
     }
@@ -18,23 +14,6 @@ final class SeerrMediaRepository {
 
     func getTV(id: Int) async throws -> SeerrMedia {
         try await client.request(path: "tv/\(id)")
-    }
-
-    func getMovieRatings(id: Int) async throws -> SeerrMediaRatings {
-        try await client.request(path: "movie/\(id)/ratingscombined")
-    }
-
-    func getTVRatings(id: Int) async throws -> SeerrMediaRatings {
-        let rt: SeerrRottenTomatoesRating = try await client.request(path: "tv/\(id)/ratings")
-        return SeerrMediaRatings(rt: rt, imdb: nil)
-    }
-
-    func getCollection(id: Int) async throws -> SeerrCollection {
-        try await client.request(path: "collection/\(id)")
-    }
-
-    func getTVSeason(id: Int, seasonNumber: Int) async throws -> SeerrSeason {
-        try await client.request(path: "tv/\(id)/season/\(seasonNumber)")
     }
 
     func getMovieRecommendations(id: Int, page: Int) async throws -> SeerrPaginatedResponse<SeerrMedia> {

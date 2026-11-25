@@ -390,13 +390,12 @@ held by `SessionManager.seerr`). When it is used:
 - **Cookies stay with the profile.** Each profile activation has its own
   ephemeral `URLSession` with in-memory cookie storage; nothing Seerr-related
   touches `HTTPCookieStorage.shared`. Redirects to another origin are refused.
-  The dormant upstream Seerr screens and the Home trending loader still build
-  their own repositories, but on `SeerrNetworkClient.detachedSession`, which
-  has no cookie storage at all, so a Seerr sign-in an earlier build left in the
-  shared cookie jar is never sent. They also bypass `SafeSeerrCatalogService`:
-  they are unreachable while Seerr is off, and they are deleted or moved onto
-  `SeerrCatalogService` before it is turned on
-  ([Seerr in Discover](../product/seerr-discover.md), steps 5 and 7).
+  The upstream Seerr screens, which built their own repositories, are
+  deleted; the only Seerr client outside a profile's session is the parent
+  probe of Seerr's public settings, on a session with no cookie storage at
+  all. Once per install, at launch, Plinx deletes the `connect.sid` cookie an
+  earlier build left in the shared cookie jar for the configured Seerr host
+  (`SeerrLegacyCookieCleanup`).
 - **Switching ends it.** A profile switch, a change to the profile's links,
   removing the profile, and Log Out log the session out on Seerr
   (`POST /auth/logout`, best effort), invalidate the session and empty its

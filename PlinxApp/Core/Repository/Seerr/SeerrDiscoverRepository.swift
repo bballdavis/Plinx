@@ -3,11 +3,7 @@ import Foundation
 final class SeerrDiscoverRepository {
     private let client: SeerrNetworkClient
 
-    init(baseURL: URL, session: URLSession = SeerrNetworkClient.detachedSession) {
-        client = SeerrNetworkClient(baseURL: baseURL, session: session)
-    }
-
-    /// On a profile's own connection (`SeerrProfileSession`).
+    /// On a Seerr connection of its own: a profile's (`SeerrProfileSession`) or the parent probe's.
     init(baseURL: URL, connection: SeerrConnection) {
         client = SeerrNetworkClient(baseURL: baseURL, connection: connection)
     }

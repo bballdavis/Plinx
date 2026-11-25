@@ -153,7 +153,10 @@ struct PlinxApp: App {
         _sessionManager = State(initialValue: session)
         _settingsManager = State(initialValue: settings)
         _libraryStore = State(initialValue: LibraryStore(sessionManager: session, settingsManager: settings))
-        _seerrStore = State(initialValue: SeerrStore(sessions: session.seerr))
+        let seerrStore = SeerrStore(sessions: session.seerr)
+        // Once per install: the Seerr sign-in cookie earlier builds left in the shared cookie jar.
+        SeerrLegacyCookieCleanup.runOnce(baseURL: seerrStore.baseURL)
+        _seerrStore = State(initialValue: seerrStore)
         _sharePlayCoordinator = State(initialValue: SharePlayCoordinator(sessionManager: session))
         _mainCoordinator = StateObject(wrappedValue: MainCoordinator(settingsManager: settings))
 

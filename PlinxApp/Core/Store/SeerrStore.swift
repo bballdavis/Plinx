@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The family's Seerr server address, and what the dormant upstream Seerr screens read.
+/// The family's Seerr server address.
 ///
 /// It no longer signs in or calls Seerr at launch: Plinx signs in to Seerr only as the active profile's own Seerr user,
 /// through `SeerrProfileSession` (`SessionManager.seerrSession(baseURL:)`), whose cookies never reach
@@ -16,10 +16,6 @@ final class SeerrStore {
     static let baseURLKey = "strimr.seerr.baseURL"
 
     private(set) var baseURLString: String?
-    private(set) var user: SeerrUser?
-    private(set) var quota: SeerrUserQuota?
-    private(set) var settings: SeerrSettings?
-    private(set) var isHydrating = false
 
     /// - Parameters:
     ///   - certifications: The certification cache to clear when the server changes; the app's shared one unless a
@@ -35,10 +31,6 @@ final class SeerrStore {
         self.certifications = certifications
         self.sessions = sessions
         baseURLString = userDefaults.string(forKey: Self.baseURLKey)
-    }
-
-    var isLoggedIn: Bool {
-        user != nil
     }
 
     /// The saved server, when it is a URL Plinx can reach.
@@ -73,7 +65,7 @@ final class SeerrStore {
     }
 
     /// Everything tied to the saved server: the certifications cached for it, every profile's session (logged out),
-    /// the local users and "Allow anyway" overrides parents gave for its users, and the dormant screens' user data.
+    /// and the local users and "Allow anyway" overrides parents gave for its users.
     private func forgetCurrentServer() {
         if let oldURL = baseURL {
             let store = certifications ?? .shared
@@ -81,25 +73,5 @@ final class SeerrStore {
             store.save()
         }
         sessions?.forgetServer()
-        user = nil
-        quota = nil
-        settings = nil
-    }
-
-    func setUser(_ user: SeerrUser?) {
-        self.user = user
-    }
-
-    func setQuota(_ quota: SeerrUserQuota?) {
-        self.quota = quota
-    }
-
-    func setSettings(_ settings: SeerrSettings?) {
-        self.settings = settings
-    }
-
-    func clearUser() {
-        user = nil
-        quota = nil
     }
 }
