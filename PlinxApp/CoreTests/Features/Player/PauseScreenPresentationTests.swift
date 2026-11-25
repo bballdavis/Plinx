@@ -11,8 +11,9 @@ struct PauseScreenPresentationTests {
         PauseScreenPresentation(delay: delay, clock: clock)
     }
 
-    private func waitPastDelay() async {
-        await clock.advance(by: delay * 3)
+    /// Moves past the delay once `countdowns` countdowns are asleep on the clock; a cancelled one never sleeps.
+    private func waitPastDelay(countdowns: Int) async {
+        await clock.advance(by: delay * 3, expectingSleepers: countdowns)
     }
 
     @Test func `staying eligible for the delay presents the pause screen`() async {
@@ -21,7 +22,8 @@ struct PauseScreenPresentationTests {
         presentation.update(isEligible: true)
         #expect(!presentation.isPresented)
 
-        await waitPastDelay()
+        await waitPastDelay(countdowns: 1)
+        await waitUntil { presentation.isPresented }
         #expect(presentation.isPresented)
     }
 
@@ -31,14 +33,15 @@ struct PauseScreenPresentationTests {
         presentation.update(isEligible: true)
         presentation.update(isEligible: false)
 
-        await waitPastDelay()
+        await waitPastDelay(countdowns: 0)
         #expect(!presentation.isPresented)
     }
 
     @Test func `losing eligibility while presented dismisses`() async {
         let presentation = makePresentation()
         presentation.update(isEligible: true)
-        await waitPastDelay()
+        await waitPastDelay(countdowns: 1)
+        await waitUntil { presentation.isPresented }
 
         presentation.update(isEligible: false)
 
@@ -48,12 +51,14 @@ struct PauseScreenPresentationTests {
     @Test func `an interaction dismisses and presents again after another delay`() async {
         let presentation = makePresentation()
         presentation.update(isEligible: true)
-        await waitPastDelay()
+        await waitPastDelay(countdowns: 1)
+        await waitUntil { presentation.isPresented }
 
         #expect(presentation.registerInteraction())
         #expect(!presentation.isPresented)
 
-        await waitPastDelay()
+        await waitPastDelay(countdowns: 1)
+        await waitUntil { presentation.isPresented }
         #expect(presentation.isPresented)
     }
 
@@ -61,12 +66,14 @@ struct PauseScreenPresentationTests {
         let presentation = makePresentation()
         presentation.update(isEligible: true)
 
-        await clock.advance(by: delay / 2)
+        await clock.advance(by: delay / 2, expectingSleepers: 1)
         #expect(!presentation.registerInteraction())
-        await clock.advance(by: delay / 2)
+        // The first countdown is cancelled; only the restarted one sleeps, due half a delay from now.
+        await clock.advance(by: delay / 2, expectingSleepers: 1)
         #expect(!presentation.isPresented)
 
-        await waitPastDelay()
+        await waitPastDelay(countdowns: 1)
+        await waitUntil { presentation.isPresented }
         #expect(presentation.isPresented)
     }
 
@@ -75,7 +82,7 @@ struct PauseScreenPresentationTests {
 
         #expect(!presentation.registerInteraction())
 
-        await waitPastDelay()
+        await waitPastDelay(countdowns: 0)
         #expect(!presentation.isPresented)
     }
 
@@ -85,7 +92,7 @@ struct PauseScreenPresentationTests {
 
         presentation.cancel()
 
-        await waitPastDelay()
+        await waitPastDelay(countdowns: 0)
         #expect(!presentation.isPresented)
     }
 }

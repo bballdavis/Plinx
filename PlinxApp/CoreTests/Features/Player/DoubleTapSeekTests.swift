@@ -92,7 +92,9 @@ struct DoubleTapSeekTests {
         _ = seek.registerTap(in: .forward, at: at(100))
         _ = seek.registerTap(in: .forward, at: at(200))
 
-        await clock.advance(by: commitDelay * 3)
+        // Each tap restarts the commit task; only the last one sleeps.
+        await clock.advance(by: commitDelay * 3, expectingSleepers: 1)
+        await waitUntil { seek.pending == nil }
 
         #expect(commits() == [.init(forward: true, steps: 2)])
         #expect(seek.pending == nil)
@@ -103,7 +105,8 @@ struct DoubleTapSeekTests {
         _ = seek.registerTap(in: .forward, at: at(0))
         _ = seek.registerTap(in: .forward, at: at(100))
 
-        await clock.advance(by: commitDelay * 3)
+        await clock.advance(by: commitDelay * 3, expectingSleepers: 1)
+        await waitUntil { seek.pending == nil }
 
         #expect(!seek.registerTap(in: .forward, at: at(150)))
     }
@@ -135,7 +138,7 @@ struct DoubleTapSeekTests {
         _ = seek.registerTap(in: .forward, at: at(100))
 
         seek.cancel()
-        await clock.advance(by: commitDelay * 3)
+        await clock.advance(by: commitDelay * 3, expectingSleepers: 0)
 
         #expect(commits().isEmpty)
         #expect(seek.pending == nil)

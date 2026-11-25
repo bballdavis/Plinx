@@ -71,7 +71,7 @@ struct PlayerChapterTrayView: View {
             } label: {
                 cardContent(chapter, isCurrent: isCurrent, isFocused: false)
             }
-            .buttonStyle(.plinxCard(cornerRadius: LayoutMetrics.cardCornerRadius))
+            .buttonStyle(.plinxCard(cornerRadius: Radius.card))
         #endif
     }
 
@@ -84,7 +84,7 @@ struct PlayerChapterTrayView: View {
             )
             .frame(width: Metrics.artworkWidth, height: Metrics.artworkHeight)
             .background(.surfaceSubtle)
-            .clipShape(RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .overlay(alignment: .topTrailing) {
                 if isCurrent {
                     Image(systemName: "checkmark.circle.fill")
@@ -93,7 +93,7 @@ struct PlayerChapterTrayView: View {
                         .padding(Metrics.usesFocus ? 12 : 6)
                 }
             }
-            .plinxCardFocus(isFocused: isFocused, cornerRadius: LayoutMetrics.cardCornerRadius)
+            .plinxCardFocus(isFocused: isFocused, cornerRadius: Radius.card)
 
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(chapter.displayTitle)

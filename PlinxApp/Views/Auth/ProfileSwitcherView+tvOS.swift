@@ -284,7 +284,7 @@ struct ProfileSwitcherView: View {
             )
         )
         .accessibilityIdentifier("profileSwitcher.logout")
-        .accessibilityValue("darkPlinxDestructiveWithGradientFocus")
+        .plinxDesignSemantic("darkPlinxDestructiveWithGradientFocus")
     }
 
     private var profilesGrid: some View {
@@ -369,7 +369,7 @@ struct ProfileSwitcherView: View {
         )
         .disabled(viewModel.switchingID != nil)
         .accessibilityIdentifier("profileSwitcher.profile.\(choice.id)")
-        .accessibilityValue(
+        .plinxDesignSemantic(
             isSelected ? "activeProfilePlinxSurface" : "profilePlinxSurface"
         )
     }
@@ -492,7 +492,7 @@ struct ProfileSwitcherView: View {
                 style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.08)
             )
             .accessibilityIdentifier("profileSwitcher.pin.cancel")
-            .accessibilityValue("darkPlinxPINCancel")
+            .plinxDesignSemantic("darkPlinxPINCancel")
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

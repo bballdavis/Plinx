@@ -871,6 +871,21 @@ and system styles, one area per change:
 - **Tests:** the full app and package suites; the website documentation tests,
   type-check and production build.
 
+**Landed (2026-11-25), except the website:** `Core/Views/Theme` is gone (the
+rail metrics that need `MediaCarousel.Layout` moved next to the rail, and
+screens read `Radius.card`; the `LayoutMetrics.cardCornerRadius` alias stays
+only until the Seerr screens read `Radius.card`). A build confirmed and removed
+the unused profile-entrance views, `DownloadRow`, `DownloadsOfflineBanner` and
+`LibraryViewModel.manageActions(for:)`; `MediaListRow`, `ListRowSkeleton`,
+`PlinxPlaceholderView` and `PlinxieLoadingView` were already gone. Two items
+in the defect list were wrong and stay: `PINEntryPad` draws `PINPrompt`, and
+`BabyLockModifier` is the touch lock the app root applies through
+`.babyLock(isEnabled:)`. Every branding hook goes through the Debug-only
+`plinxDesignSemantic(_:)`, the `designGallery` route and its two UI tests
+exist, and the player settings test drives the real Tracks menu (defect 7).
+The lock and loading-indicator snapshot references were re-recorded; see
+`docs/development/ui-testing.md` ("Re-Recording Snapshots").
+
 ## Branding Tests
 
 ### BrandingAssetsTests

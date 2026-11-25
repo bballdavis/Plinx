@@ -10,7 +10,7 @@
 ## Change Routing
 
 - Plinx is one codebase. `PlinxApp/Core` and `PlinxApp/Platform` hold the code absorbed from Strimr and are Plinx code: edit them in place, coherently, like any other Plinx folder. There is no sibling checkout, pin, or seam contract.
-- Put a change where its concept lives: shared session, provider, model, and player behavior in `PlinxApp/Core`; platform screens in `PlinxApp/Platform/<platform>`; Plinx presentation in `PlinxApp/Views`, `ViewModels`, and `Adapters`; app wiring in `PlinxApp/App`; policy and design primitives in `Packages/PlinxCore` and `Packages/PlinxUI`.
+- Put a change where its concept lives: shared session, provider, model, and player behavior in `PlinxApp/Core`; platform screens in `PlinxApp/Platform/<platform>`; Plinx presentation in `PlinxApp/Views`, `ViewModels`, and `Adapters`; app wiring in `PlinxApp/App`; policy and design primitives in `Packages/PlinxCore` and `Packages/PlinxUI`. Visual tokens and shared components live in PlinxUI; screens don't declare their own.
 - Keep one implementation per concept. Do not override a type by excluding its file and declaring a same-named replacement; change or delete the original.
 - Content safety is enforced at the boundary in `PlinxApp/Core/Safety` (`ContentSafetyGate`, `SafeMediaServices`). Every content source goes through `MediaServices` or is listed with its own fail-closed control in `docs/architecture/strimr-integration.md`. New provider protocol requirements must be classified in `SafeMediaServices.reviewedRequirements` and covered by `SafeMediaServicesTests`.
 - Keep persisted identifiers that came from Strimr (for example the Keychain key `strimr.plex.authToken`) unless a migration preserves existing families' sign-in and data.

@@ -141,7 +141,7 @@ struct PlayerQueueView: View {
             }
             switch layout {
             case .carousel:
-                button.buttonStyle(.plinxCard(cornerRadius: LayoutMetrics.cardCornerRadius))
+                button.buttonStyle(.plinxCard(cornerRadius: Radius.card))
             case .drawer:
                 button.buttonStyle(.plain)
             }
@@ -277,7 +277,7 @@ struct PlayerQueueItemView: View {
         case .carousel:
             VStack(alignment: .leading, spacing: LayoutMetrics.cardLabelSpacing) {
                 artwork
-                    .plinxCardFocus(isFocused: isFocused, cornerRadius: LayoutMetrics.cardCornerRadius)
+                    .plinxCardFocus(isFocused: isFocused, cornerRadius: Radius.card)
                 details
             }
             .frame(width: cardWidth, alignment: .leading)
@@ -291,7 +291,7 @@ struct PlayerQueueItemView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 isCurrent ? Color.surfaceRaised : .surfaceSubtle,
-                in: RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous),
+                in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous),
             )
         }
     }

@@ -511,14 +511,14 @@ extension PlinxContentView {
             }
         case "accountSetup":
             AccountSetupView(purpose: .firstLaunch, sessionManager: sessionManager)
-        case "playerSettings":
-            playerSettingsPreview
         case "playerTimeline":
             PlayerTimelineUITestHarness()
         case "loadingGallery":
             loadingGalleryPreview
         case "stateGallery":
             stateGalleryPreview
+        case "designGallery":
+            DesignGalleryUITestHarness()
         case "homeLoading":
             homeLoadingPreview
         case "appHydrating":
@@ -619,6 +619,8 @@ extension PlinxContentView {
             SeasonDownloadUITestHarness()
         case "demoPlayer":
             demoPlayerPreview
+        case "playerTracks":
+            PlayerTracksMenuUITestHarness()
         #endif
         default:
             sessionContent
@@ -632,24 +634,6 @@ extension PlinxContentView {
             accountID: MediaAccount.plexID(account.id),
             userUUID: account.id
         )
-    }
-
-    /// Player settings now live inside the player and depend on a running
-    /// playback session; the standalone preview only shows a placeholder.
-    private var playerSettingsPreview: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "captions.bubble.fill")
-                .font(.system(size: 44, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-
-            Text("player.settings.previewUnavailable", tableName: "Plinx")
-                .font(.headline)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
-        .background(Color.appBackground.ignoresSafeArea())
     }
 
     /// Every `PlinxStateView` kind, each handed both actions and, for `.unavailable`, a title it must not show.

@@ -193,7 +193,19 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
     `FolderCard`, `WatchStatusBadge`, the skeleton cards and the
     never-activated upstream card context menu are deleted
     ([design-system consolidation](../product/design-system-consolidation.md),
-    step 6).
+    step 6);
+  - the absorbed upstream theme (`Core/Views/Theme`) is deleted: visual tokens
+    and shared components live in PlinxUI, and the rail metrics that need app
+    types sit next to `MediaCarousel` (consolidation step 9, 2026-11-25). The
+    unused upstream views its audit listed (the profile-entrance views, the
+    old download rows and offline banner) and `LibraryViewModel.manageActions(for:)`
+    are deleted. The branding accessibility hooks are Debug-only
+    (`plinxDesignSemantic(_:)`), and the Debug `designGallery` route covers
+    every button role and the shared card. Step 8 (restyling the absorbed
+    screens by area) has iOS media detail and the Apple TV cast row done; the
+    player overlays and panels, downloads and offline, the tvOS library
+    filters, toasts, task sheets, Manage sheets and the profile and settings
+    subpages remain.
 
   Still to do: close the remaining dead-code items below.
 - **P8** is unchanged: Live TV allowlist, a filtered Top Shelf, and in-app
@@ -557,10 +569,10 @@ offline plumbing and downstream patch 08.
   `SettingsView` differ by under 10 lines each. Unify them.
 - **Duplicate tests.** The `MathGate` XCTest and Swift Testing files duplicate
   each other; keep one.
-- **Dead declarations.** `SpringyButtonStyle`, `TvHeroIdentityView` and
-  `MockPlexServer` (a mock shipped in the production `PlinxCore` target).
-  Each appears only in its own declaration. (`PlinxPlaceholderView` is
-  deleted.)
+- **Dead declarations.** `MockPlexServer` (a mock shipped in the production
+  `PlinxCore` target) appears only in its own declaration.
+  (`SpringyButtonStyle`, `TvHeroIdentityView`, `PlinxPlaceholderView` and
+  `PlinxieLoadingView` are deleted.)
 - **Unused package API.** 9 `PlinxCore` and 17 `PlinxUI` public types have no
   app reference. Delete them or make them internal.
 - **Leftover directory.** `Packages/PlinxTestSupport` contains only an empty

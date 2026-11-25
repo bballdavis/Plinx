@@ -23,6 +23,9 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/TypeRoles.swift` (text roles)
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Radius.swift` (corner radii)
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Motion.swift` and `Tokens/Metrics.swift`
+  (generic layout metrics); the rail spacing and card sizes of each
+  `MediaCarousel.Layout` live next to the rail in
+  `PlinxApp/Core/Views/Media/MediaCarousel.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxButtonStyle.swift` (buttons, chips, the press)
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxMediaCard.swift` (the media card, its badge, progress, rating chip,
   status line and placeholder)
@@ -57,9 +60,22 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 
 ### Canonical semantic hooks
 
-- `PlinxBrandingSemantics.fullColorLogoAssetName`
-- `PlinxBrandingSemantics.parentalGateTitleColorValue`
+UI tests read design roles as accessibility values. Every hook goes through
+`plinxDesignSemantic(_:)` (`PlinxButtonStyle.swift`), which sets the value in
+Debug builds only, so VoiceOver never reads a design name in a shipped app. UI
+tests run in Debug. `BrandingAssetsTests.test_sourcesUseOneDesignSystem` fails
+on a branding hook set with a bare `accessibilityValue`.
+
+- `PlinxBrandingSemantics.fullColorLogoAssetName`, and each logo's asset name
+  (`PlinxBrandLogoView`)
+- `PlinxBrandingSemantics.parentalGateTitleColorValue`,
+  `parentalGateUnlockStyleValue` and `parentalGateTVUnlockStyleValue`
 - `PlinxBrandingSemantics.signInPrimaryButtonStyleValue`
+- `PlinxBrandingSemantics.heroLoadingStyleValue`
+- the button roles: `plinxPrimary`, `plinxSecondary`, `plinxDestructive`,
+  `plinxBrand`, `plinxChip`, `plinxChipSelected` and `plinxTile`
+- the Apple TV player, profile and track hooks (`darkPlinx…`,
+  `profilePlinxSurface`, `selectedPlinxTrack`)
 
 ### Code beats screenshots
 
@@ -338,6 +354,7 @@ missing, add it there and document it here. `PlinxUI` `TokenTests` and
 | `strokeSubtle` | white 18% | hairlines |
 | `strokeAccent` | accent 42% | resting stroke of chrome and glass controls |
 | `overlayScrim` | black 60% | dims what sits behind a modal or panel |
+| `heroShade` | black 20% | light dim over hero artwork on media detail, so the title and actions read |
 | `badgeBackground` | black 65% | status badges over artwork |
 | `progressTrack` | white 30% | watch-progress track |
 | `progressBuffered` | white 55% | buffered part of a timeline |
@@ -487,7 +504,9 @@ Rules for accent behavior:
 
 Text roles live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/TypeRoles.swift`.
 iPhone and iPad follow Dynamic Type; Apple TV has no text-size preference, so
-its sizes are fixed.
+its sizes are fixed. Cast names and characters keep full text contrast on Apple
+TV whether or not the card is focused; focus changes only the avatar's ring and
+lift, never the label's opacity.
 
 | Role | iPhone and iPad | Apple TV | Use |
 |---|---|---|---|
@@ -559,6 +578,32 @@ Rules:
 - Prefer continuous-corner rounded rectangles.
 - Use a token, never a literal; a missing radius is a new token here first.
 - Avoid sharp rectangles or tiny radii unless a native control makes it unavoidable.
+
+## Layout metrics
+
+Generic layout metrics live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/Metrics.swift`
+(`LayoutMetrics`):
+
+| Metric | iPhone and iPad | Apple TV | Use |
+|---|---:|---:|---|
+| `pageMargin` | 16 | 24 (trailing; the leading side comes from the safe area) | horizontal page inset, and the `railPageMargin` environment default |
+| `detailSectionMargin` | 16 | 0 (safe area) | sections under a detail header |
+| `chipSpacing` | 8 | 16 | gap between chips, room for the tvOS focus scale |
+| `cardLabelSpacing` | 8 | 20 | artwork to card labels |
+| `heroLogoMaxSize` | 320 × 120 | 480 × 120 | the box a title logo may fill in a hero |
+| `detailHeroHeight(for:)` | 16:9 of the width, between 320 and 55% of the height | the same | iOS detail backdrop |
+| `castAvatarSize` / `castCardWidth` | 96 / 120 | 176 / 200 | cast rails |
+| `railVerticalInset` | 0 | 20 | room for a focused card to grow |
+| `libraryTileSpacing` | 16 | 48 | library tiles |
+| `libraryGridColumns` | adaptive, 300 to 560 wide | three columns | library tiles |
+
+`railBleed(pageMargin:)` stretches a rail to the screen edges while its first
+card lines up with the page. The rail spacing and card sizes of each
+`MediaCarousel.Layout` depend on the app's media layouts, so they live next to
+the rail (`PlinxApp/Core/Views/Media/MediaCarousel.swift`): spacing 12 between
+posters and 16 between landscape cards (28 and 32 on Apple TV), and a base card
+height of 180 or 240 points for posters and 90 or 124 for landscape cards by
+size class (320 and 180 on Apple TV).
 
 ## Material system
 
@@ -1317,9 +1362,11 @@ and the native white focus plate is never shown. Disabled buttons fade to 60%
 Buttons that draw their own label, such as cards and rows, press with
 `PlinkButtonStyle`; tvOS custom labels keep `plinxTVFocusButton`. Settings keep
 their own `PlinxSettings*` styles and layout, drawn with tokens of the same
-values. In Debug builds each glass role exposes `plinxPrimary`,
-`plinxSecondary` or `plinxDestructive` as its accessibility value for UI tests
-(`plinxDesignSemantic`).
+values. In Debug builds each role exposes its name as its accessibility value
+for UI tests: `plinxPrimary`, `plinxSecondary`, `plinxDestructive`,
+`plinxBrand`, `plinxChip` or `plinxChipSelected`, and `plinxTile`
+(`plinxDesignSemantic`). The Debug `designGallery` UI-test route draws every
+role and the shared media card.
 
 Player-mode selection surfaces should follow the same rules:
 
@@ -1413,6 +1460,9 @@ When building a new screen:
 
 1. Decide whether it is a full-screen branded moment or a dark-shell content moment.
 2. Reuse existing logo, theme, accent, and glass patterns before introducing new ones.
+   Visual tokens and shared components live in PlinxUI; screens don't declare
+   their own. A missing color, type role, radius, metric or component goes into
+   `Packages/PlinxUI` and this file first.
 3. Use the existing typography scale before inventing one-off font styling.
 4. Use accent for state and interaction, not for constant saturation.
 5. Validate that the new screen still looks like it belongs next to sign-in, parental gate, home, and settings.
@@ -1446,9 +1496,17 @@ Changes in these files usually imply a branding review:
 
 Run these when branding, theme, assets, or branded shell behavior changes:
 
-- `PlinxApp/UnitTests/BrandingAssetsTests.swift`
-- `PlinxApp/UITests/BrandingUITests.swift`
-- relevant `Packages/PlinxUI` snapshot tests
+- `PlinxApp/UnitTests/BrandingAssetsTests.swift`: asset names and bundle
+  lookups, the asset catalog, token values and contrast, radii, and the source
+  scan that keeps one design system and Debug-only branding hooks
+- `PlinxApp/UITests/BrandingUITests.swift`: the parental PIN and gate, home and
+  app-transition loading, content loading, the home header, sign-in, the
+  loading and state galleries, the `designGallery` button roles and media card,
+  media detail Play, the player's real Tracks menu (selected and unselected
+  audio rows, no playback speed), player buffering and loading, and the frozen
+  player header
+- relevant `Packages/PlinxUI` snapshot tests, on a 3x iPhone simulator (they
+  skip on a 2x one; see `docs/development/ui-testing.md`)
 - targeted UI tests for changed surfaces
 
 Recommended additions when the visual language evolves materially:

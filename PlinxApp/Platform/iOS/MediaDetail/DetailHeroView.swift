@@ -26,7 +26,7 @@ struct DetailHeroView: View {
                                 .scaledToFill()
                                 .frame(width: proxy.size.width, height: heroHeight, alignment: .center)
                                 .clipped()
-                                .overlay(Color.black.opacity(0.2))
+                                .overlay(Color.heroShade)
                                 .mask(heroMask)
                         case .empty:
                             Color.surfaceSubtle
@@ -45,7 +45,7 @@ struct DetailHeroView: View {
                     ArtworkPathView(path: artworkPath, width: 1400, height: 800)
                         .frame(width: proxy.size.width, height: heroHeight, alignment: .center)
                         .clipped()
-                        .overlay(Color.black.opacity(0.2))
+                        .overlay(Color.heroShade)
                         .mask(heroMask)
                 } else {
                     Color.surfaceSubtle

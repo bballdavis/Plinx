@@ -104,7 +104,10 @@ the capture scripts already use. In a Release build these hooks do nothing:
   a preview switch saved by an earlier run can't turn it on;
 - the live Plex sign-in used by live smoke tests;
 - screenshot capture mode, its network mutation blocker, and the screenshot
-  orientation override.
+  orientation override;
+- the design semantics UI tests read as accessibility values, such as
+  `plinxPrimary` on a primary button or a logo's asset name. Views set them with
+  `plinxDesignSemantic(_:)`, so VoiceOver never reads them in a shipped app.
 
 The `downloadsGrid` route seeds download fixtures, which replaces the real
 downloads folder. Seeding needs both a Debug build and `--ui-testing`; setting
@@ -125,14 +128,17 @@ the app also receives `--ui-testing`:
 - `profileSwitcher`
 - `profileSwitcherModal`
 - `playerControls`
-- `playerTracks`
+- `playerTracks`: on Apple TV the track selection panel; on iPhone and iPad
+  the player's real Tracks button and menu with fixture audio and subtitle
+  tracks
 - `quickActions`
 - `libraryLoading`
 - `selectServer`
-- `playerSettings`
 - `downloadsGrid`
 - `loadingGallery`
 - `stateGallery`
+- `designGallery`: every `PlinxButtonStyle` role and the shared media card,
+  with their Debug design semantics
 - `homeLoading`
 - `playerBuffering`
 - `playerLoading`
@@ -176,7 +182,17 @@ variants together. `stateGallery` renders every `PlinxStateView` kind, each
 handed both actions and the unavailable state a title it must not show;
 `BrandingUITests/test_stateGallery_showsOneCompositionPerKind` checks that only
 the error offers Try again, only offline offers Go to Downloads, and nothing
-spins. `playerBuffering` renders the actual Plinx-owned video
+spins. `designGallery` renders every `PlinxButtonStyle` role and two shared
+media cards whose badge and progress come from `MediaItemCardModel`;
+`test_designGallery_buttonsExposePlinxRoles` checks that each role is hittable,
+keeps its minimum height and exposes its Debug semantic, and
+`test_designGallery_mediaCardShowsBadgeProgressAndLabels` that the standard card
+shows the watched badge, a percentage progress value and its labels while the
+Continue Watching card has no watch-state badge. On iPhone and iPad,
+`playerTracks` hosts the player's real Tracks button and menu;
+`test_playerSettings_usesBrandedSelectionRows_withoutPlaybackSpeed` opens Audio,
+checks the selected and unselected rows, chooses the other track, and checks
+that no menu offers playback speed. `playerBuffering` renders the actual Plinx-owned video
 overlay against a deterministic colorful frame. Branding UI tests assert that
 these fixtures contain the expected Plinx accessibility identifiers and no
 native activity indicator. `playerLoading` renders the immediate playback
@@ -346,6 +362,12 @@ This catches regressions that only appear at one size class. The token,
 glass, button and card suites render each component at a fixed size on the
 dark shell instead, so a reference changes only when the component does.
 
+Every reference image is recorded at 3x on an iPhone simulator (the scripts
+use iPhone 17 Pro Max). A 2x simulator, such as an iPad, renders each image at
+two thirds of the reference size, so the snapshot suites inherit
+`PlinxSnapshotTestCase`, which skips them there with that reason. Run them on a
+3x iPhone simulator to compare.
+
 ## Common Commands
 
 ```bash
@@ -400,7 +422,13 @@ Use recording mode only when a visual change is intentional:
 ./scripts/ui_tests.sh --record
 ```
 
-Review the generated images before committing them.
+Review the generated images before committing them. Before re-recording a
+failing reference, check `git log` of the component: if it is unchanged since
+the reference was made, the difference is renderer or OS output and
+re-recording is right; if it changed, decide which side is wrong first. In
+November 2026 the lock references were re-recorded for text antialiasing
+alone, and the loading-indicator references for the canonical Plink Loop mark
+and 184-point hero beacon, which they predated.
 
 ## What Is Intentionally Out Of Scope
 

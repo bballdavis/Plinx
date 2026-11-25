@@ -15,9 +15,10 @@ import PlinxUI
 // (`<provider>:<serverID>:<libraryID>`), so two servers with the same library
 // id never share a setting. Builds before multi-server stored the plain
 // library id; `HomeLibrarySettingKeys.migrateStoredKeys` (run by Home once
-// every enabled server's libraries are loaded, and by this screen) rewrites
-// such an id to the stable key of the one library that has it, and keeps it
-// as stored when several libraries (or none) have it.
+// every enabled server's libraries are loaded, and by this screen) adds the
+// stable key of the one library that has such an id and keeps the plain id
+// for libraries of other profiles' servers, which are not loaded. An id that
+// several libraries (or none) have gets no stable key.
 // `HomeRecentlyAddedProjection` honors both forms, so nothing a family set is
 // lost either way.
 //
@@ -283,8 +284,10 @@ struct HomeScreenSettingsView: View {
         if enabled {
             keys.remove(key)
             if keys.remove(library.id) != nil {
-                // A plain id kept because several libraries share it hid all
-                // of them: the others stay hidden under their own keys.
+                // The plain id hid every library with that id: the other
+                // loaded ones stay hidden under their own keys. A library with
+                // the id on another profile's server is not loaded here, so
+                // the parent's choice to show this one shows that one too.
                 for other in libraryStore.libraries where other.id == library.id && other.identity != library.identity {
                     keys.insert(HomeLibrarySettingKeys.key(for: other))
                 }
@@ -321,28 +324,31 @@ enum HomeLibrarySettingKeys {
         HomeRecentlyAddedProjection.settingKeys(for: library)
     }
 
-    /// Replaces each plain library id by the stable key of the one library in
-    /// `libraries` with that id, keeping order and dropping duplicates. An id
-    /// that several libraries share, or none, stays as stored.
+    /// Puts the stable key of the one library in `libraries` with a stored
+    /// plain id just before that id, keeping order and dropping duplicates.
+    /// The plain id stays: the settings are shared by every profile on the
+    /// device, but `libraries` holds only the active profile's servers, so a
+    /// library with the same id on another profile's server still falls back
+    /// to it. An id that several libraries share, or none, gets no stable key.
     static func migrated(_ stored: [String], libraries: [Library]) -> [String] {
         var seen = Set<String>()
-        return stored.compactMap { value in
-            var resolved = value
+        return stored.flatMap { value -> [String] in
+            var resolved = [value]
             if LibraryIdentity(stableKey: value) == nil {
                 let matches = libraries.filter { $0.id == value }
                 if matches.count == 1 {
-                    resolved = key(for: matches[0])
+                    resolved.insert(key(for: matches[0]), at: 0)
                 }
             }
-            return seen.insert(resolved).inserted ? resolved : nil
+            return resolved.filter { seen.insert($0).inserted }
         }
     }
 
-    /// Rewrites the plain library ids stored before multi-server in both
-    /// settings to stable keys, once every enabled server's libraries are
-    /// known: an id is only unambiguous when no server is missing from the
-    /// comparison. Writes only what changes. Home runs it as libraries load,
-    /// so families' settings migrate without opening this screen.
+    /// Adds stable keys for the plain library ids stored before multi-server
+    /// in both settings, once every enabled server's libraries are known: an
+    /// id is only unambiguous when no server is missing from the comparison.
+    /// Writes only what changes. Home runs it as libraries load, so families'
+    /// settings migrate without opening this screen.
     @MainActor
     static func migrateStoredKeys(
         hiddenJSON: Binding<String>,
@@ -356,9 +362,9 @@ enum HomeLibrarySettingKeys {
         else { return }
         let libraries = libraryStore.libraries
         let hidden = decodeStringArray(hiddenJSON.wrappedValue)
-        let migratedHidden = migrated(hidden, libraries: libraries)
+        let migratedHidden = migrated(hidden, libraries: libraries).sorted()
         if migratedHidden != hidden {
-            hiddenJSON.wrappedValue = encodeStringArray(migratedHidden.sorted())
+            hiddenJSON.wrappedValue = encodeStringArray(migratedHidden)
         }
         let order = decodeStringArray(orderJSON.wrappedValue)
         let migratedOrder = migrated(order, libraries: libraries)

@@ -114,8 +114,8 @@ final class DesignBaselineUITests: XCTestCase {
         capture("baseline-downloads-grid")
     }
 
-    /// Settings on iPhone: the first section, the Playback and audio section chosen from the section menu, and one of
-    /// its subpages.
+    /// Settings: the first section, the Playback and audio section chosen from the iPhone section menu or the iPad
+    /// sidebar, and one of its subpages.
     func test_baseline_settingsRootAndSubpage() {
         let app = XCUIApplication()
         app.launchArguments += ["--ui-testing", "--disable-animations"]
@@ -130,12 +130,18 @@ final class DesignBaselineUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capture("baseline-settings-root")
 
+        // iPhone lists the sections in a menu; iPad in regular width shows them in a sidebar.
         let menu = app.buttons["settings.sectionMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10), "iPhone Settings should show the section menu")
-        menu.tap()
-        let playbackSection = app.buttons["Playback and audio"]
-        XCTAssertTrue(playbackSection.waitForExistence(timeout: 5))
-        playbackSection.tap()
+        let sidebarRow = app.descendants(matching: .any)["settings.section.playback"].firstMatch
+        if menu.exists || (!sidebarRow.exists && menu.waitForExistence(timeout: 5)) {
+            menu.tap()
+            let playbackSection = app.buttons["Playback and audio"]
+            XCTAssertTrue(playbackSection.waitForExistence(timeout: 5))
+            playbackSection.tap()
+        } else {
+            XCTAssertTrue(sidebarRow.waitForExistence(timeout: 5), "The iPad sidebar should list Playback and audio")
+            sidebarRow.tap()
+        }
         XCTAssertTrue(
             app.descendants(matching: .any)["settings.section.playback.page"].firstMatch.waitForExistence(timeout: 10),
             "Choosing Playback and audio should show its page"

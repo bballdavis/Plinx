@@ -107,16 +107,17 @@ struct PlinxButtonSurface<Label: View>: View {
         switch role {
         case .primary, .secondary, .destructive:
             glassButton
-                .plinxDesignSemantic(semantic)
+                .plinxButtonSemantic(semantic)
         case .brand:
             brandButton
+                .plinxButtonSemantic("plinxBrand")
         case let .chip(isSelected):
             label()
                 .plinxChip(isSelected: isSelected, isFocused: isFocused)
                 .opacity(isPressed ? 0.7 : (isEnabled ? 1 : 0.5))
         case let .tile(isProminent):
             tile(isProminent: isProminent)
-                .plinxDesignSemantic("plinxTile")
+                .plinxButtonSemantic("plinxTile")
         }
     }
 
@@ -367,7 +368,7 @@ private struct PlinxChipModifier: ViewModifier {
         #endif
             .animation(Motion.crossfade, value: isSelected)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
-            .plinxDesignSemantic(isSelected ? "plinxChipSelected" : "plinxChip")
+            .plinxButtonSemantic(isSelected ? "plinxChipSelected" : "plinxChip")
     }
 
     private var horizontalPadding: CGFloat {
@@ -405,12 +406,25 @@ public struct PlinkButtonStyle: ButtonStyle {
 // MARK: - Design semantics
 
 public extension View {
-    /// Exposes a design role to UI tests as the accessibility value. Debug builds only, so VoiceOver never reads it
-    /// in a shipped app. The content becomes one element first, so a label of several views carries the value once.
+    /// Exposes a design role to UI tests as this element's accessibility value. Debug builds only, so VoiceOver
+    /// never reads it in a shipped app; UI tests run in Debug. Apply it where an accessibility value would go: on a
+    /// button, text, image or a view already made one element.
     func plinxDesignSemantic(_ value: String) -> some View {
         #if DEBUG
+            accessibilityValue(Text(verbatim: value))
+        #else
+            self
+        #endif
+    }
+}
+
+private extension View {
+    /// A button style's semantic: the label becomes one element first, so a label of several views carries the
+    /// value once. Debug builds only, like `plinxDesignSemantic(_:)`.
+    func plinxButtonSemantic(_ value: String) -> some View {
+        #if DEBUG
             accessibilityElement(children: .combine)
-                .accessibilityValue(Text(verbatim: value))
+                .plinxDesignSemantic(value)
         #else
             self
         #endif

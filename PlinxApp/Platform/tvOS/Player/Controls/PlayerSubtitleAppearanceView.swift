@@ -200,7 +200,7 @@ private extension View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 isFocused ? Color.white : .surfaceSubtle,
-                in: RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous),
+                in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous),
             )
             .animation(Motion.focus, value: isFocused)
             .scaleEffect(isFocused && !reduceMotion ? 1.02 : 1)

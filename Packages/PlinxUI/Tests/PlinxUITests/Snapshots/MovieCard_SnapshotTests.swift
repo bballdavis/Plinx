@@ -18,7 +18,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class MovieCard_SnapshotTests: XCTestCase {
+final class MovieCard_SnapshotTests: PlinxSnapshotTestCase {
     private static let size = CGSize(width: 150, height: 250)
 
     private func assertCard(_ card: FixtureCard, named name: String, file: StaticString = #filePath, testName: String = #function, line: UInt = #line) {

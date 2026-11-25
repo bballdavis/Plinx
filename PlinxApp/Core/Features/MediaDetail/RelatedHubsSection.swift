@@ -47,7 +47,7 @@ struct RelatedHubsSection: View {
     private var relatedContent: some View {
         if let errorMessage = viewModel.relatedHubsErrorMessage {
             Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(.destructive)
                 .font(.facts)
         } else if viewModel.isLoadingRelatedHubs, viewModel.relatedHubs.isEmpty {
             HStack(spacing: 8) {
@@ -55,12 +55,12 @@ struct RelatedHubsSection: View {
                     .controlSize(.small)
                 Text("media.detail.loadingRelated")
                     .font(.facts)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
             }
         } else if viewModel.relatedHubs.isEmpty {
             Text("media.detail.noRelated")
                 .font(.facts)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
         } else {
             VStack(alignment: .leading, spacing: 20) {
                 ForEach(viewModel.relatedHubs) { hub in

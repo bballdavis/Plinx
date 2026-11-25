@@ -236,7 +236,7 @@ extension View {
         func body(content: Content) -> some View {
             content
                 .overlay {
-                    RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                         .stroke(isFocused ? Color.white.opacity(0.8) : .clear, lineWidth: 2)
                 }
                 .focusable()

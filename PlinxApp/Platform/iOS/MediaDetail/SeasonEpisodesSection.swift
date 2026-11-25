@@ -37,7 +37,7 @@ struct SeasonEpisodesSection: View {
             EmptyView()
         } else if let error = viewModel.episodesErrorMessage {
             Label(error, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(.destructive)
         } else if viewModel.isLoadingEpisodes, viewModel.episodes.isEmpty {
             ProgressView("media.detail.loadingEpisodes")
                 .frame(maxWidth: .infinity)

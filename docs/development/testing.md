@@ -396,6 +396,10 @@ throwaway fixtures. Run it after changing any of those scripts.
 ./scripts/ui_tests.sh --snapshots
 ```
 
+The PlinxUI snapshot suites compare only on a 3x iPhone simulator and skip on
+a 2x one; `swift test` on macOS compiles them out. See
+[UI testing](ui-testing.md#device-coverage).
+
 ### Live UI smoke
 
 ```bash
@@ -488,11 +492,20 @@ Pure logic tests for safety-critical and domain behavior:
 
 Component and layout verification:
 
-- logic/layout tests
-- snapshot tests
-- theme/component coverage
+- logic and layout tests: token values (`Tokens/TokenTests`), glass fallbacks
+  and card focus geometry (`Surfaces/SurfaceTests`), button behavior
+  (`Surfaces/ButtonStyleTests`), and card and state rules
+- snapshot tests, one suite per shared piece: the media card as the app draws
+  it (`MovieCard_`, `TVCard_`, `ClipCard_`, `ContinueWatching_`,
+  `SectionRow_`, `CardFocus_`, `CardPlaceholder_`), `PlinxStateView`
+  (`StateView_`), each glass role (`GlassRole_`), each button role resting,
+  pressed and disabled (`ButtonRole_`), and the loading indicator, the touch
+  lock and determinate progress across three device sizes
+  (`SnapshotHarnessTests`)
 
-See `docs/development/ui-testing.md` for structure and device coverage.
+Every snapshot reference is 3x: run the suites on a 3x iPhone simulator. They
+skip on a 2x simulator such as an iPad. See `docs/development/ui-testing.md`
+for structure and device coverage.
 
 ### `PlinxApp/UnitTests/`
 
@@ -511,6 +524,9 @@ App integration logic such as:
   dropped) and the Recommended Rows list in Settings
   (`PlinxLibraryRecommendedModelTests`), and the move of those row settings
   from plain library ids to stable keys (`LibrariesSettingsMigrationTests`)
+- the Home library settings' plain library ids gaining stable keys while the
+  plain id stays for another profile's same-id library
+  (`HomeLibrarySettingKeysTests`)
 - layout policies, including the one-row library header
   (`LibraryHeaderLayoutPolicyTests`)
 - the sample library's YouTube-shaped Learning Videos, its Plinx rows through
@@ -558,6 +574,14 @@ locked launch left without servers, from the cached server list alone and
 once however many triggers arrive; that the Apple TV recovery card stays on
 screen while such a link is resolved again; and that repeated triggers start
 one connection to an unreachable server.
+
+Timer-driven player code (`DoubleTapSeekTests`, `PauseScreenPresentationTests`)
+runs on `CoreTests/Support/TestClock.swift`, a clock that moves only when the
+test advances it. It counts no yields: `advance(by:expectingSleepers:)` first
+waits until the tasks the test started are asleep on the clock (a cancelled
+task never counts), and the test checks a woken task's effect with
+`waitUntil(_:)`, because that task finishes on its own executor. Both waits
+fail the test after 10 seconds instead of hanging.
 
 ### `PlinxApp/UITests/`
 

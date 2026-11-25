@@ -200,7 +200,7 @@ struct SignInView: View {
             .buttonStyle(PlinxButtonStyle(.primary, minHeight: layout == .compact ? 84 : 70))
             .disabled(viewModel.isAuthenticating || isLaunchingDemo)
             .accessibilityIdentifier("signIn.primaryButton")
-            .accessibilityValue(PlinxBrandingSemantics.signInPrimaryButtonStyleValue)
+            .plinxDesignSemantic(PlinxBrandingSemantics.signInPrimaryButtonStyleValue)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
 
             if demoLaunchFailed {

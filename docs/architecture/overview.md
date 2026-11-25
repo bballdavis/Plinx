@@ -94,17 +94,27 @@ Plinx domain logic with no app dependencies:
 
 ### `Packages/PlinxUI/`
 
-The Plinx design system:
+The Plinx design system, and the only one: the absorbed upstream theme
+(`Core/Views/Theme`) is gone. Visual tokens and shared components live here;
+screens don't declare their own.
 
-- design tokens in `Tokens/` with Plinx values: color roles, text roles, corner radii, motion and generic layout metrics
+- `Brand/`: `PlinxBrand`, the identity colors and gradient
+- design tokens in `Tokens/` with Plinx values: color roles, text roles, corner radii, motion and generic layout
+  metrics. The rail spacing and card sizes of each `MediaCarousel.Layout` depend on app types and stay next to the
+  rail in `PlinxApp/Core/Views/Media/MediaCarousel.swift`
 - surfaces in `Surfaces/`: the `plinxGlass` roles, the focus surface and the Apple TV card focus
-- components in `Components/`: `PlinxButtonStyle`, the one button style, with chips and the press; and
-  `PlinxMediaCard`, the one media card (poster, landscape and folder shapes, badge, progress, rating chip, Discover
-  status line and loading placeholder), which the app draws through its `MediaItemCard` adapter
-  (`PlinxApp/Views/Common/MediaItemCard.swift`); and `PlinxStateView`, the one empty, error, offline and unavailable
-  state
-- reusable kid-facing components
-- loading, lock, and interaction affordances
+- components in `Components/`: `PlinxButtonStyle`, the one button style, with chips, the press and
+  `plinxDesignSemantic(_:)`, which exposes a design role to UI tests in Debug builds only; `PlinxMediaCard`, the one
+  media card (poster, landscape and folder shapes, badge, progress, rating chip, Discover status line and loading
+  placeholder), which the app draws through its `MediaItemCard` adapter (`PlinxApp/Views/Common/MediaItemCard.swift`);
+  and `PlinxStateView`, the one empty, error, offline and unavailable state
+- `Mascot/`: the loading indicator in its compact, regular and hero sizes, and `PlinxLoadingStateView`
+- `BabyLock/`: the touch lock the app root applies (`.babyLock(isEnabled:)`)
+- `Views/PlinxRefreshable.swift`: pull to refresh with the Plinx indicator
+
+The app keeps only what needs app types: the accent palette, the chrome size and animation preferences and the
+chrome buttons (`PlinxApp/App/ThemeExtensions.swift`), the card adapter, the branded loading view and the branding
+semantics (`PlinxApp/Views/Common`).
 
 ## Practical Editing Rules
 

@@ -141,7 +141,8 @@ final class LibraryRecommendationFallbackPolicyTests: XCTestCase {
     }
 }
 
-private func makeProjectionItem(_ id: String, type: MediaKind, contentRating: String) -> MediaDisplayItem {
+/// A playable item for Home projection tests.
+func makeProjectionItem(_ id: String, type: MediaKind, contentRating: String) -> MediaDisplayItem {
     .playable(MediaItem(
         id: id,
         identity: MediaIdentity(server: projectionServer, itemID: id),

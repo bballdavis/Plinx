@@ -72,7 +72,7 @@ struct PlinxBrandedLoadingView: View {
         .accessibilityLabel(
             Text(LocalizedStringResource("common.status.loading", table: "Plinx"))
         )
-        .accessibilityValue(PlinxBrandingSemantics.heroLoadingStyleValue)
+        .plinxDesignSemantic(PlinxBrandingSemantics.heroLoadingStyleValue)
         .accessibilityIdentifier("plinx.loading.branded")
     }
 

@@ -17,7 +17,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class StateView_SnapshotTests: XCTestCase {
+final class StateView_SnapshotTests: PlinxSnapshotTestCase {
     private static let size = CGSize(width: 390, height: 480)
 
     private func assertState(_ view: PlinxStateView, named name: String, file: StaticString = #filePath, testName: String = #function, line: UInt = #line) {

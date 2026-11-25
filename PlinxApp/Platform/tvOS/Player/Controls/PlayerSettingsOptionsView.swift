@@ -88,7 +88,7 @@ struct PlayerSettingsOptionsView: View {
                                 .background(
                                     isFocused ? Color.white : .surfaceSubtle,
                                     in: RoundedRectangle(
-                                        cornerRadius: LayoutMetrics.cardCornerRadius,
+                                        cornerRadius: Radius.card,
                                         style: .continuous,
                                     ),
                                 )
