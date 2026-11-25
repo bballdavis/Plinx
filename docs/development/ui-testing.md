@@ -91,7 +91,10 @@ the capture scripts already use. In a Release build these hooks do nothing:
   only explains itself;
 - the live Plex sign-in used by live smoke tests;
 - screenshot capture mode, its network mutation blocker, and the screenshot
-  orientation override.
+  orientation override;
+- the design semantics UI tests read as accessibility values, such as
+  `plinxPrimary` on a primary button or a logo's asset name. Views set them with
+  `plinxDesignSemantic(_:)`, so VoiceOver never reads them in a shipped app.
 
 The `downloadsGrid` route seeds download fixtures, which replaces the real
 downloads folder. Seeding needs both a Debug build and `--ui-testing`; setting

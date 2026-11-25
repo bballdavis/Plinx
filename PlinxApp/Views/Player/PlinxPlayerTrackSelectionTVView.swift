@@ -226,7 +226,7 @@ struct PlayerTrackSelectionView: View {
         .opacity(option.isDisabled ? 0.45 : 1)
         .accessibilityAddTraits(option.isSelected ? .isSelected : [])
         .accessibilityIdentifier("player.track.\(option.accessibilityKey)")
-        .accessibilityValue(option.isSelected ? "selectedPlinxTrack" : "PlinxTrack")
+        .plinxDesignSemantic(option.isSelected ? "selectedPlinxTrack" : "PlinxTrack")
     }
 }
 

@@ -75,7 +75,7 @@ struct ParentalGateView: View {
                 .font(.title2.bold())
                 .foregroundStyle(PlinxBrand.shell)
                 .accessibilityIdentifier("parentalGate.title")
-                .accessibilityValue(PlinxBrandingSemantics.parentalGateTitleColorValue)
+                .plinxDesignSemantic(PlinxBrandingSemantics.parentalGateTitleColorValue)
 
             Group {
                 #if os(tvOS)
@@ -139,7 +139,7 @@ struct ParentalGateView: View {
                 .font(.title2.bold())
                 .foregroundStyle(PlinxBrand.shell)
                 .accessibilityIdentifier("parentalGate.title")
-                .accessibilityValue(PlinxBrandingSemantics.parentalGateTitleColorValue)
+                .plinxDesignSemantic(PlinxBrandingSemantics.parentalGateTitleColorValue)
 
             Text(challenge.prompt)
                 .font(.system(size: 48, weight: .black, design: .rounded))
@@ -187,7 +187,7 @@ struct ParentalGateView: View {
         }
         .buttonStyle(.plinx(.brand, width: .fit))
         .accessibilityIdentifier("parentalGate.unlock")
-        .accessibilityValue(PlinxBrandingSemantics.parentalGateUnlockStyleValue)
+        .plinxDesignSemantic(PlinxBrandingSemantics.parentalGateUnlockStyleValue)
     }
 }
 
@@ -324,7 +324,7 @@ struct TvParentalNumberPad: View {
             onRequestShellNavigationFocus()
         }
         .accessibilityIdentifier(accessibilityIdentifier(for: key))
-        .accessibilityValue(
+        .plinxDesignSemantic(
             key == .unlock ? PlinxBrandingSemantics.parentalGateTVUnlockStyleValue : ""
         )
     }

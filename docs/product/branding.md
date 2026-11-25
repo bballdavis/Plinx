@@ -60,9 +60,22 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 
 ### Canonical semantic hooks
 
-- `PlinxBrandingSemantics.fullColorLogoAssetName`
-- `PlinxBrandingSemantics.parentalGateTitleColorValue`
+UI tests read design roles as accessibility values. Every hook goes through
+`plinxDesignSemantic(_:)` (`PlinxButtonStyle.swift`), which sets the value in
+Debug builds only, so VoiceOver never reads a design name in a shipped app. UI
+tests run in Debug. `BrandingAssetsTests.test_sourcesUseOneDesignSystem` fails
+on a branding hook set with a bare `accessibilityValue`.
+
+- `PlinxBrandingSemantics.fullColorLogoAssetName`, and each logo's asset name
+  (`PlinxBrandLogoView`)
+- `PlinxBrandingSemantics.parentalGateTitleColorValue`,
+  `parentalGateUnlockStyleValue` and `parentalGateTVUnlockStyleValue`
 - `PlinxBrandingSemantics.signInPrimaryButtonStyleValue`
+- `PlinxBrandingSemantics.heroLoadingStyleValue`
+- the button roles: `plinxPrimary`, `plinxSecondary`, `plinxDestructive`,
+  `plinxBrand`, `plinxChip`, `plinxChipSelected` and `plinxTile`
+- the Apple TV player, profile and track hooks (`darkPlinx…`,
+  `profilePlinxSurface`, `selectedPlinxTrack`)
 
 ### Code beats screenshots
 

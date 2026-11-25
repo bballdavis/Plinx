@@ -55,7 +55,7 @@ struct PlayerIconButton: View {
         .plinxTVFocusButton(style: PlinxTVPlayerButtonChrome.compact)
         .accessibilityLabel(accessibilityLabel ?? systemName)
         .accessibilityIdentifier(accessibilityIdentifier)
-        .accessibilityValue("darkPlinxPlayerControl")
+        .plinxDesignSemantic("darkPlinxPlayerControl")
     }
 }
 
@@ -89,7 +89,7 @@ struct PlayPauseButton: View {
                 : String(localized: "common.actions.pause")
         )
         .accessibilityIdentifier("player.control.playPause")
-        .accessibilityValue("darkPlinxPrimaryPlayerControl")
+        .plinxDesignSemantic("darkPlinxPrimaryPlayerControl")
     }
 }
 
@@ -120,7 +120,7 @@ struct SkipMarkerButton: View {
         .plinxTVFocusButton(style: PlinxTVPlayerButtonChrome.marker)
         .accessibilityLabel(title)
         .accessibilityIdentifier("player.control.skipMarker")
-        .accessibilityValue("darkPlinxSkipMarkerControl")
+        .plinxDesignSemantic("darkPlinxSkipMarkerControl")
     }
 }
 
@@ -168,7 +168,7 @@ struct PlayerSettingButton: View {
         )
         .accessibilityLabel(accessibilityLabel ?? defaultAccessibilityLabel)
         .accessibilityIdentifier(accessibilityIdentifier)
-        .accessibilityValue("darkPlinxPlayerSettingControl")
+        .plinxDesignSemantic("darkPlinxPlayerSettingControl")
     }
 }
 #endif

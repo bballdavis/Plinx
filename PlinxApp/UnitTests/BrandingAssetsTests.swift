@@ -218,6 +218,13 @@ final class BrandingAssetsTests: XCTestCase {
             (" SkeletonCard(", "use PlinxMediaCard.placeholder (step 6)"),
             ("PlinxErrorView(", "use PlinxStateView(.error) (step 7)"),
             ("YoutarrExploreStateView(", "use PlinxStateView (step 7)"),
+            // Branding hooks are Debug-only, so VoiceOver never reads them in a shipped app.
+            ("accessibilityValue(PlinxBrandingSemantics", "use plinxDesignSemantic(_:) (step 9)"),
+            ("accessibilityValue(PlinxBrandAsset", "use plinxDesignSemantic(_:) (step 9)"),
+            ("accessibilityValue(asset.rawValue)", "use plinxDesignSemantic(_:) (step 9)"),
+            ("accessibilityValue(\"darkPlinx", "use plinxDesignSemantic(_:) (step 9)"),
+            ("PlinxPlaceholderView(", "deleted: no app caller (step 9)"),
+            ("PlinxieLoadingView(", "use PlinxLoadingIndicator (step 9)"),
         ]
         // Kid-facing screens draw empty, error, offline and unavailable states with PlinxStateView (step 7).
         // Seerr and Live TV are unreachable until their own designs (decision 9), and Debug test harnesses are not

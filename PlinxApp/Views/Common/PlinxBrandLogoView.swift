@@ -29,6 +29,8 @@ enum PlinxBrandAsset: String, CaseIterable {
     }
 }
 
+/// Design roles the branding UI tests read as accessibility values. Views expose them with
+/// `plinxDesignSemantic(_:)`, which sets them in Debug builds only, so VoiceOver never reads them in a shipped app.
 enum PlinxBrandingSemantics {
     static let fullColorLogoAssetName = PlinxBrandAsset.lockupOnDark.rawValue
     static let parentalGateTitleColorValue = "darkOnBrandGradient"
@@ -113,7 +115,7 @@ struct PlinxBrandLogoView: View {
             .foregroundStyle(asset.usesTemplateRendering ? PlinxBrand.shell : Color.primary)
             .accessibilityLabel("Plinx")
             .accessibilityIdentifier(accessibilityIdentifier)
-            .accessibilityValue(asset.rawValue)
+            .plinxDesignSemantic(asset.rawValue)
     }
 }
 
@@ -163,7 +165,7 @@ struct PlinxHomeHeaderLogoView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Plinx")
         .accessibilityIdentifier(accessibilityIdentifier)
-        .accessibilityValue(PlinxBrandAsset.lockupOnDark.rawValue)
+        .plinxDesignSemantic(PlinxBrandAsset.lockupOnDark.rawValue)
         .accessibilityAddTraits(.isImage)
     }
 }

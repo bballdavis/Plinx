@@ -215,7 +215,7 @@ struct PlinxTVShellHeader: View {
                 .frame(width: 520, alignment: .leading)
                 .padding(.leading, 28)
                 .accessibilityIdentifier("tv.shell.context.title")
-                .accessibilityValue(
+                .plinxDesignSemantic(
                     appearance == .onBrightBrandSurface
                         ? "darkOnBrandGradient"
                         : "lightOnDarkShell"

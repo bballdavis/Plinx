@@ -253,7 +253,7 @@ struct AppleTVQuickActionUITestHarness: View {
         .accessibilityIdentifier(
             id == "cancel" ? "quickAction.cancel" : "quickAction.option.\(id)"
         )
-        .accessibilityValue("darkPlinxQuickActionWithGradientFocus")
+        .plinxDesignSemantic("darkPlinxQuickActionWithGradientFocus")
     }
 
     private func dismissActions() {
