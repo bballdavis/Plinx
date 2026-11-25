@@ -181,10 +181,10 @@ private struct MatchCandidateRow: View {
                         ArtworkResourceView(resource: .url(posterURL), contentMode: .fill)
                     } else {
                         Image(systemName: "film")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textSecondary)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
                 Text(candidate.title)
                     .foregroundStyle(primaryStyle)

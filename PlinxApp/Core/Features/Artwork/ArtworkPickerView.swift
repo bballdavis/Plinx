@@ -267,7 +267,7 @@ private struct ArtworkOptionTile: View {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.title3)
                             .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, Color.selectionAccent)
+                            .foregroundStyle(Color.textPrimary, Color.selectionAccent)
                             .padding(8)
                     }
                 }

@@ -137,7 +137,7 @@ private struct ParentManageTitleHeader: View {
         HStack(alignment: .top, spacing: PlinxSettingsMetrics.rowSpacing) {
             ItemArtworkView(services: services, kind: .thumb, media: .playable(item))
                 .frame(width: posterSize.width, height: posterSize.height)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: item.title)

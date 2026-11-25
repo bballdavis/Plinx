@@ -155,7 +155,7 @@ struct SignInView: View {
 
             Text("signIn.portal.title", tableName: "Plinx")
                 .font(.system(size: layout.titleSize, weight: .heavy, design: .rounded))
-                .foregroundStyle(Color.white)
+                .foregroundStyle(.textPrimary)
                 .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -181,7 +181,7 @@ struct SignInView: View {
                 HStack(spacing: 12) {
                     if viewModel.isAuthenticating {
                         ProgressView()
-                            .tint(Color.white)
+                            .tint(.textPrimary)
                     } else {
                         Image(systemName: "person.crop.circle.badge.checkmark")
                             .font(.system(size: 22, weight: .semibold))
@@ -225,7 +225,7 @@ struct SignInView: View {
                 HStack(spacing: 4) {
                     Text("signIn.footnote", tableName: "Plinx")
                         .font(.system(.footnote, design: .rounded, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.62))
+                        .foregroundStyle(.textSecondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .fixedSize(horizontal: false, vertical: true)
@@ -304,10 +304,8 @@ struct PlinxSignInInformationSheet: View {
                             } icon: {
                                 Image(systemName: "play.rectangle")
                             }
-                            .font(.headline)
-                            .frame(minHeight: 44, alignment: .leading)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.plinx(.secondary, width: .fit))
                         .disabled(isDemoDisabled)
                         .accessibilityIdentifier("signIn.demoButton")
                     }

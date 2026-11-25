@@ -257,10 +257,10 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
     are deleted. The branding accessibility hooks are Debug-only
     (`plinxDesignSemantic(_:)`), and the Debug `designGallery` route covers
     every button role and the shared card. Step 8 (restyling the absorbed
-    screens by area) has iOS media detail, the Apple TV cast row, the hub,
-    person and playlist pages, and downloads and offline done; the player
-    overlays and panels, the tvOS library filters, toasts, task sheets,
-    Manage sheets and the profile and settings subpages remain;
+    screens by area) has areas 1 to 3 and 5 done (media detail, the Apple TV
+    cast row, the hub, person and playlist pages, downloads and offline, and
+    everything else reachable outside the player); the player overlays and
+    panels (area 4) remain;
   - the design work and the Seerr kid flow are on one branch: the Seerr,
     Discover, Search, My asks and Youtarr screens draw only with PlinxUI
     tokens and components (Video Details' request uses `PlinxButtonStyle`,

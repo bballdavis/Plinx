@@ -66,7 +66,7 @@ private struct PlinxSettingsListButtonBody: View {
             .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Color.white.opacity(0.07))
+                    .fill(Color.surfaceSubtle)
             )
             .plinxFocusSurface(
                 isSelected: isSelected,
@@ -88,8 +88,9 @@ struct PlinxSettingsToggleStyle: ToggleStyle {
                 configuration.label
                 Spacer(minLength: 18)
                 Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(configuration.isOn ? Color.accentColor : Color.white.opacity(0.58))
+                    // The glyph matches the primary button label: 28 bold.
+                    .font(.buttonLabel)
+                    .foregroundStyle(configuration.isOn ? Color.accentColor : Color.textTertiary)
             }
         }
         .buttonStyle(PlinxSettingsListButtonStyle(isSelected: configuration.isOn))
@@ -131,8 +132,8 @@ private struct PlinxSettingsActionButtonBody: View {
 
     var body: some View {
         configuration.label
-            .font(.system(size: 24, weight: .bold))
-            .foregroundStyle(.white)
+            .font(.secondaryButtonLabel)
+            .foregroundStyle(.textPrimary)
             .padding(.horizontal, 16)
             .frame(minHeight: 58)
             .background(

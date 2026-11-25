@@ -227,7 +227,7 @@ struct ProfileSwitcherView: View {
             }
         } label: {
             Image(systemName: "rectangle.portrait.and.arrow.right")
-                .font(.system(size: 17, weight: .semibold))
+                .font(.headline)
         }
         .buttonStyle(.plinx(.destructive, width: .fit))
         .controlSize(.small)
@@ -238,8 +238,13 @@ struct ProfileSwitcherView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("auth.profile.header.title")
-                .font(.system(size: isExpanded ? 52 : 36, weight: .heavy, design: .rounded))
-                .foregroundStyle(Color.white)
+                .font(.system(
+                    size: isExpanded
+                        ? PlinxBrandLayoutMetrics.onboardingExpandedTitleSize
+                        : PlinxBrandLayoutMetrics.onboardingCompactTitleSize,
+                    weight: .heavy
+                ))
+                .foregroundStyle(.textPrimary)
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             Text(isChoosingHomeUser ? Self.homeUserSubtitle : Self.pickerSubtitle)
@@ -296,13 +301,13 @@ struct ProfileSwitcherView: View {
                 VStack(spacing: 3) {
                     Text(choice.name)
                         .font(.system(isExpanded ? .title3 : .headline, design: .rounded, weight: .heavy))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(.textPrimary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
 
                     Text(subtitle)
                         .font(.system(.caption, design: .rounded, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.62))
+                        .foregroundStyle(.textSecondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .opacity(subtitle.isEmpty ? 0 : 1)
@@ -345,7 +350,7 @@ struct ProfileSwitcherView: View {
         .overlay {
             if viewModel.switchingID == choice.id || viewModel.enteringID == choice.id {
                 Circle()
-                    .fill(Color.black.opacity(0.35))
+                    .fill(.overlayScrim)
                 ProgressView().tint(Color.accentColor)
             }
         }
@@ -366,7 +371,7 @@ struct ProfileSwitcherView: View {
 
     private func profileCardBackground(isSelected: Bool) -> some View {
         RoundedRectangle(cornerRadius: profileCardCornerRadius, style: .continuous)
-            .fill(PlinxBrand.surface)
+            .fill(.surfaceSolid)
             .shadow(
                 color: isSelected ? Color.accentColor.opacity(0.28) : Color.black.opacity(0.28),
                 radius: isSelected ? 18 : 12,
@@ -378,7 +383,7 @@ struct ProfileSwitcherView: View {
     private func profileCardBorder(isSelected: Bool) -> some View {
         RoundedRectangle(cornerRadius: profileCardCornerRadius, style: .continuous)
             .strokeBorder(
-                isSelected ? Color.accentColor : Color.white.opacity(0.08),
+                isSelected ? Color.accentColor : Color.strokeHairline,
                 lineWidth: isSelected ? 2.5 : 1
             )
     }
@@ -387,15 +392,15 @@ struct ProfileSwitcherView: View {
     private func profileStatusBadge(isSelected: Bool, isProtected: Bool) -> some View {
         if isProtected {
             Image(systemName: "lock.fill")
-                .font(.system(size: 12, weight: .bold))
+                .font(.badge)
                 .foregroundStyle(Color.textSupporting)
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(Color.black.opacity(0.4)))
+                .background(Circle().fill(.badgeBackground))
                 .padding(10)
                 .accessibilityHidden(true)
         } else if isSelected {
             Image(systemName: "checkmark")
-                .font(.system(size: 12, weight: .heavy))
+                .font(.badge)
                 .foregroundStyle(PlinxBrand.shell)
                 .frame(width: 26, height: 26)
                 .background(Circle().fill(Color.accentColor))
@@ -411,10 +416,10 @@ struct ProfileSwitcherView: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("auth.profile.pin.title")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
+                        .font(.sectionTitle)
+                        .foregroundStyle(.textPrimary)
                     Text("auth.profile.pin.prompt \(choice.name)")
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(.textSecondary)
                 }
                 Spacer(minLength: 0)
                 PlinxChromeButton(systemImage: "xmark") {
@@ -427,15 +432,12 @@ struct ProfileSwitcherView: View {
                 .textContentType(.password)
                 .focused($isPinFieldFocused)
                 .font(.title2.monospacedDigit())
-                .foregroundStyle(.white)
+                .foregroundStyle(.textPrimary)
                 .padding()
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                )
+                .plinxGlass(.control(.compact), in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.accentColor.opacity(isPinFieldFocused ? 0.8 : 0.35), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Radius.compact, style: .continuous)
+                        .stroke(isPinFieldFocused ? Color.accentColor.opacity(0.8) : Color.strokeAccent, lineWidth: 1)
                 )
                 .accessibilityIdentifier("profileSwitcher.pin.field")
 
@@ -462,26 +464,18 @@ struct ProfileSwitcherView: View {
         .onAppear { isPinFieldFocused = true }
     }
 
+    /// The onboarding error message, then Retry in the secondary role.
     private func errorCard(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(message)
-                .foregroundStyle(.white)
+            PlinxOnboardingErrorMessage(message: message, accessibilityIdentifier: "profileSwitcher.error")
             Button {
                 Task { await viewModel.load() }
             } label: {
                 Text("common.actions.retry")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(PlinxBrand.lime)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
+            .buttonStyle(.plinx(.secondary, width: .fit))
             .accessibilityIdentifier("profileSwitcher.retry")
         }
-        .padding()
-        .background(Color.white.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 

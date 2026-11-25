@@ -235,10 +235,11 @@ extension View {
 
         func body(content: Content) -> some View {
             content
-                .overlay {
-                    RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .stroke(isFocused ? Color.white.opacity(0.8) : .clear, lineWidth: 2)
-                }
+                .plinxFocusSurface(
+                    isSelected: false,
+                    isFocused: isFocused,
+                    style: .tvSettings(cornerRadius: Radius.card)
+                )
                 .focusable()
                 .focused($isFocused)
         }

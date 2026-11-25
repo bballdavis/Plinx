@@ -223,7 +223,7 @@
                             viewModel.removeEntry(entry, from: field)
                         } label: {
                             Image(systemName: "minus.circle.fill")
-                                .foregroundStyle(.red)
+                                .foregroundStyle(.destructive)
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(Text("media.metadata.remove"))

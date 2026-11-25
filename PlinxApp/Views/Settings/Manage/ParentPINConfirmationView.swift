@@ -61,7 +61,7 @@ struct ParentPINConfirmationView: View {
                     if let message {
                         Text(verbatim: message)
                             .font(.facts)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(.destructive)
                             .multilineTextAlignment(.center)
                             .accessibilityIdentifier("managePIN.message")
                     }

@@ -48,7 +48,7 @@ struct CustomServerAddressView: View {
                     if let error = model.error {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .font(.facts)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(.destructive)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -113,7 +113,7 @@ struct CustomServerAddressView: View {
 
                     if let error = model.error {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
+                            .foregroundStyle(.destructive)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
@@ -174,7 +174,7 @@ struct CustomServerAddressView: View {
                 if let error = model.error {
                     Section {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
+                            .foregroundStyle(.destructive)
                     }
                 }
 

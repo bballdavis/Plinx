@@ -300,13 +300,8 @@ private struct FilterOptionsContent<Content: View>: View {
 
     var body: some View {
         if isLoading {
-            VStack(spacing: 12) {
-                ProgressView()
-                Text("library.browse.filters.loading")
-                    .font(.facts)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            PlinxLoadingStateView(role: .content, label: LocalizedStringResource("library.browse.filters.loading"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if errorMessage != nil {
             PlinxStateView(.error)
         } else if isEmpty {

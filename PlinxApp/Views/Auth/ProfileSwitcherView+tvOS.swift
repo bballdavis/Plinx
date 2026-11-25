@@ -233,8 +233,8 @@ struct ProfileSwitcherView: View {
             .padding(.horizontal, 24)
             .frame(minHeight: 72)
             .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(PlinxBrand.surface.opacity(0.98))
+                RoundedRectangle(cornerRadius: Radius.controlLarge, style: .continuous)
+                    .fill(Color.surfaceSolid.opacity(0.98))
             )
         }
         .onMoveCommand { direction in
@@ -244,7 +244,7 @@ struct ProfileSwitcherView: View {
         .plinxTVFocusButton(
             style: PlinxFocusSurfaceStyle(
                 focusedScale: 1.025,
-                cornerRadius: 20,
+                cornerRadius: Radius.controlLarge,
                 focusedFillOpacity: 0.1
             )
         )
@@ -263,12 +263,12 @@ struct ProfileSwitcherView: View {
                 Image(systemName: "rectangle.portrait.and.arrow.right")
             }
             .font(.system(size: 25, weight: .semibold, design: .rounded))
-            .foregroundStyle(Color.red.opacity(0.9))
+            .foregroundStyle(Color.destructive.opacity(0.9))
             .padding(.horizontal, 24)
             .frame(minHeight: 72)
             .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(PlinxBrand.surface.opacity(0.98))
+                RoundedRectangle(cornerRadius: Radius.controlLarge, style: .continuous)
+                    .fill(Color.surfaceSolid.opacity(0.98))
             )
         }
         .focused($isLogoutFocused)
@@ -279,7 +279,7 @@ struct ProfileSwitcherView: View {
         .plinxTVFocusButton(
             style: PlinxFocusSurfaceStyle(
                 focusedScale: 1.025,
-                cornerRadius: 20,
+                cornerRadius: Radius.controlLarge,
                 focusedFillOpacity: 0.1
             )
         )
@@ -325,7 +325,7 @@ struct ProfileSwitcherView: View {
             VStack(alignment: .leading, spacing: 16) {
                 avatar(for: choice)
                     .frame(height: 230)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.controlLarge, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(choice.name)
@@ -346,8 +346,8 @@ struct ProfileSwitcherView: View {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(
                         isFocused
-                            ? PlinxBrand.surface.opacity(1)
-                            : PlinxBrand.surface.opacity(isSelected ? 0.94 : 0.78)
+                            ? Color.surfaceSolid.opacity(1)
+                            : Color.surfaceSolid.opacity(isSelected ? 0.94 : 0.78)
                     )
             )
         }
@@ -444,19 +444,19 @@ struct ProfileSwitcherView: View {
                     .padding(.horizontal, 22)
                     .frame(minHeight: 66)
                     .background(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(PlinxBrand.surface)
+                        RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                            .fill(Color.surfaceSolid)
                     )
             }
             .plinxTVFocusButton(
-                style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.1)
+                style: PlinxFocusSurfaceStyle(cornerRadius: Radius.row, focusedFillOpacity: 0.1)
             )
             .accessibilityIdentifier("profileSwitcher.retry")
         }
         .padding(22)
         .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(PlinxBrand.surface.opacity(0.72))
+            RoundedRectangle(cornerRadius: Radius.glass, style: .continuous)
+                .fill(Color.surfaceSolid.opacity(0.72))
         )
     }
 
@@ -483,13 +483,13 @@ struct ProfileSwitcherView: View {
                     .foregroundStyle(.white)
                     .frame(width: 420, height: 60)
                     .background(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(PlinxBrand.surface)
+                        RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                            .fill(Color.surfaceSolid)
                     )
             }
             .focused($pinFocusTarget, equals: .cancel)
             .plinxTVFocusButton(
-                style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.08)
+                style: PlinxFocusSurfaceStyle(cornerRadius: Radius.row, focusedFillOpacity: 0.08)
             )
             .accessibilityIdentifier("profileSwitcher.pin.cancel")
             .plinxDesignSemantic("darkPlinxPINCancel")
@@ -505,7 +505,7 @@ struct ProfileSwitcherView: View {
         HStack(spacing: 14) {
             ForEach(0 ..< 4, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .fill(PlinxBrand.surface)
+                    .fill(Color.surfaceSolid)
                     .frame(width: 82, height: 64)
                     .overlay {
                         Text(index < viewModel.pin.count ? "•" : "")
@@ -548,13 +548,13 @@ struct ProfileSwitcherView: View {
                 .foregroundStyle(.white)
                 .frame(width: 128, height: 62)
                 .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(PlinxBrand.surface)
+                    RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                        .fill(Color.surfaceSolid)
                 )
         }
         .focused($pinFocusTarget, equals: .digit(digit))
         .plinxTVFocusButton(
-            style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.12)
+            style: PlinxFocusSurfaceStyle(cornerRadius: Radius.row, focusedFillOpacity: 0.12)
         )
         .disabled(viewModel.switchingID != nil)
         .accessibilityIdentifier("profileSwitcher.pin.key.\(digit)")
@@ -569,13 +569,13 @@ struct ProfileSwitcherView: View {
                 .foregroundStyle(.white)
                 .frame(width: 128, height: 62)
                 .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(PlinxBrand.surface)
+                    RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                        .fill(Color.surfaceSolid)
                 )
         }
         .focused($pinFocusTarget, equals: .delete)
         .plinxTVFocusButton(
-            style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.12)
+            style: PlinxFocusSurfaceStyle(cornerRadius: Radius.row, focusedFillOpacity: 0.12)
         )
         .disabled(viewModel.pin.isEmpty)
         .accessibilityIdentifier("profileSwitcher.pin.delete")

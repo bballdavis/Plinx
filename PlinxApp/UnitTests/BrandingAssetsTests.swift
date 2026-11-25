@@ -226,6 +226,7 @@ final class BrandingAssetsTests: XCTestCase {
             ("PlinxPlaceholderView(", "deleted: no app caller (step 9)"),
             ("PlinxieLoadingView(", "use PlinxLoadingIndicator (step 9)"),
             ("cardCornerRadius", "use Radius.card (step 9)"),
+            (".buttonStyle(.borderedProminent)", "use .plinx(.primary) (step 8)"),
         ]
         // Kid-facing screens draw empty, error, offline and unavailable states with PlinxStateView (step 7).
         // Live TV is unreachable until its own design (decision 9), and Debug test harnesses are not shipped

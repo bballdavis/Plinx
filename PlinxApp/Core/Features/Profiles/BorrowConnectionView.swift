@@ -38,7 +38,7 @@ struct BorrowConnectionView: View {
         List {
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.destructive)
             }
             if candidates.isEmpty {
                 Text("profiles.borrow.empty")

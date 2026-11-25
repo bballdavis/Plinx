@@ -94,7 +94,7 @@ struct PlinxOnboardingStepIndicator: View {
                         .fill(
                             candidate.rawValue <= step.rawValue
                                 ? Color.accentColor
-                                : Color.white.opacity(0.18)
+                                : Color.strokeSubtle
                         )
                         .frame(width: isExpanded ? 32 : 22, height: isExpanded ? 5 : 4)
                 }
@@ -165,7 +165,7 @@ struct PlinxOnboardingNextStepsCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(LocalizedStringKey(row.titleKey), tableName: "Plinx")
                             .font(.system(.title3, design: .rounded, weight: .bold))
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(.textPrimary)
                         Text(LocalizedStringKey(row.detailKey), tableName: "Plinx")
                             .font(.system(.callout, design: .rounded, weight: .medium))
                             .foregroundStyle(Color.textSupporting)
@@ -178,12 +178,12 @@ struct PlinxOnboardingNextStepsCard: View {
         .padding(32)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(PlinxBrand.surface)
+            RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
+                .fill(.surfaceSolid)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+            RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
+                .stroke(.strokeHairline, lineWidth: 1)
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("onboarding.nextSteps")
@@ -240,18 +240,18 @@ struct PlinxOnboardingErrorMessage: View {
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(.warning)
         }
-        .foregroundStyle(Color.white)
+        .foregroundStyle(.textPrimary)
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(PlinxBrand.surface)
+            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                .fill(.surfaceSolid)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(Color.orange.opacity(0.45), lineWidth: 1)
+            RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                .stroke(Color.warning.opacity(0.45), lineWidth: 1)
         )
         .accessibilityIdentifier(accessibilityIdentifier)
     }

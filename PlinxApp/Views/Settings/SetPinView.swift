@@ -27,7 +27,7 @@ struct SetPinView: View {
                     } icon: {
                         Image(systemName: "checkmark.shield.fill")
                     }
-                        .foregroundStyle(.green)
+                        .foregroundStyle(.success)
                     Button(role: .destructive) {
                         removePIN()
                     } label: {
@@ -49,8 +49,8 @@ struct SetPinView: View {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(stepTitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.facts)
+                        .foregroundStyle(.textSecondary)
 
                     HStack {
                         Group {
@@ -90,8 +90,8 @@ struct SetPinView: View {
 
                     if entryError {
                         Text(errorMessage)
-                            .font(.caption)
-                            .foregroundStyle(.red)
+                            .font(.cardMetadata)
+                            .foregroundStyle(.destructive)
                     }
 
                     Button {
@@ -108,8 +108,7 @@ struct SetPinView: View {
                     .buttonStyle(PlinxSettingsActionButtonStyle())
                     .focusEffectDisabled()
                     #else
-                    .buttonStyle(.borderedProminent)
-                    .tint(.accentColor)
+                    .buttonStyle(.plinx(.primary))
                     #endif
                     .disabled(activeEntryValue.count < 4)
                 }

@@ -59,7 +59,7 @@ struct JellyfinAuthenticationView: View {
 
                             title
                                 .font(.system(size: layout.titleSize, weight: .heavy, design: .rounded))
-                                .foregroundStyle(Color.white)
+                                .foregroundStyle(.textPrimary)
                                 .minimumScaleFactor(0.8)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.isHeader)
@@ -106,13 +106,13 @@ struct JellyfinAuthenticationView: View {
                     VStack(spacing: 14) {
                         PlinxOnboardingGrownUpEyebrow(isExpanded: true)
                         title
-                            .font(.system(size: 56, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color.white)
+                            .font(.heroTitle)
+                            .foregroundStyle(.textPrimary)
                             .multilineTextAlignment(.center)
                             .accessibilityAddTraits(.isHeader)
                         subtitle
                             .font(.system(size: 27, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color.white.opacity(0.78))
+                            .foregroundStyle(.textSupporting)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: 1_100)
                     }
@@ -263,7 +263,7 @@ struct JellyfinAuthenticationView: View {
             HStack(spacing: 12) {
                 if isLoading {
                     ProgressView()
-                        .tint(Color.white)
+                        .tint(.textPrimary)
                 }
                 Text(title)
                     .lineLimit(1)
@@ -284,7 +284,7 @@ struct JellyfinAuthenticationView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: code)
                     .font(.system(.largeTitle, design: .monospaced).bold())
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(.textPrimary)
                 #if !os(tvOS)
                     .textSelection(.enabled)
                 #endif
@@ -335,7 +335,7 @@ struct JellyfinAuthenticationView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(server.name)
                                 .font(.system(.headline, design: .rounded, weight: .bold))
-                                .foregroundStyle(Color.white)
+                                .foregroundStyle(.textPrimary)
                             Text(server.url.absoluteString)
                                 .font(.system(.footnote, design: .rounded, weight: .medium))
                                 .foregroundStyle(Color.textSupporting)
@@ -387,16 +387,16 @@ private extension View {
         #else
         textFieldStyle(.plain)
             .font(.system(.body, design: .rounded, weight: .semibold))
-            .foregroundStyle(Color.white)
+            .foregroundStyle(.textPrimary)
             .tint(Color.accentColor)
             .padding(.horizontal, 16)
             .frame(minHeight: 54)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(PlinxBrand.surface)
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                    .fill(.surfaceSolid)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                     .stroke(Color.white.opacity(0.12), lineWidth: 1)
             )
         #endif

@@ -80,7 +80,7 @@ struct ProviderSelectionView: View {
 
                             Text(Self.title)
                                 .font(.system(size: layout.titleSize, weight: .heavy, design: .rounded))
-                                .foregroundStyle(Color.white)
+                                .foregroundStyle(.textPrimary)
                                 .minimumScaleFactor(0.8)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.isHeader)
@@ -153,7 +153,7 @@ struct ProviderSelectionView: View {
                 HStack(spacing: 4) {
                     Text(Self.helpLabel)
                         .font(.system(.footnote, design: .rounded, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.62))
+                        .foregroundStyle(.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     PlinxSignInInformationButton(isCompact: true) {
                         isShowingInformation = true
@@ -193,13 +193,13 @@ struct ProviderSelectionView: View {
                 VStack(spacing: 14) {
                     PlinxOnboardingGrownUpEyebrow(isExpanded: true)
                     Text(Self.title)
-                        .font(.system(size: 56, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.white)
+                        .font(.heroTitle)
+                        .foregroundStyle(.textPrimary)
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("providerSelection.title")
                     Text(Self.subtitle)
                         .font(.system(size: 27, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.78))
+                        .foregroundStyle(.textSupporting)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 1_100)
                 }

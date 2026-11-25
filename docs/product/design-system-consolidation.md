@@ -7,8 +7,8 @@ values, radius tokens, `PlinxTheme` and `Background.colorset` retired) and
 step 4 (`plinxGlass` roles, `plinxCardFocus`, the focus surface in PlinxUI)
 and step 5 (one `PlinxButtonStyle`), step 6 (one `PlinxMediaCard` through
 `MediaItemCard`), step 7 (one `PlinxStateView`) and step 9 have landed. Of
-step 8, areas 1 to 3 and the downloads and offline part of area 5 have landed
-(see the notes under step 8); area 4 and the rest of area 5 are still to do. Until a step below lands, the code wins over this page. Each step updates [branding](branding.md) in the
+step 8, areas 1 to 3 and area 5 have landed (see the notes under step 8);
+area 4, the player overlays and panels, is still to do. Until a step below lands, the code wins over this page. Each step updates [branding](branding.md) in the
 same change, and branding stays the canonical description of the Plinx look.
 
 This page audits where the app still looks like Strimr, or like several apps
@@ -886,6 +886,30 @@ layout metrics, glyph sizes, and the system `ProgressView`s, which the app's
 root `PlinxProgressViewStyle` already draws as the Plinx beacon. No screen
 applies `unavailableWhenOffline()` today, so the offline state with its new
 action shows only where a screen opts in.
+
+**Area 5, the rest, landed (2026-11-25):** toasts, Apple TV task modals,
+the Apple TV library filters, the Manage sheets, the profile switcher and
+profile pages, onboarding and sign-in, and the settings subpages draw with
+tokens and components; settings layout did not change. Set PIN's system
+bordered button became `PlinxButtonStyle(.primary)`, so no source uses
+`.borderedProminent` and `BrandingAssetsTests` now fails on it. The profile
+picker's hand-drawn lime Retry became the onboarding error message with a
+secondary Retry; its badges, PIN field and copy use tokens. Onboarding
+headlines moved to `PlinxBrandLayoutMetrics`, and the Apple TV provider and
+Jellyfin headlines use `heroTitle` (the same 56 bold). The Apple TV profile
+switcher and settings chrome took only tokens of the same value (radii,
+`surfaceSolid`, `destructive`, the button label fonts), apart from the
+settings row fill (7% to `surfaceSubtle`'s 8%) and the off toggle glyph (58%
+to `textTertiary`'s 55%). Task-modal reading cards on Apple TV now focus with
+`.tvSettings` instead of a white outline. Left as they are, with the reason:
+text in system List and Form rows keeps `.secondary` and `.tertiary`, which
+follow a focused Apple TV row; row buttons inside lists keep `.plain` or
+`.borderless` (no Plinx role fits an inline row control); glyph sizes and
+spacing that are layout; shadows, which have no token; the Apple TV sign-in
+portal and the Apple TV profile switcher's hand-drawn focus treatments, which
+cannot be checked without an Apple TV runtime; Match and subtitle search's
+`.tint(.secondary)` search buttons. All Apple TV changes are compile-checked
+only.
 
 ### Step 9: Delete leftovers and update the docs
 

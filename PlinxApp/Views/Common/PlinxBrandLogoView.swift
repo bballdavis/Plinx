@@ -45,6 +45,9 @@ enum PlinxBrandLayoutMetrics {
     static let signInExpandedLogoWidth: CGFloat = 176
     static let signInCompactTitleSize: CGFloat = 40
     static let signInExpandedTitleSize: CGFloat = 58
+    /// The headline of the profile and server choices in onboarding, compact and expanded.
+    static let onboardingCompactTitleSize: CGFloat = 36
+    static let onboardingExpandedTitleSize: CGFloat = 52
     static let homeHeaderLogoGapReductionFactor: CGFloat = 0.5
 
     private static let homeHeaderMarkX: CGFloat = 47.40579710144927

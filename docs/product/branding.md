@@ -967,6 +967,16 @@ Plex first, with the shared focus treatment.
 
 - Use a 132-point lockup and 40-point headline on compact layouts; use a
   176-point lockup and 58-point headline on expanded layouts.
+- Profile and server choice use a 36-point headline on compact layouts and
+  52 points on expanded ones (`PlinxBrandLayoutMetrics`). Copy uses the text
+  roles (`textPrimary`, `textSupporting`, `textSecondary`), cards and fields
+  the `surfaceSolid` fill with the `strokeHairline` outline, and an onboarding
+  error is `PlinxOnboardingErrorMessage` (`warning` icon and outline on
+  `surfaceSolid`, `Radius.control`). The profile picker's load error shows that
+  message with Retry in `PlinxButtonStyle(.secondary)`; its lock and active
+  badges use the `badge` font on `badgeBackground` and the accent; its PIN
+  field is compact control glass with an accent outline.
+- The information sheet's sample-library entry is `PlinxButtonStyle(.secondary)`.
 - Keep Continue with Plex as the one primary action on the Plex sign-in
   screen. Larger iPad layouts may place the existing What happens next summary
   beside or below the copy. When sign-in is pushed from provider choice, it
@@ -1203,6 +1213,20 @@ Rules:
   (a medium sheet on iPhone and iPad, a dialog on Apple TV) with the parental
   gate's secure number entry or digit pad, a destructive Confirm and a Cancel.
   Wrong-PIN and lockout messages are red caption text under the entry.
+- Settings and Manage keep their layout (settings structure owns it) and take
+  only tokens and components: status text uses `success` (connected, PIN set),
+  `warning` (relay, unreachable) and `destructive` (errors); small posters in
+  rows use `Radius.badge`; Set PIN's Next and Save are
+  `PlinxButtonStyle(.primary)` on iPhone and iPad. Text inside system List and
+  Form rows keeps the hierarchical `.secondary` and `.tertiary` styles, which
+  follow the row and a focused Apple TV row; tokens apply to surfaces Plinx
+  draws itself. On Apple TV the settings rows fill with `surfaceSubtle`, the
+  toggle glyph uses the `buttonLabel` size with `textTertiary` when off, and
+  the settings action button uses `secondaryButtonLabel` in `textPrimary`.
+- A toast's icon is `success` or `warning`. Reading cards in Apple TV task
+  modals take the settings focus surface (`.tvSettings`) when focused, and the
+  Apple TV library filter sheet shows the content beacon while its options
+  load.
 
 ## Profile Selection
 
@@ -1554,6 +1578,8 @@ Run these when branding, theme, assets, or branded shell behavior changes:
   player header
 - relevant `Packages/PlinxUI` snapshot tests, on a 3x iPhone simulator (they
   skip on a 2x one; see `docs/development/ui-testing.md`)
+- `PlinxApp/UITests/DesignAreaCaptureUITests.swift`: before-and-after
+  captures of the screens a restyle touches, one test per step 8 area
 - targeted UI tests for changed surfaces
 
 Recommended additions when the visual language evolves materially:

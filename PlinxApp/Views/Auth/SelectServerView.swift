@@ -98,8 +98,13 @@ struct SelectServerView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("serverSelection.title")
-                .font(.system(size: isExpanded ? 52 : 36, weight: .heavy, design: .rounded))
-                .foregroundStyle(Color.white)
+                .font(.system(
+                    size: isExpanded
+                        ? PlinxBrandLayoutMetrics.onboardingExpandedTitleSize
+                        : PlinxBrandLayoutMetrics.onboardingCompactTitleSize,
+                    weight: .heavy
+                ))
+                .foregroundStyle(.textPrimary)
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             Text("serverSelection.multiple.subtitle")
@@ -156,8 +161,8 @@ struct SelectServerView: View {
                 .foregroundStyle(Color.accentColor)
                 .padding(.bottom, 4)
             Text("serverSelection.empty.title")
-                .font(.system(.title3, design: .rounded, weight: .bold))
-                .foregroundStyle(.white)
+                .font(.sectionTitle)
+                .foregroundStyle(.textPrimary)
             Text("serverSelection.empty.description")
                 .foregroundStyle(Color.textSupporting)
                 .multilineTextAlignment(.center)
@@ -166,7 +171,7 @@ struct SelectServerView: View {
             } label: {
                 HStack {
                     if viewModel.isLoading {
-                        ProgressView().tint(.white)
+                        ProgressView().tint(.textPrimary)
                     }
                     Text("serverSelection.retry")
                         .fontWeight(.semibold)
@@ -241,7 +246,7 @@ struct SelectServerView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(server.name)
                         .font(.system(isTV ? .title3 : .headline, design: .rounded, weight: .heavy))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(.textPrimary)
                     ServerConnectionSummary(state: viewModel.probeState(of: server))
                         .font(.system(isTV ? .callout : .subheadline, design: .rounded, weight: .medium))
                 }
@@ -250,14 +255,14 @@ struct SelectServerView: View {
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: isTV ? 34 : 24, weight: .semibold))
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.white.opacity(0.4))
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.textTertiary)
             }
             .padding(isTV ? 28 : 14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(shape.fill(PlinxBrand.surface))
+            .background(shape.fill(.surfaceSolid))
             .overlay(
                 shape.strokeBorder(
-                    isSelected ? Color.accentColor.opacity(0.7) : Color.white.opacity(0.08),
+                    isSelected ? Color.accentColor.opacity(0.7) : Color.strokeHairline,
                     lineWidth: isSelected ? 2 : 1
                 )
             )

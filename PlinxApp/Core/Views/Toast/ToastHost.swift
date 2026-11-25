@@ -153,8 +153,8 @@ private struct ToastView: View {
 
     private var iconColor: Color {
         switch toast.style {
-        case .success: .green
-        case .failure: .yellow
+        case .success: .success
+        case .failure: .warning
         }
     }
 

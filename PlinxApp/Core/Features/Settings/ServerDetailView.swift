@@ -121,11 +121,11 @@ struct ServerStatusText: View {
         guard session.isEnabled else { return .secondary }
         switch session.status {
         case .ready:
-            return connectionKind == .relay ? .orange : .green
+            return connectionKind == .relay ? .warning : .success
         case .connecting:
             return .secondary
         case .unreachable, .needsReauthentication:
-            return .orange
+            return .warning
         }
     }
 }
