@@ -916,8 +916,22 @@ Status:
   `Views/Settings/Sections/`. Settings opens as a full-screen cover on iPad in
   regular width; the style is fixed when Settings opens, and the gate in the
   cover has a close button because a cover cannot be swiped away. Settings
-  draws its own header and close button. Apple TV keeps its single list until
-  step 3.
+  draws its own header and close button.
+- **Step 2 landed.** Each section is one page built from `Section`s inside
+  `PlinxSettingsPage`, so all layouts render the same content. One
+  `LibrariesSettingsView` (Show Collections; each library's Show toggle and
+  Recommended Rows) replaced Visible Libraries and Library Views, and
+  Recommended-row settings are keyed by `LibraryIdentity.stableKey` with
+  `LibraryViewSettingKeys` reading and migrating plain ids. Playback and Audio
+  are one section with an Advanced Playback subpage; theme music is added and
+  capped at the volume limit (`ThemeMusicVolume.level(cappedAt:)`). Downloads
+  and storage holds the storage page's content and pushes Manage Downloads
+  under the Settings gate. `AccountsSettingsView` holds the accounts, Add,
+  Switch profile, a direct Manage profiles entry and Log Out (last), and the
+  `PlinxAccountsSettingsView` wrapper is deleted. About shows the version and
+  build. Section footers name where a setting applies. Seerr stays out of
+  Requests (`RequestsSettingsGroup.isSeerrKidFlowAvailable`). Apple TV keeps
+  its single list, now linking to these pages, until step 3.
 
 1. **Section model and shells.** `SettingsSection`; `PlinxSettingsView`
    becomes the gated shell with the iPhone section menu and the iPad sidebar;

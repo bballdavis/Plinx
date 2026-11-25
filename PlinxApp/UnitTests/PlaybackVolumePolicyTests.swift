@@ -9,6 +9,18 @@ final class PlaybackVolumePolicyTests: XCTestCase {
         XCTAssertEqual(PlaybackSettings.clampVolumePercent(70), 70)
     }
 
+    // MARK: - Theme music
+
+    /// Theme music on detail pages is new parent-facing audio: it never plays louder than the player's cap.
+    func test_themeMusicNeverExceedsThePlayerCap() {
+        XCTAssertEqual(ThemeMusicVolume.off.level(cappedAt: 1), 0)
+        XCTAssertEqual(ThemeMusicVolume.high.level(cappedAt: 1), ThemeMusicVolume.high.level, accuracy: 0.001)
+        XCTAssertEqual(ThemeMusicVolume.high.level(cappedAt: 0.3), 0.3, accuracy: 0.001)
+        XCTAssertEqual(ThemeMusicVolume.low.level(cappedAt: 0.3), ThemeMusicVolume.low.level, accuracy: 0.001)
+        XCTAssertEqual(ThemeMusicVolume.medium.level(cappedAt: 0), 0, "A muted cap mutes theme music")
+        XCTAssertEqual(ThemeMusicVolume.medium.level(cappedAt: -1), 0)
+    }
+
     // MARK: - PlayerController volume cap
 
     func test_playerStartsAtTheDefaultCapBeforeTheSettingArrives() {

@@ -297,7 +297,8 @@ migrates those values when libraries load:
 lost either way. Turning a library back on removes its stable key; when an
 ambiguous plain ID was hiding it, that ID is replaced by the stable keys of
 the other libraries that share it, so they stay hidden. Library visibility
-(`Visible Libraries`) is a separate, per-profile setting and always wins: a
+(Show in Plinx on Settings > Kids and content > Libraries) is a separate,
+per-profile setting and always wins: a
 hidden library is left out of Home whatever these keys say.
 
 ## Library Recommendations
@@ -335,10 +336,17 @@ which reads through the library's `MediaServices` (so `SafeMediaServices`
 filters every page) and asks the gate again for each title. The model passes
 the server's rows through the gate before the projection and every row again
 before publishing, so nothing it assigns bypasses the parent's policy.
-Settings > Library Views lists a library's rows through the same model, so
+Settings > Kids and content > Libraries > Recommended Rows lists a library's
+rows through the same model (`LibraryRecommendSectionsLoader`), so
 parents can hide and reorder Plinx's rows too; when the server's rows fail,
 it shows the error rather than a list of Plinx rows alone, which would drop
-the saved order of the server's rows.
+the saved order of the server's rows. The row choices are
+stored in `plinx.libraryViewSettings.v1` under `LibraryIdentity.stableKey`;
+entries written under the plain library id before the settings restructure
+are still read, and `LibraryViewSettingKeys.migrateStoredKeys` moves each one
+to the stable key of the one library that has that id once every enabled
+server's libraries are loaded (Home runs it next to the Home keys). An id that
+several libraries share stays as stored.
 
 **See all.** On iPhone and iPad a row's title opens `PlinxHubDetailView`, the
 one "see all" page for library rows and for related rows on a title's

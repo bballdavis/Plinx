@@ -3,7 +3,8 @@ import PlinxUI
 import SwiftUI
 
 /// The first page of a Settings section. Every layout renders these; only
-/// the shell around them differs (`PlinxSettingsShells.swift`).
+/// the shell around them differs (`PlinxSettingsShells.swift`, and the Apple TV
+/// split in Platform/tvOS/Settings).
 struct SettingsSectionPage: View {
     let section: SettingsSection
 
@@ -24,7 +25,7 @@ struct SettingsSectionPage: View {
             DownloadsStorageSettingsPage()
             #endif
         case .accounts:
-            AccountsServersSettingsPage()
+            AccountsSettingsView()
         case .requests:
             RequestsSettingsPage()
         case .manage:
@@ -48,6 +49,9 @@ extension PlinxSettingsPage {
 // MARK: - 1. Kids and content
 
 struct KidsContentSettingsPage: View {
+    @Environment(SettingsManager.self) private var settingsManager
+    @Environment(LibraryStore.self) private var libraryStore
+
     @AppStorage(PlinxSafetyPreferences.maxMovieRatingKey)
     private var maxMovieRatingRaw = PlinxSafetyPreferences.defaultMovieRating.rawValue
     @AppStorage(PlinxSafetyPreferences.maxTVRatingKey)
@@ -63,51 +67,55 @@ struct KidsContentSettingsPage: View {
                     Text("settings.safety.movie.rating.title", tableName: "Plinx"),
                     systemImage: "film.fill",
                     selection: $maxMovieRatingRaw,
-                    options: PlinxRating.movieRatings.map(\.rawValue)
+                    options: PlinxRating.movieRatings.map(\.rawValue),
+                    identifier: "settings.rating.movie",
+                    optionIdentifier: { "settings.rating.choice.\($0)" },
+                    pageIdentifier: "settings.rating.screen"
                 ) { rating in
                     Text(verbatim: rating)
                 }
-                .accessibilityIdentifier("settings.rating.movie")
 
                 PlinxSettingsChoice(
                     Text("settings.safety.tv.rating.title", tableName: "Plinx"),
                     systemImage: "tv.fill",
                     selection: $maxTVRatingRaw,
-                    options: PlinxRating.tvRatings.map(\.rawValue)
+                    options: PlinxRating.tvRatings.map(\.rawValue),
+                    identifier: "settings.rating.tv",
+                    optionIdentifier: { "settings.rating.choice.\($0)" },
+                    pageIdentifier: "settings.rating.screen"
                 ) { rating in
                     Text(verbatim: rating)
                 }
-                .accessibilityIdentifier("settings.rating.tv")
 
                 PlinxSettingsToggle(
                     Text("settings.safety.excludeUnrated.title", tableName: "Plinx"),
                     systemImage: "nosign",
-                    isOn: $excludeUnrated
+                    isOn: $excludeUnrated,
+                    identifier: "settings.rating.excludeUnrated"
                 )
-                .accessibilityIdentifier("settings.rating.excludeUnrated")
             } header: {
-                Text("settings.safety.title", tableName: "Plinx")
+                Text("settings.kids.ratings.section", tableName: "Plinx")
             } footer: {
-                Text("settings.safety.excludeUnrated.description", tableName: "Plinx")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("settings.kids.ratings.footer", tableName: "Plinx")
+                    Text("settings.safety.excludeUnrated.description", tableName: "Plinx")
+                    Text(.everyProfile)
+                }
             }
 
             Section {
                 PlinxSettingsLink(
-                    Text("settings.libraries.title", tableName: "Plinx"),
+                    Text("settings.kids.libraries.section", tableName: "Plinx"),
                     systemImage: "square.grid.2x2.fill",
+                    value: LibrariesSettingsSummary(settingsManager: settingsManager, libraryStore: libraryStore).text,
                     identifier: "settings.libraries"
                 ) {
-                    VisibleLibrariesView()
-                }
-                PlinxSettingsLink(
-                    Text("settings.libraryViews.title", tableName: "Plinx"),
-                    systemImage: "rectangle.3.group.fill",
-                    identifier: "settings.libraryViews"
-                ) {
-                    LibraryViewsSettingsView()
+                    LibrariesSettingsView()
                 }
             } header: {
                 Text("settings.kids.libraries.section", tableName: "Plinx")
+            } footer: {
+                Text("settings.libraries.description", tableName: "Plinx")
             }
 
             Section {
@@ -126,52 +134,19 @@ struct KidsContentSettingsPage: View {
                 PlinxSettingsToggle(
                     Text("settings.navigation.showSearchInMainNavigation", tableName: "Plinx"),
                     systemImage: "magnifyingglass",
-                    isOn: $showSearchInMainNavigation
+                    isOn: $showSearchInMainNavigation,
+                    identifier: "settings.navigation.showSearch"
                 )
-                .accessibilityIdentifier("settings.navigation.showSearch")
             } header: {
                 Text("settings.kids.navigation.section", tableName: "Plinx")
+            } footer: {
+                Text(.everyProfile)
             }
         }
     }
 }
 
 // MARK: - 2. Playback and audio
-
-struct PlaybackAudioSettingsPage: View {
-    @Environment(SettingsManager.self) private var settingsManager
-
-    var body: some View {
-        PlinxSettingsPage(section: .playback) {
-            Section {
-                PlinxMaximumVolumeRow()
-            } header: {
-                Text("settings.playback.limits.section", tableName: "Plinx")
-            } footer: {
-                Text("settings.safety.maxVolume.description", tableName: "Plinx")
-            }
-
-            Section {
-                PlinxSettingsLink(
-                    Text("settings.playback.title"),
-                    systemImage: "play.rectangle.fill",
-                    identifier: "settings.playback"
-                ) {
-                    PlinxPlaybackSettingsView()
-                }
-                PlinxSettingsLink(
-                    Text("settings.playback.audio.title"),
-                    systemImage: "speaker.wave.3.fill",
-                    identifier: "settings.audio"
-                ) {
-                    PlinxAudioSettingsView()
-                }
-            } footer: {
-                Text(verbatim: PlinxSettingsCopy.playerFooter)
-            }
-        }
-    }
-}
 
 /// The volume cap: a slider on iPhone and iPad, minus and plus on Apple TV.
 struct PlinxMaximumVolumeRow: View {
@@ -203,20 +178,24 @@ struct PlinxMaximumVolumeRow: View {
             } label: {
                 Image(systemName: "minus")
             }
-            .plinxSettingsListButton()
-            .fixedSize()
+            .buttonStyle(PlinxSettingsActionButtonStyle())
+            .focusEffectDisabled()
+            .disabled(percent <= 0)
             .accessibilityLabel(Text("settings.safety.maxVolume.decrease", tableName: "Plinx"))
             .accessibilityIdentifier("settings.maxVolume.decrease")
+            .plinxSettingsFocus("settings.maxVolume.decrease", isDefault: true)
 
             Button {
                 settingsManager.setMaxVolumePercent(min(percent + Self.step, 100))
             } label: {
                 Image(systemName: "plus")
             }
-            .plinxSettingsListButton()
-            .fixedSize()
+            .buttonStyle(PlinxSettingsActionButtonStyle())
+            .focusEffectDisabled()
+            .disabled(percent >= 100)
             .accessibilityLabel(Text("settings.safety.maxVolume.increase", tableName: "Plinx"))
             .accessibilityIdentifier("settings.maxVolume.increase")
+            .plinxSettingsFocus("settings.maxVolume.increase", exitsLeft: false)
         }
         #else
         VStack(alignment: .leading, spacing: PlinxSettingsMetrics.rowSpacing) {
@@ -239,30 +218,38 @@ struct PlinxMaximumVolumeRow: View {
 #if !os(tvOS)
 struct DownloadsStorageSettingsPage: View {
     @Environment(SettingsManager.self) private var settingsManager
+    @Environment(DownloadManager.self) private var downloadManager
+    @Environment(OfflineCoordinator.self) private var offlineCoordinator
+    @State private var sizes = OfflineStorageSizes()
+    @State private var isConfirmingCacheClear = false
+    @State private var isConfirmingOtherDownloadsDeletion = false
 
     var body: some View {
         PlinxSettingsPage(section: .downloads) {
             Section {
                 PlinxSettingsToggle(
                     Text("settings.downloads.wifiOnly", tableName: "Plinx"),
+                    systemImage: "wifi",
                     isOn: Binding(
                         get: { settingsManager.downloads.wifiOnly },
                         set: { settingsManager.setDownloadWiFiOnly($0) }
-                    )
+                    ),
+                    description: Text("settings.downloads.wifiOnly.footer", tableName: "Plinx"),
+                    identifier: "settings.downloads.wifiOnly"
                 )
-                .accessibilityIdentifier("settings.downloads.wifiOnly")
 
                 PlinxSettingsChoice(
                     Text("settings.downloads.quality", tableName: "Plinx"),
+                    systemImage: "dial.medium.fill",
                     selection: Binding(
                         get: { settingsManager.downloads.qualityPreset },
                         set: { settingsManager.setDownloadQualityPreset($0) }
                     ),
-                    options: TranscodeQualityPreset.displayOrder
+                    options: TranscodeQualityPreset.displayOrder,
+                    identifier: "settings.downloads.quality"
                 ) { preset in
                     Text(verbatim: preset.title)
                 }
-                .accessibilityIdentifier("settings.downloads.quality")
             } header: {
                 Text("settings.downloads.title", tableName: "Plinx")
             } footer: {
@@ -270,134 +257,126 @@ struct DownloadsStorageSettingsPage: View {
             }
 
             Section {
-                PlinxSettingsLink(
-                    Text("settings.storage.title"),
-                    systemImage: "internaldrive.fill",
-                    identifier: "settings.storage"
-                ) {
-                    SettingsStorageView()
-                        .navigationBarTitleDisplayMode(.large)
-                        .background(Color.appBackground.ignoresSafeArea())
-                        .plinxSettingsChrome()
+                LabeledContent(
+                    "settings.storage.downloads",
+                    value: formatted(downloadManager.storageSummary.downloadsBytes)
+                )
+                LabeledContent("settings.storage.pinned", value: formatted(sizes.pinnedBytes))
+                LabeledContent("settings.storage.cache", value: formatted(sizes.cacheBytes))
+
+                PlinxSettingsChoice(
+                    Text("settings.storage.cacheLimit"),
+                    selection: Binding(
+                        get: { settingsManager.downloads.offlineCacheLimitMB },
+                        set: { settingsManager.setOfflineCacheLimit(megabytes: $0) }
+                    ),
+                    options: OfflineCacheLimit.allCases.map(\.rawValue)
+                ) { megabytes in
+                    Text(verbatim: OfflineCacheLimit(rawValue: megabytes)?.title ?? "")
+                }
+
+                Button("settings.storage.clearCache", role: .destructive) {
+                    isConfirmingCacheClear = true
+                }
+                .accessibilityIdentifier("settings.storage.clearCache")
+            } header: {
+                Text("settings.storage.title")
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("settings.storage.pinned.footer")
+                    Text("settings.storage.cache.footer")
                 }
             }
+
+            if !otherDownloads.isEmpty {
+                Section {
+                    LabeledContent(
+                        "offline.downloads.others",
+                        value: "\(otherDownloads.count) • \(formatted(otherDownloadsBytes))"
+                    )
+                    Button("settings.storage.deleteOtherDownloads", role: .destructive) {
+                        isConfirmingOtherDownloadsDeletion = true
+                    }
+                } footer: {
+                    Text("offline.downloads.others.footer")
+                }
+            }
+
+            Section {
+                PlinxSettingsLink(
+                    Text("settings.downloads.manage"),
+                    systemImage: "square.and.pencil",
+                    identifier: "settings.downloads.manage"
+                ) {
+                    PlinxDownloadsManageView(isInSettings: true)
+                }
+            } footer: {
+                Text(.everyProfile)
+            }
         }
+        .task { refreshSizes() }
+        .confirmationDialog(
+            "settings.storage.clearCache",
+            isPresented: $isConfirmingCacheClear,
+            titleVisibility: .visible
+        ) {
+            Button("settings.storage.clearCache", role: .destructive) {
+                offlineCoordinator.clearCache()
+                refreshSizes()
+            }
+            Button("common.actions.cancel", role: .cancel) {}
+        } message: {
+            Text("settings.storage.clearCache.message")
+        }
+        .confirmationDialog(
+            "settings.storage.deleteOtherDownloads",
+            isPresented: $isConfirmingOtherDownloadsDeletion,
+            titleVisibility: .visible
+        ) {
+            Button("common.actions.delete", role: .destructive) {
+                Task {
+                    await downloadManager.deleteOtherDownloads()
+                    refreshSizes()
+                }
+            }
+            Button("common.actions.cancel", role: .cancel) {}
+        }
+    }
+
+    /// Downloads of other profiles or accounts; only meaningful while someone is signed in.
+    private var otherDownloads: [DownloadItem] {
+        downloadManager.activeOwnerIDs.isEmpty ? [] : downloadManager.otherItems
+    }
+
+    private var otherDownloadsBytes: Int64 {
+        otherDownloads.reduce(0) { $0 + ($1.metadata.fileSize ?? $1.totalBytes) }
+    }
+
+    private func refreshSizes() {
+        sizes = offlineCoordinator.storageSizes()
+    }
+
+    private func formatted(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 }
 #endif
 
-// MARK: - 6. Accounts and servers
+// MARK: - 7. Requests
 
-struct AccountsServersSettingsPage: View {
-    @Environment(SessionManager.self) private var sessionManager
-    @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
-    #if !os(tvOS)
-    @Environment(DownloadManager.self) private var downloadManager
-    #endif
+/// The services a family uses to ask for new things to watch.
+enum RequestsSettingsGroup: CaseIterable, Equatable {
+    case youtarr
+    case seerr
 
-    @State private var isPresentingProfileSwitcher = false
-    @State private var isConfirmingSignOut = false
-    @State private var isSigningOut = false
+    /// Seerr is listed only once its kid flow ships (decision 10A); until
+    /// then nothing about it appears in Settings.
+    static let isSeerrKidFlowAvailable = false
 
-    var body: some View {
-        PlinxSettingsPage(section: .accounts) {
-            Section {
-                PlinxSettingsLink(
-                    Text("settings.accounts.title"),
-                    systemImage: "server.rack",
-                    identifier: "settings.accounts"
-                ) {
-                    PlinxAccountsSettingsView()
-                }
-
-                Button {
-                    isPresentingProfileSwitcher = true
-                } label: {
-                    PlinxSettingsRowLabel(
-                        Text("settings.profile.switch", tableName: "Plinx"),
-                        systemImage: "person.2.fill"
-                    )
-                }
-                #if os(tvOS)
-                .plinxSettingsListButton()
-                #endif
-                .accessibilityIdentifier("settings.profile.switch")
-            } footer: {
-                if DemoFixtureBootstrap.isActive {
-                    Text("settings.demo.profile", tableName: "Plinx")
-                } else {
-                    Text(verbatim: PlinxSettingsCopy.accountsFooter)
-                }
-            }
-            .disabled(DemoFixtureBootstrap.isActive)
-
-            Section {
-                Button(role: .destructive) {
-                    isConfirmingSignOut = true
-                } label: {
-                    HStack {
-                        PlinxSettingsRowLabel(
-                            Text("common.actions.logOut", tableName: "Plinx"),
-                            systemImage: "rectangle.portrait.and.arrow.right"
-                        )
-                        if isSigningOut {
-                            ProgressView()
-                        }
-                    }
-                }
-                #if os(tvOS)
-                .plinxSettingsListButton()
-                #endif
-                .disabled(isSigningOut)
-                .accessibilityIdentifier("settings.logOut")
-            }
-        }
-        .disabled(isSigningOut)
-        .sheet(isPresented: $isPresentingProfileSwitcher) {
-            NavigationStack {
-                ProfileSwitcherView(
-                    viewModel: ProfileSwitcherViewModel(sessionManager: sessionManager),
-                    onClose: { isPresentingProfileSwitcher = false }
-                )
-            }
-        }
-        .alert(
-            Text("common.actions.logOut", tableName: "Plinx"),
-            isPresented: $isConfirmingSignOut
-        ) {
-            Button(role: .destructive) {
-                signOut()
-            } label: {
-                Text("common.actions.logOut", tableName: "Plinx")
-            }
-            Button("common.actions.cancel", role: .cancel) {}
-        } message: {
-            Text(verbatim: ProfileSwitcherView.logoutMessage)
-        }
-    }
-
-    private func signOut() {
-        guard !isSigningOut else { return }
-        isSigningOut = true
-        Task {
-            #if os(tvOS)
-            await PlinxSignOut.signOut(
-                sessionManager: sessionManager,
-                parentalAccess: parentalAccessCoordinator
-            )
-            #else
-            await PlinxSignOut.signOut(
-                sessionManager: sessionManager,
-                downloadManager: downloadManager,
-                parentalAccess: parentalAccessCoordinator
-            )
-            #endif
-            isSigningOut = false
-        }
+    static func visible(seerrKidFlowAvailable: Bool = isSeerrKidFlowAvailable) -> [RequestsSettingsGroup] {
+        seerrKidFlowAvailable ? allCases : [.youtarr]
     }
 }
-
-// MARK: - 7. Requests
 
 struct RequestsSettingsPage: View {
     private var youtarrConfigurationStore: YoutarrConfigurationStore {
@@ -406,16 +385,25 @@ struct RequestsSettingsPage: View {
 
     var body: some View {
         PlinxSettingsPage(section: .requests) {
-            Section {
-                PlinxSettingsLink(
-                    Text("youtarr.settings.title", tableName: "Plinx"),
-                    systemImage: "sparkles.tv",
-                    identifier: "settings.youtarr"
-                ) {
-                    YoutarrSettingsView(configurationStore: youtarrConfigurationStore)
+            ForEach(RequestsSettingsGroup.visible(), id: \.self) { group in
+                switch group {
+                case .youtarr:
+                    Section {
+                        PlinxSettingsLink(
+                            Text("youtarr.settings.title", tableName: "Plinx"),
+                            systemImage: "sparkles.tv",
+                            identifier: "settings.youtarr"
+                        ) {
+                            YoutarrSettingsView(configurationStore: youtarrConfigurationStore)
+                        }
+                    } footer: {
+                        Text("settings.requests.youtarr.footer", tableName: "Plinx")
+                    }
+                case .seerr:
+                    // The Seerr server, each profile's Seerr user and its
+                    // permissions arrive with the Seerr kid flow (P5).
+                    EmptyView()
                 }
-            } footer: {
-                Text("settings.requests.youtarr.footer", tableName: "Plinx")
             }
         }
     }
@@ -424,6 +412,7 @@ struct RequestsSettingsPage: View {
 // MARK: - 9. Parental controls
 
 struct ParentalControlsSettingsPage: View {
+    @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
     #if !os(tvOS)
     @AppStorage("plinx.babyLockEnabled") private var babyLockEnabled = false
     #endif
@@ -434,12 +423,21 @@ struct ParentalControlsSettingsPage: View {
                 PlinxSettingsLink(
                     Text("settings.parentalPIN.title", tableName: "Plinx"),
                     systemImage: "key.fill",
+                    value: Text(
+                        parentalAccessCoordinator.hasPIN ? "common.status.on" : "common.status.off",
+                        tableName: "Plinx"
+                    ),
                     identifier: "settings.parentalPIN"
                 ) {
                     SetPinView()
                 }
+            } header: {
+                Text("settings.parental.pin.section", tableName: "Plinx")
             } footer: {
-                Text("settings.parental.pin.footer", tableName: "Plinx")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("settings.parental.pin.footer", tableName: "Plinx")
+                    Text(.device)
+                }
             }
 
             #if !os(tvOS)
@@ -447,9 +445,9 @@ struct ParentalControlsSettingsPage: View {
                 PlinxSettingsToggle(
                     Text("settings.safety.touchlock.title", tableName: "Plinx"),
                     systemImage: "lock.fill",
-                    isOn: $babyLockEnabled
+                    isOn: $babyLockEnabled,
+                    identifier: "settings.touchLock"
                 )
-                .accessibilityIdentifier("settings.touchLock")
             } header: {
                 Text("settings.safety.touchlock.section", tableName: "Plinx")
             } footer: {
@@ -466,6 +464,15 @@ struct AboutSettingsPage: View {
     var body: some View {
         PlinxSettingsPage(section: .about) {
             Section {
+                LabeledContent {
+                    Text(verbatim: PlinxAppVersion.current.displayText)
+                } label: {
+                    PlinxSettingsRowLabel(Text("settings.about.version", tableName: "Plinx"), systemImage: "info.circle")
+                }
+                .accessibilityIdentifier("settings.about.version")
+            }
+
+            Section {
                 PlinxSettingsLink(
                     Text("settings.licenses.title"),
                     systemImage: "doc.text.fill",
@@ -473,10 +480,30 @@ struct AboutSettingsPage: View {
                 ) {
                     PlinxLicensesSettingsView()
                 }
-                externalLink("settings.about.plinx", systemImage: "chevron.left.forwardslash.chevron.right", url: PlinxSettingsLinks.plinxSource)
-                externalLink("settings.about.strimr", systemImage: "chevron.left.forwardslash.chevron.right", url: OpenSourceLicense.strimr.url)
-                externalLink("settings.about.privacy", systemImage: "hand.raised.fill", url: PlinxSettingsLinks.privacyPolicy)
-                externalLink("settings.about.support", systemImage: "questionmark.circle.fill", url: PlinxSettingsLinks.support)
+                PlinxSettingsAddressRow(
+                    Text("settings.about.plinx", tableName: "Plinx"),
+                    systemImage: "chevron.left.forwardslash.chevron.right",
+                    url: PlinxSettingsLinks.plinxSource,
+                    identifier: "settings.about.plinx"
+                )
+                PlinxSettingsAddressRow(
+                    Text("settings.about.strimr", tableName: "Plinx"),
+                    systemImage: "chevron.left.forwardslash.chevron.right",
+                    url: OpenSourceLicense.strimr.url,
+                    identifier: "settings.about.strimr"
+                )
+                PlinxSettingsAddressRow(
+                    Text("settings.about.privacy", tableName: "Plinx"),
+                    systemImage: "hand.raised.fill",
+                    url: PlinxSettingsLinks.privacyPolicy,
+                    identifier: "settings.about.privacy"
+                )
+                PlinxSettingsAddressRow(
+                    Text("settings.about.support", tableName: "Plinx"),
+                    systemImage: "questionmark.circle.fill",
+                    url: PlinxSettingsLinks.support,
+                    identifier: "settings.about.support"
+                )
             } header: {
                 Text("settings.about.title", tableName: "Plinx")
             } footer: {
@@ -484,11 +511,67 @@ struct AboutSettingsPage: View {
             }
         }
     }
+}
 
-    private func externalLink(_ key: LocalizedStringKey, systemImage: String, url: URL) -> some View {
+/// A source, privacy or support address. iPhone and iPad open it; Apple TV has
+/// no browser, so it shows the address as text instead of a link that does
+/// nothing. Only ever shown inside parent-gated Settings.
+struct PlinxSettingsAddressRow: View {
+    private let title: Text
+    private let systemImage: String
+    private let url: URL
+    private let identifier: String
+
+    init(_ title: Text, systemImage: String, url: URL, identifier: String) {
+        self.title = title
+        self.systemImage = systemImage
+        self.url = url
+        self.identifier = identifier
+    }
+
+    var body: some View {
+        #if os(tvOS)
+        VStack(alignment: .leading, spacing: 6) {
+            PlinxSettingsRowLabel(title, systemImage: systemImage)
+            Text(verbatim: PlinxSettingsAddressRow.displayAddress(url))
+                .font(.facts)
+                .foregroundStyle(.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
+        #else
         Link(destination: url) {
-            PlinxSettingsRowLabel(Text(key, tableName: "Plinx"), systemImage: systemImage)
+            PlinxSettingsRowLabel(title, systemImage: systemImage)
         }
         .foregroundStyle(.textPrimary)
+        .accessibilityIdentifier(identifier)
+        #endif
+    }
+
+    /// The address without its scheme, as a parent would type it.
+    static func displayAddress(_ url: URL) -> String {
+        var text = url.absoluteString
+        for scheme in ["https://", "http://"] where text.hasPrefix(scheme) {
+            text.removeFirst(scheme.count)
+        }
+        return text
+    }
+}
+
+/// The app version and build, for About and legal.
+struct PlinxAppVersion: Equatable {
+    let version: String
+    let build: String
+
+    static var current: PlinxAppVersion {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return PlinxAppVersion(
+            version: info["CFBundleShortVersionString"] as? String ?? "—",
+            build: info["CFBundleVersion"] as? String ?? "—"
+        )
+    }
+
+    var displayText: String {
+        "\(version) (\(build))"
     }
 }

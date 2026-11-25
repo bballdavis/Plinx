@@ -141,7 +141,13 @@ private struct ThemeMusicModifier: ViewModifier {
     private struct Request: Equatable {
         let mediaID: String
         let themePath: String?
-        let volume: ThemeMusicVolume
+        let volume: Float
+    }
+
+    /// The parent's theme music level, never louder than the Plinx player's
+    /// volume cap (`PlaybackSettings.maximumVolume`).
+    private var cappedVolume: Float {
+        settingsManager.interface.themeMusicVolume.level(cappedAt: settingsManager.playback.maximumVolume)
     }
 
     func body(content: Content) -> some View {
@@ -149,7 +155,7 @@ private struct ThemeMusicModifier: ViewModifier {
             .task(id: Request(
                 mediaID: media.id,
                 themePath: media.themePath,
-                volume: settingsManager.interface.themeMusicVolume,
+                volume: cappedVolume,
             )) {
                 await requestTheme()
             }
@@ -165,7 +171,7 @@ private struct ThemeMusicModifier: ViewModifier {
     }
 
     private func requestTheme() async {
-        let volume = settingsManager.interface.themeMusicVolume.level
+        let volume = cappedVolume
         // Requesting right away takes over from the previous page, so its theme keeps playing during the lookup.
         ThemeMusicPlayer.shared.request(theme(path: media.themePath), owner: ownerID, volume: volume)
         // Some providers fetch the theme separately, so nothing is requested while theme music is off.
@@ -181,6 +187,13 @@ private struct ThemeMusicModifier: ViewModifier {
                 ThemeMusic(path: path, url: $0, server: mediaServices.identity)
             }
         }
+    }
+}
+
+extension ThemeMusicVolume {
+    /// The level, never above `maximum`, the player's 0...1 volume cap.
+    func level(cappedAt maximum: Float) -> Float {
+        min(level, max(0, maximum))
     }
 }
 

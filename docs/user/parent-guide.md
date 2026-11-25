@@ -39,22 +39,37 @@ rating limits come first. The sections are Kids and content, Playback and
 audio, Subtitles, Appearance, Downloads and storage (iPhone and iPad),
 Accounts and servers, Requests, Parental controls, and About and legal.
 
-Protected settings can control:
+Each section's notes say where its settings apply: to every profile on this
+device (ratings, Home rows, Recommended rows, the player, subtitles,
+appearance, downloads), to the current profile (which libraries it shows and
+which servers it uses), or to the device (the parent PIN).
 
-- visible libraries for each profile, and the home-screen arrangement;
-- which rows each library's Recommended view shows, and their order,
-  including the rows Plinx adds (Library Views);
-- accounts and servers: Plex accounts and Jellyfin servers, and which
-  servers each profile uses;
-- switching to another profile;
-- appearance, button sizing, and motion preferences;
-- download quality and offline access;
-- player options such as autoplay, the sleep timer, skipping intros and
-  credits, audio, subtitles, and whether Picture in Picture and background
-  audio are allowed on iPhone and iPad (both are off until a parent turns
-  them on; while both are off, leaving Plinx closes the player);
-- the maximum Plinx player output level; and
-- touch lock and parental PIN behavior.
+- **Kids and content**: movie and TV rating limits and whether unrated
+  content is hidden; **Libraries**, one page that shows or hides each of the
+  profile's libraries, turns Collections on or off, and chooses which
+  Recommended rows each library shows and in what order, including the rows
+  Plinx adds; **Home**, the Home rows and Recently Added libraries; and
+  whether Search appears in the main navigation.
+- **Playback and audio**: the maximum Plinx player output level, the bedtime
+  (sleep) timer and Play next episode first; then whether Picture in Picture
+  and background audio are allowed on iPhone and iPad (both are off until a
+  parent turns them on; while both are off, leaving Plinx closes the player),
+  skipping intros and credits, seek steps, timeline options, audio
+  enhancements, and theme music on detail pages (off until you choose a
+  level, and never louder than the maximum playback level). Streaming
+  quality, read-ahead and audio formats are under Advanced Playback.
+- **Subtitles**: subtitle appearance and behavior.
+- **Appearance**: accent color, button size, library artwork, and playful
+  animations.
+- **Downloads and storage** (iPhone and iPad): download rules and quality,
+  storage use, the offline cache, and Manage Downloads.
+- **Accounts and servers**: Plex accounts and Jellyfin servers, which servers
+  this profile uses, adding an account, switching and managing profiles, and
+  Log Out.
+- **Requests**: the Youtarr connection.
+- **Parental controls**: the parent PIN and, on iPhone and iPad, touch lock.
+- **About and legal**: the app version, open-source licenses, and the
+  source, privacy, and support addresses.
 
 The Plinx player plays at the maximum playback level you set (70% until you
 change it). The level affects only the Plinx player. It is not hearing

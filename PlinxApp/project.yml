@@ -258,7 +258,6 @@ targets:
           - "Offline/Store/OfflineStore.swift"
           - "Offline/Views/OfflineMediaState.swift"
           - "Offline/Views/OfflineViews.swift"
-          - "Offline/Views/SettingsStorageView.swift"
           - "Views/InsetListStyle.swift"
           - "Views/Seerr/SeerrDetailHeroTitle.swift"
           - "Views/Seerr/SeerrEpisodeCardView.swift"

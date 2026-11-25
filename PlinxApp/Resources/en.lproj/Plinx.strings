@@ -323,7 +323,7 @@
 "settings.safety.touchlock.title" = "Baby Lock";
 "settings.safety.touchlock.section" = "Touch Protection";
 "settings.safety.touchlock.description" = "When enabled, all touches are blocked until a triple-tap is detected.";
-"settings.safety.excludeUnrated.title" = "Exclude Unrated Content";
+"settings.safety.excludeUnrated.title" = "Hide Unrated Content";
 "settings.safety.excludeUnrated.description" = "When enabled, content without a recognized rating will be hidden.";
 
 /* Settings — Parental PIN */
@@ -441,3 +441,22 @@
 "settings.playback.limits.section" = "Limits";
 "settings.requests.youtarr.footer" = "Connect a Youtarr server to show its videos in Explore. Plinx checks Youtarr permissions and content ratings before showing anything.";
 "settings.parental.pin.footer" = "Without a PIN, Settings asks a grown-up math question instead.";
+"settings.kids.ratings.section" = "Ratings";
+"settings.kids.ratings.footer" = "Adult-only ratings are never shown. Episodes follow their show's rating.";
+"settings.libraries.show" = "Show in Plinx";
+"settings.libraries.recommendedRows" = "Recommended Rows";
+"settings.libraries.summary %lld %lld" = "%1$lld of %2$lld shown";
+"settings.libraries.scope.footer" = "Show in Plinx applies to this profile. Collections and Recommended rows apply to every profile on this device.";
+"settings.scope.everyProfile" = "Applies to every profile on this device.";
+"settings.scope.activeProfile" = "Applies to this profile.";
+"settings.scope.device" = "Applies to this device.";
+"settings.playback.plinx.bedtimeTimer" = "Bedtime Timer";
+"settings.playback.outsideApp.section" = "Watching Outside Plinx";
+"settings.playback.controls.section" = "Controls";
+"settings.playback.plinx.themeMusic" = "Theme Music on Detail Pages";
+"settings.playback.plinx.themeMusic.footer" = "Theme music plays on a movie's or show's detail page when the server has one. It is off until you choose a level, and never plays louder than the maximum playback level.";
+"settings.playback.advanced.title" = "Advanced Playback";
+"settings.profiles.manage" = "Manage Profiles";
+"settings.profiles.footer" = "Switch profile changes who is watching. Manage profiles adds, edits or removes profiles and chooses whether Plinx asks who is watching at launch.";
+"settings.parental.pin.section" = "Parent PIN";
+"settings.about.version" = "Version";

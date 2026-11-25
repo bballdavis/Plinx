@@ -10,12 +10,16 @@ import SwiftUI
 // every focusable row keeps the Settings focus treatment.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// One setting chosen from a short list of values.
+/// One setting chosen from a short list of values: a menu on iPhone and iPad,
+/// a page of options on Apple TV.
 struct PlinxSettingsChoice<Value: Hashable>: View {
     private let title: Text
     private let systemImage: String?
     private let options: [Value]
     @Binding private var selection: Value
+    private let identifier: String?
+    private let optionIdentifier: ((Value) -> String)?
+    private let pageIdentifier: String?
     private let optionLabel: (Value) -> Text
 
     init(
@@ -23,12 +27,18 @@ struct PlinxSettingsChoice<Value: Hashable>: View {
         systemImage: String? = nil,
         selection: Binding<Value>,
         options: [Value],
+        identifier: String? = nil,
+        optionIdentifier: ((Value) -> String)? = nil,
+        pageIdentifier: String? = nil,
         optionLabel: @escaping (Value) -> Text
     ) {
         self.title = title
         self.systemImage = systemImage
         _selection = selection
         self.options = options
+        self.identifier = identifier
+        self.optionIdentifier = optionIdentifier
+        self.pageIdentifier = pageIdentifier
         self.optionLabel = optionLabel
     }
 
@@ -39,72 +49,64 @@ struct PlinxSettingsChoice<Value: Hashable>: View {
                 title: title,
                 options: options,
                 selection: $selection,
+                optionIdentifier: optionIdentifier,
+                pageIdentifier: pageIdentifier,
                 optionLabel: optionLabel
             )
         } label: {
-            HStack(spacing: 18) {
-                label
-                Spacer(minLength: 18)
-                optionLabel(selection)
-                    .foregroundStyle(.white.opacity(0.78))
-                    .lineLimit(1)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.6))
-            }
+            PlinxSettingsRowLabel(title, systemImage: systemImage, value: optionLabel(selection), showsChevron: true)
         }
         .plinxSettingsListButton()
+        .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
         #else
         Picker(selection: $selection) {
             ForEach(options, id: \.self) { option in
                 optionLabel(option).tag(option)
             }
         } label: {
-            label
+            if let systemImage {
+                Label {
+                    title
+                } icon: {
+                    Image(systemName: systemImage)
+                }
+            } else {
+                title
+            }
         }
         .pickerStyle(.menu)
+        .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
         #endif
-    }
-
-    @ViewBuilder
-    private var label: some View {
-        if let systemImage {
-            Label {
-                title
-            } icon: {
-                Image(systemName: systemImage)
-            }
-        } else {
-            title
-        }
     }
 }
 
 #if os(tvOS)
 /// The values of a `PlinxSettingsChoice`, one focusable row each. Choosing a
-/// value keeps the page open, like the rating chooser; Menu goes back.
+/// value keeps the page open; Menu goes back.
 private struct PlinxSettingsChoiceList<Value: Hashable>: View {
     let title: Text
     let options: [Value]
     @Binding var selection: Value
+    let optionIdentifier: ((Value) -> String)?
+    let pageIdentifier: String?
     let optionLabel: (Value) -> Text
 
     @FocusState private var focusedIndex: Int?
 
     var body: some View {
-        List {
+        PlinxSettingsPage(title, identifier: pageIdentifier) {
             Section {
                 ForEach(Array(options.enumerated()), id: \.offset) { index, option in
                     let isSelected = option == selection
                     Button {
                         selection = option
                     } label: {
-                        HStack(spacing: 18) {
+                        HStack(spacing: PlinxSettingsMetrics.rowSpacing) {
                             optionLabel(option)
-                            Spacer(minLength: 18)
+                            Spacer(minLength: PlinxSettingsMetrics.rowSpacing)
                             if isSelected {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 28, weight: .bold))
+                                    .font(.rowTitle)
                                     .foregroundStyle(Color.accentColor)
                             }
                         }
@@ -112,12 +114,10 @@ private struct PlinxSettingsChoiceList<Value: Hashable>: View {
                     .plinxSettingsListButton(isSelected: isSelected)
                     .focused($focusedIndex, equals: index)
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .modifier(PlinxSettingsOptionalIdentifier(identifier: optionIdentifier?(option)))
                 }
-            } header: {
-                title
             }
         }
-        .plinxSettingsListPage(title: title)
         .onAppear {
             focusedIndex = options.firstIndex(of: selection) ?? 0
         }
@@ -132,11 +132,20 @@ struct PlinxSettingsToggle: View {
     @Binding private var isOn: Bool
     private let description: Text?
 
-    init(_ title: Text, systemImage: String? = nil, isOn: Binding<Bool>, description: Text? = nil) {
+    private let identifier: String?
+
+    init(
+        _ title: Text,
+        systemImage: String? = nil,
+        isOn: Binding<Bool>,
+        description: Text? = nil,
+        identifier: String? = nil
+    ) {
         self.title = title
         self.systemImage = systemImage
         _isOn = isOn
         self.description = description
+        self.identifier = identifier
     }
 
     var body: some View {
@@ -155,11 +164,12 @@ struct PlinxSettingsToggle: View {
             #if os(tvOS)
             .plinxSettingsSingleSurfaceRow()
             #endif
+            .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
 
             if let description {
                 description
                     .font(descriptionFont)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     #if os(tvOS)
                     .padding(.horizontal, 22)
@@ -181,7 +191,7 @@ struct PlinxSettingsToggle: View {
 
     private var descriptionFont: Font {
         #if os(tvOS)
-        .system(size: 22)
+        .cardMetadata
         #else
         .footnote
         #endif
@@ -295,6 +305,28 @@ struct PlinxSettingsRowLabel: View {
                     .foregroundStyle(.textTertiary)
             }
         }
+    }
+}
+
+extension View {
+    /// A button row of a Settings page: the Settings focus surface on Apple
+    /// TV; the list's own row on iPhone and iPad.
+    @ViewBuilder
+    func plinxSettingsRowButton() -> some View {
+        #if os(tvOS)
+        plinxSettingsListButton()
+        #else
+        self
+        #endif
+    }
+}
+
+extension View {
+    /// Registers a control with the Apple TV settings focus system, so the
+    /// detail column can focus it when a page opens and restore it when the
+    /// page comes back. Does nothing on iPhone and iPad.
+    func plinxSettingsFocus(_ id: String, isDefault: Bool = false, exitsLeft: Bool = true) -> some View {
+        self
     }
 }
 

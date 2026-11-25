@@ -47,7 +47,10 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `PlinxApp/Views/RootTabView.swift`
 - `PlinxApp/Views/KidsMainTabPicker.swift`
 - `PlinxApp/Views/PlinxTVFocusCoordinator.swift`
-- `PlinxApp/Views/Settings/PlinxSettingsChrome.swift`
+- `PlinxApp/Views/Settings/PlinxSettingsChrome.swift`,
+  `PlinxSettingsControls.swift` (`PlinxSettingsPage`, rows, choices and
+  toggles) and `PlinxSettingsShells.swift` (the iPhone section menu and the
+  iPad sidebar)
 
 ### Canonical semantic hooks
 

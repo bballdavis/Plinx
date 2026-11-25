@@ -103,7 +103,78 @@ final class SettingsNavigationUITests: XCTestCase {
         XCTAssertFalse(page(.kids, in: app).exists)
     }
 
+    /// One Libraries page: Show Collections, then each library with its Show toggle and, where the library has a
+    /// Recommended tab, its Recommended rows.
+    func test_librariesPage_listsEachLibraryWithItsRows() {
+        let app = launchDemoSettings()
+
+        let libraries = app.buttons["settings.libraries"]
+        XCTAssertTrue(libraries.waitForExistence(timeout: 10))
+        libraries.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.libraries.screen"].firstMatch.waitForExistence(timeout: 10)
+        )
+        XCTAssertTrue(app.descendants(matching: .any)["settings.libraries.showCollections"].firstMatch.exists)
+        let showToggles = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'settings.libraries.show.'"))
+        XCTAssertTrue(showToggles.firstMatch.waitForExistence(timeout: 10), "Each demo library gets a Show toggle")
+        capture(app, "settings-libraries-page")
+
+        let recommended = app.buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'settings.libraries.recommended.'")).firstMatch
+        XCTAssertTrue(recommended.waitForExistence(timeout: 5), "A library with a Recommended tab links its rows")
+        recommended.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.libraries.recommended.screen"].firstMatch
+                .waitForExistence(timeout: 10)
+        )
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        capture(app, "settings-library-recommended-rows")
+    }
+
+    /// Captures each section of the demo for review.
+    func test_demoSections_render() {
+        let app = launchDemoSettings()
+        let menu = app.buttons["settings.sectionMenu"]
+        guard menu.waitForExistence(timeout: 10) else { return }
+        for (title, section) in [
+            ("Playback and audio", "playback"), ("Downloads and storage", "downloads"),
+            ("Accounts and servers", "accounts"), ("Requests", "requests"), ("Parental controls", "parental"),
+            ("About and legal", "about"),
+        ] {
+            menu.tap()
+            let item = app.buttons[title]
+            XCTAssertTrue(item.waitForExistence(timeout: 5))
+            item.tap()
+            XCTAssertTrue(
+                app.descendants(matching: .any)["settings.section.\(section).page"].firstMatch
+                    .waitForExistence(timeout: 10)
+            )
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            capture(app, "settings-demo-\(section)")
+        }
+        XCTAssertTrue(app.buttons["settings.logOut"].exists || app.descendants(matching: .any)["settings.about.version"].exists)
+    }
+
     // MARK: - Helpers
+
+    private func launchDemoSettings() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        app.launch()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["home.hub.moviesAndTV"].waitForExistence(timeout: 30),
+            "Demo mode should open Home"
+        )
+        let settingsButton = app.buttons["home.header.settings"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
+        settingsButton.tap()
+        XCTAssertTrue(app.staticTexts["parentalGate.title"].waitForExistence(timeout: 10))
+        unlockGate(app)
+        XCTAssertTrue(page(.kids, in: app).waitForExistence(timeout: 10), "Unlocking shows Settings")
+        return app
+    }
 
     private enum Section: String {
         case kids, subtitles, appearance, about

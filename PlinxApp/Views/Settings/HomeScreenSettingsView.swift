@@ -91,7 +91,10 @@ struct HomeScreenSettingsView: View {
     // MARK: - Body
 
     var body: some View {
-        List {
+        PlinxSettingsPage(
+            Text("settings.homescreen.title", tableName: "Plinx"),
+            identifier: "settings.home.screen"
+        ) {
             // MARK: Combine Movies & TV toggle
             Section {
                 Toggle(isOn: $combineMoviesTV) {
@@ -102,8 +105,6 @@ struct HomeScreenSettingsView: View {
                 }
             } footer: {
                 Text("settings.homescreen.combine.footer", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             // MARK: Section order
@@ -159,8 +160,6 @@ struct HomeScreenSettingsView: View {
                 Text("settings.homescreen.sections.title", tableName: "Plinx")
             } footer: {
                 Text("settings.homescreen.sections.footer", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             // MARK: Recently Added library visibility & order
@@ -181,24 +180,15 @@ struct HomeScreenSettingsView: View {
                     Image(systemName: "clock.fill")
                 }
             } footer: {
-                Text("settings.homescreen.recentlyadded.footer", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("settings.homescreen.recentlyadded.footer", tableName: "Plinx")
+                    Text(.everyProfile)
+                }
             }
         }
-        .navigationTitle(Text("settings.homescreen.title", tableName: "Plinx"))
-        #if os(tvOS)
-        .listStyle(.plain)
-        #else
-        .navigationBarTitleDisplayMode(.large)
-        .listStyle(.insetGrouped)
-        #endif
-        .environment(\.editMode, .constant(.active))
         #if !os(tvOS)
-        .scrollContentBackground(.hidden)
+        .environment(\.editMode, .constant(.active))
         #endif
-        .background(Color.appBackground.ignoresSafeArea())
-        .plinxSettingsChrome()
         .task {
             if libraryStore.libraries.isEmpty {
                 try? await libraryStore.loadLibraries()

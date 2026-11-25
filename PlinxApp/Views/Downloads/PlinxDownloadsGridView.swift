@@ -695,6 +695,10 @@ struct PlinxDownloadsManageView: View {
     @Environment(OfflineCoordinator.self) private var offlineCoordinator
     @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
 
+    /// Pushed inside Settings (Downloads and storage), under the Settings gate
+    /// and navigation bar, instead of in the Downloads tab's own gated sheet.
+    var isInSettings = false
+
     private var profileDownloads: [DownloadItem] {
         DownloadAccessPolicy(downloadManager: downloadManager).filter(downloadManager.sortedOwnedItems)
     }
@@ -738,14 +742,32 @@ struct PlinxDownloadsManageView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            manageHeader
-        }
-        .toolbar(.hidden, for: .navigationBar)
+        .modifier(ManageChrome(isInSettings: isInSettings, header: manageHeader))
         .task {
             // Queued downloads waiting for a connection start as soon as the
             // monitor sees one.
             offlineCoordinator.availability.refresh()
+        }
+    }
+
+    /// The Downloads tab's sheet draws its own Back button; inside Settings
+    /// the navigation bar does.
+    private struct ManageChrome<Header: View>: ViewModifier {
+        let isInSettings: Bool
+        let header: Header
+
+        func body(content: Content) -> some View {
+            if isInSettings {
+                content
+                    .plinxSettingsListPage(title: Text("settings.downloads.manage"))
+                    .accessibilityIdentifier("settings.downloads.manage.screen")
+            } else {
+                content
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        header
+                    }
+                    .toolbar(.hidden, for: .navigationBar)
+            }
         }
     }
 

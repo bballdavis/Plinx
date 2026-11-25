@@ -142,7 +142,7 @@ final class PlinxLibraryRecommendedModel {
         allHubs = combined
         hubs = Self.visibleOrdered(
             combined,
-            configuration: settingsManager.plinxLibraryViewSettings(for: library.id)
+            configuration: settingsManager.plinxLibraryViewSettings(for: library)
         )
         errorMessage = combined.contains(where: \.hasItems) ? nil : serverError
     }

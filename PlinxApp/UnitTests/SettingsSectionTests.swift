@@ -48,6 +48,19 @@ final class SettingsSectionTests: XCTestCase {
         )
     }
 
+    func test_seerrIsAbsentFromRequestsUntilItsKidFlowShips() {
+        XCTAssertFalse(RequestsSettingsGroup.isSeerrKidFlowAvailable)
+        XCTAssertEqual(RequestsSettingsGroup.visible(), [.youtarr])
+        XCTAssertEqual(RequestsSettingsGroup.visible(seerrKidFlowAvailable: true), [.youtarr, .seerr])
+    }
+
+    func test_aboutAddressesDropTheirScheme() {
+        XCTAssertEqual(
+            PlinxSettingsAddressRow.displayAddress(URL(string: "https://github.com/bballdavis/Plinx")!),
+            "github.com/bballdavis/Plinx"
+        )
+    }
+
     func test_onlyIPadInRegularWidthUsesTheSidebar() {
         XCTAssertTrue(PlinxSettingsLayoutPolicy.usesSidebar(isPad: true, horizontalSizeClass: .regular))
         XCTAssertFalse(PlinxSettingsLayoutPolicy.usesSidebar(isPad: true, horizontalSizeClass: .compact))

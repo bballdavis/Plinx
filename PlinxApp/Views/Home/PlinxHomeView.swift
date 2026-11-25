@@ -124,6 +124,12 @@ struct PlinxHomeView: View {
                 libraryStore: libraryStore,
                 registry: registry
             )
+            // So are the Recommended rows each library keeps.
+            LibraryViewSettingKeys.migrateStoredKeys(
+                settingsManager: settingsManager,
+                libraryStore: libraryStore,
+                registry: registry
+            )
             await recentlyAdded.sync(libraries: libraryStore.visibleLibraries, registry: registry)
         }
         .task(id: recentlyAddedRefreshKey) {

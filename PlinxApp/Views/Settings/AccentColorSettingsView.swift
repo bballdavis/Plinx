@@ -195,9 +195,10 @@ struct AppearanceSettingsView: View {
                     }
                 }
             } footer: {
-                Text("settings.appearance.animations.description", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("settings.appearance.animations.description", tableName: "Plinx")
+                    Text(.everyProfile)
+                }
             }
         }
     }

@@ -143,17 +143,22 @@ final class DesignBaselineUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capture("baseline-settings-playback-section")
 
-        let playback = app.descendants(matching: .any)["settings.playback"].firstMatch
-        XCTAssertTrue(playback.waitForExistence(timeout: 10), "The Playback row should be in its section")
-        playback.tap()
-        let playbackScreen = app.descendants(matching: .any)["settings.playback.screen"].firstMatch
-        let playbackTitle = app.navigationBars["Playback"].firstMatch
+        let advanced = app.descendants(matching: .any)["settings.playback.advanced"].firstMatch
+        var scrolls = 0
+        while !advanced.isHittable && scrolls < 6 {
+            app.swipeUp()
+            scrolls += 1
+        }
+        XCTAssertTrue(advanced.waitForExistence(timeout: 10), "Advanced playback should close the section")
+        advanced.tap()
+        let advancedScreen = app.descendants(matching: .any)["settings.playback.advanced.screen"].firstMatch
+        let advancedTitle = app.navigationBars["Advanced Playback"].firstMatch
         XCTAssertTrue(
-            waitForEither(playbackScreen, playbackTitle, timeout: 10),
-            "The Playback subpage should open"
+            waitForEither(advancedScreen, advancedTitle, timeout: 10),
+            "The Advanced playback subpage should open"
         )
         RunLoop.current.run(until: Date().addingTimeInterval(1))
-        capture("baseline-settings-playback")
+        capture("baseline-settings-playback-advanced")
     }
 
     private func launchTimelineHarness(landscape: Bool) -> XCUIApplication {

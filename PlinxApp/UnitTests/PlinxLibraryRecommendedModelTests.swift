@@ -230,11 +230,11 @@ final class PlinxLibraryRecommendedModelTests: XCTestCase {
             sectionId: 6, agent: "tv.plex.agents.none", server: plex
         )
         let settings = makeSettings()
-        settings.plinxSetRecommendSectionHidden(true, libraryId: library.id, sectionId: "plinx.discovery.newest")
-        settings.plinxSetRecommendSectionOrder(["plinx.discovery.unwatched"], libraryId: library.id)
+        settings.plinxSetRecommendSectionHidden(true, library: library, sectionId: "plinx.discovery.newest")
+        settings.plinxSetRecommendSectionOrder(["plinx.discovery.unwatched"], library: library)
         defer {
-            settings.plinxSetRecommendSectionHidden(false, libraryId: library.id, sectionId: "plinx.discovery.newest")
-            settings.plinxSetRecommendSectionOrder([], libraryId: library.id)
+            settings.plinxSetRecommendSectionHidden(false, library: library, sectionId: "plinx.discovery.newest")
+            settings.plinxSetRecommendSectionOrder([], library: library)
         }
         let model = makeModel(
             library: library,

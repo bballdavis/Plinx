@@ -486,11 +486,11 @@ offline plumbing and downstream patch 08.
   rows offer no "see all". Give `PlinxHubDetailView` a tvOS layout (focus,
   shell clearance, larger cards), route both platforms to it, then delete
   `HubDetailView`.
-- **Overlapping settings screens.** `VisibleLibrariesView` and
-  `LibraryViewsSettingsView` overlap. Plinx settings (2.8k lines) also overlap
-  upstream settings (3.7k lines). After the fork, keep one settings tree:
-  upstream sections behind the parental gate, plus Plinx's parental, rating and
-  library sections.
+- **Overlapping settings screens.** Done: one Libraries page
+  (`LibrariesSettingsView`) replaced `VisibleLibrariesView` and
+  `LibraryViewsSettingsView`, one Playback and audio section replaced the
+  Playback and Audio pages, and one `AccountsSettingsView` serves both
+  platforms ([settings structure](../product/settings-structure.md)).
 - **Near-identical upstream settings views.** The iOS and tvOS versions of
   `SettingsInterfaceView`, `SettingsPlaybackView`, `SettingsSubtitlesView` and
   `SettingsView` differ by under 10 lines each. Unify them.

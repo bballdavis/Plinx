@@ -1,10 +1,17 @@
 import SwiftUI
 import PlinxUI
 
-/// "Accounts and servers": the accounts of the app and, for the active profile, the activation and status of each
-/// server.
+/// Settings > Accounts and servers, on every platform: the app's accounts with,
+/// for the active profile, the activation and status of each server; adding an
+/// account; switching and managing profiles; and Log Out, last.
+///
+/// Every server goes through the same `SafeMediaServices` boundary, so adding
+/// one never widens what a child sees beyond the family's rating policy. In the
+/// App Review demo the account and profile rows are disabled; Log Out still
+/// works.
 struct AccountsSettingsView: View {
     @Environment(SessionManager.self) private var sessionManager
+    @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
     #if !os(tvOS)
         @Environment(DownloadManager.self) private var downloadManager
         @State private var removalFlow = AccountRemovalFlow()
@@ -13,9 +20,17 @@ struct AccountsSettingsView: View {
     @State private var accountPendingRemoval: MediaAccount?
     @State private var reconnectingAccount: MediaAccount?
     @State private var detailServer: ServerIdentity?
+    @State private var isPresentingProfileSwitcher = false
+    @State private var isManagingProfiles = false
+    @State private var isConfirmingSignOut = false
+    @State private var isSigningOut = false
+
+    private var isDemo: Bool {
+        DemoFixtureBootstrap.isActive
+    }
 
     var body: some View {
-        List {
+        PlinxSettingsPage(section: .accounts) {
             ForEach(sessionManager.accounts) { account in
                 Section {
                     accountContent(account)
@@ -30,27 +45,97 @@ struct AccountsSettingsView: View {
                         Text("settings.accounts.unused")
                     }
                 }
+                .disabled(isDemo)
             }
 
             Section {
                 Button { isAddingAccount = true } label: {
-                    Label("settings.accounts.add", systemImage: "plus.circle")
+                    PlinxSettingsRowLabel(Text("settings.accounts.add"), systemImage: "plus.circle")
                 }
-                .foregroundStyle(.primary)
+                .plinxSettingsRowButton()
+                .accessibilityIdentifier("settings.accounts.add")
+            } footer: {
+                if isDemo {
+                    Text("settings.demo.profile", tableName: "Plinx")
+                } else {
+                    Text(verbatim: PlinxSettingsCopy.accountsFooter)
+                }
+            }
+            .disabled(isDemo)
+
+            Section {
+                Button {
+                    isPresentingProfileSwitcher = true
+                } label: {
+                    PlinxSettingsRowLabel(
+                        Text("settings.profile.switch", tableName: "Plinx"),
+                        systemImage: "person.2.fill"
+                    )
+                }
+                .plinxSettingsRowButton()
+                .accessibilityIdentifier("settings.profile.switch")
+
+                manageProfilesRow
+            } header: {
+                Text("profiles.title")
+            } footer: {
+                Text("settings.profiles.footer", tableName: "Plinx")
+            }
+            .disabled(isDemo)
+
+            Section {
+                Button(role: .destructive) {
+                    isConfirmingSignOut = true
+                } label: {
+                    HStack {
+                        PlinxSettingsRowLabel(
+                            Text("common.actions.logOut", tableName: "Plinx"),
+                            systemImage: "rectangle.portrait.and.arrow.right"
+                        )
+                        if isSigningOut {
+                            ProgressView()
+                        }
+                    }
+                    .foregroundStyle(.destructive)
+                }
+                .plinxSettingsRowButton()
+                .disabled(isSigningOut)
+                .accessibilityIdentifier("settings.logOut")
             }
         }
-        .navigationTitle("settings.accounts.title")
+        .disabled(isSigningOut)
+        #if os(tvOS)
+        .taskPresentation(item: detailServerTarget, style: .compactModal) { target in
+            TaskModalNavigationView {
+                ServerDetailView(server: target.server)
+            }
+        }
+        .taskPresentation(isPresented: $isManagingProfiles, style: .compactModal) {
+            NavigationStack { ProfilesSettingsView() }
+        }
+        #else
         .navigationDestination(item: $detailServer) { server in
             ServerDetailView(server: server)
+                .background(Color.appBackground.ignoresSafeArea())
+                .plinxSettingsChrome()
         }
-        .sheet(isPresented: $isAddingAccount) {
+        #endif
+        .taskPresentation(isPresented: $isAddingAccount, style: .fullScreen) {
             AccountSetupView(purpose: .settings, sessionManager: sessionManager) {
                 isAddingAccount = false
             }
         }
-        .sheet(item: $reconnectingAccount) { account in
+        .taskPresentation(item: $reconnectingAccount, style: .fullScreen) { account in
             NavigationStack {
                 ReconnectAccountView(account: account) { reconnectingAccount = nil }
+            }
+        }
+        .sheet(isPresented: $isPresentingProfileSwitcher) {
+            NavigationStack {
+                ProfileSwitcherView(
+                    viewModel: ProfileSwitcherViewModel(sessionManager: sessionManager),
+                    onClose: { isPresentingProfileSwitcher = false }
+                )
             }
         }
         .alert(
@@ -70,8 +155,50 @@ struct AccountsSettingsView: View {
         } message: { account in
             Text("settings.accounts.remove.message \(account.displayName)")
         }
+        .alert(
+            Text("common.actions.logOut", tableName: "Plinx"),
+            isPresented: $isConfirmingSignOut
+        ) {
+            Button(role: .destructive) {
+                signOut()
+            } label: {
+                Text("common.actions.logOut", tableName: "Plinx")
+            }
+            Button("common.actions.cancel", role: .cancel) {}
+        } message: {
+            Text(verbatim: ProfileSwitcherView.logoutMessage)
+        }
         #if !os(tvOS)
         .accountRemovalPrompt(removalFlow)
+        #endif
+    }
+
+    /// Opens profile management directly, inside the Settings stack on iPhone
+    /// and iPad and as a modal on Apple TV, as the profile picker does.
+    @ViewBuilder
+    private var manageProfilesRow: some View {
+        #if os(tvOS)
+        Button {
+            isManagingProfiles = true
+        } label: {
+            PlinxSettingsRowLabel(
+                Text("settings.profiles.manage", tableName: "Plinx"),
+                systemImage: "person.crop.circle.badge.plus",
+                showsChevron: true
+            )
+        }
+        .plinxSettingsRowButton()
+        .accessibilityIdentifier("settings.profiles.manage")
+        #else
+        PlinxSettingsLink(
+            Text("settings.profiles.manage", tableName: "Plinx"),
+            systemImage: "person.crop.circle.badge.plus",
+            identifier: "settings.profiles.manage"
+        ) {
+            ProfilesSettingsView()
+                .background(Color.appBackground.ignoresSafeArea())
+                .plinxSettingsChrome()
+        }
         #endif
     }
 
@@ -80,40 +207,83 @@ struct AccountsSettingsView: View {
         let sessions = sessionManager.registry.sessions(accountID: account.id)
         if sessions.isEmpty {
             Text(isLinkedToActiveProfile(account) ? "settings.accounts.noServers" : "settings.accounts.notLinked")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
         }
         ForEach(sessions) { session in
-            // Separate controls rather than a NavigationLink, which would swallow taps on the toggle.
-            HStack(spacing: 12) {
-                Button { detailServer = session.identity } label: {
-                    ServerSessionRow(session: session)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-
-                Toggle("settings.server.enabled", isOn: Binding(
-                    get: { session.isEnabled },
-                    set: { sessionManager.registry.setEnabled($0, server: session.identity) },
-                ))
-                .labelsHidden()
-
-                Button { detailServer = session.identity } label: {
-                    Image(systemName: "info.circle")
-                        .imageScale(.large)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(Text("settings.server.details"))
-            }
+            serverRow(session)
             if session.status == .needsReauthentication {
                 Button("settings.accounts.reconnect") { reconnectingAccount = account }
+                    .plinxSettingsRowButton()
             }
         }
         if sessionManager.registry.linkStatuses[account.id] == .needsReauthentication, sessions.isEmpty {
             Button("settings.accounts.reconnect") { reconnectingAccount = account }
+                .plinxSettingsRowButton()
         }
-        Button("settings.accounts.remove", role: .destructive) { accountPendingRemoval = account }
+        Button(role: .destructive) { accountPendingRemoval = account } label: {
+            Text("settings.accounts.remove")
+                .foregroundStyle(.destructive)
+        }
+        .plinxSettingsRowButton()
+        .accessibilityIdentifier("settings.accounts.remove.\(account.id)")
     }
+
+    @ViewBuilder
+    private func serverRow(_ session: ServerSession) -> some View {
+        #if os(tvOS)
+        // Activation and the address live in the server's detail page.
+        Button { detailServer = session.identity } label: {
+            HStack(spacing: PlinxSettingsMetrics.rowSpacing) {
+                ServerSessionRow(session: session)
+                Spacer(minLength: PlinxSettingsMetrics.rowSpacing)
+                Image(systemName: "chevron.right")
+                    .font(.cardMetadata.weight(.bold))
+                    .foregroundStyle(.textTertiary)
+            }
+        }
+        .plinxSettingsRowButton()
+        .accessibilityIdentifier("settings.accounts.server.\(session.identity.stableKey)")
+        #else
+        // Separate controls rather than a NavigationLink, which would swallow taps on the toggle.
+        HStack(spacing: PlinxSettingsMetrics.rowSpacing) {
+            Button { detailServer = session.identity } label: {
+                ServerSessionRow(session: session)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("settings.accounts.server.\(session.identity.stableKey)")
+
+            Toggle("settings.server.enabled", isOn: Binding(
+                get: { session.isEnabled },
+                set: { sessionManager.registry.setEnabled($0, server: session.identity) },
+            ))
+            .labelsHidden()
+
+            Button { detailServer = session.identity } label: {
+                Image(systemName: "info.circle")
+                    .imageScale(.large)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text("settings.server.details"))
+        }
+        #endif
+    }
+
+    #if os(tvOS)
+        /// A server's detail page opens as a modal on Apple TV, outside the settings columns.
+        private struct ServerDetailTarget: Identifiable {
+            let server: ServerIdentity
+            var id: String { server.stableKey }
+        }
+
+        private var detailServerTarget: Binding<ServerDetailTarget?> {
+            Binding(
+                get: { detailServer.map(ServerDetailTarget.init(server:)) },
+                set: { detailServer = $0?.server }
+            )
+        }
+    #endif
 
     private func isLinkedToActiveProfile(_ account: MediaAccount) -> Bool {
         guard let profile = sessionManager.activeProfile else { return false }
@@ -132,6 +302,26 @@ struct AccountsSettingsView: View {
                 )
             }
         #endif
+    }
+
+    private func signOut() {
+        guard !isSigningOut else { return }
+        isSigningOut = true
+        Task {
+            #if os(tvOS)
+            await PlinxSignOut.signOut(
+                sessionManager: sessionManager,
+                parentalAccess: parentalAccessCoordinator
+            )
+            #else
+            await PlinxSignOut.signOut(
+                sessionManager: sessionManager,
+                downloadManager: downloadManager,
+                parentalAccess: parentalAccessCoordinator
+            )
+            #endif
+            isSigningOut = false
+        }
     }
 }
 

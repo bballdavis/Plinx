@@ -73,10 +73,12 @@ collection opens. Recently Added, Newest Videos, and Not Watched Yet page
 through the whole library. Channel, category, and Watch Again rows are built
 from the 200 most recently added videos and show up to 60 of them each, on the
 row and on its page. Parents can hide or reorder every row, Plinx's included,
-for each library under Library Views in Settings.
+for each library under Settings > Kids and content > Libraries, Recommended
+Rows. The same page shows or hides each library for the current profile.
 
 Collections are hidden by default for new installations. Parents can enable
-them in Settings; an existing saved preference is preserved.
+them with Collection Button on the same Libraries page; an existing saved
+preference is preserved.
 
 Visible libraries are chosen separately for each profile. A library a parent
 hides for a profile disappears from that profile's Home, Library, and Search.

@@ -374,13 +374,17 @@ App integration logic such as:
 
 - settings behavior, including the Settings section order, identifiers and
   per-platform visibility, and which devices get the iPad sidebar
-  (`SettingsSectionTests`)
+  (`SettingsSectionTests`, which also checks that Seerr stays out of
+  Requests until its kid flow ships), and that theme music never plays louder
+  than the volume cap (`PlaybackVolumePolicyTests`)
 - home/library grouping
 - canonical library-catalog loading and complete movie/TV/Other Videos row projection
 - Other Videos recommendation rows and which rows offer "see all"
   (`LibraryDiscoveryProjectionTests`), and the Recommended tab's single load
   pipeline (trigger gating, and a superseded pass that answers last being
-  dropped) and the Library Views row list (`PlinxLibraryRecommendedModelTests`)
+  dropped) and the Recommended Rows list in Settings
+  (`PlinxLibraryRecommendedModelTests`), and the move of those row settings
+  from plain library ids to stable keys (`LibrariesSettingsMigrationTests`)
 - layout policies, including the one-row library header
   (`LibraryHeaderLayoutPolicyTests`)
 - the sample library's YouTube-shaped Learning Videos, its Plinx rows through
@@ -445,7 +449,9 @@ Critical user path and rendering checks such as:
   lists every section and switches the page, a drill-down hides the menu and
   returns to the same section, the iPad sidebar selects sections (skipped on
   iPhone, as the menu tests are on iPad in regular width), and closing
-  Settings relocks the gate (demo mode, unlocked with the sample PIN)
+  Settings relocks the gate (demo mode, unlocked with the sample PIN); the
+  Libraries page lists each demo library with its Show toggle and Recommended
+  Rows; and every section renders (captured for review)
 
 ### `PlinxApp/UnitTestsTV/`
 

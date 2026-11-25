@@ -5,8 +5,9 @@ sidebar_position: 5
 # Downloads and offline playback
 
 Plinx can download authorized movies and episodes for offline playback. Choose
-a download quality in protected settings to balance storage use and video
-quality. Downloads are available on iPhone and iPad only; Apple TV does not
+a download quality under **Downloads and storage** in protected settings to
+balance storage use and video quality. The same section shows storage use,
+clears the offline cache, and opens Manage Downloads. Downloads are available on iPhone and iPad only; Apple TV does not
 offer download controls or offline playback.
 
 From a show's details, Download opens a season-and-episode picker. From a
@@ -34,7 +35,8 @@ server prepares the item; a transcode of unknown length shows the bytes
 received so far. The device transfer begins only when the queued media is
 available. Server-side preparation can continue while Plinx is not active, and
 Plinx resumes monitoring it when the correct server and profile return. The
-parent-gated Manage Downloads screen shows storage use and each download's
+parent-gated Manage Downloads screen (the pencil on the Downloads tab, or
+Settings > Downloads and storage) shows storage use and each download's
 quality.
 
 This flow requires Plex Media Server 1.41.9 or newer and a Plex account that is

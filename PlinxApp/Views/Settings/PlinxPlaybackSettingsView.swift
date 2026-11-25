@@ -2,17 +2,20 @@ import PlinxUI
 import SwiftUI
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Player settings (parent-only)
+// Playback and audio, and Subtitles (parent-only Settings sections)
 //
 // The kid-appropriate part of upstream's Playback, Audio and Subtitles pages,
-// built on the shared `SettingsViewModel` bindings. Deliberately absent:
+// built on the shared `SettingsViewModel` bindings. The limits a family cares
+// about come first (volume cap, bedtime timer, autoplay); the technical
+// options sit one level down in Advanced playback. Deliberately absent:
 //   • default playback speed (Plinx removed speed control),
 //   • external and custom external players (playback never leaves Plinx),
 //   • the tvOS system player style (Plinx keeps its own player and timeline),
 //   • Live TV options (Live TV is off for kids),
 //   • automatic subtitle download (subtitle search is a parent-only server
 //     write that the safety boundary refuses during a child's playback).
-// The maximum volume stays on the Settings root as a safety control.
+// Theme music on detail pages is off by default and never plays louder than
+// the volume cap (`ThemeMusicVolume.level(cappedAt:)`).
 //
 // Picture in Picture and background audio (iPhone and iPad only) are off by
 // default. They work only because the iOS target declares the `audio`
@@ -22,14 +25,26 @@ import SwiftUI
 // ─────────────────────────────────────────────────────────────────────────────
 
 @MainActor
-struct PlinxPlaybackSettingsView: View {
+struct PlaybackAudioSettingsPage: View {
     @Environment(SettingsManager.self) private var settingsManager
 
     var body: some View {
         let viewModel = SettingsViewModel(settingsManager: settingsManager)
 
-        List {
+        PlinxSettingsPage(section: .playback) {
             Section {
+                PlinxMaximumVolumeRow()
+
+                PlinxSettingsChoice(
+                    Text("settings.playback.plinx.bedtimeTimer", tableName: "Plinx"),
+                    systemImage: "moon.zzz.fill",
+                    selection: viewModel.defaultSleepTimerBinding,
+                    options: viewModel.defaultSleepTimerOptions
+                ) { option in
+                    Text(verbatim: viewModel.defaultSleepTimerTitle(option))
+                }
+                .accessibilityIdentifier("settings.playback.bedtimeTimer")
+
                 PlinxSettingsChoice(
                     Text("settings.playback.nextEpisodeAutoplay"),
                     systemImage: "forward.end.fill",
@@ -38,20 +53,36 @@ struct PlinxPlaybackSettingsView: View {
                 ) { option in
                     Text(verbatim: option.title)
                 }
-
-                PlinxSettingsChoice(
-                    Text("settings.playback.defaultSleepTimer"),
-                    systemImage: "moon.zzz.fill",
-                    selection: viewModel.defaultSleepTimerBinding,
-                    options: viewModel.defaultSleepTimerOptions
-                ) { option in
-                    Text(verbatim: viewModel.defaultSleepTimerTitle(option))
-                }
+                .accessibilityIdentifier("settings.playback.autoplay")
             } header: {
-                Text(verbatim: PlinxSettingsCopy.bedtimeSection)
+                Text("settings.playback.limits.section", tableName: "Plinx")
             } footer: {
-                Text(verbatim: PlinxSettingsCopy.bedtimeFooter)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("settings.safety.maxVolume.description", tableName: "Plinx")
+                    Text(verbatim: PlinxSettingsCopy.bedtimeFooter)
+                }
             }
+
+            #if !os(tvOS)
+            Section {
+                PlinxSettingsToggle(
+                    Text("settings.playback.pictureInPicture"),
+                    systemImage: "pip",
+                    isOn: viewModel.pictureInPictureBinding,
+                    description: Text("settings.playback.pictureInPicture.description")
+                )
+                PlinxSettingsToggle(
+                    Text("settings.playback.backgroundAudio"),
+                    systemImage: "speaker.wave.2.bubble.fill",
+                    isOn: viewModel.backgroundAudioBinding,
+                    description: Text("settings.playback.backgroundAudio.description")
+                )
+            } header: {
+                Text("settings.playback.outsideApp.section", tableName: "Plinx")
+            } footer: {
+                Text(verbatim: PlinxSettingsCopy.playbackOutsideAppFooter)
+            }
+            #endif
 
             Section {
                 PlinxSettingsToggle(
@@ -94,11 +125,6 @@ struct PlinxPlaybackSettingsView: View {
                     isOn: viewModel.doubleTapToSeekBinding,
                     description: Text("settings.playback.doubleTapToSeek.description")
                 )
-                #endif
-            }
-
-            #if !os(tvOS)
-            Section {
                 if UIDevice.current.userInterfaceIdiom == .phone {
                     PlinxSettingsToggle(
                         Text("settings.playback.autoRotateVideo"),
@@ -107,22 +133,10 @@ struct PlinxPlaybackSettingsView: View {
                         description: Text("settings.playback.autoRotateVideo.description")
                     )
                 }
-                PlinxSettingsToggle(
-                    Text("settings.playback.pictureInPicture"),
-                    systemImage: "pip",
-                    isOn: viewModel.pictureInPictureBinding,
-                    description: Text("settings.playback.pictureInPicture.description")
-                )
-                PlinxSettingsToggle(
-                    Text("settings.playback.backgroundAudio"),
-                    systemImage: "speaker.wave.2.bubble.fill",
-                    isOn: viewModel.backgroundAudioBinding,
-                    description: Text("settings.playback.backgroundAudio.description")
-                )
-            } footer: {
-                Text(verbatim: PlinxSettingsCopy.playbackOutsideAppFooter)
+                #endif
+            } header: {
+                Text("settings.playback.controls.section", tableName: "Plinx")
             }
-            #endif
 
             Section {
                 PlinxSettingsToggle(
@@ -146,6 +160,83 @@ struct PlinxPlaybackSettingsView: View {
                 Text("settings.playback.timeline.title")
             }
 
+            Section {
+                PlinxSettingsToggle(
+                    Text("settings.playback.nightMode"),
+                    systemImage: "moon.fill",
+                    isOn: viewModel.nightModeBinding,
+                    description: Text("settings.playback.nightMode.footer")
+                )
+
+                PlinxSettingsChoice(
+                    Text("settings.playback.dialogueBoost"),
+                    systemImage: "person.wave.2.fill",
+                    selection: viewModel.dialogueBoostBinding,
+                    options: DialogueBoost.allCases
+                ) { boost in
+                    Text(verbatim: boost.title)
+                }
+
+                PlinxSettingsToggle(
+                    Text("settings.playback.rememberTrackSelections"),
+                    systemImage: "checklist",
+                    isOn: viewModel.rememberTrackSelectionsBinding,
+                    description: Text("settings.playback.rememberTrackSelections.footer")
+                )
+
+                PlinxSettingsChoice(
+                    Text("settings.playback.plinx.themeMusic", tableName: "Plinx"),
+                    systemImage: "music.note",
+                    selection: Binding(
+                        get: { settingsManager.interface.themeMusicVolume },
+                        set: { settingsManager.setThemeMusicVolume($0) }
+                    ),
+                    options: ThemeMusicVolume.allCases
+                ) { volume in
+                    Text(verbatim: volume.title)
+                }
+                .accessibilityIdentifier("settings.playback.themeMusic")
+            } header: {
+                Text("settings.playback.audio.title")
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("settings.playback.dialogueBoost.footer")
+                    Text("settings.playback.audioEnhancements.footer")
+                    Text("settings.playback.plinx.themeMusic.footer", tableName: "Plinx")
+                }
+            }
+
+            Section {
+                PlinxSettingsLink(
+                    Text("settings.playback.advanced.title", tableName: "Plinx"),
+                    systemImage: "slider.horizontal.3",
+                    identifier: "settings.playback.advanced"
+                ) {
+                    AdvancedPlaybackSettingsView()
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: PlinxSettingsCopy.playerFooter)
+                    Text(.everyProfile)
+                }
+            }
+        }
+    }
+}
+
+/// Streaming quality, read-ahead and the audio formats: options a family
+/// rarely changes, one level below Playback and audio.
+@MainActor
+struct AdvancedPlaybackSettingsView: View {
+    @Environment(SettingsManager.self) private var settingsManager
+
+    var body: some View {
+        let viewModel = SettingsViewModel(settingsManager: settingsManager)
+
+        PlinxSettingsPage(
+            Text("settings.playback.advanced.title", tableName: "Plinx"),
+            identifier: "settings.playback.advanced.screen"
+        ) {
             Section {
                 PlinxSettingsChoice(
                     Text("settings.playback.quality"),
@@ -171,62 +262,8 @@ struct PlinxPlaybackSettingsView: View {
             } footer: {
                 Text("settings.playback.readAhead.footer")
             }
-        }
-        .plinxSettingsListPage(title: Text("settings.playback.title"))
-        .accessibilityIdentifier("settings.playback.screen")
-    }
-}
-
-extension PlinxSettingsCopy {
-    /// Footer under the Picture in Picture and background audio toggles.
-    static var playbackOutsideAppFooter: String {
-        String(
-            localized: "settings.playback.plinx.outsideApp.footer",
-            defaultValue: "Picture in Picture and background audio are off until you turn them on. While both are off, leaving Plinx closes the player, and the video picks up where it left off when you come back.",
-            table: "Plinx"
-        )
-    }
-}
-
-@MainActor
-struct PlinxAudioSettingsView: View {
-    @Environment(SettingsManager.self) private var settingsManager
-
-    var body: some View {
-        let viewModel = SettingsViewModel(settingsManager: settingsManager)
-
-        List {
-            Section {
-                PlinxSettingsToggle(
-                    Text("settings.playback.nightMode"),
-                    systemImage: "moon.fill",
-                    isOn: viewModel.nightModeBinding,
-                    description: Text("settings.playback.nightMode.footer")
-                )
-
-                PlinxSettingsChoice(
-                    Text("settings.playback.dialogueBoost"),
-                    systemImage: "person.wave.2.fill",
-                    selection: viewModel.dialogueBoostBinding,
-                    options: DialogueBoost.allCases
-                ) { boost in
-                    Text(verbatim: boost.title)
-                }
-            } header: {
-                Text("settings.playback.audioEnhancements")
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("settings.playback.dialogueBoost.footer")
-                    Text("settings.playback.audioEnhancements.footer")
-                }
-            }
 
             Section {
-                PlinxSettingsToggle(
-                    Text("settings.playback.rememberTrackSelections"),
-                    isOn: viewModel.rememberTrackSelectionsBinding,
-                    description: Text("settings.playback.rememberTrackSelections.footer")
-                )
                 PlinxSettingsToggle(
                     Text("settings.playback.losslessAudio"),
                     isOn: viewModel.losslessAudioBinding,
@@ -244,8 +281,8 @@ struct PlinxAudioSettingsView: View {
             }
 
             #if !os(tvOS)
-            // The offset steppers bring their own focus layout on Apple TV,
-            // which the Plinx Settings list does not host.
+            // The offset stepper brings its own focus layout on Apple TV,
+            // which the settings detail column does not host yet.
             Section {
                 AudioDelaySettingsRow()
             } footer: {
@@ -253,8 +290,17 @@ struct PlinxAudioSettingsView: View {
             }
             #endif
         }
-        .plinxSettingsListPage(title: Text("settings.playback.audio.title"))
-        .accessibilityIdentifier("settings.audio.screen")
+    }
+}
+
+extension PlinxSettingsCopy {
+    /// Footer under the Picture in Picture and background audio toggles.
+    static var playbackOutsideAppFooter: String {
+        String(
+            localized: "settings.playback.plinx.outsideApp.footer",
+            defaultValue: "Picture in Picture and background audio are off until you turn them on. While both are off, leaving Plinx closes the player, and the video picks up where it left off when you come back.",
+            table: "Plinx"
+        )
     }
 }
 
@@ -364,9 +410,10 @@ struct PlinxSubtitleSettingsView: View {
                 Button("settings.playback.subtitles.reset", role: .destructive) {
                     viewModel.resetSubtitleAppearance()
                 }
-                #if os(tvOS)
-                .plinxSettingsListButton()
-                #endif
+                .plinxSettingsRowButton()
+                .accessibilityIdentifier("settings.subtitles.reset")
+            } footer: {
+                Text(.everyProfile)
             }
         }
     }

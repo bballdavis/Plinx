@@ -164,7 +164,7 @@ private struct SettingsBody: View {
                     tvNavigationLink(
                         title: plinxText("settings.libraries.title"),
                         icon: "square.grid.2x2.fill",
-                        destination: VisibleLibrariesView()
+                        destination: LibrariesSettingsView()
                     )
                     .focused($isFirstSettingFocused)
                     .accessibilityIdentifier("settings.libraries")
@@ -177,11 +177,6 @@ private struct SettingsBody: View {
                         title: plinxText("settings.homescreen.title"),
                         icon: "house.fill",
                         destination: HomeScreenSettingsView()
-                    )
-                    tvNavigationLink(
-                        title: plinxText("settings.libraryViews.title"),
-                        icon: "rectangle.3.group.fill",
-                        destination: LibraryViewsSettingsView()
                     )
                     tvNavigationLink(
                         title: plinxText("youtarr.settings.title"),
@@ -277,15 +272,9 @@ private struct SettingsBody: View {
                     tvNavigationLink(
                         title: Text("settings.playback.title"),
                         icon: "play.rectangle.fill",
-                        destination: PlinxPlaybackSettingsView()
+                        destination: PlaybackAudioSettingsPage()
                     )
                     .accessibilityIdentifier("settings.playback")
-                    tvNavigationLink(
-                        title: Text("settings.playback.audio.title"),
-                        icon: "speaker.wave.3.fill",
-                        destination: PlinxAudioSettingsView()
-                    )
-                    .accessibilityIdentifier("settings.audio")
                     tvNavigationLink(
                         title: Text("settings.playback.subtitles.title"),
                         icon: "captions.bubble.fill",
@@ -312,7 +301,7 @@ private struct SettingsBody: View {
                     tvNavigationLink(
                         title: Text("settings.accounts.title"),
                         icon: "server.rack",
-                        destination: PlinxAccountsSettingsView()
+                        destination: AccountsSettingsView()
                     )
                     .accessibilityIdentifier("settings.accounts")
 

@@ -152,6 +152,9 @@ struct PlinxSettingsSplitShell: View {
                         .accessibilityIdentifier(section.identifier)
                 }
             }
+            // On the list itself: applied around the header inset, it would
+            // replace the close button's identifier.
+            .accessibilityIdentifier("settings.sidebar")
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .background(Color.appBackground.ignoresSafeArea())
@@ -160,7 +163,6 @@ struct PlinxSettingsSplitShell: View {
                 PlinxSettingsHeader(onClose: onClose)
             }
             .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 360)
-            .accessibilityIdentifier("settings.sidebar")
         } detail: {
             NavigationStack {
                 SettingsSectionPage(section: selection)
