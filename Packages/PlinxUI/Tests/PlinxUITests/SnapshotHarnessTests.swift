@@ -7,8 +7,13 @@
 //   iphone    — standard width (375pt)
 //   iPadPro13 — regular width (1024pt), catches iPad-specific layout breaks
 //
-// FIRST RUN: set `isRecording = true` in setUp(), run once on iPhone 15
-// simulator, commit __Snapshots__/, then set back to false.
+// References are recorded at 3x on an iPhone simulator (iPhone 17 Pro Max in
+// scripts/tests/ui_tests.sh); `PlinxSnapshotTestCase` skips on a 2x device. A
+// missing reference is recorded on the first run, which then fails once.
+// The lock references were re-recorded in 2026-11 for text antialiasing only
+// (`BabyLockOverlay.swift` is unchanged since they were made); the loading
+// indicator ones for the canonical Plink Loop mark and 184-point hero beacon,
+// which replaced the July 2026 artwork the old references showed.
 //
 // References: docs/development/ui-testing.md — "Component rendering" layer
 // ─────────────────────────────────────────────────────────────────────────────
@@ -20,7 +25,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class SnapshotHarnessTests: XCTestCase {
+final class SnapshotHarnessTests: PlinxSnapshotTestCase {
 
     override func setUp() {
         super.setUp()

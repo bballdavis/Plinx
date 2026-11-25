@@ -17,7 +17,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class CardPlaceholder_SnapshotTests: XCTestCase {
+final class CardPlaceholder_SnapshotTests: PlinxSnapshotTestCase {
     private func assertView(_ view: some View, size: CGSize, named name: String, file: StaticString = #filePath, testName: String = #function, line: UInt = #line) {
         assertSnapshot(
             of: CardSnapshotHost.controller(view.padding(20), size: size),

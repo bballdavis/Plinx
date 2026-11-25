@@ -19,7 +19,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class ButtonRole_SnapshotTests: XCTestCase {
+final class ButtonRole_SnapshotTests: PlinxSnapshotTestCase {
     private static let size = CGSize(width: 320, height: 120)
 
     private static let roles: [(name: String, role: PlinxButtonStyle.Role)] = [

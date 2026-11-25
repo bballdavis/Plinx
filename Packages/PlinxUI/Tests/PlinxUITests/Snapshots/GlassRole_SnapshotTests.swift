@@ -18,7 +18,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class GlassRole_SnapshotTests: XCTestCase {
+final class GlassRole_SnapshotTests: PlinxSnapshotTestCase {
     private static let size = CGSize(width: 260, height: 140)
 
     private static let roles: [(name: String, role: PlinxGlassRole)] = [

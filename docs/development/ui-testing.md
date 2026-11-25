@@ -333,6 +333,12 @@ This catches regressions that only appear at one size class. The token,
 glass, button and card suites render each component at a fixed size on the
 dark shell instead, so a reference changes only when the component does.
 
+Every reference image is recorded at 3x on an iPhone simulator (the scripts
+use iPhone 17 Pro Max). A 2x simulator, such as an iPad, renders each image at
+two thirds of the reference size, so the snapshot suites inherit
+`PlinxSnapshotTestCase`, which skips them there with that reason. Run them on a
+3x iPhone simulator to compare.
+
 ## Common Commands
 
 ```bash
@@ -387,7 +393,13 @@ Use recording mode only when a visual change is intentional:
 ./scripts/ui_tests.sh --record
 ```
 
-Review the generated images before committing them.
+Review the generated images before committing them. Before re-recording a
+failing reference, check `git log` of the component: if it is unchanged since
+the reference was made, the difference is renderer or OS output and
+re-recording is right; if it changed, decide which side is wrong first. In
+November 2026 the lock references were re-recorded for text antialiasing
+alone, and the loading-indicator references for the canonical Plink Loop mark
+and 184-point hero beacon, which they predated.
 
 ## What Is Intentionally Out Of Scope
 

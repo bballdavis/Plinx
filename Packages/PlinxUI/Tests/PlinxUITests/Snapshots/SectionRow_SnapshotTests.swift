@@ -20,7 +20,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class SectionRow_SnapshotTests: XCTestCase {
+final class SectionRow_SnapshotTests: PlinxSnapshotTestCase {
     private func assertRow(_ row: SimulatedSectionRow, named name: String, file: StaticString = #filePath, testName: String = #function, line: UInt = #line) {
         let size = CGSize(width: row.layout == .landscape ? 900 : 540, height: row.layout == .landscape ? 220 : 290)
         assertSnapshot(

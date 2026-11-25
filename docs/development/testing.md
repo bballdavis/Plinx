@@ -338,6 +338,10 @@ throwaway fixtures. Run it after changing any of those scripts.
 ./scripts/ui_tests.sh --snapshots
 ```
 
+The PlinxUI snapshot suites compare only on a 3x iPhone simulator and skip on
+a 2x one; `swift test` on macOS compiles them out. See
+[UI testing](ui-testing.md#device-coverage).
+
 ### Live UI smoke
 
 ```bash

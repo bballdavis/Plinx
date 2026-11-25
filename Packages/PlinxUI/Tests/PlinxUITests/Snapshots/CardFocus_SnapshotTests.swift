@@ -17,7 +17,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class CardFocus_SnapshotTests: XCTestCase {
+final class CardFocus_SnapshotTests: PlinxSnapshotTestCase {
     private static let size = CGSize(width: 420, height: 280)
 
     private func assertPair(_ resting: some View, _ focused: some View, named name: String, file: StaticString = #filePath, testName: String = #function, line: UInt = #line) {

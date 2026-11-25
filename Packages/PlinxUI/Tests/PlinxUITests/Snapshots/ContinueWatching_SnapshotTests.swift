@@ -16,7 +16,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class ContinueWatching_SnapshotTests: XCTestCase {
+final class ContinueWatching_SnapshotTests: PlinxSnapshotTestCase {
     private static let size = CGSize(width: 240, height: 200)
 
     private func card(_ progress: Double?) -> FixtureCard {
