@@ -33,6 +33,8 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxStateView.swift` (empty, error, offline and unavailable states)
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxRequestStatusBadge.swift` (where a child's ask stands; the
   status model is the app's `KidRequestStatus`)
+- `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxHairline.swift` (the one-pixel `strokeSubtle` rule between
+  rows and under the search bar; never a system `Divider` tinted over)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift` (glass roles and variants)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxCardFocus.swift`
@@ -353,7 +355,7 @@ missing, add it there and document it here. `PlinxUI` `TokenTests` and
 | `surfaceSubtle` | white 8% | quiet fills, rows |
 | `surfaceRaised` | white 14% | raised fills, resting chips |
 | `surfaceSolid` | `PlinxBrand.surface` / `#18211D` | opaque surface on Apple TV and behind focus |
-| `strokeSubtle` | white 18% | hairlines |
+| `strokeSubtle` | white 18% | hairlines (`PlinxHairline`) |
 | `strokeAccent` | accent 42% | resting stroke of chrome and glass controls |
 | `overlayScrim` | black 60% | dims what sits behind a modal or panel |
 | `heroShade` | black 20% | light dim over hero artwork on media detail, so the title and actions read |

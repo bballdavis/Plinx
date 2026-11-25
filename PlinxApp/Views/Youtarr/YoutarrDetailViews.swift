@@ -186,8 +186,7 @@ struct YoutarrVideoDetailSheet: View {
                         .padding(.vertical, 10)
 
                         if index < rows.count - 1 {
-                            Divider()
-                                .overlay(Color.strokeSubtle)
+                            PlinxHairline()
                         }
                     }
                 }

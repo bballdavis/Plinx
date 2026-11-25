@@ -68,7 +68,7 @@ struct PlinxSearchView: View {
                     .padding(.top, 12)
                     .padding(.bottom, 8)
 
-                Divider().overlay(Color.strokeSubtle)
+                PlinxHairline()
 
                 resultsContent
                     .padding(.top, 12)
@@ -422,8 +422,7 @@ struct PlinxSearchView: View {
                     )
                 #endif
 
-                Divider()
-                    .overlay(Color.strokeSubtle)
+                PlinxHairline()
                     .padding(.leading, 20 + SearchResultThumbnail.posterWidth + 14)
             }
         }
