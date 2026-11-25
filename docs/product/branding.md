@@ -575,6 +575,16 @@ effect, so every device gets one look; revisit when the minimum reaches 26.
 | `.panel` | black 50% base under thin material, white 12% hairline, black 35% shadow radius 30 y 8 | modals, task sheets, toasts, the quick-action sheet |
 | `.video` | `.panel` over playing video | player badges, prompts, feedback and panels over video |
 
+The player badges (video quality and the sleep timer, `playerBadgeStyle()`)
+were small upstream capsules in native Liquid Glass on iOS and tvOS 26 and
+ultra-thin material before. Since the glass step of the
+[design system consolidation](design-system-consolidation.md) (owner decision
+5A, one material look on every OS) they draw the `.video` recipe, dark base
+and shadow included, on iPhone, iPad and Apple TV. That change is intended:
+the badges are player overlays, not the frozen player chrome, even where the
+Apple TV controls show them. The Apple TV player has not been captured since,
+because no tvOS simulator runtime was available.
+
 Every role draws an opaque surface under Reduce Transparency: `surfaceSolid`
 for chrome and controls, black 88% for panels and video. Video glass is also
 opaque black 88% on Apple TV HD and the first Apple TV 4K, which drop frames
@@ -1324,7 +1334,9 @@ Current shell buttons (`PlinxChromeButton`) use:
 
 - icon-only treatment
 - `plinxGlass(.chrome())`: thin material, 42% accent stroke and a soft accent
-  shadow, the same numbers as the frozen player header
+  shadow, the same numbers as the frozen player header, which reads them from
+  `PlinxGlassMetrics`. Under Reduce Transparency the shell buttons turn opaque
+  (`surfaceSolid`), while the player header keeps its thin material.
 - accent icon color
 - larger tap targets
 

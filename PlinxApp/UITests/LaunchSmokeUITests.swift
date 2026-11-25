@@ -213,7 +213,7 @@ final class LaunchSmokeUITests: XCTestCase {
         fitted.name = "demo-player-fit"
         fitted.lifetime = .keepAlways
         add(fitted)
-        app.buttons["gearshape"].tap()
+        app.buttons["player.settings"].tap()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5),
                       "Settings must remain tappable in the reclaimed side area")
         app.buttons["Done"].tap()

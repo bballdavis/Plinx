@@ -56,7 +56,9 @@ struct GlassRoleTests {
         }
     }
 
-    @Test func chromeMatchesTheFrozenPlayerHeaderRecipe() {
+    /// The frozen player header (`PlayerHeaderButtonChrome` in the app) draws with these constants, so changing one
+    /// changes the frozen chrome: they are pinned to the header's original values.
+    @Test func chromeConstantsKeepTheFrozenPlayerHeaderValues() {
         #expect(PlinxGlassMetrics.chromeStrokeOpacity == 0.42)
         #expect(PlinxGlassMetrics.chromeActiveStrokeOpacity == 0.85)
         #expect(PlinxGlassMetrics.chromeShadowOpacity == 0.14)

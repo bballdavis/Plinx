@@ -276,6 +276,45 @@ final class BrandingUITests: XCTestCase {
         XCTAssertEqual(app.activityIndicators.count, 0)
     }
 
+    /// Guards the frozen player chrome (docs/product/design-system-consolidation.md, "BrandingUITests") on the
+    /// production player in landscape, which shows every header button (the `playerTimeline` harness has no Fit/Fill
+    /// or More Actions): Back, Tracks, Fit/Fill, More Actions and Settings in that order, More Actions directly before
+    /// Settings, each at least 63 points, and the lock above the timeline.
+    func test_playerChrome_headerOrderAndSizeUnchanged() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations", "--app-store-landscape"]
+        app.launchEnvironment["PLINX_UI_TEST_SCREEN"] = "demoPlayer"
+        app.launch()
+
+        let ids = ["player.back", "player.tracks", "player.videoFit", "player.moreActions", "player.settings"]
+        XCTAssertTrue(app.buttons["player.settings"].waitForExistence(timeout: 20), "The demo player shows its controls")
+        // Read every frame at once: the controls hide on their own after a few seconds.
+        let frames = ids.map { app.buttons[$0].firstMatch.frame }
+        let lock = app.descendants(matching: .any)["player.controlsLock"].firstMatch.frame
+        let timeline = app.descendants(matching: .any)["player.timeline"].firstMatch.frame
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = "player-chrome-header-landscape"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+
+        for (id, frame) in zip(ids, frames) {
+            XCTAssertFalse(frame.isEmpty, "\(id) should be on screen")
+            XCTAssertGreaterThanOrEqual(frame.width, 63, "\(id) keeps the 63-point header size")
+            XCTAssertGreaterThanOrEqual(frame.height, 63, "\(id) keeps the 63-point header size")
+        }
+        for (left, right) in zip(frames, frames.dropFirst()) {
+            XCTAssertLessThan(left.midX, right.midX, "The header keeps Back, Tracks, Fit/Fill, More Actions, Settings")
+        }
+        let moreActions = frames[3]
+        let settings = frames[4]
+        XCTAssertLessThan(settings.minX - moreActions.maxX, 63, "More Actions sits directly before Settings")
+        XCTAssertEqual(moreActions.midY, settings.midY, accuracy: 1, "More Actions and Settings share the header row")
+        XCTAssertFalse(lock.isEmpty, "The controls lock should be on screen")
+        XCTAssertLessThan(lock.midY, timeline.midY, "The lock sits above the timeline")
+    }
+
     private func launch(
         screen: String,
         disableAnimations: Bool = true

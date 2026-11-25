@@ -131,29 +131,21 @@ final class SettingsNavigationUITests: XCTestCase {
         capture(app, "settings-library-recommended-rows")
     }
 
-    /// Captures each section of the demo for review.
+    /// Opens and captures each section of the demo for review: through the section menu on iPhone and the sidebar on
+    /// iPad (`select`), so both layouts check every section page.
     func test_demoSections_render() {
         let app = launchDemoSettings()
-        let menu = app.buttons["settings.sectionMenu"]
-        guard menu.waitForExistence(timeout: 10) else { return }
+        capture(app, "settings-demo-kids")
         for (title, section) in [
-            ("Playback and audio", "playback"), ("Appearance", "appearance"), ("Downloads and storage", "downloads"),
-            ("Accounts and servers", "accounts"), ("Requests", "requests"), ("Manage", "manage"),
-            ("Parental controls", "parental"),
-            ("About and legal", "about"),
+            ("Playback and audio", "playback"), ("Subtitles", "subtitles"), ("Appearance", "appearance"),
+            ("Downloads and storage", "downloads"), ("Accounts and servers", "accounts"), ("Requests", "requests"),
+            ("Manage", "manage"), ("Parental controls", "parental"), ("About and legal", "about"),
+            ("Kids and content", "kids"),
         ] {
-            menu.tap()
-            let item = app.buttons[title]
-            XCTAssertTrue(item.waitForExistence(timeout: 5))
-            item.tap()
-            XCTAssertTrue(
-                app.descendants(matching: .any)["settings.section.\(section).page"].firstMatch
-                    .waitForExistence(timeout: 10)
-            )
+            select(title, section: section, in: app)
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
             capture(app, "settings-demo-\(section)")
         }
-        XCTAssertTrue(app.buttons["settings.logOut"].exists || app.descendants(matching: .any)["settings.about.version"].exists)
     }
 
     /// Removing the Youtarr connection asks first; Cancel keeps it (settings structure, destructive actions).
@@ -233,15 +225,18 @@ final class SettingsNavigationUITests: XCTestCase {
 
     // MARK: - Helpers
 
+    /// Chooses a section through the iPhone section menu, or the iPad sidebar row when there is no menu.
     private func select(_ title: String, section: String, in app: XCUIApplication) {
         let menu = app.buttons["settings.sectionMenu"]
-        if menu.waitForExistence(timeout: 5) {
+        let sidebarRow = app.descendants(matching: .any)["settings.section.\(section)"].firstMatch
+        if menu.exists || (!sidebarRow.exists && menu.waitForExistence(timeout: 5)) {
             menu.tap()
             let item = app.buttons[title]
             XCTAssertTrue(item.waitForExistence(timeout: 5))
             item.tap()
         } else {
-            app.descendants(matching: .any)["settings.section.\(section)"].firstMatch.tap()
+            XCTAssertTrue(sidebarRow.waitForExistence(timeout: 5), "The sidebar should list \(title)")
+            sidebarRow.tap()
         }
         XCTAssertTrue(
             app.descendants(matching: .any)["settings.section.\(section).page"].firstMatch

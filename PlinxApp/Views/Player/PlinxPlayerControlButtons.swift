@@ -161,7 +161,10 @@ struct SkipMarkerButton: View {
 }
 
 /// The back button's chrome, shared by every header button so they all read
-/// at the same opacity over bright and dark video.
+/// at the same opacity over bright and dark video. Its numbers are the
+/// `.chrome` glass constants (`PlinxGlassMetrics`, identical values), so the
+/// shell's chrome buttons cannot drift from it. Unlike `.chrome`, it keeps the
+/// thin material under Reduce Transparency.
 struct PlayerHeaderButtonChrome: ViewModifier {
     var isActive = false
 
@@ -178,9 +181,19 @@ struct PlayerHeaderButtonChrome: ViewModifier {
             )
             .background(chrome.fill(.thinMaterial))
             .overlay(
-                chrome.stroke(Color.selectionAccent.opacity(isActive ? 0.85 : 0.42), lineWidth: 1)
+                chrome.stroke(
+                    Color.selectionAccent.opacity(
+                        isActive ? PlinxGlassMetrics.chromeActiveStrokeOpacity : PlinxGlassMetrics.chromeStrokeOpacity
+                    ),
+                    lineWidth: 1
+                )
             )
-            .shadow(color: Color.selectionAccent.opacity(0.14), radius: 10, x: 0, y: 6)
+            .shadow(
+                color: Color.selectionAccent.opacity(PlinxGlassMetrics.chromeShadowOpacity),
+                radius: PlinxGlassMetrics.chromeShadowRadius,
+                x: 0,
+                y: PlinxGlassMetrics.chromeShadowY
+            )
     }
 }
 

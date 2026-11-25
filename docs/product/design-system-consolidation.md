@@ -933,11 +933,12 @@ Add these:
 - `test_mediaDetailPlay_isPlinxPrimary`: on the App Store media detail route
   (`AppStoreScreenshotBootstrap.mediaDetailScreen`), Play exposes
   `plinxPrimary`.
-- `test_playerChrome_headerOrderAndSizeUnchanged`: in the `playerTimeline`
-  harness, landscape. Back, Tracks, Fit/Fill, More Actions and Settings
-  appear in that order, More Actions sits directly before Settings, each is
-  at least 63 points, and the lock sits above the timeline. This guards the
-  frozen chrome for every step.
+- `test_playerChrome_headerOrderAndSizeUnchanged`: in landscape. Back,
+  Tracks, Fit/Fill, More Actions and Settings appear in that order, More
+  Actions sits directly before Settings, each is at least 63 points, and the
+  lock sits above the timeline. This guards the frozen chrome for every step.
+  Landed on the `demoPlayer` route (the production player), because the
+  `playerTimeline` harness shows no Fit/Fill or More Actions.
 
 ### Other tests
 

@@ -520,7 +520,8 @@ Critical user path and rendering checks such as:
   iPhone, as the menu tests are on iPad in regular width), and closing
   Settings relocks the gate (demo mode, unlocked with the sample PIN); the
   Libraries page lists each demo library with its Show toggle and Recommended
-  Rows; every section renders (captured for review); and Youtarr's Remove
+  Rows; every section renders (captured for review, through the section menu
+  on iPhone and the sidebar on iPad); and Youtarr's Remove
   and the per-download delete in Manage Downloads ask first, with Cancel
   keeping the connection or the download
 
@@ -650,8 +651,12 @@ chrome spacing independently of a model identifier.
 
 `LaunchSmokeUITests/test_playerFitFillSurvivesHiddenControls` launches the
 production demo player directly through the `demoPlayer` UI-test screen. It
-switches Fit to Fill and back, checks that Fill survives hidden controls, and
-captures both modes for visual inspection. Player layout unit tests
+switches Fit to Fill and back, checks that Fill survives hidden controls,
+captures both modes for visual inspection, and opens Settings
+(`player.settings`). `BrandingUITests/test_playerChrome_headerOrderAndSizeUnchanged`
+guards the frozen header on the same route in landscape: Back, Tracks,
+Fit/Fill, More Actions and Settings in that order, each at least 63 points,
+and the lock above the timeline. Player layout unit tests
 exercise native and sample-buffer video layers, late layer attachment, a
 renderer replacement, source gravity resets, and observer teardown. The Plinx
 adapter identifies Aether's public render view and updates AVFoundation video
