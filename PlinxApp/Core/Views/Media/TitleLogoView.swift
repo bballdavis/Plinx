@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// The title's logo when the server has one, its name otherwise. The name stays until the logo is decoded, so a
 /// slow or broken logo never leaves an empty title.

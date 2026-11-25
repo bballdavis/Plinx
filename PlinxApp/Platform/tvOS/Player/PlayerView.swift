@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct PlayerView: View {
     @Environment(\.scenePhase) private var scenePhase

@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// The channel list over the player: what is on each channel, to zap without leaving playback.
 struct LiveTVChannelPanelView: View {

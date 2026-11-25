@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Finds channels and the programs of the next 24 hours, which it loads apart from the range the guide shows.
 struct LiveTVGuideSearchView: View {

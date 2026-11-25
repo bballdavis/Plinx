@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct SeerrMediaArtworkView: View {
     let media: SeerrMedia

@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 enum PlayerMediaInfoLayout {
     /// Artwork beside every detail; fits short, wide surfaces such as the tvOS info tab.

@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// A channel's logo, or its number and name when the server has none.
 struct LiveTVChannelLogo: View {

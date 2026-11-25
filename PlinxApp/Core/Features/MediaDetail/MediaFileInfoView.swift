@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 private enum MediaFileInfoLayout {
     #if os(tvOS)

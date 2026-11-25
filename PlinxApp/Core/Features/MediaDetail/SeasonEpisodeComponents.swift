@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Season chips of the iOS and macOS detail pages, with their loading and error states. Tapping the selected season
 /// opens it.

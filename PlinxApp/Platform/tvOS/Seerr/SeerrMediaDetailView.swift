@@ -1,6 +1,7 @@
 import Observation
 import SwiftUI
 import UIKit
+import PlinxUI
 
 struct SeerrMediaDetailView: View {
     @EnvironmentObject private var coordinator: MainCoordinator

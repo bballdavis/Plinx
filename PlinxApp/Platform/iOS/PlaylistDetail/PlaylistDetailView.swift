@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 struct PlaylistDetailView: View {
     @Environment(MediaServices.self) private var mediaServices

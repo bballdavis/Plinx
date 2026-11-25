@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Key and value rows at the bottom of the detail page: genres and studio.
 struct DetailFactsSection: View {

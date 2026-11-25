@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// What the guide grid draws: one row per channel, its programs clipped to the loaded window.
 struct LiveTVGuideGridModel: Equatable {

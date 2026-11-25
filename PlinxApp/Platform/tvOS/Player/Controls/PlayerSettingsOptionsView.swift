@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct PlayerSettingsOption: Identifiable {
     let id: String

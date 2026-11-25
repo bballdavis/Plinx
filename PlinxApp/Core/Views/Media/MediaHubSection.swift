@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct MediaHubSection<Content: View>: View {
     let title: String

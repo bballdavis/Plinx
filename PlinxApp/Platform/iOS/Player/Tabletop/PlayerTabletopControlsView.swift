@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Touch remote on the half of a foldable lying flat. It stays black until touched so nothing lights up under the
 /// picture, then shows large tiles that are easy to hit without looking down.

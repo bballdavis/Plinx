@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct FolderCard: View {
     let title: String

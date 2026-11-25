@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Refreshes once a second, the rate of the engine's live telemetry, and only while it is on screen.
 struct PlaybackStatisticsOverlay: View {

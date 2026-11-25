@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 struct ExtrasSection: View {
     @Bindable var viewModel: MediaDetailViewModel

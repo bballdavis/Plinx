@@ -1,4 +1,5 @@
 import Observation
+import PlinxUI
 
 @MainActor
 @Observable

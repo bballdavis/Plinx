@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 /// What the episode picker offers: a series can switch between its seasons, a season stays on itself.
 enum EpisodeDownloadSelectionScope: Equatable {

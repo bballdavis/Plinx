@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Version, audio and subtitle choices for what will play, as Settings-style rows that open the existing menus.
 struct DetailPlaybackCard: View {

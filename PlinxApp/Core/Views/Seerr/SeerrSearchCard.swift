@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Seerr search result, laid out like a library search result.
 struct SeerrSearchCard: View {

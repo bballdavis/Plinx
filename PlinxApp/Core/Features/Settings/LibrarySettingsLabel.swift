@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Library name with its server underneath when the profile has several servers.
 struct LibrarySettingsLabel: View {

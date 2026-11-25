@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Shown while a channel tunes: the program's artwork under a scrim, instead of a black screen.
 struct LiveTVJoinBackdropView: View {

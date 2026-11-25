@@ -2,6 +2,7 @@ import GroupActivities
 import Observation
 import SwiftUI
 import UIKit
+import PlinxUI
 
 struct MediaDetailHeaderSection: View {
     @Environment(DownloadManager.self) private var downloadManager

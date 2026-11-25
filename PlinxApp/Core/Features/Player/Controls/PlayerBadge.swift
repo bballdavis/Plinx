@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct PlayerBadge: View {
     var title: String

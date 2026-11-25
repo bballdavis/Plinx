@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct MediaCard: View {
     @Environment(ServerRegistry.self) private var registry

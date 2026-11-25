@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 extension View {
     /// Presents the playlist picker for the media held by `media`.

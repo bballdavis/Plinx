@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Facts separated by middle dots, followed by the content rating and technical badges.
 struct MediaFactsLine: View {

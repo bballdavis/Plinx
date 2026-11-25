@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct SeekFeedback: Equatable {
     let forward: Bool

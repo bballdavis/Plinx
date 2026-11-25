@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Leads to the title's other editions. Each one is a separate item with its own progress, so this opens its page
 /// instead of switching what plays like the version menu does.

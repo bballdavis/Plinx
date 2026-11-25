@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Episode row of a Seerr series, laid out like the library one but without playback.
 struct SeerrEpisodeCardView: View {

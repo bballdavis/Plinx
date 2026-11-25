@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Title over the bottom of the backdrop with the facts, ratings and availability under it, like `DetailHeroTitle`.
 /// Seerr has no title logos, so the name always shows.

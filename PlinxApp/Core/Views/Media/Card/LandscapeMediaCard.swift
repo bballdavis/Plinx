@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct LandscapeMediaCard: View {
     let media: MediaDisplayItem

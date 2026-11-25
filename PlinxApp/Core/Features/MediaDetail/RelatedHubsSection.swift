@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 struct RelatedHubsSection: View {
     @Environment(MediaServices.self) private var mediaServices

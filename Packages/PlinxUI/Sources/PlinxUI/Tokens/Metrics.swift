@@ -1,0 +1,139 @@
+import SwiftUI
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Metrics — the generic layout metrics shared by every screen. Values are
+// unchanged from the former Core/Views/Theme/Metrics.swift. Card sizes that
+// depend on the app's carousel layouts stay in the app (see
+// Core/Views/Theme/Metrics.swift); Live TV metrics live with Live TV.
+// ─────────────────────────────────────────────────────────────────────────────
+
+public enum LayoutMetrics {
+    /// Horizontal inset of pages; on tvOS the leading side comes from the safe area, so only the trailing one is used.
+    public static var pageMargin: CGFloat {
+        #if os(tvOS)
+            24
+        #else
+            16
+        #endif
+    }
+
+    /// Horizontal inset of the sections under a detail page's header; tvOS takes it from the safe area.
+    public static var detailSectionMargin: CGFloat {
+        #if os(tvOS)
+            0
+        #else
+            16
+        #endif
+    }
+
+    /// Gap between the chips of a row; tvOS leaves room for the focus lift of `chipAppearance`.
+    public static var chipSpacing: CGFloat {
+        #if os(tvOS)
+            16
+        #else
+            8
+        #endif
+    }
+
+    public static var cardLabelSpacing: CGFloat {
+        #if os(tvOS)
+            20
+        #else
+            8
+        #endif
+    }
+
+    /// Largest box a title logo may fill in a hero; on tvOS, small enough for the hero details to end above the rails.
+    public static var heroLogoMaxSize: CGSize {
+        #if os(tvOS)
+            CGSize(width: 480, height: 120)
+        #else
+            CGSize(width: 320, height: 120)
+        #endif
+    }
+
+    /// Backdrop height of an iOS detail page: 16:9 of the width so a wide iPad does not crop a 16:9 backdrop, capped so
+    /// the title still shows on the first screen.
+    public static func detailHeroHeight(for containerSize: CGSize) -> CGFloat {
+        max(320, min(containerSize.width * 9 / 16, containerSize.height * 0.55))
+    }
+
+    /// Corner radius of cards floating over playing video, such as the Up Next prompt.
+    public static var overlayCornerRadius: CGFloat {
+        #if os(tvOS)
+            28
+        #else
+            24
+        #endif
+    }
+
+    public static let tileCornerRadius: CGFloat = 18
+
+    /// Height of capsule action buttons drawn by the action button style.
+    public static var actionButtonHeight: CGFloat {
+        50
+    }
+
+    /// Height of capsule action buttons under `.controlSize(.small)`.
+    public static var smallActionButtonHeight: CGFloat {
+        40
+    }
+
+    public static var castAvatarSize: CGFloat {
+        #if os(tvOS)
+            176
+        #else
+            96
+        #endif
+    }
+
+    /// Wider than the avatar so names and characters wrap less.
+    public static var castCardWidth: CGFloat {
+        castAvatarSize + 24
+    }
+
+    /// Room above and below rails for the focused or hovered card to grow into.
+    public static var railVerticalInset: CGFloat {
+        #if os(tvOS)
+            20
+        #else
+            0
+        #endif
+    }
+
+    public static var libraryTileSpacing: CGFloat {
+        #if os(tvOS)
+            48
+        #else
+            16
+        #endif
+    }
+
+    /// One tile per row on iPhone, two or three on iPad depending on the width, three on tvOS.
+    public static var libraryGridColumns: [GridItem] {
+        #if os(tvOS)
+            Array(repeating: GridItem(.flexible(), spacing: libraryTileSpacing, alignment: .top), count: 3)
+        #else
+            [GridItem(.adaptive(minimum: 300, maximum: 560), spacing: libraryTileSpacing, alignment: .top)]
+        #endif
+    }
+}
+
+public extension EnvironmentValues {
+    /// Horizontal padding of the page around a rail, which the rail scrolls under.
+    @Entry var railPageMargin: CGFloat = LayoutMetrics.pageMargin
+}
+
+public extension View {
+    /// Stretches a horizontal rail across the page margins to the screen edges while its first card still lines up
+    /// with the page. The card clipped at the trailing edge hints that the rail scrolls. On tvOS the leading inset
+    /// comes from the safe area and rails do not clip, so only the trailing side is stretched.
+    func railBleed(pageMargin: CGFloat) -> some View {
+        #if os(tvOS)
+            padding(.trailing, -pageMargin)
+        #else
+            contentMargins(.leading, pageMargin, for: .scrollContent)
+                .padding(.horizontal, -pageMargin)
+        #endif
+    }
+}

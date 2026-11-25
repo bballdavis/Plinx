@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// A recording as a 16:9 card, its status in a badge over the artwork.
 struct LiveTVRecordingCard: View {

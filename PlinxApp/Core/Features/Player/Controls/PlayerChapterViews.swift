@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 extension MediaChapter {
     var displayTitle: String {

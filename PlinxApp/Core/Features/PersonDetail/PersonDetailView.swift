@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 struct PersonDetailView: View {
     @State var viewModel: PersonDetailViewModel

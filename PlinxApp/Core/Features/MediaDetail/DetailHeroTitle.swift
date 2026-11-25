@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Logo or title over the bottom of the backdrop, with the facts and ratings under it.
 struct DetailHeroTitle: View {

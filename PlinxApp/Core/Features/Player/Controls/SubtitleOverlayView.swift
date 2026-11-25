@@ -2,6 +2,7 @@ import AetherEngine
 import Combine
 import SwiftAssRenderer
 import SwiftUI
+import PlinxUI
 
 #if canImport(UIKit)
     import UIKit

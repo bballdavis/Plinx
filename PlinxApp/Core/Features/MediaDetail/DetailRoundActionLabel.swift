@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// 48 pt round icon with a short caption; filled icon and full-white caption when the state is on.
 struct DetailRoundActionLabel: View {

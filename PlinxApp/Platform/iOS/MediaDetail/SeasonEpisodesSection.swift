@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 struct SeasonEpisodesSection: View {
     @Environment(SettingsManager.self) private var settingsManager

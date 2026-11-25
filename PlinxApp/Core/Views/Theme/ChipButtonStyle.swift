@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 extension View {
     /// Capsule of a selectable option, such as a filter or a season: white once selected, like the play button.

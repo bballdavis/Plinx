@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 enum SeerrRelatedSectionKind {
     case recommendations

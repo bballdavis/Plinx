@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Profiles of the app: local profiles and Plex Home users, with the option to ask for the profile at launch.
 struct ProfilesSettingsView: View {

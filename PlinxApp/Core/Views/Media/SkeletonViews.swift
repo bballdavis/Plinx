@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct PosterSkeletonCard: View {
     var width: CGFloat?

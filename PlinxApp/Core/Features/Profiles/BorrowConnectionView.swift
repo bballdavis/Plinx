@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Borrows a connection of another profile. A Plex Home user gets its own token through `/switch`; a Jellyfin
 /// connection is copied, so both profiles share that Jellyfin user. Jellyfin accounts no profile uses are linked as is.

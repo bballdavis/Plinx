@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// A profile's sheet: name and PIN of a local profile, its connections, the Plex account of its watchlist.
 struct ProfileDetailView: View {

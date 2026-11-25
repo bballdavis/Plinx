@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Steps the video zoom over the playing picture, so each step shows its framing right away.
 struct PlayerZoomBar: View {

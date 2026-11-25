@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Backdrop at the top of the detail page.
 struct DetailHeroView: View {

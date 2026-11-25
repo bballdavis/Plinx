@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct DownloadStatusBadge: View {
     @Environment(DownloadManager.self) private var downloadManager

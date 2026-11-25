@@ -24,7 +24,10 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassModifiers.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Mascot/PlinxLoadingStateView.swift`
-- `PlinxApp/App/ThemeExtensions.swift`
+- `Packages/PlinxUI/Sources/PlinxUI/Tokens/ColorRoles.swift` (color roles and brand colors)
+- `Packages/PlinxUI/Sources/PlinxUI/Tokens/TypeRoles.swift` (text roles)
+- `Packages/PlinxUI/Sources/PlinxUI/Tokens/Motion.swift` and `Tokens/Metrics.swift`
+- `PlinxApp/App/ThemeExtensions.swift` (accent palette, preferences and chrome buttons)
 - `PlinxApp/App/AppearanceSetup.swift`
 - `PlinxApp/Views/Common/PlinxBrandLogoView.swift`
 - `PlinxApp/Views/Common/PlinxBrandedLoadingView.swift`
@@ -285,7 +288,7 @@ That means branding decisions must consider theme tokens and app-level overrides
 
 ## Canonical dark-shell tokens
 
-From `ThemeExtensions.swift`:
+From `Packages/PlinxUI/Sources/PlinxUI/Tokens/ColorRoles.swift` (moved from the app's `ThemeExtensions.swift` in design-system step 2, values unchanged):
 
 | Token | Value | Usage |
 |---|---|---|
@@ -1309,6 +1312,7 @@ Changes in these files usually imply a branding review:
 - `Packages/PlinxUI/Sources/PlinxUI/Brand/PlinxBrand.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassButton.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassModifiers.swift`
+- `Packages/PlinxUI/Sources/PlinxUI/Tokens/`
 - `PlinxApp/App/ThemeExtensions.swift`
 - `PlinxApp/App/AppearanceSetup.swift`
 - `PlinxApp/Views/Common/PlinxBrandedLoadingView.swift`

@@ -1,8 +1,11 @@
 import SwiftUI
 
-/// Text roles shared by every screen. iOS and macOS follow Dynamic Type; tvOS has no text size preference, so sizes
-/// are fixed there.
-extension Font {
+// ─────────────────────────────────────────────────────────────────────────────
+// TypeRoles — the text roles shared by every screen. iOS follows Dynamic Type;
+// tvOS has no text size preference, so its sizes are fixed.
+// ─────────────────────────────────────────────────────────────────────────────
+
+public extension Font {
     static var heroTitle: Font {
         #if os(tvOS)
             .system(size: 56, weight: .bold)
@@ -85,7 +88,7 @@ extension Font {
     }
 }
 
-extension View {
+public extension View {
     func eyebrowStyle() -> some View {
         #if os(tvOS)
             font(.eyebrow).tracking(1.2).textCase(.uppercase)

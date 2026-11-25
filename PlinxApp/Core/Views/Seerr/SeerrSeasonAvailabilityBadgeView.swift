@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct SeerrSeasonAvailabilityBadgeView: View {
     let badge: SeerrSeasonAvailabilityBadge

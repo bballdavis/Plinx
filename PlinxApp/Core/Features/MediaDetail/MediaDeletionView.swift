@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Confirms the deletion of a media from the server, with what it removes from the server's disk.
 struct MediaDeletionView: View {

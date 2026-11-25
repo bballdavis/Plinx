@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 enum PlayerInfoTab: Hashable {
     case info

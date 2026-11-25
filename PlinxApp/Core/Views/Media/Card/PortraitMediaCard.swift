@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct PortraitMediaCard: View {
     let media: MediaDisplayItem

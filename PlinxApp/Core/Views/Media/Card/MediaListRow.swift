@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct MediaListRowMetrics {
     let posterSize: CGSize

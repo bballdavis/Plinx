@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 /// Seasons and episodes of a series that may not be in the library yet, laid out like the library detail page.
 struct SeerrSeasonEpisodesSection: View {

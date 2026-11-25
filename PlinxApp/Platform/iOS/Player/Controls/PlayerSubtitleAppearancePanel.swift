@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Compares the availability only, so that the playback position refreshing the player does not rebuild open pickers.
 struct PlayerSubtitleAppearancePanel: View, Equatable {

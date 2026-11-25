@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// A playlist position: its number, a 16:9 image and what is playing there.
 struct PlaylistEntryRow: View {

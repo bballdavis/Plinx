@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Left and right change the focused setting in place, so the subtitles beside the panel update without a submenu.
 struct PlayerSubtitleAppearanceView: View {

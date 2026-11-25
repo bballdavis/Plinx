@@ -3,6 +3,7 @@
 #endif
 import SwiftUI
 import UniformTypeIdentifiers
+import PlinxUI
 
 struct ArtworkPickerView: View {
     @Environment(\.dismiss) private var dismiss

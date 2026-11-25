@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct EpisodeArtworkView: View {
     @Environment(SettingsManager.self) private var settingsManager

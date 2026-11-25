@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 enum MediaArtworkMetrics {
     static let compactCornerRadius: CGFloat = 12

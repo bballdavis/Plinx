@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Lift applied to card artwork when it takes focus on tvOS, or the pointer on macOS.
 struct CardFocusStyle: ViewModifier {

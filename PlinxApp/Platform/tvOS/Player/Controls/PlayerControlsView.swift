@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct PlayerControlsView: View {
     var state: PlayerControlsState

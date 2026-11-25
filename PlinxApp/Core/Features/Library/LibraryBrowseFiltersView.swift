@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Every filter of a library in one form: a popover on iPad and macOS, a sheet on iPhone, a side panel on tvOS.
 struct LibraryBrowseFiltersView: View {

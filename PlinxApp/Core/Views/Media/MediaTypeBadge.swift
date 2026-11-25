@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Colored capsule naming the kind of a search result.
 struct MediaTypeBadge: View {

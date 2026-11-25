@@ -17,23 +17,7 @@ import PlinxUI
 // app-wide without needing to pepper `.tint(...)` everywhere.
 // ─────────────────────────────────────────────────────────────────────────────
 
-extension ShapeStyle where Self == Color {
-    /// Decorative accent stripe (matches user-selected accent color via Assets).
-    static var brandPrimary: Color { .accentColor }
-    static var brandPrimaryForeground: Color { Color.white }
-
-    /// Section title text — neutral light-gray (never purple).
-    static var brandSecondary: Color { Color(white: 0.82) }
-    static var brandSecondaryForeground: Color { Color.white }
-}
-
-extension Color {
-    static var brandPrimary: Color { .accentColor }
-    static var brandPrimaryForeground: Color { Color.white }
-    static var brandSecondary: Color { Color(white: 0.82) }
-    static var brandSecondaryForeground: Color { Color.white }
-    static var appBackground: Color { PlinxBrand.shell }
-}
+// The brand color roles (brandPrimary, brandSecondary, appBackground) are PlinxUI tokens (Tokens/ColorRoles.swift).
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PlinxAccentColor — Stored accent color palette

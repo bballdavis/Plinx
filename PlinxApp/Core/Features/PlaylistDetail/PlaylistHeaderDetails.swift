@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Kind, title, size and summary of a playlist, beside its artwork.
 struct PlaylistHeaderDetails: View {

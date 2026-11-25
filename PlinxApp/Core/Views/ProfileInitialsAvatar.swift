@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Avatar of a local profile: its initials on a gradient.
 struct ProfileInitialsAvatar: View {

@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 extension View {
     /// Installs the window's `ToastCenter`. Install it once, at the root of each window.

@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Places the video in the upright half and the controls in the half lying flat when a foldable is propped up
 /// like a laptop, and the video full screen otherwise. The video keeps its identity across both layouts so the

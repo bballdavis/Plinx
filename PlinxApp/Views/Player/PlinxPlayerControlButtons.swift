@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 // iOS player buttons with Plinx chrome. Core's `PlayerIconButton` and
 // `PlayPauseButton` (the round glass upstream buttons) stay available for the

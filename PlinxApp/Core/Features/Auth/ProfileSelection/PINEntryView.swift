@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Four-digit PIN entry shared by the profile picker and every PIN prompt: dots, then a keypad on iOS and tvOS.
 /// macOS has no keypad; the presenting view forwards the keys typed on the keyboard.

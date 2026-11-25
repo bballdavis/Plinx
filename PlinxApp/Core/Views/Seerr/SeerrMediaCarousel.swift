@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct SeerrMediaCarousel: View {
     @Environment(\.railPageMargin) private var pageMargin

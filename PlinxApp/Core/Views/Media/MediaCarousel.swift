@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct MediaCarousel: View {
     enum Layout { case portrait, landscape }

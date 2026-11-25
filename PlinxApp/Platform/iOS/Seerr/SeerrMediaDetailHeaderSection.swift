@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 struct SeerrMediaDetailHeaderSection: View {
     @Bindable var viewModel: SeerrMediaDetailViewModel

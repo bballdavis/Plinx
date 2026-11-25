@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import PlinxUI
 
 struct MediaDetailView: View {
     @EnvironmentObject private var coordinator: MainCoordinator

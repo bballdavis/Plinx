@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct PlayerChapterTrayView: View {
     var chapters: [MediaChapter]

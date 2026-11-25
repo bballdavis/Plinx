@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// A 16:9 What's On card: the program's artwork with the channel logo, or the logo alone without guide data.
 struct LiveTVProgramCard: View {

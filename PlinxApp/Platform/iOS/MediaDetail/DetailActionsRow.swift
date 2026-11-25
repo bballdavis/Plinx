@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Play buttons and the row of secondary actions under the title.
 struct DetailActionsRow: View {

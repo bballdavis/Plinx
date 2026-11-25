@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 struct SeerrAvailabilityBadgeView: View {
     let status: SeerrMediaStatus
