@@ -164,7 +164,10 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
     the second demo system, the external-player code, and the
     `StrimrAdapter`, `PlinxContentAuthorization` and
     `SafePlaylistPlaybackSelection` aliases are deleted;
-  - the UI-test hooks build only in Debug.
+  - the UI-test hooks build only in Debug;
+  - iPhone and iPad have one "see all" page, `PlinxHubDetailView`, for
+    library rows and related rows; the absorbed `HubDetailView` is left only
+    on Apple TV (see below).
 
   Still to do: share one media card, and close the remaining dead-code items
   below.
@@ -470,6 +473,13 @@ offline plumbing and downstream patch 08.
 
 - **Duplicated card logic.** `LibraryMediaCards` and `PlinxHomeCards` (219 and
   210 lines) should share one card view.
+- **Two "see all" pages.** iPhone and iPad use `PlinxHubDetailView` for
+  library and related rows. Apple TV still opens related rows' "see all"
+  through `MainCoordinator.Route.hubDetail` in the absorbed `HubDetailView`
+  (`PortraitMediaCard`, no quick actions, system title), and its library
+  rows offer no "see all". Give `PlinxHubDetailView` a tvOS layout (focus,
+  shell clearance, larger cards), route both platforms to it, then delete
+  `HubDetailView`.
 - **Overlapping settings screens.** `VisibleLibrariesView` and
   `LibraryViewsSettingsView` overlap. Plinx settings (2.8k lines) also overlap
   upstream settings (3.7k lines). After the fork, keep one settings tree:

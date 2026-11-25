@@ -253,7 +253,9 @@ Plinx Home draws three sources:
   change (`ContentSafetyGate.revision`) discards every row and reloads, and
   results that arrive under an old policy are dropped.
   `HomeRecentlyAddedProjection` then applies the movie and TV grouping and
-  the parent's Home order and hiding.
+  the parent's Home order and hiding. A library's Recommended tab draws its
+  Plinx rows from the same loader (see [Library
+  Recommendations](#library-recommendations)).
 
 Every row is checked with the gate again when it is drawn, so a stricter
 policy hides titles at once. Items, the hero selection and tvOS focus memory
@@ -284,6 +286,59 @@ ambiguous plain ID was hiding it, that ID is replaced by the stable keys of
 the other libraries that share it, so they stay hidden. Library visibility
 (`Visible Libraries`) is a separate, per-profile setting and always wins: a
 hidden library is left out of Home whatever these keys say.
+
+## Library Recommendations
+
+A library's Recommended tab, on iPhone, iPad and Apple TV, is driven by
+`PlinxLibraryRecommendedModel` (`ViewModels/`). It reads the server's own
+rows through the absorbed `LibraryRecommendedViewModel` over the library's
+`MediaServices`, adds the rows Plinx builds itself
+(`LibraryDiscoveryProjection`), and applies the parent's per-library row
+visibility and order. Every load runs through one generation-checked
+pipeline: overlapping load and refresh triggers share one load, a slow
+request never overwrites a newer result, and only the combined result is
+published, so the tab never shows the server's rows alone or a row the parent
+hid between two steps. A failed background refresh keeps the rows on screen,
+and a refresh in which every Plinx list fails keeps the last good Plinx rows.
+A failure of the server's own rows is reported on its own
+(`serverErrorMessage`) even when Plinx rows loaded.
+
+`LibraryDiscoveryProjection` adds a **Recently Added** row to any library
+whose server returns no browsable row. Plex Other Videos libraries (an agent
+of "none", or a type other than movie or TV, with a section) also get rows
+built from what the videos carry: Newest Videos (release date), Not Watched
+Yet, up to four "More from" channel rows (Plex studio), Watch Again (most
+recently played first) and up to three category rows (Plex genre). A row is
+left out when it is empty or opens with the same eight items as an earlier
+row. Row IDs start with `plinx.discovery.` and percent-encode the channel or
+category name, because the parent's hide and order settings are stored
+against them. Jellyfin libraries keep only the Recently Added fallback.
+
+The lists come from `LibraryCatalogLoader.discoverySnapshot(for:scope:)`,
+which reads through the library's `MediaServices` (so `SafeMediaServices`
+filters every page) and asks the gate again for each title. The model passes
+the server's rows through the gate before the projection and every row again
+before publishing, so nothing it assigns bypasses the parent's policy.
+Settings > Library Views lists a library's rows through the same model, so
+parents can hide and reorder Plinx's rows too; when the server's rows fail,
+it shows the error rather than a list of Plinx rows alone, which would drop
+the saved order of the server's rows.
+
+**See all.** On iPhone and iPad a row's title opens `PlinxHubDetailView`, the
+one "see all" page for library rows and for related rows on a title's
+details. It keeps the library's card shape and artwork, has a Plinx header
+with Back, and offers quick actions on a long press. A tap does what it does
+in the row it came from: a library row's page uses the library's primary
+action (`handlePrimarySelection`, so a video plays), and a related row's page
+opens the title's details. Rows backed by a server query (Plex Recently
+Added, Newest Videos and Not Watched Yet) page the same
+`/library/sections/<id>/all` query the row was loaded from, so a row with
+items never opens an empty page. Rows Plinx assembled itself have no key
+(`Hub.canOpenDetail` requires items for them), and the providers page the
+items such a row holds (`PlexMediaServiceAdapter.items(in:)`, as Jellyfin
+does). Every page goes through `SafeHomeService`, which judges each page
+under the current policy. Apple TV keeps the absorbed `HubDetailView` behind
+`MainCoordinator.Route.hubDetail` for related rows.
 
 ## Features Not Shipped
 

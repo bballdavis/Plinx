@@ -35,6 +35,8 @@ above your limits. Opening one lists only the titles your limits allow.
 Protected settings can control:
 
 - visible libraries for each profile, and the home-screen arrangement;
+- which rows each library's Recommended view shows, and their order,
+  including the rows Plinx adds (Library Views);
 - accounts and servers: Plex accounts and Jellyfin servers, and which
   servers each profile uses;
 - switching to another profile;

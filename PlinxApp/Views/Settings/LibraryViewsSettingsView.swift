@@ -75,11 +75,64 @@ struct LibraryViewsSettingsView: View {
     }
 }
 
-private struct LibraryViewSectionsConfigurationView: View {
-    private struct RecommendSection: Identifiable, Hashable {
-        let id: String
-        let title: String
+/// One row of a library's Recommended tab, as Settings > Library Views lists it.
+struct LibraryRecommendSection: Identifiable, Hashable {
+    let id: String
+    let title: String
+}
+
+/// The rows a parent can hide and reorder for one library: every row the
+/// Recommended tab can show, the server's and Plinx's own, loaded through the
+/// same `PlinxLibraryRecommendedModel` and therefore after the content gate.
+@MainActor
+enum LibraryRecommendSectionsLoader {
+    enum Outcome: Equatable {
+        /// Saved order first, then the rest in load order; hidden rows included.
+        case sections([LibraryRecommendSection])
+        case failed(String)
     }
+
+    /// `nil` when the load was cancelled: nothing is known, so nothing is shown.
+    static func load(
+        library: Library,
+        services: MediaServices,
+        settingsManager: SettingsManager,
+        gate: ContentSafetyGate? = nil,
+        discoveryLoader: (any LibraryDiscoveryLoading)? = nil
+    ) async -> Outcome? {
+        let gate = gate ?? .shared
+        let model = PlinxLibraryRecommendedModel(
+            inner: LibraryRecommendedViewModel(library: library, services: services, settingsManager: settingsManager),
+            settingsManager: settingsManager,
+            discoveryLoader: discoveryLoader ?? LibraryCatalogLoader(services: services, gate: gate),
+            gate: gate
+        )
+        await model.load()
+        // The model swallows cancellation and leaves no rows and no error.
+        guard !Task.isCancelled else { return nil }
+
+        // When the server's rows failed, the list would hold only Plinx's
+        // rows, and saving an order from it would discard the server rows' order.
+        if let loadError = model.serverErrorMessage ?? model.errorMessage {
+            return .failed(loadError)
+        }
+
+        let available = model.allHubs
+            .filter(\.hasItems)
+            .map { LibraryRecommendSection(id: $0.id, title: $0.title) }
+        let orderedIDs = settingsManager.plinxResolvedRecommendSectionIds(
+            for: library.id,
+            availableSectionIds: available.map(\.id)
+        )
+        let byID = Dictionary(available.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let ordered = orderedIDs.compactMap { byID[$0] }
+        let orderedSet = Set(ordered.map(\.id))
+        return .sections(ordered + available.filter { !orderedSet.contains($0.id) })
+    }
+}
+
+private struct LibraryViewSectionsConfigurationView: View {
+    private typealias RecommendSection = LibraryRecommendSection
 
     let library: Library
 
@@ -202,9 +255,8 @@ private struct LibraryViewSectionsConfigurationView: View {
         settingsManager.plinxSetRecommendSectionOrder(sections.map(\.id), libraryId: library.id)
     }
 
-    /// The sections a child sees on this library's Recommended tab: the
-    /// server's hubs after `SafeMediaServices` drops blocked titles, without
-    /// the sections that filtering emptied.
+    /// The rows a child can see on this library's Recommended tab, the
+    /// server's and Plinx's own, without the rows the content gate emptied.
     private func loadSections() async {
         guard let services = registry.services(for: library.server) else {
             sections = []
@@ -216,35 +268,18 @@ private struct LibraryViewSectionsConfigurationView: View {
         errorMessage = nil
         defer { isLoading = false }
 
-        do {
-            let hubs = try await services.library.recommended(
-                in: library,
-                mergesNextUp: settingsManager.interface.mergesNextUpIntoContinueWatching
-            )
-            let filteredHubs = ContentSafetyGate.shared.filter(hubs)
-
-            var seen = Set<String>()
-            let availableSections = filteredHubs.compactMap { hub -> RecommendSection? in
-                guard !hub.items.isEmpty else { return nil }
-                guard !seen.contains(hub.id) else { return nil }
-                seen.insert(hub.id)
-                return RecommendSection(id: hub.id, title: hub.title)
-            }
-
-            let orderedIds = settingsManager.plinxResolvedRecommendSectionIds(
-                for: library.id,
-                availableSectionIds: availableSections.map(\.id)
-            )
-            let allById = Dictionary(uniqueKeysWithValues: availableSections.map { ($0.id, $0) })
-
-            let orderedVisible = orderedIds.compactMap { allById[$0] }
-            let orderedVisibleIds = Set(orderedVisible.map(\.id))
-            let hiddenOrUnordered = availableSections.filter { !orderedVisibleIds.contains($0.id) }
-            sections = orderedVisible + hiddenOrUnordered
-        } catch {
-            guard !Task.isCancelled, !error.isCancellation else { return }
+        switch await LibraryRecommendSectionsLoader.load(
+            library: library,
+            services: services,
+            settingsManager: settingsManager
+        ) {
+        case let .sections(loaded)?:
+            sections = loaded
+        case let .failed(message)?:
             sections = []
-            errorMessage = error.localizedDescription
+            errorMessage = message
+        case nil:
+            return
         }
     }
 }

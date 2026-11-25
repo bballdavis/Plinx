@@ -101,6 +101,10 @@
 "library.recommended.loading" = "Loading recommendations…";
 "library.browse.loading" = "Loading library…";
 "library.browse.filters.loading" = "Loading filters…";
+"library.discovery.newest" = "Newest Videos";
+"library.discovery.unwatched" = "Not Watched Yet";
+"library.discovery.watchAgain" = "Watch Again";
+"library.discovery.channel %@" = "More from %@";
 
 /* Search */
 "search.placeholder" = "Search movies, shows…";

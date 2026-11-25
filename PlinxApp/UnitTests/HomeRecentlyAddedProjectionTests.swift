@@ -94,73 +94,46 @@ final class HomeRecentlyAddedProjectionTests: XCTestCase {
     }
 }
 
+/// When a library's Recommended tab needs Plinx's Recently Added row. How the
+/// row joins the server's rows, including the concurrent-load regression that
+/// once replaced them, is covered by `PlinxLibraryRecommendedModelTests`.
 final class LibraryRecommendationFallbackPolicyTests: XCTestCase {
-    private let title = "Recently Added"
-
-    func test_currentHubsWithContentAreNeverReplacedByDiscoveryRow() {
+    func test_serverRowsWithContentNeedNoFallback() {
         let current = [
             Hub(id: "hub.movie.recentlyreleased", title: "Recently Released", items: [item("a")]),
             Hub(id: "hub.movie.genre", title: "Comedy", items: [item("b")]),
         ]
 
-        let merged = LibraryRecommendationFallbackPolicy.mergingDiscoveryHub(
-            into: current,
-            candidates: [item("c"), item("d")],
-            title: title
-        )
-
-        XCTAssertEqual(merged.map(\.id), current.map(\.id))
+        XCTAssertFalse(LibraryRecommendationFallbackPolicy.needsDiscoveryHub(current))
     }
 
-    func test_emptyHubsGainDiscoveryRow() {
-        let merged = LibraryRecommendationFallbackPolicy.mergingDiscoveryHub(
-            into: [],
-            candidates: [item("c"), item("d")],
-            title: title
+    func test_noRowsNeedTheFallback() {
+        XCTAssertTrue(LibraryRecommendationFallbackPolicy.needsDiscoveryHub([]))
+        XCTAssertTrue(
+            LibraryRecommendationFallbackPolicy.needsDiscoveryHub([Hub(id: "hub.empty", title: "Empty", items: [])]),
+            "An empty row is not content"
         )
-
-        XCTAssertEqual(merged.map(\.id), [LibraryRecommendationFallbackPolicy.discoveryHubID])
-        XCTAssertEqual(merged.first?.items.map(\.id), ["c", "d"])
     }
 
-    func test_continueWatchingOnlyGainsDiscoveryRowWithoutDuplicates() {
+    func test_continueWatchingOnlyNeedsTheFallbackWithoutItsTitles() {
         let current = [Hub(id: "hub.movie.inprogress", title: "Continue Watching", items: [item("a")])]
 
-        let merged = LibraryRecommendationFallbackPolicy.mergingDiscoveryHub(
-            into: current,
-            candidates: [item("a"), item("b")],
-            title: title
+        XCTAssertTrue(LibraryRecommendationFallbackPolicy.needsDiscoveryHub(current))
+        XCTAssertEqual(
+            LibraryRecommendationFallbackPolicy.discoveryItems(from: [item("a"), item("b")], excluding: current).map(\.id),
+            ["b"]
         )
-
-        XCTAssertEqual(merged.map(\.id), ["hub.movie.inprogress", LibraryRecommendationFallbackPolicy.discoveryHubID])
-        XCTAssertEqual(merged.last?.items.map(\.id), ["b"])
     }
 
-    func test_noCandidatesLeavesHubsUnchanged() {
-        let merged = LibraryRecommendationFallbackPolicy.mergingDiscoveryHub(
-            into: [],
-            candidates: [],
-            title: title
-        )
-
-        XCTAssertTrue(merged.isEmpty)
+    func test_noCandidatesGiveNoItems() {
+        XCTAssertTrue(LibraryRecommendationFallbackPolicy.discoveryItems(from: [], excluding: []).isEmpty)
     }
 
-    /// Regression: the loader used to merge into a snapshot taken before its
-    /// catalog await. When a concurrent load filled the real hubs meanwhile,
-    /// the stale empty snapshot plus the discovery row replaced them.
-    func test_mergeAfterConcurrentLoadKeepsLoadedHubs() {
-        let staleSnapshot: [Hub] = []
-        XCTAssertTrue(LibraryRecommendationFallbackPolicy.needsDiscoveryHub(staleSnapshot))
-
-        let loadedMeanwhile = [Hub(id: "hub.movie.genre", title: "Comedy", items: [item("b")])]
-        let merged = LibraryRecommendationFallbackPolicy.mergingDiscoveryHub(
-            into: loadedMeanwhile,
-            candidates: [item("c")],
-            title: title
+    func test_fallbackRowUsesThePlinxDiscoveryIdentifier() {
+        XCTAssertEqual(LibraryRecommendationFallbackPolicy.discoveryHubID, LibraryDiscoveryProjection.recentlyAddedHubID)
+        XCTAssertTrue(
+            LibraryDiscoveryProjection.isDiscoveryHub(Hub(id: LibraryRecommendationFallbackPolicy.discoveryHubID, title: "", items: []))
         )
-
-        XCTAssertEqual(merged.map(\.id), ["hub.movie.genre"])
     }
 
     private func item(_ id: String) -> MediaDisplayItem {

@@ -251,6 +251,126 @@ final class DemoFixtureTests: XCTestCase {
         XCTAssertEqual(Set(resetMovies.items.map { $0.id }), ["rating-movie-g", "rating-movie-pg"])
     }
 
+    func testLearningVideosAreShapedLikeAYouTubeLibrary() throws {
+        // Like a real agentless library, Learning Videos has no recommendation hubs; Family Movies keeps its own.
+        let learningHubs = try mediaContainer(at: "/hubs/sections/3")
+        XCTAssertEqual(learningHubs["size"] as? Int, 0)
+        XCTAssertNil(learningHubs["Hub"])
+        let movieHubs = try XCTUnwrap(try mediaContainer(at: "/hubs/sections/1")["Hub"] as? [[String: Any]])
+        XCTAssertEqual(movieHubs.first?["title"] as? String, "Recommended")
+
+        // Every video carries a channel, a category and a release date; three have been watched.
+        let all = try metadata(at: "/library/sections/3/all")
+        XCTAssertEqual(all.count, 10)
+        XCTAssertEqual(Set(all.compactMap { $0["studio"] as? String }), ["Curious Builders", "Sky Watchers Club", "Maker Corner"])
+        XCTAssertTrue(all.allSatisfy { ($0["Genre"] as? [[String: Any]])?.count == 1 })
+        XCTAssertTrue(all.allSatisfy { $0["originallyAvailableAt"] is String })
+        let watched = all.filter { $0["lastViewedAt"] != nil }
+        XCTAssertEqual(Set(watched.compactMap { $0["ratingKey"] as? String }), ["backyard-sky", "friendly-dragons", "bread-science"])
+        XCTAssertTrue(watched.allSatisfy { ($0["viewCount"] as? Int) == 1 })
+
+        // The section listing honors the queries the recommendation rows send.
+        let unwatched = try metadata(at: "/library/sections/3/all?unwatched=1&sort=addedAt:desc")
+        XCTAssertEqual(unwatched.count, 7)
+        XCTAssertTrue(unwatched.allSatisfy { $0["lastViewedAt"] == nil })
+        let newest = try metadata(at: "/library/sections/3/all?sort=originallyAvailableAt:desc")
+        XCTAssertEqual(newest.first?["ratingKey"] as? String, "cloud-journal")
+        let dates = newest.compactMap { $0["originallyAvailableAt"] as? String }
+        XCTAssertEqual(dates, dates.sorted(by: >))
+
+        // Other libraries keep the fixture's default studio and genres.
+        let movie = try XCTUnwrap(try metadata(at: "/library/sections/1/all").first)
+        XCTAssertEqual(movie["studio"] as? String, "Plinx Fixture Studio")
+        XCTAssertNil(movie["lastViewedAt"])
+    }
+
+    /// The Learning Videos rows, through the production loader, `SafeMediaServices` and the projection.
+    func testLearningVideosGetThePlinxRecommendationRows() async throws {
+        defer { DemoFixtureBootstrap.stop() }
+        let originalPolicy = ContentSafetyGate.shared.policy
+        defer { ContentSafetyGate.shared.policy = originalPolicy }
+        let (_, services) = try await startSampleLibrary()
+        ContentSafetyGate.shared.policy = SafetyPolicy.ratingOnly(maxMovie: .pg, maxTV: .tvPg, allowUnrated: false)
+        let libraries = try await services.library.libraries()
+        let library = try XCTUnwrap(libraries.first(where: { $0.sectionId == 3 }))
+        XCTAssertTrue(LibraryDiscoveryProjection.usesExtendedRows(for: library))
+
+        let loaded = await LibraryCatalogLoader(services: services).discoverySnapshot(for: library, scope: .extended)
+        let snapshot = try XCTUnwrap(loaded)
+        let hubs = LibraryDiscoveryProjection.hubs(for: library, snapshot: snapshot, existing: [])
+
+        XCTAssertEqual(hubs.map(\.id), [
+            "plinx.discovery.recentlyAdded",
+            "plinx.discovery.newest",
+            "plinx.discovery.unwatched",
+            "plinx.discovery.channel.curious%20builders",
+            "plinx.discovery.channel.maker%20corner",
+            "plinx.discovery.watchAgain",
+            "plinx.discovery.genre.science%20%26%20technology",
+        ])
+        XCTAssertEqual(hubs.first(where: { $0.id == "plinx.discovery.watchAgain" })?.items.map(\.id),
+                       ["friendly-dragons", "backyard-sky", "bread-science"])
+        XCTAssertTrue(hubs.allSatisfy(\.canOpenDetail), "Every row offers see all")
+
+        // A server-backed row's page lists the same videos from the same query.
+        let newest = try XCTUnwrap(hubs.first(where: { $0.id == "plinx.discovery.newest" }))
+        let page = try await services.home.items(in: newest, startIndex: 0, limit: 50)
+        XCTAssertEqual(page.items.map(\.id), newest.items.map(\.id))
+    }
+
+    func testDiscoveryListsNeverReturnABlockedTitle() async throws {
+        defer { DemoFixtureBootstrap.stop() }
+        let originalPolicy = ContentSafetyGate.shared.policy
+        defer { ContentSafetyGate.shared.policy = originalPolicy }
+        let (_, services) = try await startSampleLibrary()
+        let libraries = try await services.library.libraries()
+        let loader = LibraryCatalogLoader(services: services)
+        ContentSafetyGate.shared.policy = SafetyPolicy.ratingOnly(maxMovie: .g, maxTV: .tvY, allowUnrated: false)
+
+        let expected: [Int: Set<String>] = [
+            3: ["tiny-garden", "friendly-dragons", "bird-feeder", "bread-science"],
+            4: ["rating-movie-g"],
+        ]
+        for (sectionID, allowed) in expected {
+            let library = try XCTUnwrap(libraries.first(where: { $0.sectionId == sectionID }))
+            for scope in [LibraryDiscoveryScope.extended, .recentOnly] {
+                let loaded = await loader.discoverySnapshot(for: library, scope: scope)
+                let snapshot = try XCTUnwrap(loaded, "Section \(sectionID), \(scope)")
+                let lists = [snapshot.recent, snapshot.newest, snapshot.unwatched].compactMap { $0 }
+                XCTAssertFalse(lists.isEmpty, "Section \(sectionID), \(scope)")
+                for list in lists {
+                    XCTAssertTrue(Set(list.map(\.id)).isSubset(of: allowed), "Section \(sectionID), \(scope): \(list.map(\.id))")
+                }
+            }
+        }
+    }
+
+    /// A row Plinx assembled itself has no key. Its page lists the row's items through the real Plex adapter and
+    /// `SafeHomeService`, checked against the current policy, instead of paging the server root.
+    func testKeylessRowPagesItsOwnItemsUnderTheCurrentPolicy() async throws {
+        defer { DemoFixtureBootstrap.stop() }
+        let originalPolicy = ContentSafetyGate.shared.policy
+        defer { ContentSafetyGate.shared.policy = originalPolicy }
+        let (_, services) = try await startSampleLibrary()
+        let server = DemoFixtureBootstrap.server
+        let items = [("tiny-garden", "G"), ("bridge-basics", "PG"), ("rating-movie-r", "R")].map { id, rating in
+            MediaDisplayItem.playable(MediaItem.make(id: id, server: server, title: id, contentRating: rating))
+        }
+        let row = Hub(
+            id: "plinx.discovery.watchAgain", key: "", hubKey: nil, title: "Watch Again",
+            size: items.count, more: false, items: items, server: server
+        )
+        XCTAssertTrue(row.canOpenDetail)
+
+        ContentSafetyGate.shared.policy = SafetyPolicy.ratingOnly(maxMovie: .pg, maxTV: .tvPg, allowUnrated: false)
+        let permissive = try await services.home.items(in: row, startIndex: 0, limit: 50)
+        XCTAssertEqual(permissive.items.map(\.id), ["tiny-garden", "bridge-basics"])
+
+        ContentSafetyGate.shared.policy = SafetyPolicy.ratingOnly(maxMovie: .g, maxTV: .tvY, allowUnrated: false)
+        let strict = try await services.home.items(in: row, startIndex: 0, limit: 50)
+        XCTAssertEqual(strict.items.map(\.id), ["tiny-garden"], "A stricter policy applies to an open page at once")
+    }
+
     func testTVRatingExamplesPropagateToSeasonsEpisodesAndPlaybackAuthorization() throws {
         for (key, rating) in [("tvy", "TV-Y"), ("tvy7", "TV-Y7"), ("tvg", "TV-G"), ("tvpg", "TV-PG"), ("tv14", "TV-14"), ("tvma", "TV-MA"), ("unrated", "")] {
             let showID = "rating-tv-\(key)"
@@ -394,6 +514,18 @@ final class DemoFixtureTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func mediaContainer(at pathAndQuery: String) throws -> [String: Any] {
+        let request = URLRequest(url: try XCTUnwrap(URL(string: demoBaseURL + pathAndQuery)))
+        let response = DemoFixtureCatalog.response(for: request)
+        XCTAssertEqual(response.statusCode, 200)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: response.data) as? [String: Any])
+        return try XCTUnwrap(object["MediaContainer"] as? [String: Any])
+    }
+
+    private func metadata(at pathAndQuery: String) throws -> [[String: Any]] {
+        try XCTUnwrap(try mediaContainer(at: pathAndQuery)["Metadata"] as? [[String: Any]])
+    }
 
     /// A `SessionManager` on stores of its own: a throwaway defaults suite and an in-memory secret store. The sample
     /// account never reaches the Keychain or the family's preferences, and the sample library's first-launch condition

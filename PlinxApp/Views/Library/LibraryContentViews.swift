@@ -6,10 +6,8 @@ import UIKit
 #if !os(tvOS)
 struct PlinxLibraryRecommendedContentView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(MediaServices.self) private var mediaServices
-    @Environment(SettingsManager.self) private var settingsManager
 
-    @State var viewModel: LibraryRecommendedViewModel
+    @State var model: PlinxLibraryRecommendedModel
     let onSelectMedia: (MediaDisplayItem) -> Void
     let onLongPressMedia: (MediaDisplayItem) -> Void
     let topContent: AnyView
@@ -21,10 +19,11 @@ struct PlinxLibraryRecommendedContentView: View {
             VStack(alignment: .leading, spacing: 24) {
                 topContent
 
-                ForEach(viewModel.hubs) { hub in
+                ForEach(model.hubs) { hub in
                     if hub.hasItems {
                         PlinxLibraryHubSection(
                             title: hub.title,
+                            accessibilityID: hub.id,
                             onViewAll: hub.canOpenDetail ? { onViewAllHub(hub) } : nil
                         ) {
                             carousel(for: hub)
@@ -32,7 +31,7 @@ struct PlinxLibraryRecommendedContentView: View {
                     }
                 }
 
-                if viewModel.isLoading, !viewModel.hasContent {
+                if model.isLoading, !model.hasContent {
                     PlinxLoadingStateView(
                         role: .content,
                         label: LocalizedStringResource(
@@ -43,44 +42,29 @@ struct PlinxLibraryRecommendedContentView: View {
                         .frame(maxWidth: .infinity)
                 }
 
-                if let errorMessage = viewModel.errorMessage {
+                if let errorMessage = model.errorMessage {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
-                } else if !viewModel.hasContent, !viewModel.isLoading {
+                } else if !model.hasContent, !model.isLoading {
                     Text("common.empty.nothingToShow")
                         .foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 20)
+            // Same top inset as Browse and Collections, so the header does
+            // not shift when switching tabs.
+            .padding(.top, 16)
+            .padding(.bottom, 20)
         }
         .task {
-            await PlinxLibraryRecommendationLoader.load(
-                viewModel: viewModel,
-                services: mediaServices,
-                settingsManager: settingsManager
-            )
+            await model.load()
         }
         .onAppear {
-            Task {
-                await PlinxLibraryRecommendationLoader.load(
-                    viewModel: viewModel,
-                    services: mediaServices,
-                    settingsManager: settingsManager,
-                    refreshIfNeeded: true
-                )
-            }
+            Task { await model.refreshIfNeeded() }
         }
         .onChange(of: scenePhase) { _, newValue in
             guard newValue == .active else { return }
-            Task {
-                await PlinxLibraryRecommendationLoader.load(
-                    viewModel: viewModel,
-                    services: mediaServices,
-                    settingsManager: settingsManager,
-                    refreshIfNeeded: true
-                )
-            }
+            Task { await model.refreshIfNeeded() }
         }
     }
 
@@ -125,24 +109,25 @@ struct PlinxLibraryRecommendedContentView: View {
             return override
         }
         let identifier = hub.id.lowercased()
-        return PlinxLibraryRecommendationLoader.landscapeHubIdentifiers.contains(where: identifier.contains)
+        return PlinxLibraryRecommendedModel.landscapeHubIdentifiers.contains(where: identifier.contains)
             ? .landscape
             : .portrait
     }
 }
 
-private let libraryGridHorizontalPadding: CGFloat = 16
+let libraryGridHorizontalPadding: CGFloat = 16
 
 /// The width left for grid columns inside the scroll view's horizontal padding.
 /// Before the first layout pass reports a width, fall back to the screen width
-/// so the first frame already uses the final column count.
+/// so the first frame already uses the final column count. Shared by Browse,
+/// Collections and the "see all" page (`PlinxHubDetailView`).
 @MainActor
-private func libraryGridAvailableWidth(containerWidth: CGFloat) -> CGFloat {
+func libraryGridAvailableWidth(containerWidth: CGFloat) -> CGFloat {
     let width = containerWidth > 0 ? containerWidth : UIScreen.main.bounds.width
     return max(width - libraryGridHorizontalPadding * 2, 0)
 }
 
-private func libraryGridColumns(_ metrics: LibraryCardLayoutPolicy.GridMetrics) -> [GridItem] {
+func libraryGridColumns(_ metrics: LibraryCardLayoutPolicy.GridMetrics) -> [GridItem] {
     Array(
         repeating: GridItem(.fixed(metrics.cardWidth), spacing: metrics.spacing, alignment: .top),
         count: metrics.columnCount

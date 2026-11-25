@@ -5,10 +5,8 @@ import SwiftUI
 #if os(tvOS)
 struct PlinxLibraryRecommendedRowsView: View {
     @Environment(MediaFocusModel.self) private var focusModel
-    @Environment(MediaServices.self) private var mediaServices
-    @Environment(SettingsManager.self) private var settingsManager
 
-    @State var viewModel: LibraryRecommendedViewModel
+    @State var viewModel: PlinxLibraryRecommendedModel
     @Binding var heroMedia: MediaItem?
     let usesLandscapeCards: Bool
     let onSelectMedia: (MediaDisplayItem) -> Void
@@ -44,11 +42,7 @@ struct PlinxLibraryRecommendedRowsView: View {
             }
         }
         .task {
-            await PlinxLibraryRecommendationLoader.load(
-                viewModel: viewModel,
-                services: mediaServices,
-                settingsManager: settingsManager
-            )
+            await viewModel.load()
         }
         .onChange(of: focusModel.focusedMedia?.id) { _, _ in
             updateHeroMedia()
@@ -86,7 +80,7 @@ struct PlinxLibraryRecommendedRowsView: View {
             return true
         }
         let identifier = hub.id.lowercased()
-        return PlinxLibraryRecommendationLoader.landscapeHubIdentifiers.contains { identifier.contains($0) }
+        return PlinxLibraryRecommendedModel.landscapeHubIdentifiers.contains { identifier.contains($0) }
     }
 
     private var defaultHeroMedia: MediaItem? {

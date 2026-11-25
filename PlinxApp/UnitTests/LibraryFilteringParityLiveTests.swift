@@ -8,7 +8,7 @@ import PlinxCore
 /// The app side runs the production path: `PlexMediaServicesFactory` builds the
 /// server's `MediaServices`, so every listing goes through the `SafeMediaServices`
 /// boundary and `ContentSafetyGate.shared`; the screens' own Plinx steps
-/// (`PlinxLibraryRecommendationLoader`, `PlinxLibraryBrowseListing`,
+/// (`PlinxLibraryRecommendedModel`, `PlinxLibraryBrowseListing`,
 /// `LibraryCatalogLoader`) run on top. The oracle reads the same Plex endpoints
 /// directly and applies the policy rules on its own.
 ///
@@ -226,18 +226,19 @@ final class LibraryFilteringParityLiveTests: XCTestCase {
         let expectedHubs = expectedRecommendedHubs(from: rawHubs)
 
         let settings = makeSettings()
-        let vm = LibraryRecommendedViewModel(library: library, services: server.services, settingsManager: settings)
-        await PlinxLibraryRecommendationLoader.load(
-            viewModel: vm,
-            services: server.services,
-            settingsManager: settings
+        let model = PlinxLibraryRecommendedModel(
+            inner: LibraryRecommendedViewModel(library: library, services: server.services, settingsManager: settings),
+            settingsManager: settings,
+            discoveryLoader: LibraryCatalogLoader(services: server.services)
         )
+        await model.load()
 
-        XCTAssertNil(vm.errorMessage, "Recommended failed to load for \(library.title)")
+        XCTAssertNil(model.serverErrorMessage, "Recommended failed to load for \(library.title)")
+        XCTAssertNil(model.errorMessage, "Recommended failed to load for \(library.title)")
 
-        // The discovery row is Plinx's own fallback, drawn from recently added titles.
-        let discoveryHubID = LibraryRecommendationFallbackPolicy.discoveryHubID
-        let providerHubs = vm.hubs.filter { $0.id != discoveryHubID }
+        // Plinx's own rows: the Recently Added fallback, and on Other Videos
+        // libraries the rows built from the catalog.
+        let providerHubs = model.hubs.filter { !LibraryDiscoveryProjection.isDiscoveryHub($0) }
 
         XCTAssertEqual(
             providerHubs.map(\.id),
@@ -254,7 +255,9 @@ final class LibraryFilteringParityLiveTests: XCTestCase {
             )
         }
 
-        if vm.hubs.contains(where: { $0.id == discoveryHubID }) {
+        if !LibraryDiscoveryProjection.usesExtendedRows(for: library),
+           model.hubs.contains(where: { $0.id == LibraryDiscoveryProjection.recentlyAddedHubID })
+        {
             XCTAssertTrue(
                 LibraryRecommendationFallbackPolicy.needsDiscoveryHub(expectedHubs),
                 "The discovery row is only added when no browsable hub survives the policy"
@@ -262,7 +265,7 @@ final class LibraryFilteringParityLiveTests: XCTestCase {
         }
 
         XCTAssertTrue(
-            vm.hubs.allSatisfy { hub in hub.items.allSatisfy { isAllowedByPolicy($0, policy: policy) } },
+            model.hubs.allSatisfy { hub in hub.items.allSatisfy { isAllowedByPolicy($0, policy: policy) } },
             "Every recommended item, discovery row included, must satisfy the policy oracle"
         )
     }

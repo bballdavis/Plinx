@@ -375,7 +375,14 @@ App integration logic such as:
 - settings behavior
 - home/library grouping
 - canonical library-catalog loading and complete movie/TV/Other Videos row projection
-- layout policies
+- Other Videos recommendation rows and which rows offer "see all"
+  (`LibraryDiscoveryProjectionTests`), and the Recommended tab's single load
+  pipeline and the Library Views row list (`PlinxLibraryRecommendedModelTests`)
+- layout policies, including the one-row library header
+  (`LibraryHeaderLayoutPolicyTests`)
+- the sample library's YouTube-shaped Learning Videos, its Plinx rows through
+  the production loader, and "see all" pages of rows Plinx assembled, under
+  the current policy (`DemoFixtureTests`)
 - the content-safety boundary (`SafeMediaServicesTests`) and content rules
 - the final playback check (`PlaybackLauncherTests`)
 - navigation coordination
@@ -422,6 +429,8 @@ Critical user path and rendering checks such as:
 - launch smoke
 - branding surfaces
 - library browsing
+- the one-row library header, the Other Videos recommendation rows, and their
+  "see all" page, through the sample library (`LibraryDetailHeaderUITests`)
 - quick actions
 - live rendering
 - the offline Downloads root: the connection banner above the Downloads
@@ -501,7 +510,13 @@ through the production catalog loader, TV season/episode ratings,
 the on-device plex.tv stand-in, sample request lifecycle over HTTP, preference
 isolation, and a production download owned by the sample profile followed by
 file playback after stopping the sample server. The production download test
-uses the host app's manager and deletes its sample file afterward.
+uses the host app's manager and deletes its sample file afterward. It also
+checks that Learning Videos is shaped like a YouTube library (no section hubs,
+a channel, category and release date per video, three watched, and section
+listings that honor `unwatched=1` and `sort=originallyAvailableAt:desc`), that
+its Plinx rows load through the production loader, that no discovery list
+returns a title the policy blocks, and that a row Plinx assembled pages its own
+items under the current policy.
 
 Run `LaunchSmokeUITests/test_demoModeRendersProductionHomeAndRealPlayback` on
 both iPhone and iPad. It verifies help can be dismissed without starting a session, enters via

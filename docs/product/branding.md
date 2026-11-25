@@ -926,6 +926,7 @@ Rules:
   artwork scales down within its identity frame instead of overflowing the
   screen edge.
 - On tvOS library detail screens, Recommended/Browse/Collections controls sit below the hero metadata and before the first content section, never in front of the artwork.
+- On iPhone and iPad library detail screens, the back button, library name, and Recommended/Browse/Collections controls share one header row. The view controls are icon-only (star, grid, stack), use the chrome-button shape, and match the back button's size. The selected view is filled with the accent color; the others use a thin material with an accent outline. When the row cannot fit them at that size beside a readable title, they step down to the next chrome-button size rather than wrapping to a second row. A row's "see all" page uses the same header with the row's name and no view controls, and the library's card shape.
 - The first library card column aligns with the leading text inside the hero
   metadata block. Adaptive grids use leading alignment and carousels do not add
   a second leading inset.

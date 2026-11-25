@@ -19,9 +19,13 @@ struct Hub: Identifiable, Hashable, Codable {
         more == true
     }
 
-    /// Rows merged across servers have no server to load more items from.
+    /// Rows merged across servers have no server to load more items from. A
+    /// row without a key (one Plinx assembled itself) pages the items it
+    /// holds, so it opens only when it has some: an empty key would otherwise
+    /// parse as the server root and open an empty page.
     var canOpenDetail: Bool {
-        server != nil && PlexEndpoint(key: key) != nil
+        guard server != nil else { return false }
+        return key.isEmpty ? hasItems : PlexEndpoint(key: key) != nil
     }
 
     var canShowViewAll: Bool {

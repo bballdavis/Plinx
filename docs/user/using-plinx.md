@@ -33,8 +33,47 @@ already on screen instead of replacing them with a disconnected state.
 
 Open Libraries to browse an individual library, its recommendations,
 collections, and full grids. The available sections reflect the current parent
-controls. A library's Recommended tab adds a **Recently Added** row only when
-the server returns no other allowed recommendations for that library.
+controls.
+
+On iPhone and iPad, a library's header is a single row: the back button, the
+library name, and one icon button for each view. The star opens Recommended,
+the grid opens Browse, and the stack opens Collections when a parent has
+enabled it. The view buttons match the back button's size. When the row is
+too narrow for that, such as the largest button size on a small iPhone, the
+view buttons step down a size so the library name stays readable.
+
+### Recommendations
+
+A library's Recommended view shows the server's own recommendation rows. When
+the server returns none that the parent controls allow, Plinx adds a
+**Recently Added** row, without the titles already in Continue Watching.
+
+Plex builds few or no recommendation rows for libraries without an agent, such
+as YouTube downloads and home videos. For those Plex libraries Plinx fills the
+Recommended view from the videos' own details:
+
+- **Recently Added**, **Newest Videos** (by release date), and **Not Watched
+  Yet**;
+- **More from** a channel, for up to four channels with the most videos, when
+  the library has more than one channel;
+- **Watch Again**, most recently played first;
+- up to three rows for the video categories with the most videos, when the
+  library has more than one category.
+
+Channels and categories come from the video's Plex studio and genre, which is
+where Youtarr stores a YouTube channel name and category. A row appears only
+when it has videos and does not simply repeat the row above it, so a library
+with no watch history or a single channel shows fewer rows. Every row passes
+the same rating rules as the rest of Plinx. Jellyfin libraries, and Plex movie
+and TV libraries, keep the server's own rows plus the Recently Added row.
+
+On iPhone and iPad, tap a row's title to see all of its titles. A tap on a
+title there does the same as on the row: a title starts playing, and a
+collection opens. Recently Added, Newest Videos, and Not Watched Yet page
+through the whole library. Channel, category, and Watch Again rows are built
+from the 200 most recently added videos and list those. Parents can hide or
+reorder every row, Plinx's included, for each library under Library Views in
+Settings.
 
 Collections are hidden by default for new installations. Parents can enable
 them in Settings; an existing saved preference is preserved.

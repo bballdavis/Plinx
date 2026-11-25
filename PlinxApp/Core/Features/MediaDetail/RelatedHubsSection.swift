@@ -25,23 +25,19 @@ struct RelatedHubsSection: View {
         }
         .textCase(nil)
         #if !os(tvOS)
+            // The same "see all" page as a library's rows (iPhone and iPad have one). Its Back button closes the
+            // sheet, and a tap does what it does in the row: it opens the title's details.
             .sheet(item: $selectedHub) { hub in
-                NavigationStack {
-                    HubDetailView(
-                        viewModel: HubDetailViewModel(hub: hub, services: mediaServices),
-                        onSelectMedia: { media in
-                            selectedHub = nil
-                            onSelectMedia(media)
-                        },
-                    )
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("hub.close") {
-                                selectedHub = nil
-                            }
-                        }
-                    }
-                }
+                PlinxHubDetailView(
+                    hub: hub,
+                    usesLandscapeCards: false,
+                    viewModel: HubDetailViewModel(hub: hub, services: mediaServices),
+                    onSelectMedia: { media in
+                        selectedHub = nil
+                        onSelectMedia(media)
+                    },
+                )
+                .environment(mediaServices)
             }
         #endif
     }

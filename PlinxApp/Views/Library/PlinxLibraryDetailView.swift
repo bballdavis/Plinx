@@ -112,8 +112,12 @@ struct PlinxLibraryDetailView: View {
 
     // MARK: - View models
 
-    private func makeRecommendedViewModel() -> LibraryRecommendedViewModel {
-        LibraryRecommendedViewModel(library: library, services: mediaServices, settingsManager: settingsManager)
+    private func makeRecommendedModel() -> PlinxLibraryRecommendedModel {
+        PlinxLibraryRecommendedModel(
+            inner: LibraryRecommendedViewModel(library: library, services: mediaServices, settingsManager: settingsManager),
+            settingsManager: settingsManager,
+            discoveryLoader: LibraryCatalogLoader(services: mediaServices)
+        )
     }
 
     private func makeBrowseViewModel() -> LibraryBrowseViewModel {
@@ -137,13 +141,13 @@ struct PlinxLibraryDetailView: View {
         switch selectedTab {
         case .recommended:
             PlinxLibraryRecommendedContentView(
-                viewModel: makeRecommendedViewModel(),
+                model: makeRecommendedModel(),
                 onSelectMedia: onSelectMedia,
                 onLongPressMedia: onLongPressMedia,
                 topContent: scrollingTopContent,
                 overrideLayout: { _ in preferredCarouselLayout },
                 onViewAllHub: { hub in
-                    mainCoordinator.showHubDetail(hub)
+                    mainCoordinator.libraryPath.append(PlinxHubDetailRoute(hub: hub, library: library))
                 }
             )
         case .browse:
@@ -166,29 +170,16 @@ struct PlinxLibraryDetailView: View {
         }
     }
 
-    /// Scrolls with each tab's list.
+    /// One row that scrolls with each tab's list: back button, library title,
+    /// and the icon-only tab buttons (hidden when there is only one tab).
     private var scrollingTopContent: AnyView {
         AnyView(
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    PlinxChromeButton(systemImage: "chevron.left") {
-                        dismiss()
-                    }
-
-                    Text(library.title)
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 0)
-                }
-
-                if availableTabs.count > 1 {
-                    PlinxLibraryTabPicker(tabs: availableTabs, selectedTab: selectedTabBinding)
-                        .frame(height: 76)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
-            }
+            PlinxLibraryHeaderRow(
+                title: library.title,
+                tabs: availableTabs,
+                selectedTab: selectedTabBinding,
+                onBack: { dismiss() }
+            )
             .padding(.top, 4)
         )
     }
@@ -227,7 +218,7 @@ struct PlinxLibraryDetailView: View {
         switch selectedTab {
         case .recommended:
             PlinxLibraryRecommendedRowsView(
-                viewModel: makeRecommendedViewModel(),
+                viewModel: makeRecommendedModel(),
                 heroMedia: $tvHeroMedia,
                 usesLandscapeCards: usesLandscapeCards(on: .recommended),
                 onSelectMedia: onSelectMedia,

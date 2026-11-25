@@ -278,6 +278,11 @@ extension RootTabView {
                     }
                     #endif
                 }
+                #if !os(tvOS)
+                .navigationDestination(for: PlinxHubDetailRoute.self) { route in
+                    hubDetailDestination(for: route)
+                }
+                #endif
                 .navigationDestination(for: MainCoordinator.Route.self) { route in
                     destination(for: route)
                 }

@@ -106,6 +106,31 @@ extension RootTabView {
         }
     }
 
+    #if !os(tvOS)
+    /// "See all" page for a library recommendation row, with the services of
+    /// the library's server. A tap does what it does on the library's own
+    /// rows (`handlePrimarySelection`), so a video plays at once.
+    func hubDetailDestination(for route: PlinxHubDetailRoute) -> some View {
+        ServerScopedView(server: route.library.server) { services in
+            PlinxHubDetailView(
+                hub: route.hub,
+                usesLandscapeCards: LibraryCardLayoutPolicy.prefersLandscape(for: route.library),
+                viewModel: HubDetailViewModel(hub: route.hub, services: services),
+                onSelectMedia: { displayItem in
+                    handlePrimarySelection(displayItem)
+                },
+                onLongPressMedia: { displayItem in
+                    presentQuickActions(for: displayItem)
+                }
+            )
+            .environment(
+                \.preferredLandscapeArtworkKind,
+                ArtworkSelectionPolicy.preferredLandscapeArtworkKind(for: route.library)
+            )
+        }
+    }
+    #endif
+
     /// Shared Core screens draw from the top edge; on Apple TV they sit below the shell header.
     @ViewBuilder
     func withShellClearance<Content: View>(_ content: Content) -> some View {

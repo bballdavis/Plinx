@@ -497,6 +497,14 @@ enum DemoFixtureCatalog {
         let type: String
         let sectionID: Int
         let viewOffset: Int?
+        /// Channel name, sent as the Plex studio like a YouTube library.
+        var channel: String? = nil
+        /// Video category, sent as the Plex genre.
+        var category: String? = nil
+        /// Plex `originallyAvailableAt`, `yyyy-MM-dd`.
+        var releaseDate: String? = nil
+        /// Seconds since 1970 of the last completed play, when watched.
+        var lastViewedAt: Int? = nil
     }
 
     private static let movies = [
@@ -549,17 +557,31 @@ enum DemoFixtureCatalog {
 
     private static var allShows: [Record] { shows + ratingTestTV }
 
+    // Shaped like a YouTube library: no agent metadata and no recommendation
+    // hubs, but each video has a fictional channel, a category, a release
+    // date, and some have been watched. This is what the Other Videos
+    // recommendation rows are built from.
     private static let otherVideos = [
-        Record(id: "bridge-basics", title: "How Bridges Work", rating: "PG", year: 2026, summary: "A friendly look at bridge design.", type: "movie", sectionID: 3, viewOffset: nil),
-        Record(id: "backyard-sky", title: "Backyard Astronomy", rating: "PG", year: 2026, summary: "A beginner guide to the night sky.", type: "movie", sectionID: 3, viewOffset: nil),
-        Record(id: "tiny-garden", title: "Make a Tiny Garden", rating: "G", year: 2026, summary: "A small growing project for families.", type: "movie", sectionID: 3, viewOffset: nil),
-        Record(id: "science-sound", title: "The Science of Sound", rating: "PG", year: 2026, summary: "Experiments with rhythm and vibration.", type: "movie", sectionID: 3, viewOffset: nil),
-        Record(id: "friendly-dragons", title: "Drawing Friendly Dragons", rating: "G", year: 2026, summary: "A playful step-by-step drawing lesson.", type: "movie", sectionID: 3, viewOffset: nil),
-        Record(id: "bird-feeder", title: "Build a Bird Feeder", rating: "G", year: 2026, summary: "A simple project for welcoming backyard birds.", type: "movie", sectionID: 3, viewOffset: nil),
-        Record(id: "cloud-journal", title: "Start a Cloud Journal", rating: "PG", year: 2026, summary: "Learn to notice and record changing skies.", type: "movie", sectionID: 3, viewOffset: nil),
-        Record(id: "paper-circuits", title: "Make a Paper Circuit", rating: "PG", year: 2026, summary: "Light up a drawing with a beginner circuit.", type: "movie", sectionID: 3, viewOffset: nil),
-        Record(id: "bread-science", title: "The Science of Bread", rating: "G", year: 2026, summary: "See how simple ingredients change as dough rises.", type: "movie", sectionID: 3, viewOffset: nil),
-        Record(id: "map-compass", title: "Maps and Compasses", rating: "PG", year: 2026, summary: "Practice basic navigation on a family walk.", type: "movie", sectionID: 3, viewOffset: nil),
+        Record(id: "bridge-basics", title: "How Bridges Work", rating: "PG", year: 2026, summary: "A friendly look at bridge design.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Curious Builders", category: "Science & Technology", releaseDate: "2026-03-02"),
+        Record(id: "backyard-sky", title: "Backyard Astronomy", rating: "PG", year: 2026, summary: "A beginner guide to the night sky.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Sky Watchers Club", category: "Science & Technology", releaseDate: "2026-05-18", lastViewedAt: 1_780_000_000),
+        Record(id: "tiny-garden", title: "Make a Tiny Garden", rating: "G", year: 2026, summary: "A small growing project for families.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Maker Corner", category: "Howto & Style", releaseDate: "2026-01-20"),
+        Record(id: "science-sound", title: "The Science of Sound", rating: "PG", year: 2026, summary: "Experiments with rhythm and vibration.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Curious Builders", category: "Science & Technology", releaseDate: "2026-06-09"),
+        Record(id: "friendly-dragons", title: "Drawing Friendly Dragons", rating: "G", year: 2026, summary: "A playful step-by-step drawing lesson.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Maker Corner", category: "Howto & Style", releaseDate: "2026-04-11", lastViewedAt: 1_781_000_000),
+        Record(id: "bird-feeder", title: "Build a Bird Feeder", rating: "G", year: 2026, summary: "A simple project for welcoming backyard birds.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Maker Corner", category: "Howto & Style", releaseDate: "2026-02-14"),
+        Record(id: "cloud-journal", title: "Start a Cloud Journal", rating: "PG", year: 2026, summary: "Learn to notice and record changing skies.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Sky Watchers Club", category: "Education", releaseDate: "2026-06-21"),
+        Record(id: "paper-circuits", title: "Make a Paper Circuit", rating: "PG", year: 2026, summary: "Light up a drawing with a beginner circuit.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Curious Builders", category: "Science & Technology", releaseDate: "2026-05-03"),
+        Record(id: "bread-science", title: "The Science of Bread", rating: "G", year: 2026, summary: "See how simple ingredients change as dough rises.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Curious Builders", category: "Education", releaseDate: "2026-03-27", lastViewedAt: 1_779_000_000),
+        Record(id: "map-compass", title: "Maps and Compasses", rating: "PG", year: 2026, summary: "Practice basic navigation on a family walk.", type: "movie", sectionID: 3, viewOffset: nil,
+               channel: "Maker Corner", category: "Education", releaseDate: "2026-04-30"),
     ]
 
     private static var allRecords: [Record] {
@@ -627,6 +649,9 @@ enum DemoFixtureCatalog {
             return hubResponse(title: "Recently Added", identifier: "recentlyAdded", items: items)
         case (_, let value) where value.hasPrefix("/hubs/sections/"):
             let sectionID = value.split(separator: "/").last.flatMap { Int($0) } ?? 1
+            // Like a real server, an agentless video library has no
+            // recommendation hubs of its own.
+            guard sectionID != 3 else { return json(["MediaContainer": ["size": 0]]) }
             let records = recordsForSection(sectionID)
             return hubResponse(title: "Recommended", identifier: "recommended-\(sectionID)", items: records.map(itemJSON))
         case (_, "/library/search"):
@@ -638,7 +663,7 @@ enum DemoFixtureCatalog {
         case (_, let value) where value.hasPrefix("/library/sections/") && value.hasSuffix("/all"):
             let components = value.split(separator: "/")
             let sectionID = components.dropFirst(2).first.flatMap { Int($0) } ?? 1
-            let records = recordsForSection(sectionID)
+            let records = sectionRecords(recordsForSection(sectionID), query: query)
             return itemContainer(records.map(itemJSON))
         case (_, let value) where value.hasPrefix("/library/sections/") && value.hasSuffix("/collections"):
             return itemContainer([groupJSON(type: "collection")])
@@ -754,6 +779,23 @@ enum DemoFixtureCatalog {
         }
     }
 
+    /// Applies the section filter and sort the recommendation rows rely on.
+    /// Records are listed newest-added first, so every other query keeps that order.
+    private static func sectionRecords(_ records: [Record], query: [URLQueryItem]) -> [Record] {
+        var result = records
+        if query.contains(where: { $0.name == "unwatched" && $0.value == "1" }) {
+            result = result.filter { $0.lastViewedAt == nil }
+        }
+        if query.first(where: { $0.name == "sort" })?.value == "originallyAvailableAt:desc" {
+            result = result.enumerated().sorted { lhs, rhs in
+                let left = lhs.element.releaseDate ?? ""
+                let right = rhs.element.releaseDate ?? ""
+                return left == right ? lhs.offset < rhs.offset : left > right
+            }.map(\.element)
+        }
+        return result
+    }
+
     private static func itemJSON(_ record: Record) -> [String: Any] {
         var item: [String: Any] = [
             "ratingKey": record.id,
@@ -768,11 +810,11 @@ enum DemoFixtureCatalog {
             "year": record.year,
             "duration": DemoSampleMedia.durationMilliseconds,
             "contentRating": record.rating,
-            "studio": "Plinx Fixture Studio",
+            "studio": record.channel ?? "Plinx Fixture Studio",
             "tagline": "Curiosity starts close to home.",
             "audienceRating": 8.4,
             "rating": 8.1,
-            "Genre": [["tag": "Family"], ["tag": "Adventure"]],
+            "Genre": record.category.map { [["tag": $0]] } ?? [["tag": "Family"], ["tag": "Adventure"]],
             "Role": [["id": 1, "tag": "Avery North"], ["id": 2, "tag": "Jordan Vale"]],
             "Media": [[
                 "id": 1,
@@ -792,6 +834,13 @@ enum DemoFixtureCatalog {
             item["viewOffset"] = viewOffset
         }
         if record.rating.isEmpty { item.removeValue(forKey: "contentRating") }
+        if let releaseDate = record.releaseDate {
+            item["originallyAvailableAt"] = releaseDate
+        }
+        if let lastViewedAt = record.lastViewedAt {
+            item["viewCount"] = 1
+            item["lastViewedAt"] = lastViewedAt
+        }
         if record.type == "show" {
             item["childCount"] = 2
             item["leafCount"] = 4

@@ -185,6 +185,11 @@ private struct PlinxLibraryMediaCard: View {
         }
         .onPlayPauseCommand(perform: onTap)
         #endif
+        // Artwork that fills a differently-shaped frame is clipped visually
+        // but still hit-tests at its full size. Without this, a tall
+        // thumbnail in a landscape card swallows taps meant for the controls
+        // above it, such as the header's back button.
+        .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
     }
 

@@ -70,8 +70,11 @@ Picture window or as audio when the reviewer leaves the app.
 
 The sample library includes movies, television seasons/episodes, learning
 videos, mixed-rating playlists and collections, and safe sample metadata for
-PG-13 and unrated filtering. Default demo limits are PG/TV-PG with unrated items
-excluded. The two original 90-second MP4 files contain moving abstract shapes,
+PG-13 and unrated filtering. The Learning Videos library is shaped like a
+YouTube library: it has no Plex recommendation hubs, and its videos carry a
+fictional channel, a category, a release date, and some watch history, so its
+Recommended view shows the rows Plinx builds for such libraries. Default demo
+limits are PG/TV-PG with unrated items excluded. The two original 90-second MP4 files contain moving abstract shapes,
 a visible clock, two quiet sample-tone audio tracks, and sample captions.
 Many fictional items deliberately reuse these files. Titles and summaries are
 sample metadata; the videos are demonstrations of playback rather than films.

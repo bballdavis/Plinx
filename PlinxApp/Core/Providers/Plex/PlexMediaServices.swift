@@ -85,6 +85,13 @@ final class PlexMediaServiceAdapter: MediaHomeService, MediaLibraryService, Medi
     }
 
     func items(in hub: Hub, startIndex: Int, limit: Int) async throws -> MediaPage<MediaDisplayItem> {
+        // A row Plinx assembled itself has no endpoint: page the items it holds, as Jellyfin does. An empty key
+        // would otherwise parse as the server root.
+        guard !hub.key.isEmpty else {
+            let start = min(max(startIndex, 0), hub.items.count)
+            let end = min(start + max(limit, 0), hub.items.count)
+            return MediaPage(items: Array(hub.items[start ..< end]), startIndex: start, totalCount: hub.items.count)
+        }
         guard let endpoint = PlexEndpoint(key: hub.key) else { throw PlexAPIError.invalidURL }
         let response = try await HubRepository(context: context).getHubItems(
             path: endpoint.path,

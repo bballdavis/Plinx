@@ -66,7 +66,11 @@ Offline on iPhone and iPad, the downloads grid is the whole app, with a compact
 connection banner (`PlinxConnectionRecoveryView`, banner style) above its
 title and no Back button. `PlinxSessionRecovery` decides when the session root
 repeats work that failed while the device was locked or offline, such as a
-background launch that could not read the Keychain.
+background launch that could not read the Keychain. A library's Recommended
+tab is driven by `PlinxLibraryRecommendedModel`, which adds Plinx's own rows
+to the server's and opens their "see all" page, `PlinxHubDetailView`; the
+[absorbed codebase guide](strimr-integration.md#library-recommendations)
+describes both.
 
 ### `PlinxApp/Core`
 
