@@ -888,11 +888,11 @@ The fork plan asks Seerr and Youtarr to share one status model and UI. Add
 | Kid status | Seerr | Youtarr |
 |---|---|---|
 | Waiting for a grown-up | request pending | `pending` |
-| On its way | request approved, media pending or processing | `approved`, `processing` |
+| On its way | request approved, media pending or processing; request completed while the media is still pending or processing | `approved`, `processing` |
 | Ready to watch | media available or partially available, found in the filtered library | `completed` |
 | Not this time | request declined | `rejected` |
 | Something went wrong (a grown-up will check) | request failed | `failed` |
-| Hidden | title now blocked by the policy | `cancelled`, a video now blocked |
+| Hidden | title now blocked by the policy; request completed but the media deleted or unknown (the title page offers Ask again) | `cancelled`, a video now blocked |
 | Waiting for a grown-up | unknown status | `unknown(_)` |
 
 ## Decisions

@@ -19,6 +19,11 @@ struct KidRequestStatusTests {
             (.approved, .pending, false, .onItsWay),
             (.pending, .processing, false, .onItsWay),
             (.completed, .processing, false, .onItsWay),
+            (.completed, .pending, false, .onItsWay),
+            // Completed, but the media is gone or unknown: the ask is over, and the title page offers Ask again.
+            (.completed, .deleted, false, nil),
+            (.completed, .unknown, false, nil),
+            (.completed, nil, false, nil),
             (.approved, .available, true, .ready),
             (.completed, .partiallyAvailable, true, .ready),
             (.declined, .unknown, false, .notThisTime),
@@ -124,6 +129,20 @@ struct SeerrKidTitleStateTests {
         #expect(resolve(title(.processing, requests: [approved])) == .onItsWay)
         #expect(resolve(title(.unknown, requests: [declined])) == .ask)
         #expect(resolve(title()) == .ask)
+    }
+
+    /// The title page and My asks agree on a completed request whose media is gone: no status, and Ask again.
+    @Test func `a completed request whose media is gone can be asked again`() {
+        let completed = SeerrTitleRequest(id: 8, status: .completed, isMine: true)
+        for availability in [SeerrMediaStatus.deleted, .unknown, nil] as [SeerrMediaStatus?] {
+            #expect(resolve(title(availability, requests: [completed])) == .ask, "\(String(describing: availability))")
+            #expect(
+                KidRequestStatus.seerr(request: .completed, availability: availability, isInLibrary: false) == nil,
+                "\(String(describing: availability))",
+            )
+        }
+        #expect(resolve(title(.processing, requests: [completed])) == .onItsWay)
+        #expect(KidRequestStatus.seerr(request: .completed, availability: .processing, isInLibrary: false) == .onItsWay)
     }
 
     @Test func `permissions, the request limit and local asks change what the child can do`() {

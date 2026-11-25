@@ -12,12 +12,19 @@ import SwiftUI
 //   Kid status             Seerr                                   Youtarr
 //   Ready to watch         available, found in the filtered        completed
 //                          library
-//   On its way             approved, or media processing           approved, processing
+//   On its way             approved, media processing, or          approved, processing
+//                          completed while the media is pending
+//                          or processing
 //   Waiting for a grown-up pending, or unknown                     pending, unknown
 //   Not this time          declined (or blacklisted in Seerr)      rejected
 //   Something went wrong   failed                                  failed
 //   (hidden)               available but not in this profile's     cancelled
-//                          library; a title now blocked
+//                          library; completed but the media
+//                          deleted or unknown; a title now blocked
+//
+// A completed request whose media Seerr marks deleted or unknown is over: the
+// title page offers Ask again (`SeerrKidTitleState`), so My asks hides it
+// rather than saying On its way.
 //
 // A child never sees who else asked for something: Seerr's requester names
 // never reach these values.
@@ -98,8 +105,10 @@ enum KidRequestStatus: String, CaseIterable, Hashable, Sendable {
             return .notThisTime
         case .failed:
             return .somethingWentWrong
-        case .approved, .completed:
+        case .approved:
             return .onItsWay
+        case .completed:
+            return availability == .pending || availability == .processing ? .onItsWay : nil
         case .pending, nil:
             return availability == .processing ? .onItsWay : .waiting
         }
