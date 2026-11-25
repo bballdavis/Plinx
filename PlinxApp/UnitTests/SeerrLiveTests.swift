@@ -13,8 +13,10 @@ import XCTest
 /// runs the permission review, reads one discover page through `SafeSeerrCatalogService` under a strict kid policy,
 /// lists the kid's own requests and logs out.
 ///
-/// It never asks for a title unless the owner sets `PLINX_SEERR_REQUEST_TMDB_ID`: that creates a real pending request
-/// on the server, owned by the kid's Seerr user, for a parent to approve or decline in Seerr.
+/// It never asks for a title unless the owner runs the script with `--request`, which sets both
+/// `PLINX_SEERR_REQUEST_TMDB_ID` and `PLINX_SEERR_SEND_REQUEST=1`: that creates a real pending request on the server,
+/// owned by the kid's Seerr user, for a parent to approve or decline in Seerr. The title alone, left in
+/// `test_creds.yaml` or the shell, sends nothing.
 ///
 /// Nothing here prints or attaches a token, a cookie or the server's address: failures name a status code or an error
 /// type only.
@@ -102,9 +104,12 @@ final class SeerrLiveTests: XCTestCase {
         }
     }
 
-    /// Owner opt-in only: creates a real pending request on the server.
+    /// Owner opt-in only (`live_seerr_tests.sh --request`): creates a real pending request on the server.
     func test_liveSeerr_optInRequestIsTheKidsOwnAndWaitsForAParent() async throws {
         let configuration = try Self.configuration()
+        guard LiveTestCredentials.value(named: "PLINX_SEERR_SEND_REQUEST") == "1" else {
+            throw XCTSkip("No request is sent unless live_seerr_tests.sh runs with --request (it creates a real request).")
+        }
         guard let raw = LiveTestCredentials.value(named: "PLINX_SEERR_REQUEST_TMDB_ID") else {
             throw XCTSkip("No request is sent unless PLINX_SEERR_REQUEST_TMDB_ID is set (it creates a real request).")
         }

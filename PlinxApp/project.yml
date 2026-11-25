@@ -362,8 +362,11 @@ schemes:
           value: $(PLINX_SEERR_KID_PROFILE)
         - variable: PLINX_SEERR_KID_PIN
           value: $(PLINX_SEERR_KID_PIN)
+        # A real request needs both: only `live_seerr_tests.sh --request` sets them.
         - variable: PLINX_SEERR_REQUEST_TMDB_ID
           value: $(PLINX_SEERR_REQUEST_TMDB_ID)
+        - variable: PLINX_SEERR_SEND_REQUEST
+          value: $(PLINX_SEERR_SEND_REQUEST)
     archive:
       config: Release
 
@@ -392,7 +395,10 @@ schemes:
           value: $(PLINX_SEERR_KID_PROFILE)
         - variable: PLINX_SEERR_KID_PIN
           value: $(PLINX_SEERR_KID_PIN)
+        # A real request needs both: only `live_seerr_tests.sh --request` sets them.
         - variable: PLINX_SEERR_REQUEST_TMDB_ID
           value: $(PLINX_SEERR_REQUEST_TMDB_ID)
+        - variable: PLINX_SEERR_SEND_REQUEST
+          value: $(PLINX_SEERR_SEND_REQUEST)
     archive:
       config: Release

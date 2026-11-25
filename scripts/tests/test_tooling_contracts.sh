@@ -45,8 +45,10 @@ load_plinx_test_credentials "$credentials" || fail "valid credentials were rejec
 [[ "$PLINX_PLEX_TOKEN" == "secret-value" ]] || fail "token was parsed incorrectly"
 [[ -z "${UNRELATED_SECRET:-}" ]] || fail "unapproved credential key was exported"
 
-# The live Seerr test's keys load with the Plex ones; nothing else does. Its
-# script sends a request only with --request and PLINX_SEERR_REQUEST_TMDB_ID.
+# The live Seerr test's sign-in keys load with the Plex ones; nothing else does.
+# The request title is never exported by the shared loader: only
+# plinx_export_seerr_request exports it, with PLINX_SEERR_SEND_REQUEST=1, and
+# the script calls that only with --request.
 seerr_credentials="$TEMP_ROOT/seerr_test_creds.yaml"
 printf '%s\n' \
   'PLINX_PLEX_TOKEN: "secret-value"' \
@@ -55,7 +57,7 @@ printf '%s\n' \
   '# PLINX_SEERR_KID_PIN: "1234"' \
   'PLINX_SEERR_REQUEST_TMDB_ID: "movie:12"' >"$seerr_credentials"
 unset PLINX_PLEX_SERVER_URL PLINX_PLEX_TOKEN PLINX_SEERR_URL PLINX_SEERR_KID_PROFILE \
-  PLINX_SEERR_KID_PIN PLINX_SEERR_REQUEST_TMDB_ID || true
+  PLINX_SEERR_KID_PIN PLINX_SEERR_REQUEST_TMDB_ID PLINX_SEERR_SEND_REQUEST || true
 if load_plinx_test_credentials "$seerr_credentials"; then
   fail "Seerr credentials without a Plex server passed the Plex live-test check"
 fi
@@ -63,12 +65,19 @@ plinx_has_seerr_test_credentials || fail "valid Seerr credentials were rejected"
 [[ "$PLINX_SEERR_URL" == "https://seerr.invalid" ]] || fail "Seerr URL was parsed incorrectly"
 [[ "$PLINX_SEERR_KID_PROFILE" == "Kid One" ]] || fail "Seerr kid profile was parsed incorrectly"
 [[ -z "${PLINX_SEERR_KID_PIN:-}" ]] || fail "a commented-out PIN was exported"
+[[ -z "${PLINX_SEERR_REQUEST_TMDB_ID:-}" ]] || fail "the shared loader exported the Seerr request title"
+[[ -z "${PLINX_SEERR_SEND_REQUEST:-}" ]] || fail "the shared loader turned on the Seerr request"
+plinx_export_seerr_request "$seerr_credentials" || fail "the Seerr request title was not exported"
 [[ "$PLINX_SEERR_REQUEST_TMDB_ID" == "movie:12" ]] || fail "Seerr request title was parsed incorrectly"
-unset PLINX_SEERR_URL PLINX_PLEX_TOKEN PLINX_SEERR_KID_PROFILE PLINX_SEERR_REQUEST_TMDB_ID
+[[ "$PLINX_SEERR_SEND_REQUEST" == "1" ]] || fail "the Seerr request was not turned on"
+unset PLINX_SEERR_URL PLINX_PLEX_TOKEN PLINX_SEERR_KID_PROFILE PLINX_SEERR_REQUEST_TMDB_ID \
+  PLINX_SEERR_SEND_REQUEST
 if plinx_has_seerr_test_credentials; then
   fail "missing Seerr credentials were accepted"
 fi
+# A request key left in the shell from an earlier run does not send one either.
 env PLINX_TEST_CREDENTIALS_FILE="$seerr_credentials" PLINX_LIVE_SEERR_PREFLIGHT=1 \
+  PLINX_SEERR_REQUEST_TMDB_ID="movie:12" PLINX_SEERR_SEND_REQUEST=1 \
   bash "$PROJECT_ROOT/scripts/tests/live_seerr_tests.sh" >"$TEMP_ROOT/live-seerr.log" 2>&1 \
   || fail "live Seerr preflight failed"
 grep -q "preflight: sends no request" "$TEMP_ROOT/live-seerr.log" \

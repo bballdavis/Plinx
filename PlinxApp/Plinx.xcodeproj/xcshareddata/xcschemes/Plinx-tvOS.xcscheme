@@ -95,6 +95,11 @@
             value = "$(PLINX_SEERR_REQUEST_TMDB_ID)"
             isEnabled = "YES">
          </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "PLINX_SEERR_SEND_REQUEST"
+            value = "$(PLINX_SEERR_SEND_REQUEST)"
+            isEnabled = "YES">
+         </EnvironmentVariable>
       </EnvironmentVariables>
    </TestAction>
    <LaunchAction

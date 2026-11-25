@@ -12,9 +12,11 @@
 #   scripts/tests/live_seerr_tests.sh [--request] [destination]
 #
 # Without --request no request is ever sent, even when test_creds.yaml sets
-# PLINX_SEERR_REQUEST_TMDB_ID. With --request and that key set, the test asks
-# for that title as the kid: a real pending request on the server, owned by
-# the kid's Seerr user, which a parent approves or declines in Seerr.
+# PLINX_SEERR_REQUEST_TMDB_ID: the shared loader never exports that key. With
+# --request and that key set, the script also sets PLINX_SEERR_SEND_REQUEST=1,
+# and the test asks for that title as the kid only with both: a real pending
+# request on the server, owned by the kid's Seerr user, which a parent
+# approves or declines in Seerr.
 
 if [ -z "${BASH_VERSION:-}" ]; then
   exec /bin/bash "$0" "$@"
@@ -98,17 +100,18 @@ load_credentials() {
     info "The kid's Plex Home PIN is set"
   fi
 
+  # The shell may carry the request keys from an earlier run; only --request
+  # sets them, from test_creds.yaml.
+  unset PLINX_SEERR_REQUEST_TMDB_ID PLINX_SEERR_SEND_REQUEST
   if [[ "$SENDS_REQUEST" -eq 1 ]]; then
-    if [[ -z "${PLINX_SEERR_REQUEST_TMDB_ID:-}" ]]; then
+    if ! plinx_export_seerr_request "$CREDENTIALS_FILE"; then
       fail "--request needs PLINX_SEERR_REQUEST_TMDB_ID in test_creds.yaml"
       return 1
     fi
     warn "--request: the test will create a real pending request on the Seerr server as the kid"
-  else
-    if [[ -n "${PLINX_SEERR_REQUEST_TMDB_ID:-}" ]]; then
-      info "PLINX_SEERR_REQUEST_TMDB_ID is set, but no request is sent without --request"
-    fi
-    unset PLINX_SEERR_REQUEST_TMDB_ID
+  elif (plinx_export_seerr_request "$CREDENTIALS_FILE"); then
+    # Checked in a subshell, so nothing is exported.
+    info "PLINX_SEERR_REQUEST_TMDB_ID is set, but no request is sent without --request"
   fi
 }
 
@@ -175,7 +178,7 @@ main() {
   # Tooling contract: stop after reading the credentials, saying only whether
   # a request would be sent (scripts/tests/test_tooling_contracts.sh).
   if [[ "${PLINX_LIVE_SEERR_PREFLIGHT:-0}" == "1" ]]; then
-    if [[ -n "${PLINX_SEERR_REQUEST_TMDB_ID:-}" ]]; then
+    if [[ -n "${PLINX_SEERR_REQUEST_TMDB_ID:-}" && "${PLINX_SEERR_SEND_REQUEST:-}" == "1" ]]; then
       echo "preflight: sends a request"
     else
       echo "preflight: sends no request"

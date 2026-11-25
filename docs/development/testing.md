@@ -705,7 +705,11 @@ It never asks for a title unless the owner sets
 the script with `--request`. That **creates a real pending request** on the
 server, owned by the kid's Seerr user, and checks that it is listed as the
 kid's own and waits for a parent; approve or decline it in Seerr. The title
-must pass the strict policy, or nothing is sent.
+must pass the strict policy, or nothing is sent. The shared credential loader
+never exports the request title, so another script that runs the unit bundle
+(for example `live_library_parity_tests.sh`) sends no request: only
+`--request` exports it, together with `PLINX_SEERR_SEND_REQUEST=1`, and the
+test needs both.
 
 It never prints or attaches a token, a cookie or the server's address:
 failures name an HTTP status or an error's kind. The script prints only the
