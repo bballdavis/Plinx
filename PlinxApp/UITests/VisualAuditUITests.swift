@@ -91,7 +91,15 @@ final class VisualAuditUITests: XCTestCase {
     }
 
     func test_capturePlayerSettings() {
-        launch(screen: "playerSettings")
+        launch(screen: "playerTracks")
+        let tracks = app.buttons["player.tracks"]
+        XCTAssertTrue(tracks.waitForExistence(timeout: 12))
+        tracks.tap()
+        let audio = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND identifier != %@", "Audio", "player.tracks")
+        ).firstMatch
+        XCTAssertTrue(audio.waitForExistence(timeout: 5))
+        audio.tap()
         XCTAssertTrue(
             app.buttons.matching(
                 NSPredicate(format: "label BEGINSWITH %@", "English")

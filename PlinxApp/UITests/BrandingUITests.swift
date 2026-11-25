@@ -173,23 +173,104 @@ final class BrandingUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(play.frame.height, 64, "The primary button is at least 64 points tall")
     }
 
+    /// The player's real Tracks menu (the `playerTracks` route hosts the production header button with fixture
+    /// tracks): the audio rows show which track is selected, and no menu offers playback speed.
     func test_playerSettings_usesBrandedSelectionRows_withoutPlaybackSpeed() {
-        let app = launch(screen: "playerSettings")
+        let app = launch(screen: "playerTracks")
 
-        let englishRow = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH %@", "English")
+        let tracksButton = app.buttons["player.tracks"]
+        XCTAssertTrue(tracksButton.waitForExistence(timeout: 8), "The player's Tracks button should render")
+        tracksButton.tap()
+        assertNoPlaybackSpeed(in: app, menu: "tracks")
+
+        let audio = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND identifier != %@", "Audio", "player.tracks")
         ).firstMatch
-        XCTAssertTrue(englishRow.waitForExistence(timeout: 8), "Expected branded audio row to render")
-        XCTAssertEqual(englishRow.value as? String, "selected", "Selected track row should expose selected state")
+        XCTAssertTrue(audio.waitForExistence(timeout: 5), "The Tracks menu should offer Audio")
+        audio.tap()
 
-        let spanishRow = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH %@", "Spanish")
-        ).firstMatch
-        XCTAssertTrue(spanishRow.waitForExistence(timeout: 8), "Expected secondary audio row to render")
-        XCTAssertEqual(spanishRow.value as? String, "not selected", "Unselected track row should expose not selected state")
+        let englishRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "English")).firstMatch
+        XCTAssertTrue(englishRow.waitForExistence(timeout: 5), "Expected the English audio row")
+        let spanishRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Spanish")).firstMatch
+        XCTAssertTrue(spanishRow.waitForExistence(timeout: 5), "Expected the Spanish audio row")
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "player-tracks-audio-menu"
+        attachment.lifetime = .keepAlways
+        add(attachment)
 
-        XCTAssertFalse(app.buttons["Speed"].exists, "Playback speed should not appear in the player settings UI")
-        XCTAssertFalse(app.staticTexts["Speed"].exists, "Playback speed label should not appear in the player settings UI")
+        XCTAssertTrue(englishRow.isSelected, "The selected audio track should expose its selected state")
+        XCTAssertFalse(spanishRow.isSelected, "An unselected audio track should not be selected")
+        assertNoPlaybackSpeed(in: app, menu: "audio")
+
+        spanishRow.tap()
+        tracksButton.tap()
+        audio.tap()
+        XCTAssertTrue(spanishRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(spanishRow.isSelected, "Choosing a track should move the selection")
+        XCTAssertFalse(englishRow.isSelected)
+    }
+
+    private func assertNoPlaybackSpeed(in app: XCUIApplication, menu: String) {
+        let speed = NSPredicate(format: "label CONTAINS[c] %@", "Speed")
+        XCTAssertEqual(
+            app.descendants(matching: .any).matching(speed).count,
+            0,
+            "Playback speed should not appear in the \(menu) menu"
+        )
+    }
+
+    /// Each `PlinxButtonStyle` role on the `designGallery` route is hittable, keeps its minimum height (primary 64,
+    /// secondary and destructive 52, the brand Unlock the 44-point touch target) and exposes its role through the
+    /// Debug design semantic.
+    func test_designGallery_buttonsExposePlinxRoles() {
+        let app = launch(screen: "designGallery")
+
+        let roles: [(id: String, semantic: String, minHeight: CGFloat)] = [
+            ("primary", "plinxPrimary", 64),
+            ("secondary", "plinxSecondary", 52),
+            ("destructive", "plinxDestructive", 52),
+            ("brand", "plinxBrand", 44),
+            ("chip", "plinxChip", 0),
+            ("chipSelected", "plinxChipSelected", 0),
+            ("tile", "plinxTile", 0),
+        ]
+        for role in roles {
+            let button = app.buttons["gallery.button.\(role.id)"]
+            XCTAssertTrue(button.waitForExistence(timeout: 8), "The \(role.id) button should render")
+            XCTAssertTrue(button.isHittable, "The \(role.id) button should be hittable")
+            XCTAssertGreaterThanOrEqual(button.frame.height, role.minHeight, "The \(role.id) button keeps its height")
+            XCTAssertEqual(button.value as? String, role.semantic, "The \(role.id) button exposes its role")
+        }
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "design-gallery"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    /// The gallery's standard card shows the watched badge, its progress as a percentage and its labels; the
+    /// Continue Watching card shows progress with no watch-state badge.
+    func test_designGallery_mediaCardShowsBadgeProgressAndLabels() {
+        let app = launch(screen: "designGallery")
+
+        let standard = app.descendants(matching: .any)["gallery.card.standard"]
+        XCTAssertTrue(standard.waitForExistence(timeout: 8), "The standard card should render")
+        XCTAssertTrue(
+            standard.descendants(matching: .any)["card.badge.watched"].exists,
+            "The standard card shows the watched badge"
+        )
+        let progress = standard.descendants(matching: .any)["card.progress"]
+        XCTAssertTrue(progress.exists, "The standard card shows its progress")
+        XCTAssertEqual(progress.value as? String, "40%", "Progress reads as a percentage")
+        XCTAssertTrue(standard.staticTexts["Moonbound"].exists, "The card shows its title")
+        XCTAssertTrue(standard.staticTexts["2024"].exists, "The card shows its metadata line")
+
+        let continueWatching = app.descendants(matching: .any)["gallery.card.continueWatching"]
+        XCTAssertTrue(continueWatching.exists, "The Continue Watching card should render")
+        XCTAssertTrue(continueWatching.descendants(matching: .any)["card.progress"].exists)
+        XCTAssertFalse(
+            continueWatching.descendants(matching: .any)["card.badge.watched"].exists,
+            "Continue Watching shows no watch-state badge"
+        )
     }
 
     func test_loadingGallery_usesCompactAndBrandedLoadingTiers_withoutNativeSpinner() {

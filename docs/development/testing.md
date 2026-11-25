@@ -433,11 +433,20 @@ Pure logic tests for safety-critical and domain behavior:
 
 Component and layout verification:
 
-- logic/layout tests
-- snapshot tests
-- theme/component coverage
+- logic and layout tests: token values (`Tokens/TokenTests`), glass fallbacks
+  and card focus geometry (`Surfaces/SurfaceTests`), button behavior
+  (`Surfaces/ButtonStyleTests`), and card and state rules
+- snapshot tests, one suite per shared piece: the media card as the app draws
+  it (`MovieCard_`, `TVCard_`, `ClipCard_`, `ContinueWatching_`,
+  `SectionRow_`, `CardFocus_`, `CardPlaceholder_`), `PlinxStateView`
+  (`StateView_`), each glass role (`GlassRole_`), each button role resting,
+  pressed and disabled (`ButtonRole_`), and the loading indicator, the touch
+  lock and determinate progress across three device sizes
+  (`SnapshotHarnessTests`)
 
-See `docs/development/ui-testing.md` for structure and device coverage.
+Every snapshot reference is 3x: run the suites on a 3x iPhone simulator. They
+skip on a 2x simulator such as an iPad. See `docs/development/ui-testing.md`
+for structure and device coverage.
 
 ### `PlinxApp/UnitTests/`
 

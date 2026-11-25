@@ -115,14 +115,17 @@ the app also receives `--ui-testing`:
 - `profileSwitcher`
 - `profileSwitcherModal`
 - `playerControls`
-- `playerTracks`
+- `playerTracks`: on Apple TV the track selection panel; on iPhone and iPad
+  the player's real Tracks button and menu with fixture audio and subtitle
+  tracks
 - `quickActions`
 - `libraryLoading`
 - `selectServer`
-- `playerSettings`
 - `downloadsGrid`
 - `loadingGallery`
 - `stateGallery`
+- `designGallery`: every `PlinxButtonStyle` role and the shared media card,
+  with their Debug design semantics
 - `homeLoading`
 - `playerBuffering`
 - `playerLoading`
@@ -166,7 +169,17 @@ variants together. `stateGallery` renders every `PlinxStateView` kind, each
 handed both actions and the unavailable state a title it must not show;
 `BrandingUITests/test_stateGallery_showsOneCompositionPerKind` checks that only
 the error offers Try again, only offline offers Go to Downloads, and nothing
-spins. `playerBuffering` renders the actual Plinx-owned video
+spins. `designGallery` renders every `PlinxButtonStyle` role and two shared
+media cards whose badge and progress come from `MediaItemCardModel`;
+`test_designGallery_buttonsExposePlinxRoles` checks that each role is hittable,
+keeps its minimum height and exposes its Debug semantic, and
+`test_designGallery_mediaCardShowsBadgeProgressAndLabels` that the standard card
+shows the watched badge, a percentage progress value and its labels while the
+Continue Watching card has no watch-state badge. On iPhone and iPad,
+`playerTracks` hosts the player's real Tracks button and menu;
+`test_playerSettings_usesBrandedSelectionRows_withoutPlaybackSpeed` opens Audio,
+checks the selected and unselected rows, chooses the other track, and checks
+that no menu offers playback speed. `playerBuffering` renders the actual Plinx-owned video
 overlay against a deterministic colorful frame. Branding UI tests assert that
 these fixtures contain the expected Plinx accessibility identifiers and no
 native activity indicator. `playerLoading` renders the immediate playback

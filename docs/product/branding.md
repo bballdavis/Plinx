@@ -1362,9 +1362,11 @@ and the native white focus plate is never shown. Disabled buttons fade to 60%
 Buttons that draw their own label, such as cards and rows, press with
 `PlinkButtonStyle`; tvOS custom labels keep `plinxTVFocusButton`. Settings keep
 their own `PlinxSettings*` styles and layout, drawn with tokens of the same
-values. In Debug builds each glass role exposes `plinxPrimary`,
-`plinxSecondary` or `plinxDestructive` as its accessibility value for UI tests
-(`plinxDesignSemantic`).
+values. In Debug builds each role exposes its name as its accessibility value
+for UI tests: `plinxPrimary`, `plinxSecondary`, `plinxDestructive`,
+`plinxBrand`, `plinxChip` or `plinxChipSelected`, and `plinxTile`
+(`plinxDesignSemantic`). The Debug `designGallery` UI-test route draws every
+role and the shared media card.
 
 Player-mode selection surfaces should follow the same rules:
 
@@ -1494,9 +1496,17 @@ Changes in these files usually imply a branding review:
 
 Run these when branding, theme, assets, or branded shell behavior changes:
 
-- `PlinxApp/UnitTests/BrandingAssetsTests.swift`
-- `PlinxApp/UITests/BrandingUITests.swift`
-- relevant `Packages/PlinxUI` snapshot tests
+- `PlinxApp/UnitTests/BrandingAssetsTests.swift`: asset names and bundle
+  lookups, the asset catalog, token values and contrast, radii, and the source
+  scan that keeps one design system and Debug-only branding hooks
+- `PlinxApp/UITests/BrandingUITests.swift`: the parental PIN and gate, home and
+  app-transition loading, content loading, the home header, sign-in, the
+  loading and state galleries, the `designGallery` button roles and media card,
+  media detail Play, the player's real Tracks menu (selected and unselected
+  audio rows, no playback speed), player buffering and loading, and the frozen
+  player header
+- relevant `Packages/PlinxUI` snapshot tests, on a 3x iPhone simulator (they
+  skip on a 2x one; see `docs/development/ui-testing.md`)
 - targeted UI tests for changed surfaces
 
 Recommended additions when the visual language evolves materially:
