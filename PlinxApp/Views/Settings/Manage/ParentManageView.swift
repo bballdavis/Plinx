@@ -74,11 +74,13 @@ private struct ParentManageServerList: View {
 
             if model.servers.isEmpty {
                 Section {
-                    Text("manage.empty.message", tableName: "Plinx")
-                        .font(.bodyText)
-                        .foregroundStyle(.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("manage.empty")
+                    PlinxStateView(
+                        .empty,
+                        title: LocalizedStringResource("manage.empty.title", table: "Plinx"),
+                        message: LocalizedStringResource("manage.empty.message", table: "Plinx"),
+                        titleIdentifier: "manage.empty"
+                    )
+                    .frame(maxWidth: .infinity)
                     if model.suggestsSwitchProfile {
                         Button {
                             isPresentingProfileSwitcher = true

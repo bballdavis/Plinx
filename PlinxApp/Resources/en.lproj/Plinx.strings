@@ -512,3 +512,4 @@
 "manage.kind.season" = "Season";
 "manage.kind.episode" = "Episode";
 "manage.kind.other" = "Video";
+"manage.empty.title" = "No servers to manage";

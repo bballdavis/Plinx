@@ -62,8 +62,16 @@ struct ParentManageServerView: View {
                     ProgressView()
                         .frame(maxWidth: .infinity)
                 case .failed:
-                    Text("manage.libraries.failed", tableName: "Plinx")
-                        .foregroundStyle(.textSecondary)
+                    PlinxStateView(
+                        .error,
+                        verbatimMessage: String(localized: "manage.libraries.failed", table: "Plinx"),
+                        actionIdentifier: "manage.libraries.retry",
+                        onRetry: {
+                            librariesState = .loading
+                            Task { await loadLibraries() }
+                        }
+                    )
+                    .frame(maxWidth: .infinity)
                 case .loaded where libraries.isEmpty:
                     Text("manage.libraries.empty", tableName: "Plinx")
                         .foregroundStyle(.textSecondary)
