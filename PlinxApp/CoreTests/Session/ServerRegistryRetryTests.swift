@@ -2,7 +2,8 @@ import Foundation
 @testable import Plinx
 import Testing
 
-/// Account links that found no servers are resolved again by `retryUnavailable`.
+/// Account links that found no servers are resolved again by `retryUnavailable`, and unreachable servers are
+/// reconnected, once per attempt however many triggers arrive.
 ///
 /// iOS starts the app in the background on a locked device, for example to hand over a download that finished
 /// overnight. Plex tokens and cached server lists are in the Keychain with its strict default protection, so that
@@ -86,6 +87,72 @@ struct ServerRegistryRetryTests {
         #expect(context.registry.sessions.isEmpty)
     }
 
+    // MARK: - Apple TV recovery card
+
+    /// Apple TV, plex.tv unreachable and no cached server list: the link found no servers, so the content tabs show
+    /// the recovery card. Its Try Again (and every scene activation) resolves the link again; the card must stay, with
+    /// focus on Try Again, instead of giving way to an empty shell while plex.tv answers.
+    @Test func `a link being resolved again keeps the recovery card on screen`() async throws {
+        let context = try makeContext(cachesServers: false)
+        let (asked, askedContinuation) = AsyncStream<Void>.makeStream()
+        let (answer, answerContinuation) = AsyncStream<Void>.makeStream()
+        var plexTVRequests = 0
+        context.registry.fetchPlexServers = { _ in
+            plexTVRequests += 1
+            if plexTVRequests > 1 {
+                // The retry waits here until the test lets plex.tv answer.
+                askedContinuation.yield()
+                for await _ in answer {
+                    break
+                }
+            }
+            throw URLError(.notConnectedToInternet)
+        }
+        context.registry.activate(profile: context.profile, links: context.links)
+        await context.registry.waitForFirstReady(timeout: .seconds(5))
+        #expect(context.registry.linkStatuses[account.id] == .unavailable)
+        #expect(PlinxSessionRecovery.showsServerRecovery(for: context.registry))
+
+        context.registry.retryUnavailable()
+        #expect(PlinxSessionRecovery.showsServerRecovery(for: context.registry), "The card stays as the retry starts")
+        var requests = asked.makeAsyncIterator()
+        _ = await requests.next()
+
+        #expect(context.registry.linkStatuses[account.id] == .unavailable)
+        #expect(!context.registry.isConnecting, "A retry is not the initial connection")
+        #expect(PlinxSessionRecovery.showsServerRecovery(for: context.registry), "The card stays while plex.tv answers")
+
+        answerContinuation.yield()
+        await context.registry.waitForFirstReady(timeout: .seconds(5))
+
+        #expect(plexTVRequests == 2)
+        #expect(context.registry.linkStatuses[account.id] == .unavailable)
+        #expect(PlinxSessionRecovery.showsServerRecovery(for: context.registry))
+    }
+
+    // MARK: - Servers
+
+    /// The locked launch again: the scene becoming active and the device unlocking arrive together, and each retries
+    /// the unreachable servers. Only one connection may start, so a server's services are published once and a
+    /// failure counts once toward the retry backoff.
+    @Test func `repeated triggers connect an unreachable server once`() async throws {
+        let context = try makeContext()
+        context.registry.fetchPlexServers = { _ in throw URLError(.notConnectedToInternet) }
+        context.registry.activate(profile: context.profile, links: context.links)
+        await context.registry.waitForFirstReady(timeout: .seconds(5))
+        let server = ServerIdentity(provider: .plex, id: resource.clientIdentifier)
+        #expect(context.registry.session(for: server)?.status == .unreachable)
+        let failures = context.registry.connectionFailures(for: server)
+
+        context.registry.retryUnavailable()
+        context.registry.retryUnavailable()
+        context.registry.retryUnavailable()
+        await context.registry.waitForFirstReady(timeout: .seconds(5))
+
+        #expect(context.registry.connectionFailures(for: server) == failures + 1, "One connection attempt ran")
+        #expect(context.registry.session(for: server)?.status == .unreachable)
+    }
+
     // MARK: - Fixtures
 
     private struct Context {
@@ -94,10 +161,12 @@ struct ServerRegistryRetryTests {
         let links: [ProfileLink]
     }
 
-    private func makeContext() throws -> Context {
+    private func makeContext(cachesServers: Bool = true) throws -> Context {
         let accounts = AccountStore(userDefaults: defaults, secureStore: secureStore)
         try accounts.save(account, token: "account-token")
-        accounts.setCachedResources([resource], userUUID: "owner")
+        if cachesServers {
+            accounts.setCachedResources([resource], userUUID: "owner")
+        }
         let profiles = ProfileStore(userDefaults: defaults)
         profiles.updatePlexHomeUsers([homeUser("owner")], accountID: account.id)
         let profile = try #require(profiles.profile(id: "plex.owner", accounts: accounts.accounts))

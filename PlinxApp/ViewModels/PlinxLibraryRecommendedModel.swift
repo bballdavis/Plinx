@@ -7,7 +7,8 @@ import Observation
 /// The server's own hubs come from `LibraryRecommendedViewModel` over the
 /// library's `MediaServices`. Plinx then adds its rows from
 /// `LibraryDiscoveryProjection` and applies the parent's per-library row
-/// visibility and order. Every load runs through one generation-checked
+/// visibility and order. Overlapping load and refresh triggers share one load
+/// (`AutomaticRefreshGate`), every load runs through one generation-checked
 /// pipeline, so a slow request can never overwrite the result of a newer one,
 /// and only the combined result is published: the screen never shows the
 /// server's rows alone, or rows the parent hid, between two steps.
@@ -72,7 +73,11 @@ final class PlinxLibraryRecommendedModel {
         LibraryDiscoveryProjection.usesExtendedRows(for: library)
     }
 
-    private func fetch(preservingExistingContent: Bool) async {
+    /// One pass of the pipeline. `load` and `refreshIfNeeded` never start a
+    /// second pass while one runs; the generation check still drops a pass a
+    /// newer one superseded. Internal (not private) so tests can start two
+    /// passes that overlap.
+    func fetch(preservingExistingContent: Bool) async {
         generation += 1
         let current = generation
         isLoading = true

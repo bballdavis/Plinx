@@ -90,8 +90,12 @@ struct PlinxContentView: View {
         }
         .onChange(of: registry.generation) { _, _ in
             // A new profile (or a new set of its servers) never inherits the
-            // previous profile's pending navigation or optimistic state.
+            // previous profile's navigation or optimistic state. The tab
+            // paths live in the app-level coordinator and would otherwise be
+            // restored under the new profile, including a "see all" page
+            // that holds a row built from the previous child's watch history.
             pendingPlayerDetail = nil
+            mainCoordinator.resetAllToRoot()
             watchStatusStore.reset()
         }
         .onChange(of: mainCoordinator.isPresentingPlayer, initial: true) { _, isPresenting in
@@ -268,6 +272,11 @@ struct PlinxContentView: View {
     /// The Keychain items keep their strict default protection (readable
     /// only while the device is unlocked); this is how Plinx catches up
     /// after an unlock instead.
+    ///
+    /// Triggers often arrive together (unlocking also makes the scene
+    /// active). That is safe: the registry keeps one connection attempt per
+    /// server and one resolve per link in flight, and the update is retried
+    /// once (`rehydrateIfUpdateFailed`).
     private func recoverAfterUnlockOrReturn() {
         registry.retryUnavailable()
         #if !os(tvOS)

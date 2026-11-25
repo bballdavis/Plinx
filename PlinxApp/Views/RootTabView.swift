@@ -129,11 +129,7 @@ struct RootTabView: View {
     var showsServerRecoveryCard: Bool {
         #if os(tvOS)
         return activeRootTab != .seerrDiscover
-            && PlinxSessionRecovery.showsServerRecovery(
-                enabledSessionStatuses: registry.enabledSessions.map(\.status),
-                hasUnavailableLink: registry.linkStatuses.values.contains(.unavailable),
-                isConnecting: registry.isConnecting
-            )
+            && PlinxSessionRecovery.showsServerRecovery(for: registry)
         #else
         false
         #endif

@@ -130,11 +130,14 @@ struct PlinxConnectionRecoveryView: View {
             }
         }
         #if os(tvOS)
+        // Not disabled while retrying: a disabled button gives up focus on
+        // Apple TV, and the card has nothing else to focus, so focus would
+        // jump to the header. `retry()` ignores presses while one runs.
         .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.12))
         #else
         .buttonStyle(.borderedProminent)
-        #endif
         .disabled(isRetrying)
+        #endif
         .accessibilityIdentifier("connectionRecovery.retry")
     }
 

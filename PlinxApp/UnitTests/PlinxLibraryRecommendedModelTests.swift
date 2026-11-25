@@ -64,9 +64,12 @@ final class PlinxLibraryRecommendedModelTests: XCTestCase {
 
     // MARK: - One pipeline
 
-    /// The page opens with its initial load and an on-appear refresh racing
-    /// each other. A refresh that began before the initial load finished used
-    /// to overwrite the finished page with only the fallback row.
+    /// Trigger gating: the page opens with its initial load and an on-appear
+    /// refresh racing each other, and a second load can follow. Only the
+    /// first load fetches (`AutomaticRefreshGate`): a refresh that began
+    /// before the initial load finished used to overwrite the finished page
+    /// with only the fallback row. The generation check behind the gate is
+    /// covered by `test_aSupersededFetchNeverOverwritesTheNewerResult`.
     func test_overlappingLoadAndRefreshProduceOneCompleteResult() async {
         let loader = FakeDiscoveryLoader(snapshot: extendedSnapshot())
         loader.delay = .milliseconds(30)
@@ -79,6 +82,38 @@ final class PlinxLibraryRecommendedModelTests: XCTestCase {
 
         XCTAssertEqual(loader.scopes.count, 1, "Overlapping triggers share one load")
         XCTAssertEqual(model.hubs.count, 3)
+        XCTAssertFalse(model.isLoading)
+    }
+
+    /// Two passes that overlap, the older one answering last: the older
+    /// result is dropped and never replaces the newer rows.
+    func test_aSupersededFetchNeverOverwritesTheNewerResult() async {
+        let loader = FakeDiscoveryLoader(snapshot: nil)
+        loader.scripted = [
+            (snapshot: recentSnapshot(["old1", "old2"]), delay: .milliseconds(300)),
+            (snapshot: recentSnapshot(["new1", "new2"]), delay: nil),
+        ]
+        let model = makeModel(library: youtube(), loader: loader)
+
+        let older = Task { await model.fetch(preservingExistingContent: false) }
+        let deadline = ContinuousClock.now + .seconds(5)
+        while loader.scopes.isEmpty, ContinuousClock.now < deadline {
+            await Task.yield()
+        }
+        guard !loader.scopes.isEmpty else {
+            return XCTFail("The older pass never reached the loader")
+        }
+
+        await model.fetch(preservingExistingContent: false)
+        XCTAssertEqual(model.hubs.first?.items.map(\.id), ["new1", "new2"])
+
+        await older.value
+
+        XCTAssertEqual(loader.scopes.count, 2, "Both passes reached the loader")
+        XCTAssertEqual(
+            model.hubs.first?.items.map(\.id), ["new1", "new2"],
+            "The older pass answered last and was dropped"
+        )
         XCTAssertFalse(model.isLoading)
     }
 
@@ -307,6 +342,10 @@ final class PlinxLibraryRecommendedModelTests: XCTestCase {
         )
     }
 
+    private func recentSnapshot(_ ids: [String]) -> LibraryDiscoverySnapshot {
+        LibraryDiscoverySnapshot(browsePath: "/library/sections/6/all", recent: ids.map { item($0) })
+    }
+
     private func extendedSnapshot(browsePath: String = "/library/sections/6/all") -> LibraryDiscoverySnapshot {
         LibraryDiscoverySnapshot(
             browsePath: browsePath,
@@ -349,6 +388,8 @@ private final class RecommendedService: FakeMediaService {
 private final class FakeDiscoveryLoader: LibraryDiscoveryLoading {
     var snapshot: LibraryDiscoverySnapshot?
     var delay: Duration?
+    /// Answers for the next calls, in order, before `snapshot` and `delay` apply.
+    var scripted: [(snapshot: LibraryDiscoverySnapshot?, delay: Duration?)] = []
     private(set) var scopes: [LibraryDiscoveryScope] = []
 
     init(snapshot: LibraryDiscoverySnapshot?) {
@@ -357,9 +398,10 @@ private final class FakeDiscoveryLoader: LibraryDiscoveryLoading {
 
     func discoverySnapshot(for _: Library, scope: LibraryDiscoveryScope) async -> LibraryDiscoverySnapshot? {
         scopes.append(scope)
-        if let delay {
+        let answer = scripted.isEmpty ? (snapshot: snapshot, delay: delay) : scripted.removeFirst()
+        if let delay = answer.delay {
             try? await Task.sleep(for: delay)
         }
-        return snapshot
+        return answer.snapshot
     }
 }

@@ -394,7 +394,16 @@ resolves again every account link that found no servers
 update cannot finish offline, and retries a failed update when there is a
 network path and no player (`PlinxSessionRecovery`). It never repeats the
 session check while it is loading, ready, or waiting on account setup or the
-profile picker, and nothing is signed out by a locked launch.
+profile picker, and nothing is signed out by a locked launch. Unlocking
+brings the scene back too, so these triggers arrive together; each server has
+at most one connection attempt and each link one resolve in flight, so a
+repeated trigger never connects a server twice.
+
+Activating another profile pops every tab to its root
+(`MainCoordinator.resetAllToRoot`). The tab paths live in the app-level
+coordinator, and a pushed page can hold one child's rows, such as a Watch
+Again "see all" page built from that child's watch history; without the reset
+it would reappear under the next profile.
 
 The Keychain item the coordinator used (`plinx.offlineSession.v1`: the Plex
 server's machine identifier and the Plex Home user's UUID of the last ready

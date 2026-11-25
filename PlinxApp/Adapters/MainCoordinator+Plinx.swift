@@ -23,8 +23,10 @@ extension MainCoordinator {
         path.wrappedValue = NavigationPath()
     }
 
-    /// Pops every Plinx tab to its root, e.g. after the content policy changed
-    /// and a pushed screen may show an item that is no longer allowed.
+    /// Pops every Plinx tab to its root: after the content policy changed and
+    /// a pushed screen may show an item that is no longer allowed, and when
+    /// another profile is activated, whose screens must not inherit the
+    /// previous profile's pushed pages.
     func resetAllToRoot() {
         for tab in [Tab.home, .search, .library, .more, .seerrDiscover] {
             resetToRoot(for: tab)

@@ -85,7 +85,20 @@ the window appears, the scene becomes active, the device unlocks, or the
 network returns, `ServerRegistry.retryUnavailable` reconnects unreachable
 servers and resolves again account links that found no servers (a Plex token
 and cached server list the locked Keychain kept closed), and a failed update
-is retried with a network path and no player (`PlinxSessionRecovery`).
+is retried with a network path and no player (`PlinxSessionRecovery`). These
+triggers often arrive together (unlocking a device brings the scene back
+too), so each server has at most one connection attempt in flight and each
+link at most one resolve: a repeated trigger joins the attempt already
+running, and a server's services are published once. A retry is not counted
+as connecting (`ServerRegistry.isConnecting`): the server stays unreachable
+and the link stays unavailable until the attempt ends, so Apple TV's recovery
+card stays on screen, with focus on Try Again, while it runs.
+
+Activating another profile pops every tab to its root
+(`MainCoordinator.resetAllToRoot`), as a new content policy does: the tab
+paths live in the app-level coordinator, and a pushed page, such as a "see
+all" page holding a row built from one child's watch history, must not
+reappear under another profile.
 
 The environment does not hold a Plex request context. Screens get a server's
 services from `registry.services(for: ServerIdentity)` or
@@ -295,10 +308,11 @@ rows through the absorbed `LibraryRecommendedViewModel` over the library's
 `MediaServices`, adds the rows Plinx builds itself
 (`LibraryDiscoveryProjection`), and applies the parent's per-library row
 visibility and order. Every load runs through one generation-checked
-pipeline: overlapping load and refresh triggers share one load, a slow
-request never overwrites a newer result, and only the combined result is
-published, so the tab never shows the server's rows alone or a row the parent
-hid between two steps. A failed background refresh keeps the rows on screen,
+pipeline: overlapping load and refresh triggers share one load
+(`AutomaticRefreshGate`), a pass that a newer one superseded is dropped when
+it answers, so a slow request never overwrites a newer result, and only the
+combined result is published, so the tab never shows the server's rows alone
+or a row the parent hid between two steps. A failed background refresh keeps the rows on screen,
 and a refresh in which every Plinx list fails keeps the last good Plinx rows.
 A failure of the server's own rows is reported on its own
 (`serverErrorMessage`) even when Plinx rows loaded.
@@ -308,11 +322,13 @@ whose server returns no browsable row. Plex Other Videos libraries (an agent
 of "none", or a type other than movie or TV, with a section) also get rows
 built from what the videos carry: Newest Videos (release date), Not Watched
 Yet, up to four "More from" channel rows (Plex studio), Watch Again (most
-recently played first) and up to three category rows (Plex genre). A row is
-left out when it is empty or opens with the same eight items as an earlier
-row. Row IDs start with `plinx.discovery.` and percent-encode the channel or
-category name, because the parent's hide and order settings are stored
-against them. Jellyfin libraries keep only the Recently Added fallback.
+recently played first) and up to three category rows (Plex genre). The
+channel, Watch Again and category rows are built from the 200 most recently
+added videos (`LibraryCatalogLoader.discoveryPoolSize`) and keep up to 60
+items each (`LibraryDiscoveryProjection.localRowLimit`). A row is left out
+when it is empty or opens with the same eight items as an earlier row. Row
+IDs start with `plinx.discovery.` and percent-encode the channel or category
+name, because the parent's hide and order settings are stored against them. Jellyfin libraries keep only the Recently Added fallback.
 
 The lists come from `LibraryCatalogLoader.discoverySnapshot(for:scope:)`,
 which reads through the library's `MediaServices` (so `SafeMediaServices`
@@ -334,9 +350,9 @@ opens the title's details. Rows backed by a server query (Plex Recently
 Added, Newest Videos and Not Watched Yet) page the same
 `/library/sections/<id>/all` query the row was loaded from, so a row with
 items never opens an empty page. Rows Plinx assembled itself have no key
-(`Hub.canOpenDetail` requires items for them), and the providers page the
-items such a row holds (`PlexMediaServiceAdapter.items(in:)`, as Jellyfin
-does). Every page goes through `SafeHomeService`, which judges each page
+(`Hub.canOpenDetail` requires items for them, up to 60), and the providers
+page the items such a row holds (`PlexMediaServiceAdapter.items(in:)`, as
+Jellyfin does). Every page goes through `SafeHomeService`, which judges each page
 under the current policy. Apple TV keeps the absorbed `HubDetailView` behind
 `MainCoordinator.Route.hubDetail` for related rows.
 

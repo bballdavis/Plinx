@@ -24,6 +24,12 @@ final class ServerRegistry {
         var connectionFailures = 0
     }
 
+    /// One connection attempt; `id` tells a finished attempt from the one that replaced it.
+    private struct ConnectAttempt {
+        let id: UUID
+        let task: Task<Void, Never>
+    }
+
     private(set) var profile: PlinxProfile?
     private(set) var linkStatuses: [String: LinkStatus] = [:]
     /// Changes on every profile activation, so views drop the state of the previous profile.
@@ -40,6 +46,10 @@ final class ServerRegistry {
     @ObservationIgnored private let versionSelectionStore: MediaVersionSelectionStore
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     @ObservationIgnored private var retryTasks: [ServerIdentity: Task<Void, Never>] = [:]
+    /// The connection attempt in flight for each server: at most one per server.
+    @ObservationIgnored private var connectAttempts: [ServerIdentity: ConnectAttempt] = [:]
+    /// Account links that `retryUnavailable` is resolving again after they found no servers, by account.
+    @ObservationIgnored private var linkRetries: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var readyWaiters: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var linksTokens: [String: String] = [:]
     /// Loads a Plex user's servers from plex.tv; replaced in tests so they never reach plex.tv.
@@ -117,8 +127,17 @@ final class ServerRegistry {
         order.count(where: { entries[$0]?.session.isEnabled == true }) > 1
     }
 
+    /// Servers or account links still connecting after an activation, a reload or a newly enabled server. The retries
+    /// of `retryUnavailable` are not counted: a server it reconnects stays `.unreachable`, and a link it resolves again
+    /// stays `.unavailable`, until the attempt ends, so a recovery screen that offered the retry stays on screen
+    /// through it.
     var isConnecting: Bool {
         pendingLinks > 0 || entries.values.contains { $0.session.isEnabled && $0.session.status == .connecting }
+    }
+
+    /// Any connection attempt still running, retries included.
+    private var hasAttemptsInFlight: Bool {
+        isConnecting || !connectAttempts.isEmpty || !linkRetries.isEmpty
     }
 
     func session(for server: ServerIdentity) -> ServerSession? {
@@ -219,9 +238,9 @@ final class ServerRegistry {
         }
     }
 
-    /// Returns once a server is ready, every connection attempt is over, or `timeout` elapsed.
+    /// Returns once a server is ready, every connection attempt (retries included) is over, or `timeout` elapsed.
     func waitForFirstReady(timeout: Duration) async {
-        guard readyServers.isEmpty, isConnecting else { return }
+        guard readyServers.isEmpty, hasAttemptsInFlight else { return }
         await withCheckedContinuation { continuation in
             readyWaiters.append(continuation)
             Task { [weak self] in
@@ -240,6 +259,14 @@ final class ServerRegistry {
             task.cancel()
         }
         retryTasks = [:]
+        for attempt in connectAttempts.values {
+            attempt.task.cancel()
+        }
+        connectAttempts = [:]
+        for task in linkRetries.values {
+            task.cancel()
+        }
+        linkRetries = [:]
         for server in order {
             availability.untrack(server)
         }
@@ -263,7 +290,7 @@ final class ServerRegistry {
             entries[server] = entry
             connect(server)
         } else {
-            retryTasks.removeValue(forKey: server)?.cancel()
+            stopConnecting(server)
             availability.untrack(server)
             entry.session.services = nil
             entry.plexContext = nil
@@ -290,7 +317,7 @@ final class ServerRegistry {
                     try await liveContext.refreshServerAccess(using: resource)
                 } catch {
                     guard !Task.isCancelled, !error.isCancellation else { throw error }
-                    connect(server)
+                    connect(server, restart: true)
                     return
                 }
             }
@@ -298,7 +325,7 @@ final class ServerRegistry {
         guard entries[server]?.session.isEnabled == true else { return }
         if liveContext == nil {
             entries[server]?.session.status = .connecting
-            connect(server)
+            connect(server, restart: true)
         } else {
             availability.refresh()
         }
@@ -308,8 +335,9 @@ final class ServerRegistry {
     func reload(accountID: String) {
         guard let profile else { return }
         let links = profileStore.links(for: profile).filter { $0.accountID == accountID }
+        linkRetries.removeValue(forKey: accountID)?.cancel()
         for server in order where entries[server]?.link.accountID == accountID {
-            retryTasks.removeValue(forKey: server)?.cancel()
+            stopConnecting(server)
             availability.untrack(server)
             entries[server] = nil
         }
@@ -345,16 +373,39 @@ final class ServerRegistry {
     /// Resolves again each account link that is `.unavailable` and has no server: its account, token or server list
     /// could not be read. That happens when iOS starts the app in the background on a locked device (for example to
     /// hand over finished downloads): the Keychain, which holds Plex tokens and cached server lists, opens only once
-    /// the device is unlocked, and `retryUnavailable` alone only retries servers already listed. `reload` sets the
-    /// link back to `.ready` at once, so repeated triggers never start a second resolve of the same link.
+    /// the device is unlocked, and `retryUnavailable` alone only retries servers already listed.
+    ///
+    /// Unlike `reload`, the link keeps `.unavailable` and is not counted as connecting until the resolve finds its
+    /// servers (`markLinkResolved`), so the Apple TV recovery card that offered Try Again stays on screen, with its
+    /// focus, while plex.tv answers. A link already being resolved again is left alone, so triggers that arrive
+    /// together (scene active, unlock, network restored) start one resolve.
     private func retryUnresolvedLinks() {
+        guard let profile else { return }
         let resolvedAccounts = Set(order.compactMap { entries[$0]?.link.accountID })
         let unresolved = linkStatuses
-            .filter { $0.value == .unavailable && !resolvedAccounts.contains($0.key) }
+            .filter { $0.value == .unavailable && !resolvedAccounts.contains($0.key) && linkRetries[$0.key] == nil }
             .map(\.key)
             .sorted()
+        let links = profileStore.links(for: profile)
         for accountID in unresolved {
-            reload(accountID: accountID)
+            let accountLinks = links.filter { $0.accountID == accountID }
+            guard !accountLinks.isEmpty else { continue }
+            linkRetries[accountID] = Task { [weak self] in
+                for link in accountLinks {
+                    guard !Task.isCancelled else { return }
+                    await self?.resolve(link)
+                }
+                self?.linkRetryEnded(accountID)
+            }
+        }
+    }
+
+    private func linkRetryEnded(_ accountID: String) {
+        // A cancelled retry was already removed by `reload` or `deactivate`, which may have started another.
+        guard !Task.isCancelled else { return }
+        linkRetries[accountID] = nil
+        if !hasAttemptsInFlight {
+            resumeReadyWaiters()
         }
     }
 
@@ -385,7 +436,7 @@ final class ServerRegistry {
 
     private func linkResolved() {
         pendingLinks = max(0, pendingLinks - 1)
-        if pendingLinks == 0, !isConnecting {
+        if !hasAttemptsInFlight {
             resumeReadyWaiters()
         }
     }
@@ -420,6 +471,7 @@ final class ServerRegistry {
             link: link,
             userID: account.connection.userID,
         ))
+        markLinkResolved(link)
         connect(server)
     }
 
@@ -427,6 +479,7 @@ final class ServerRegistry {
         let cached = accountStore.cachedResources(userUUID: userUUID)
         if let cached {
             addPlexServers(cached, link: link, userUUID: userUUID, replacing: false)
+            markLinkResolved(link)
         }
         do {
             let token = try await plexToken(link: link, account: account, userUUID: userUUID)
@@ -434,6 +487,7 @@ final class ServerRegistry {
             guard !Task.isCancelled else { return }
             accountStore.setCachedResources(resources, userUUID: userUUID)
             addPlexServers(resources, link: link, userUUID: userUUID, replacing: cached != nil)
+            markLinkResolved(link)
         } catch {
             guard !Task.isCancelled, !error.isCancellation else { return }
             if error.isAuthenticationFailure {
@@ -448,6 +502,14 @@ final class ServerRegistry {
                 }
             }
         }
+    }
+
+    /// A link that `retryUnavailable` resolved again found its servers (or a server list): it is no longer
+    /// unavailable. Activation and `reload` set links to `.ready` before resolving, so this changes only a retried
+    /// link, and never replaces `.needsReauthentication`.
+    private func markLinkResolved(_ link: ProfileLink) {
+        guard !Task.isCancelled, linkStatuses[link.accountID] == .unavailable else { return }
+        linkStatuses[link.accountID] = .ready
     }
 
     /// Token of the Plex user of a link: the cached Home token, the account token for the account owner, or a fresh
@@ -512,7 +574,7 @@ final class ServerRegistry {
         let identities = Set(resources.map { ServerIdentity(provider: .plex, id: $0.clientIdentifier) })
         if replacing {
             for server in order where entries[server]?.link == link && !identities.contains(server) {
-                retryTasks.removeValue(forKey: server)?.cancel()
+                stopConnecting(server)
                 availability.untrack(server)
                 entries[server] = nil
             }
@@ -529,7 +591,7 @@ final class ServerRegistry {
                 }
                 let existingIsOwned = existing.plexResource?.owned == true
                 guard resource.owned == true, !existingIsOwned else { continue }
-                retryTasks.removeValue(forKey: server)?.cancel()
+                stopConnecting(server)
                 availability.untrack(server)
                 entries[server] = nil
                 order.removeAll { $0 == server }
@@ -565,9 +627,18 @@ final class ServerRegistry {
 
     // MARK: - Connection
 
-    private func connect(_ server: ServerIdentity) {
+    /// Starts connecting `server` unless an attempt is already in flight, so triggers that arrive together (the scene
+    /// becoming active and the device unlocking) start one connection and publish its services once, and a failure
+    /// counts once toward the retry backoff. `restart` replaces the attempt in flight, for a server whose address
+    /// changed.
+    private func connect(_ server: ServerIdentity, restart: Bool = false) {
         guard let entry = entries[server], entry.session.isEnabled else { return }
+        if let attempt = connectAttempts[server] {
+            guard restart else { return }
+            attempt.task.cancel()
+        }
         retryTasks.removeValue(forKey: server)?.cancel()
+        let id = UUID()
         let task = Task { [weak self] in
             guard let self else { return }
             switch server.provider {
@@ -576,8 +647,28 @@ final class ServerRegistry {
             case .jellyfin:
                 await connectJellyfin(server)
             }
+            connectAttemptEnded(server, id: id)
         }
-        tasks.append(task)
+        connectAttempts[server] = ConnectAttempt(id: id, task: task)
+    }
+
+    private func connectAttemptEnded(_ server: ServerIdentity, id: UUID) {
+        guard connectAttempts[server]?.id == id else { return }
+        connectAttempts[server] = nil
+        if !hasAttemptsInFlight {
+            resumeReadyWaiters()
+        }
+    }
+
+    /// Cancels the connection attempt and the scheduled retry of a server that leaves the registry or is disabled.
+    private func stopConnecting(_ server: ServerIdentity) {
+        retryTasks.removeValue(forKey: server)?.cancel()
+        connectAttempts.removeValue(forKey: server)?.task.cancel()
+    }
+
+    /// Consecutive failed connection attempts of `server`, which set its retry backoff.
+    func connectionFailures(for server: ServerIdentity) -> Int {
+        entries[server]?.connectionFailures ?? 0
     }
 
     private func connectPlex(_ server: ServerIdentity) async {
@@ -730,7 +821,7 @@ final class ServerRegistry {
         entry.connectionFailures += 1
         entries[server] = entry
         scheduleRetry(server, attempt: entry.connectionFailures)
-        if !isConnecting {
+        if !hasAttemptsInFlight {
             resumeReadyWaiters()
         }
     }

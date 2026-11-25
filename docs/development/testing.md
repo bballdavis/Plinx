@@ -377,7 +377,8 @@ App integration logic such as:
 - canonical library-catalog loading and complete movie/TV/Other Videos row projection
 - Other Videos recommendation rows and which rows offer "see all"
   (`LibraryDiscoveryProjectionTests`), and the Recommended tab's single load
-  pipeline and the Library Views row list (`PlinxLibraryRecommendedModelTests`)
+  pipeline (trigger gating, and a superseded pass that answers last being
+  dropped) and the Library Views row list (`PlinxLibraryRecommendedModelTests`)
 - layout policies, including the one-row library header
   (`LibraryHeaderLayoutPolicyTests`)
 - the sample library's YouTube-shaped Learning Videos, its Plinx rows through
@@ -420,7 +421,9 @@ Upstream's tests for the absorbed code, compiled into the
 `Plinx-iOS-UnitTests` target and run with the app unit tests.
 `ServerRegistryRetryTests` covers resolving again a Plex account link that a
 locked launch left without servers, from the cached server list alone and
-once however many triggers arrive.
+once however many triggers arrive; that the Apple TV recovery card stays on
+screen while such a link is resolved again; and that repeated triggers start
+one connection to an unreachable server.
 
 ### `PlinxApp/UITests/`
 

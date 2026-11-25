@@ -121,4 +121,10 @@ still be offered upstream as pull requests. Candidates so far:
   is `.unavailable` with no server, such as a Plex token and cached server list
   that a background launch on a locked device could not read. Upstream retries
   only servers already listed, so such a link stays empty until the app is
-  quit.
+  quit. The link keeps `.unavailable`, and is not counted in `isConnecting`,
+  until the resolve ends.
+- `ServerRegistry.connect` keeps at most one connection attempt per server: a
+  repeated retry joins the attempt in flight, and only a changed address
+  replaces it. Upstream starts a new attempt on every trigger, so a scene
+  activation and a restored network path arriving together connect a server
+  twice and publish its services twice.

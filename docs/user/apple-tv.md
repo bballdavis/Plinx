@@ -52,9 +52,10 @@ reach your media server. Make sure it's turned on, then try again." Choose
 and returns to the tabs as soon as one does. If the Apple TV itself has no
 network, the card asks you to connect first.
 
-The card does not appear while Plinx is still connecting. The Plinx header,
-Settings, and Explore (when a parent set up Youtarr) stay available while it
-is shown.
+The card does not appear while Plinx is still connecting. Once shown, it
+stays while **Try Again** runs, and the button keeps its focus, so you can
+press it again when the retry ends. The Plinx header, Settings, and Explore
+(when a parent set up Youtarr) stay available while it is shown.
 
 ## Troubleshooting
 
