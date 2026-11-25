@@ -153,12 +153,41 @@ struct ServerRegistryRetryTests {
         #expect(context.registry.session(for: server)?.status == .unreachable)
     }
 
+    // MARK: - Signing in again
+
+    /// The family signed in again, so the account's tokens changed: `reload` must resolve the account's servers with
+    /// the new token, not a user's token cached earlier in this activation (the cache is keyed by account and user).
+    @Test func `reloading an account forgets every user's cached token`() async throws {
+        let context = try makeContext()
+        var tokens: [String] = []
+        context.registry.fetchPlexServers = { token in
+            tokens.append(token)
+            throw URLError(.notConnectedToInternet)
+        }
+        context.registry.activate(profile: context.profile, links: context.links)
+        await waitUntil { tokens.count == 1 }
+        #expect(tokens == ["account-token"])
+
+        try context.accounts.save(account, token: "fresh-token")
+        context.registry.reload(accountID: account.id)
+        await waitUntil { tokens.count == 2 }
+        #expect(tokens == ["account-token", "fresh-token"])
+    }
+
     // MARK: - Fixtures
 
     private struct Context {
         let registry: ServerRegistry
+        let accounts: AccountStore
         let profile: PlinxProfile
         let links: [ProfileLink]
+    }
+
+    private func waitUntil(timeout: Duration = .seconds(5), _ condition: () -> Bool) async {
+        let deadline = ContinuousClock.now + timeout
+        while !condition(), ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
     }
 
     private func makeContext(cachesServers: Bool = true) throws -> Context {
@@ -182,7 +211,7 @@ struct ServerRegistryRetryTests {
             versionSelectionStore: MediaVersionSelectionStore(userDefaults: defaults),
             availability: ServerAvailabilityMonitor(),
         )
-        return Context(registry: registry, profile: profile, links: profiles.links(for: profile))
+        return Context(registry: registry, accounts: accounts, profile: profile, links: profiles.links(for: profile))
     }
 
     private func homeUser(_ uuid: String) -> PlexHomeUser {

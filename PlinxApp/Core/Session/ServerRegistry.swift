@@ -51,7 +51,13 @@ final class ServerRegistry {
     /// Account links that `retryUnavailable` is resolving again after they found no servers, by account.
     @ObservationIgnored private var linkRetries: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var readyWaiters: [CheckedContinuation<Void, Never>] = []
-    @ObservationIgnored private var linksTokens: [String: String] = [:]
+    struct LinkTokenKey: Hashable {
+        let accountID: String
+        let userUUID: String
+    }
+
+    /// Plex tokens of the profile's linked users, by account and user, for this activation.
+    @ObservationIgnored private var linksTokens: [LinkTokenKey: String] = [:]
     /// Loads a Plex user's servers from plex.tv; replaced in tests so they never reach plex.tv.
     @ObservationIgnored var fetchPlexServers: (String) async throws -> [PlexCloudResource] = { token in
         try await ServerRegistry.fetchServers(token: token)
@@ -342,7 +348,8 @@ final class ServerRegistry {
             entries[server] = nil
         }
         order.removeAll { entries[$0] == nil }
-        linksTokens[accountID] = nil
+        // Every user's token of the account: a sign-in again may have replaced any of them.
+        linksTokens = linksTokens.filter { $0.key.accountID != accountID }
         publishServices()
         pendingLinks += links.count
         for link in links {
@@ -515,18 +522,19 @@ final class ServerRegistry {
     /// Token of the Plex user of a link: the cached Home token, the account token for the account owner, or a fresh
     /// `/switch` for unprotected Home users.
     private func plexToken(link: ProfileLink, account: PlexAccount, userUUID: String) async throws -> String {
-        if let token = linksTokens[link.accountID + userUUID] {
+        let key = LinkTokenKey(accountID: link.accountID, userUUID: userUUID)
+        if let token = linksTokens[key] {
             return token
         }
         if let token = accountStore.homeToken(accountID: link.accountID, userUUID: userUUID) {
-            linksTokens[link.accountID + userUUID] = token
+            linksTokens[key] = token
             return token
         }
         guard let accountToken = try accountStore.token(forAccountID: link.accountID) else {
             throw PlexServerAccessRecoveryError.accountUnauthorized
         }
         if userUUID == account.id {
-            linksTokens[link.accountID + userUUID] = accountToken
+            linksTokens[key] = accountToken
             return accountToken
         }
         let context = PlexAPIContext()
@@ -534,7 +542,7 @@ final class ServerRegistry {
         context.setAuthToken(accountToken)
         let user = try await UserRepository(context: context).switchUser(uuid: userUUID, pin: nil)
         accountStore.setHomeToken(user.authToken, accountID: link.accountID, userUUID: userUUID)
-        linksTokens[link.accountID + userUUID] = user.authToken
+        linksTokens[key] = user.authToken
         return user.authToken
     }
 
