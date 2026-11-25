@@ -40,13 +40,23 @@ struct SearchSources {
 
     /// Seerr only while its kid flow allows it, whatever the caller passed.
     var availableSeerr: DiscoverSeerr? {
-        guard DiscoverRoute.allowsSeerr, let seerr, seerr.isAvailable else { return nil }
+        availableSeerr(allowsSeerr: DiscoverRoute.allowsSeerr)
+    }
+
+    /// `availableSeerr` for a given state of the kid flow, so tests check the refusal whatever this device's preview
+    /// switch says.
+    func availableSeerr(allowsSeerr: Bool) -> DiscoverSeerr? {
+        guard allowsSeerr, let seerr, seerr.isAvailable else { return nil }
         return seerr
     }
 
     /// With another source, the results show in sections.
     var hasOtherSources: Bool {
-        availableSeerr != nil || youtarrConfiguration != nil
+        hasOtherSources(allowsSeerr: DiscoverRoute.allowsSeerr)
+    }
+
+    func hasOtherSources(allowsSeerr: Bool) -> Bool {
+        availableSeerr(allowsSeerr: allowsSeerr) != nil || youtarrConfiguration != nil
     }
 }
 

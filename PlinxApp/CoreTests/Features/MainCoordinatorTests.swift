@@ -133,15 +133,14 @@ struct MainCoordinatorTests {
         #expect(coordinator.homePath.isEmpty)
     }
 
-    @Test(.enabled(if: !PlinxFeatureFlags.seerrKidRequests))
-    func `opens no Seerr page while Seerr's kid flow is off`() {
+    /// Runs whatever this simulator's Debug preview switch says: the flag is passed in, not read.
+    @Test func `opens no Seerr page while Seerr's kid flow is off`() {
         let coordinator = coordinator(startupScreen: .home)
         coordinator.tab = .discover
 
-        coordinator.showDiscover(.seerrTitle(.movie(42)))
-        coordinator.showDiscover(.seerrRow(.popularMovies))
+        coordinator.showDiscover(.seerrTitle(.movie(42)), allowsSeerr: false)
+        coordinator.showDiscover(.seerrRow(.popularMovies), allowsSeerr: false)
 
-        #expect(!DiscoverRoute.allowsSeerr)
         #expect(coordinator.discoverPath.isEmpty)
         #expect(DiscoverRoute.seerrTitle(.movie(42)).isSeerr)
         #expect(!DiscoverRoute.youtarrChannel(youtarrChannel, youtarrCapabilities).isSeerr)

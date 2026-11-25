@@ -148,8 +148,8 @@ struct SearchSourcesTests {
         #expect(SearchSources(youtarrConfiguration: configuration).hasOtherSources)
     }
 
-    @Test(.enabled(if: !PlinxFeatureFlags.seerrKidRequests))
-    func `seerr is not searched while the kid flow is off`() {
+    /// Runs whatever this simulator's Debug preview switch says: the flag is passed in, not read.
+    @Test func `seerr is not searched while the kid flow is off`() {
         let services = SeerrServices(
             catalog: KidSeerrCatalog(),
             baseURL: KidSeerrFixtures.baseURL,
@@ -157,8 +157,17 @@ struct SearchSourcesTests {
         )
         let signedIn = DiscoverSeerr(services: services, permissionReview: nil)
         let sources = SearchSources(seerr: signedIn)
-        #expect(sources.availableSeerr == nil)
-        #expect(!sources.hasOtherSources)
+        #expect(sources.availableSeerr(allowsSeerr: false) == nil)
+        #expect(!sources.hasOtherSources(allowsSeerr: false))
+        #expect(sources.availableSeerr(allowsSeerr: true) === signedIn, "A signed-in profile is searched once it is on")
+        #expect(sources.hasOtherSources(allowsSeerr: true))
+        #expect((sources.availableSeerr != nil) == DiscoverRoute.allowsSeerr, "The app reads the kid flow's flag")
+    }
+
+    @Test func `a profile without a Seerr link is not searched even with the kid flow on`() {
+        let sources = SearchSources(seerr: DiscoverSeerr())
+        #expect(sources.availableSeerr(allowsSeerr: true) == nil)
+        #expect(!sources.hasOtherSources(allowsSeerr: true))
     }
 }
 
