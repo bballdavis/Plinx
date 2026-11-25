@@ -104,7 +104,7 @@ struct SeerrMediaDetailView: View {
                         .font(.facts.weight(.semibold))
                         .padding(.horizontal, 12)
                 }
-                .actionButtonStyle(.primary)
+                .buttonStyle(.plinx(.primary, width: .fit))
             }
 
             if viewModel.shouldShowManageRequestsButton,
@@ -120,7 +120,7 @@ struct SeerrMediaDetailView: View {
                     .font(.facts.weight(.semibold))
                     .padding(.horizontal, 12)
                 }
-                .actionButtonStyle(.secondary)
+                .buttonStyle(.plinx(.secondary, width: .fit))
             }
 
             if let trailerURL = viewModel.youtubeAppTrailerURL, UIApplication.shared.canOpenURL(trailerURL) {
@@ -131,7 +131,7 @@ struct SeerrMediaDetailView: View {
                         .font(.facts.weight(.semibold))
                         .padding(.horizontal, 12)
                 }
-                .actionButtonStyle(.secondary)
+                .buttonStyle(.plinx(.secondary, width: .fit))
             }
         }
         // Full width so moving up from the right side of a rail below still lands on an action.

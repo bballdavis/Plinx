@@ -124,7 +124,7 @@ struct PINPrompt<Footer: View>: View {
             VStack(spacing: 16) {
                 footer()
                 Button("common.actions.cancel", role: .cancel, action: onCancel)
-                    .actionButtonStyle(.secondary)
+                    .buttonStyle(.plinx(.secondary, width: .fit))
             }
         }
         #if os(macOS)

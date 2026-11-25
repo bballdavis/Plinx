@@ -221,14 +221,17 @@ struct ProfileSwitcherView: View {
     }
 
     private var logoutChromeButton: some View {
-        PlinxCompactDestructiveButton(
-            systemImage: "rectangle.portrait.and.arrow.right",
-            accessibilityLabel: Text("common.actions.logOut", tableName: "Plinx")
-        ) {
+        Button {
             parentalAccess.requireParent($parentalRequest) {
                 isShowingLogoutConfirmation = true
             }
+        } label: {
+            Image(systemName: "rectangle.portrait.and.arrow.right")
+                .font(.system(size: 17, weight: .semibold))
         }
+        .buttonStyle(.plinx(.destructive, width: .fit))
+        .controlSize(.small)
+        .accessibilityLabel(Text("common.actions.logOut", tableName: "Plinx"))
         .accessibilityIdentifier("profileSwitcher.logout")
     }
 
@@ -443,7 +446,7 @@ struct ProfileSwitcherView: View {
             } label: {
                 Text("common.actions.switchProfile")
             }
-            .buttonStyle(PlinxActionButtonStyle())
+            .buttonStyle(PlinxButtonStyle(.primary))
             .disabled(pinInput.count < 4)
             .accessibilityIdentifier("profileSwitcher.pin.submit")
 

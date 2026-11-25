@@ -159,7 +159,7 @@ struct LiveTVView: View {
             Button { section = item } label: {
                 Text(item.title)
             }
-            .buttonStyle(.chip(isSelected: section == item))
+            .buttonStyle(.plinx(.chip(isSelected: section == item)))
         }
     }
 
@@ -173,7 +173,7 @@ struct LiveTVView: View {
                     searchButton
                     refreshButton
                 }
-                .buttonStyle(.chip(isSelected: false))
+                .buttonStyle(.plinx(.chip(isSelected: false)))
             }
             .padding(.horizontal, LayoutMetrics.pageMargin)
             .padding(.vertical, 8)

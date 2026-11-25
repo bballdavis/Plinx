@@ -124,7 +124,7 @@ struct ProviderSelectionView: View {
                     Image(systemName: "play.rectangle.fill")
                 }
             }
-            .buttonStyle(PlinxActionButtonStyle(treatment: .primary, minHeight: minHeight))
+            .buttonStyle(PlinxButtonStyle(.primary, minHeight: minHeight))
             .disabled(isLaunchingDemo)
             .accessibilityIdentifier("provider.plex")
 
@@ -139,7 +139,7 @@ struct ProviderSelectionView: View {
                     Image(systemName: "server.rack")
                 }
             }
-            .buttonStyle(PlinxActionButtonStyle(treatment: .secondary))
+            .buttonStyle(PlinxButtonStyle(.secondary))
             .disabled(isLaunchingDemo)
             .accessibilityIdentifier("provider.jellyfin")
         }

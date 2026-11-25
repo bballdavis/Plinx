@@ -155,7 +155,7 @@ struct DetailActionsRow: View {
                 isLoading: false,
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlinkButtonStyle())
         .accessibilityLabel(Text("common.actions.more"))
         .addToPlaylistPresentation(media: $mediaToAddToPlaylist, services: mediaServices)
         .mediaManagePresentation(manageController, quickActions: viewModel.quickActions)
@@ -204,13 +204,13 @@ struct DetailActionsRow: View {
                     .layoutPriority(1)
                 if let remainingTime = viewModel.primaryActionRemainingTime {
                     Text(verbatim: "· \(remainingTime)")
-                        .foregroundStyle(isPlayDisabled ? Color.secondary : Color.black.opacity(0.55))
+                        .foregroundStyle(Color.textSupporting)
                         .lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity)
         }
-        .actionButtonStyle(.primary)
+        .buttonStyle(.plinx(.primary))
         .disabled(isPlayDisabled)
         .accessibilityIdentifier("media.detail.play")
     }
@@ -232,7 +232,7 @@ struct DetailActionsRow: View {
                 isLoading: viewModel.isUpdatingWatchStatus,
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlinkButtonStyle())
         .disabled(viewModel.isLoading || viewModel.isUpdatingWatchStatus || isServerUnreachable)
         .accessibilityLabel(Text(
             viewModel.shouldShowBothWatchActions
@@ -257,7 +257,7 @@ struct DetailActionsRow: View {
                 isLoading: viewModel.isLoadingFavoriteStatus || viewModel.isUpdatingFavoriteStatus,
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlinkButtonStyle())
         .disabled(
             viewModel.isLoading
                 || viewModel.isLoadingFavoriteStatus
@@ -279,7 +279,7 @@ struct DetailActionsRow: View {
                 isLoading: isDownloadInProgress,
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlinkButtonStyle())
         .disabled(viewModel.isLoading || isServerUnreachable)
         .accessibilityIdentifier("media.detail.download")
     }

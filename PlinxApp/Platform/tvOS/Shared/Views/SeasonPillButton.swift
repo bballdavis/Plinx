@@ -1,3 +1,4 @@
+import PlinxUI
 import SwiftUI
 
 /// Season chip of a tvOS detail page. Not a button, so its focus can drive the rails around it.
@@ -12,7 +13,7 @@ struct SeasonPillButton: View {
 
     var body: some View {
         Text(title)
-            .chipAppearance(isSelected: isSelected, isFocused: isFocused)
+            .plinxChip(isSelected: isSelected, isFocused: isFocused)
             .focusable()
             .focused($isFocused)
             .onChange(of: isFocused) { _, focused in

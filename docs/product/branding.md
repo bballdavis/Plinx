@@ -23,7 +23,7 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/TypeRoles.swift` (text roles)
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Radius.swift` (corner radii)
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Motion.swift` and `Tokens/Metrics.swift`
-- `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassButton.swift`
+- `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxButtonStyle.swift` (buttons, chips, the press)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift` (glass roles and variants)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxCardFocus.swift`
@@ -608,7 +608,7 @@ Under Reduce Motion, `Motion.animation(_:reduceMotion:)` keeps only the fades.
 
 ## Interaction rules
 
-- `LiquidGlassButton` is the canonical branded button.
+- `PlinxButtonStyle` is the one button style; see "Buttons And Controls".
 - Branded interactions should trigger the Plinx feedback pattern:
   - haptic
   - spring-scale press
@@ -620,7 +620,9 @@ Under Reduce Motion, `Motion.animation(_:reduceMotion:)` keeps only the fades.
 
 On iPhone and iPad, media details use the absorbed detail screen
 (`Platform/iOS/MediaDetail`) inside the Plinx back control. Play is the wide
-primary action. The secondary row offers Watched, Favorite when the server
+`PlinxButtonStyle(.primary)` action, accent glass like every other primary.
+The secondary row is round secondary icon buttons (the secondary accent glass
+with the glyph in the accent) and offers Watched, Favorite when the server
 supports favorites, and Download. Its More menu holds Play from Start,
 Watchlist when supported, Mark Unwatched, Shuffle, file information, and the
 choice between copies of a title on several servers. SharePlay appears there
@@ -884,8 +886,9 @@ Current parental gate language:
 - shell-colored stacked logo on tvOS
 - dark shell-colored text for headings and challenge content
 - oversized challenge typography
-- `LiquidGlassButton(treatment: .brand)` for the green Unlock action, preserving
-  the shared glass geometry, highlight/shadow tokens, haptics, and press motion
+- `PlinxButtonStyle(.brand)` for the green Unlock action, preserving the
+  shared glass geometry, highlight/shadow tokens, haptics, and press motion;
+  `.brand` is used nowhere else
 - on tvOS, a shell-filled Unlock key with a persistent lime-to-teal border and
   brighter focused border/glow
 - while the tvOS gate is locked, a near-opaque shell navigation capsule with
@@ -1202,17 +1205,33 @@ That distinction is part of the experience and should not be blurred casually.
 
 ## Buttons And Controls
 
-## Primary branded button
+## Button roles
 
-Use `LiquidGlassButton` first when a branded action is needed.
+`PlinxButtonStyle` (`Packages/PlinxUI/Sources/PlinxUI/Components/PlinxButtonStyle.swift`)
+is the one button style. Use `.buttonStyle(.plinx(role))`; `width: .fit` hugs
+the label instead of stretching, and `.controlSize(.small)` gives the compact
+geometry (44 points, `Radius.compact`) for inline and icon buttons.
 
-Characteristics:
+| Role | iPhone and iPad | Apple TV | Use |
+|---|---|---|---|
+| `.primary` | ultra-thin glass with a 30% accent fill, accent stroke, inner highlight and accent glow; `Radius.controlLarge`; at least 64 tall; white `buttonLabel` | `surfaceSolid` with a 32% accent fill, white label, at least 72 tall | the one main action of a screen, such as Play or Continue |
+| `.secondary` | the same glass with an 18% accent fill; `Radius.control`; at least 52 tall; label in the accent | `surfaceSolid`, white label | supporting actions, Cancel, Retry |
+| `.destructive` | `.secondary` geometry with a red fill, stroke and label | the same, with a red label | log out, delete, remove |
+| `.brand` | lime-to-teal gradient, shell label, default glass highlight and shadow | shell fill with a gradient border | the parental gate's Unlock only |
+| `.chip(isSelected:)` | capsule; resting `surfaceRaised` with a white label; selected 30% accent fill, accent outline, white label and a checkmark | the same, with `plinxFocusSurface` focus | filters, seasons, panel tabs |
+| `.tile(isProminent:)` | `Radius.row` tile on `surfaceRaised`; prominent takes the primary glass | not used | the tabletop touch remote |
 
-- white text
-- glass treatment
-- haptic feedback
-- spring press feedback
-- rounded continuous corners
+On iPhone and iPad the glass roles press down to 0.96 with `Motion.press`, the
+outline tightens and the glow drops, with a haptic. On Apple TV, every role
+draws its own `plinxFocusSurface` (gradient ring, 12% accent fill, 1.035 scale)
+and the native white focus plate is never shown. Disabled buttons fade to 60%
+(50% on Apple TV). Non-button chips use `plinxChip(isSelected:isFocused:)`.
+Buttons that draw their own label, such as cards and rows, press with
+`PlinkButtonStyle`; tvOS custom labels keep `plinxTVFocusButton`. Settings keep
+their own `PlinxSettings*` styles and layout, drawn with tokens of the same
+values. In Debug builds each glass role exposes `plinxPrimary`,
+`plinxSecondary` or `plinxDestructive` as its accessibility value for UI tests
+(`plinxDesignSemantic`).
 
 Player-mode selection surfaces should follow the same rules:
 
@@ -1221,23 +1240,13 @@ Player-mode selection surfaces should follow the same rules:
 - keep audio, subtitle, and track choices visually aligned with the rest of the Plinx shell
 - prefer branded accent strokes and soft fills over bright flat selection states
 
-## Secondary button pattern
-
-Where the app uses custom secondary buttons instead of `LiquidGlassButton`, match the established shell treatment:
-
-- low-opacity accent fill
-- accent stroke
-- white foreground text
-- rounded corners
-- springy press behavior
-
 ## Close and chrome buttons
 
-Current shell buttons use:
+Current shell buttons (`PlinxChromeButton`) use:
 
 - icon-only treatment
-- `ultraThinMaterial`
-- accent stroke
+- `plinxGlass(.chrome())`: thin material, 42% accent stroke and a soft accent
+  shadow, the same numbers as the frozen player header
 - accent icon color
 - larger tap targets
 
@@ -1329,7 +1338,7 @@ When changing branding:
 Changes in these files usually imply a branding review:
 
 - `Packages/PlinxUI/Sources/PlinxUI/Brand/PlinxBrand.swift`
-- `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassButton.swift`
+- `Packages/PlinxUI/Sources/PlinxUI/Components/`
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/`
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/`
 - `PlinxApp/App/ThemeExtensions.swift`

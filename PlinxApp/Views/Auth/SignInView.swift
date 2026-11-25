@@ -197,7 +197,7 @@ struct SignInView: View {
                     .minimumScaleFactor(0.75)
                 }
             }
-            .buttonStyle(PlinxActionButtonStyle(treatment: .primary, minHeight: layout == .compact ? 84 : 70))
+            .buttonStyle(PlinxButtonStyle(.primary, minHeight: layout == .compact ? 84 : 70))
             .disabled(viewModel.isAuthenticating || isLaunchingDemo)
             .accessibilityIdentifier("signIn.primaryButton")
             .accessibilityValue(PlinxBrandingSemantics.signInPrimaryButtonStyleValue)
@@ -219,7 +219,7 @@ struct SignInView: View {
                 Button("signIn.button.cancel") {
                     viewModel.cancelSignIn()
                 }
-                .buttonStyle(PlinxActionButtonStyle(treatment: .secondary))
+                .buttonStyle(PlinxButtonStyle(.secondary))
                 .accessibilityIdentifier("signIn.cancelButton")
             } else {
                 HStack(spacing: 4) {

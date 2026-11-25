@@ -50,6 +50,8 @@ Tests/PlinxUITests/
 - each `plinxGlass` role, normal and with Reduce Transparency
   (`GlassRole_SnapshotTests`; layer snapshots do not render system materials,
   so they pin the strokes, shadows, panel base and opaque fallbacks)
+- each `PlinxButtonStyle` role resting, pressed and disabled, and chips
+  selected and not (`ButtonRole_SnapshotTests`)
 - placeholder states
 - truncation behavior
 - device-specific regressions on compact and regular widths

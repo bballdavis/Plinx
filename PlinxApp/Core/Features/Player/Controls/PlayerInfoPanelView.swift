@@ -145,7 +145,7 @@ struct PlayerInfoPanelView: View {
         let isSelected = selectedTab == tab
         #if os(tvOS)
             Text(tab.titleKey)
-                .chipAppearance(isSelected: isSelected, isFocused: focusedTarget == .tab(tab))
+                .plinxChip(isSelected: isSelected, isFocused: focusedTarget == .tab(tab))
                 .focusable()
                 .focused($focusedTarget, equals: .tab(tab))
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -155,7 +155,7 @@ struct PlayerInfoPanelView: View {
             } label: {
                 Text(tab.titleKey)
             }
-            .buttonStyle(.chip(isSelected: isSelected))
+            .buttonStyle(.plinx(.chip(isSelected: isSelected)))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         #endif
     }

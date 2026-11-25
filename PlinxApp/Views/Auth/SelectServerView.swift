@@ -161,7 +161,7 @@ struct SelectServerView: View {
             Text("serverSelection.empty.description")
                 .foregroundStyle(Color.textSupporting)
                 .multilineTextAlignment(.center)
-            PlinxOnboardingActionButton {
+            Button {
                 Task { await viewModel.load() }
             } label: {
                 HStack {
@@ -172,6 +172,7 @@ struct SelectServerView: View {
                         .fontWeight(.semibold)
                 }
             }
+            .buttonStyle(PlinxButtonStyle(.primary))
             .frame(maxWidth: isTV ? 480 : .infinity)
             .padding(.top, 8)
             .disabled(viewModel.isLoading)
@@ -181,11 +182,12 @@ struct SelectServerView: View {
     }
 
     private var continueButton: some View {
-        PlinxOnboardingActionButton {
+        Button {
             viewModel.continueWithSelection()
         } label: {
             Text("common.actions.continue")
         }
+        .buttonStyle(PlinxButtonStyle(.primary))
         .frame(maxWidth: isTV ? 480 : 460)
         .disabled(viewModel.selectedServerIDs.isEmpty)
         .frame(maxWidth: .infinity)

@@ -28,13 +28,16 @@ struct SeasonPillsRow: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: LayoutMetrics.chipSpacing) {
                     ForEach(viewModel.seasons) { season in
-                        FilterChip(title: season.title, isSelected: season.id == viewModel.selectedSeasonId) {
+                        Button {
                             if season.id == viewModel.selectedSeasonId {
                                 onSelectSeason(season)
                             } else {
                                 Task { await viewModel.selectSeason(id: season.id) }
                             }
+                        } label: {
+                            Text(season.title)
                         }
+                        .buttonStyle(.plinx(.chip(isSelected: season.id == viewModel.selectedSeasonId)))
                     }
                 }
                 .padding(.vertical, 4)

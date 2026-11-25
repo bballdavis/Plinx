@@ -195,7 +195,7 @@ struct PlayerRestartButton: View {
         Button(action: action) {
             Label("common.actions.playFromStart", systemImage: "arrow.counterclockwise")
         }
-        .actionButtonStyle(.secondary)
+        .buttonStyle(.plinx(.secondary, width: .fit))
     }
 }
 

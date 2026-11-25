@@ -186,7 +186,7 @@ struct DownloadRow: View {
             Label(title, systemImage: systemImage)
                 .font(.cardMetadata)
         }
-        .actionButtonStyle(.secondary)
+        .buttonStyle(.plinx(.secondary, width: .fit))
         .controlSize(.small)
         .padding(.top, 4)
     }

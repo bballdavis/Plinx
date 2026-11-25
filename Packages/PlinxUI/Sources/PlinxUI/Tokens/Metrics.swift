@@ -26,7 +26,7 @@ public enum LayoutMetrics {
         #endif
     }
 
-    /// Gap between the chips of a row; tvOS leaves room for the focus lift of `chipAppearance`.
+    /// Gap between the chips of a row; tvOS leaves room for the focus scale of `plinxChip`.
     public static var chipSpacing: CGFloat {
         #if os(tvOS)
             16
@@ -56,16 +56,6 @@ public enum LayoutMetrics {
     /// the title still shows on the first screen.
     public static func detailHeroHeight(for containerSize: CGSize) -> CGFloat {
         max(320, min(containerSize.width * 9 / 16, containerSize.height * 0.55))
-    }
-
-    /// Height of capsule action buttons drawn by the action button style.
-    public static var actionButtonHeight: CGFloat {
-        50
-    }
-
-    /// Height of capsule action buttons under `.controlSize(.small)`.
-    public static var smallActionButtonHeight: CGFloat {
-        40
     }
 
     public static var castAvatarSize: CGFloat {

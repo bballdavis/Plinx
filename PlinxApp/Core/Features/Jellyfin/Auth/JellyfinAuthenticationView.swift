@@ -121,7 +121,7 @@ struct JellyfinAuthenticationView: View {
                         .frame(maxWidth: 640)
 
                     if viewModel.step == .credentials {
-                        PlinxOnboardingActionButton(treatment: .secondary) {
+                        Button {
                             viewModel.goBack()
                         } label: {
                             Label {
@@ -130,6 +130,7 @@ struct JellyfinAuthenticationView: View {
                                 Image(systemName: "chevron.left")
                             }
                         }
+                        .buttonStyle(PlinxButtonStyle(.secondary))
                         .disabled(viewModel.isLoading)
                         .accessibilityIdentifier("onboarding.back")
                     }
@@ -226,7 +227,7 @@ struct JellyfinAuthenticationView: View {
             // Hidden where the build cannot broadcast (iPhone and iPad without
             // the multicast entitlement): there, every search would fail.
             if viewModel.isDiscoveryAvailable {
-                PlinxOnboardingActionButton(treatment: .secondary) {
+                Button {
                     Task { await viewModel.discoverServers() }
                 } label: {
                     Label {
@@ -240,6 +241,7 @@ struct JellyfinAuthenticationView: View {
                         }
                     }
                 }
+                .buttonStyle(PlinxButtonStyle(.secondary))
                 .disabled(viewModel.isBusy)
                 .accessibilityIdentifier("jellyfin.auth.discover")
             }
@@ -257,7 +259,7 @@ struct JellyfinAuthenticationView: View {
         isLoading: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        PlinxOnboardingActionButton(action: action) {
+        Button(action: action) {
             HStack(spacing: 12) {
                 if isLoading {
                     ProgressView()
@@ -268,6 +270,7 @@ struct JellyfinAuthenticationView: View {
                     .minimumScaleFactor(0.75)
             }
         }
+        .buttonStyle(PlinxButtonStyle(.primary))
     }
 
     @ViewBuilder
@@ -286,11 +289,12 @@ struct JellyfinAuthenticationView: View {
                     .textSelection(.enabled)
                 #endif
                     .accessibilityIdentifier("jellyfin.auth.quickConnect.code")
-                PlinxOnboardingActionButton(treatment: .secondary) {
+                Button {
                     viewModel.cancelQuickConnect()
                 } label: {
                     Text("common.actions.cancel")
                 }
+                .buttonStyle(PlinxButtonStyle(.secondary))
             }
             .padding(20)
             .frame(maxWidth: .infinity)
@@ -299,7 +303,7 @@ struct JellyfinAuthenticationView: View {
                     .fill(PlinxBrand.surface)
             )
         } else {
-            PlinxOnboardingActionButton(treatment: .secondary) {
+            Button {
                 viewModel.startQuickConnect()
             } label: {
                 Label {
@@ -308,6 +312,7 @@ struct JellyfinAuthenticationView: View {
                     Image(systemName: "qrcode")
                 }
             }
+            .buttonStyle(PlinxButtonStyle(.secondary))
             .disabled(viewModel.isBusy)
             .accessibilityIdentifier("jellyfin.auth.quickConnect")
         }

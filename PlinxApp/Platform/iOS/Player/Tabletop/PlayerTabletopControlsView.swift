@@ -115,7 +115,7 @@ struct PlayerTabletopControlsView: View {
                     .font(.headline.weight(.semibold))
             }
             .equatable()
-            .buttonStyle(.tile)
+            .buttonStyle(.plinx(.tile(isProminent: false)))
             .frame(width: Metrics.smallTileSide)
             .accessibilityLabel(Text("player.tracks.title"))
             .overlay(alignment: .topTrailing) {
@@ -172,7 +172,7 @@ struct PlayerTabletopControlsView: View {
             }
             .padding(.horizontal, 16)
         }
-        .buttonStyle(.tile)
+        .buttonStyle(.plinx(.tile(isProminent: false)))
         .allowsHitTesting(canShowInfo)
     }
 
@@ -232,7 +232,7 @@ struct PlayerTabletopControlsView: View {
                     systemImage: "dot.radiowaves.left.and.right",
                     action: interacting(actions.onGoLive),
                 )
-                .actionButtonStyle(.primary)
+                .buttonStyle(.plinx(.primary, width: .fit))
                 .disabled(LiveTVLiveBadge.isLive(behindLiveSeconds: behindLiveSeconds, isAtLiveEdge: isAtLiveEdge))
             }
             .padding(12)
@@ -267,7 +267,7 @@ struct PlayerTabletopControlsView: View {
             }
             .padding(.horizontal, 24)
         }
-        .buttonStyle(.tile)
+        .buttonStyle(.plinx(.tile(isProminent: false)))
         .frame(width: Metrics.unlockTileSize.width, height: Metrics.unlockTileSize.height)
         .transition(.opacity)
     }
@@ -281,7 +281,7 @@ struct PlayerTabletopControlsView: View {
             }
             .font(.rowTitle)
         }
-        .buttonStyle(.tile(isProminent: true))
+        .buttonStyle(.plinx(.tile(isProminent: true)))
         .accessibilityLabel(title)
         .transition(.opacity)
     }
@@ -291,7 +291,7 @@ struct PlayerTabletopControlsView: View {
             Image(systemName: systemName)
                 .font(.headline.weight(.semibold))
         }
-        .buttonStyle(.tile)
+        .buttonStyle(.plinx(.tile(isProminent: false)))
         .frame(width: Metrics.smallTileSide)
         .accessibilityLabel(accessibilityLabel)
     }
@@ -306,7 +306,7 @@ struct PlayerTabletopControlsView: View {
             Image(systemName: systemName)
                 .font(font)
         }
-        .buttonStyle(.tile)
+        .buttonStyle(.plinx(.tile(isProminent: false)))
         .accessibilityLabel(accessibilityLabel)
     }
 

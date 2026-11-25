@@ -152,6 +152,27 @@ final class BrandingUITests: XCTestCase {
         XCTAssertEqual(primaryButton.value as? String, "liquidGlassPrimary", "Primary button should expose liquid-glass semantic hook")
     }
 
+    /// iPhone media detail's Play is the Plinx primary button (accent glass), not upstream's white capsule.
+    func test_mediaDetailPlay_isPlinxPrimary() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        app.launch()
+
+        let card = app.buttons.matching(identifier: "home.card.moviesAndTV.0")
+            .matching(NSPredicate(format: "label == %@", "Moonbound")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "Demo Home should expose the sample movie card")
+        card.press(forDuration: 0.8)
+        let details = app.buttons["quickAction.option.go-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 10), "The card's quick actions should open")
+        details.tap()
+
+        let play = app.buttons["media.detail.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 20), "The sample movie should show Play")
+        XCTAssertEqual(play.value as? String, "plinxPrimary", "Play should use the Plinx primary button")
+        XCTAssertGreaterThanOrEqual(play.frame.height, 64, "The primary button is at least 64 points tall")
+    }
+
     func test_playerSettings_usesBrandedSelectionRows_withoutPlaybackSpeed() {
         let app = launch(screen: "playerSettings")
 

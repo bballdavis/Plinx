@@ -59,13 +59,13 @@ struct SeerrSeasonEpisodesSection: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: LayoutMetrics.chipSpacing) {
                     ForEach(viewModel.seasons, id: \.seasonNumber) { season in
-                        FilterChip(
-                            title: season.displayTitle,
-                            isSelected: season.seasonNumber == viewModel.selectedSeasonNumber,
-                        ) {
+                        Button {
                             guard let number = season.seasonNumber else { return }
                             Task { await viewModel.selectSeason(number: number) }
+                        } label: {
+                            Text(season.displayTitle)
                         }
+                        .buttonStyle(.plinx(.chip(isSelected: season.seasonNumber == viewModel.selectedSeasonNumber)))
                     }
                 }
                 .padding(.vertical, 4)

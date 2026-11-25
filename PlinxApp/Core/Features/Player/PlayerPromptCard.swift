@@ -88,13 +88,13 @@ struct PlayerPromptCard<Artwork: View, Details: View, PrimaryAction: View, Secon
     private var actions: some View {
         HStack(spacing: 12) {
             primaryAction
-                .actionButtonStyle(.primary)
+                .buttonStyle(.plinx(.primary, width: .fit))
             #if os(tvOS)
                 .focused($focusedAction, equals: .primary)
             #endif
 
             secondaryAction
-                .actionButtonStyle(.secondary)
+                .buttonStyle(.plinx(.secondary, width: .fit))
             #if os(tvOS)
                 .focused($focusedAction, equals: .secondary)
             #endif

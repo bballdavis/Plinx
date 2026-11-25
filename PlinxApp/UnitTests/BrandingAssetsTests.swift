@@ -200,6 +200,12 @@ final class BrandingAssetsTests: XCTestCase {
             ("cardFocusStyle(", "use plinxCardFocus(isFocused:cornerRadius:) (step 4)"),
             (".buttonStyle(.cardLift)", "use .plinxCard(cornerRadius:) (step 4)"),
             ("plinxTVCardFocusArtwork(", "use plinxCardFocus(isFocused:cornerRadius:) (step 4)"),
+            ("actionButtonStyle(", "use PlinxButtonStyle (step 5)"),
+            ("chipAppearance(", "use plinxChip(isSelected:isFocused:) (step 5)"),
+            ("FilterChip(", "use a Button with .plinx(.chip(isSelected:)) (step 5)"),
+            ("LiquidGlassButton(", "use .plinx(.brand) on the parental gate (step 5)"),
+            ("PlinxActionButtonStyle", "use PlinxButtonStyle (step 5)"),
+            ("PlinxOnboardingActionButton", "use PlinxButtonStyle (step 5)"),
         ]
         let excludedFolders: Set<String> = ["UnitTests", "UnitTestsTV", "UITests", "UITestsTV", "CoreTests"]
         let root = Self.appSourceRoot

@@ -182,11 +182,10 @@ struct ParentalGateView: View {
     }
 
     private func unlockButton(action: @escaping () -> Void) -> some View {
-        LiquidGlassButton(
-            LocalizedStringResource("parental.gate.unlock", table: "Plinx"),
-            treatment: .brand,
-            action: action
-        )
+        Button(action: action) {
+            Text("parental.gate.unlock", tableName: "Plinx")
+        }
+        .buttonStyle(.plinx(.brand, width: .fit))
         .accessibilityIdentifier("parentalGate.unlock")
         .accessibilityValue(PlinxBrandingSemantics.parentalGateUnlockStyleValue)
     }

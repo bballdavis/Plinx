@@ -163,7 +163,7 @@ struct MediaFileInfoView: View {
             } label: {
                 Label("common.actions.retry", systemImage: "arrow.clockwise")
             }
-            .actionButtonStyle(.secondary)
+            .buttonStyle(.plinx(.secondary, width: .fit))
         }
         .frame(maxWidth: .infinity, minHeight: 220)
     }

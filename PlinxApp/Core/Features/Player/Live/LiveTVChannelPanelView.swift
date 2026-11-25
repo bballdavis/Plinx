@@ -39,9 +39,9 @@ struct LiveTVChannelPanelView: View {
                     }
                     HStack(spacing: LayoutMetrics.chipSpacing) {
                         Button { favoritesOnly = false } label: { Text("livetv.guide.filter.all") }
-                            .buttonStyle(.chip(isSelected: !favoritesOnly))
+                            .buttonStyle(.plinx(.chip(isSelected: !favoritesOnly)))
                         Button { favoritesOnly = true } label: { Text("livetv.shelf.favorites") }
-                            .buttonStyle(.chip(isSelected: favoritesOnly))
+                            .buttonStyle(.plinx(.chip(isSelected: favoritesOnly)))
                     }
                     #if os(tvOS)
                     .focusSection()

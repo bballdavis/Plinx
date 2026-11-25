@@ -204,7 +204,7 @@ struct LiveTVRecordingsView: View {
             }
             if let libraryID = rule.targetLibraryID {
                 Button("livetv.dvr.openLibrary", systemImage: "rectangle.stack") { onOpenLibrary(libraryID) }
-                    .actionButtonStyle(.secondary)
+                    .buttonStyle(.plinx(.secondary, width: .fit))
             }
         }
     }

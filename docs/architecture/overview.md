@@ -98,6 +98,7 @@ The Plinx design system:
 
 - design tokens in `Tokens/` with Plinx values: color roles, text roles, corner radii, motion and generic layout metrics
 - surfaces in `Surfaces/`: the `plinxGlass` roles, the focus surface and the Apple TV card focus
+- components in `Components/`: `PlinxButtonStyle`, the one button style, with chips and the press
 - reusable kid-facing components
 - loading, lock, and interaction affordances
 

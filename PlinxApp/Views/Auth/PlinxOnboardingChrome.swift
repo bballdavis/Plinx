@@ -7,7 +7,7 @@ import PlinxUI
 // Shared pieces of the "quiet shell" onboarding: sign-in, profile selection,
 // and server selection sit directly on the ambient dark shell (no portal card),
 // with left-aligned display type, a three-step progress indicator, and the
-// app's liquid-glass action button (`PlinxActionButtonStyle`).
+// app's one button style (`PlinxButtonStyle` in PlinxUI).
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// The three onboarding steps, in order.
@@ -254,34 +254,6 @@ struct PlinxOnboardingErrorMessage: View {
                 .stroke(Color.orange.opacity(0.45), lineWidth: 1)
         )
         .accessibilityIdentifier(accessibilityIdentifier)
-    }
-}
-
-/// An onboarding action: the Plinx glass button on touch screens and a Plinx
-/// focus surface on Apple TV, where a glass style shows no focus.
-struct PlinxOnboardingActionButton<Label: View>: View {
-    var treatment: PlinxActionButtonStyle.Treatment = .primary
-    let action: () -> Void
-    @ViewBuilder let label: () -> Label
-
-    var body: some View {
-        #if os(tvOS)
-        Button(action: action) {
-            label()
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 28)
-                .frame(minWidth: 420, minHeight: 72)
-                .background(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(treatment == .primary ? Color.accentColor.opacity(0.32) : PlinxBrand.surface)
-                )
-        }
-        .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: 20, focusedFillOpacity: 0.12))
-        #else
-        Button(action: action, label: label)
-            .buttonStyle(PlinxActionButtonStyle(treatment: treatment))
-        #endif
     }
 }
 

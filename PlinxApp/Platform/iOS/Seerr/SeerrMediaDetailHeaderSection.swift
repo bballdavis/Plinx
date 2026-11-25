@@ -44,7 +44,7 @@ struct SeerrMediaDetailHeaderSection: View {
                 Label(LocalizedStringKey(viewModel.requestButtonTitleKey), systemImage: requestButtonIcon)
                     .frame(maxWidth: .infinity)
             }
-            .actionButtonStyle(.primary)
+            .buttonStyle(.plinx(.primary, width: .fit))
             .disabled(viewModel.isRequestButtonDisabled)
 
             if let reasonKey = viewModel.requestButtonDisabledReasonKey {
@@ -62,7 +62,7 @@ struct SeerrMediaDetailHeaderSection: View {
                 )
                 .frame(maxWidth: .infinity)
             }
-            .actionButtonStyle(.secondary)
+            .buttonStyle(.plinx(.secondary, width: .fit))
         }
 
         if let trailerURL = viewModel.trailerURL {
@@ -70,7 +70,7 @@ struct SeerrMediaDetailHeaderSection: View {
                 Label("seerr.detail.watchTrailer", systemImage: "film")
                     .frame(maxWidth: .infinity)
             }
-            .actionButtonStyle(.secondary)
+            .buttonStyle(.plinx(.secondary, width: .fit))
         }
     }
 

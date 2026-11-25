@@ -62,7 +62,7 @@ struct ArtworkPickerView: View {
                     Button(kind.title) {
                         viewModel.selectedKind = kind
                     }
-                    .buttonStyle(.chip(isSelected: kind == viewModel.selectedKind))
+                    .buttonStyle(.plinx(.chip(isSelected: kind == viewModel.selectedKind)))
                 }
             }
             .padding(.horizontal, horizontalMargin)

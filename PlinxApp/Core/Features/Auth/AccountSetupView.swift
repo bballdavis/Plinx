@@ -22,11 +22,12 @@ struct AccountSetupView: View {
             )
             .safeAreaInset(edge: .bottom) {
                 if flow.canFinishFromProviderChoice {
-                    PlinxOnboardingActionButton {
+                    Button {
                         Task { await flow.finish() }
                     } label: {
                         Text("common.actions.continue")
                     }
+                    .buttonStyle(PlinxButtonStyle(.primary))
                     .frame(maxWidth: 460)
                     .padding()
                     .accessibilityIdentifier("accountSetup.finish")
@@ -105,15 +106,17 @@ struct AddAnotherAccountView: View {
                     .foregroundStyle(Color.textSupporting)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 560)
-                PlinxOnboardingActionButton(action: onContinue) {
+                Button(action: onContinue) {
                     Text("common.actions.continue")
                 }
+                .buttonStyle(PlinxButtonStyle(.primary))
                 .frame(maxWidth: 420)
                 .accessibilityIdentifier("accountSetup.addAnother.continue")
-                PlinxOnboardingActionButton(treatment: .secondary, action: onAddAccount) {
+                Button(action: onAddAccount) {
                     Text(Self.addButtonTitle)
                         .multilineTextAlignment(.center)
                 }
+                .buttonStyle(PlinxButtonStyle(.secondary))
                 .frame(maxWidth: 420)
                 .accessibilityIdentifier("accountSetup.addAnother.add")
                 Spacer()

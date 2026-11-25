@@ -90,7 +90,7 @@ struct CreateLocalProfileView: View {
                         pin = ""
                         isEnteringPIN = false
                     }
-                    .actionButtonStyle(.secondary)
+                    .buttonStyle(.plinx(.destructive, width: .fit))
                 }
             }
         }

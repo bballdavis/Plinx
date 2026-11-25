@@ -150,13 +150,13 @@ struct LiveTVGuideView: View {
             HStack(spacing: LayoutMetrics.chipSpacing) {
                 ForEach(filters, id: \.self) { item in
                     Button { filter = item } label: { Text(item.title) }
-                        .buttonStyle(.chip(isSelected: filter == item))
+                        .buttonStyle(.plinx(.chip(isSelected: filter == item)))
                 }
                 if filter == .favorites, store.channels.contains(where: \.isFavorite) {
                     Button(action: onManageFavorites) {
                         Label("livetv.favorites.manage", systemImage: "arrow.up.arrow.down")
                     }
-                    .buttonStyle(.chip(isSelected: false))
+                    .buttonStyle(.plinx(.chip(isSelected: false)))
                 }
                 if filter != .favorites {
                     sortMenu
@@ -166,7 +166,7 @@ struct LiveTVGuideView: View {
                 Button { jumpToNow(movesFocus: true) } label: {
                     Label("livetv.guide.now", systemImage: "clock")
                 }
-                .buttonStyle(.chip(isSelected: false))
+                .buttonStyle(.plinx(.chip(isSelected: false)))
             }
             .padding(.horizontal, LayoutMetrics.pageMargin)
             .padding(.vertical, 6)
@@ -196,10 +196,10 @@ struct LiveTVGuideView: View {
             }
         }
         #if os(tvOS)
-        .buttonStyle(.chip(isSelected: false))
+        .buttonStyle(.plinx(.chip(isSelected: false)))
         #else
         .menuStyle(.button)
-        .buttonStyle(.chip(isSelected: false))
+        .buttonStyle(.plinx(.chip(isSelected: false)))
         #endif
     }
 
@@ -223,10 +223,10 @@ struct LiveTVGuideView: View {
             }
         }
         #if os(tvOS)
-        .buttonStyle(.chip(isSelected: false))
+        .buttonStyle(.plinx(.chip(isSelected: false)))
         #else
         .menuStyle(.button)
-        .buttonStyle(.chip(isSelected: false))
+        .buttonStyle(.plinx(.chip(isSelected: false)))
         #endif
     }
 

@@ -152,12 +152,12 @@ struct SeerrRequestsView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: LayoutMetrics.chipSpacing) {
                 ForEach(SeerrRequestStatusFilter.allCases) { filter in
-                    FilterChip(
-                        title: String(localized: String.LocalizationValue(filter.titleKey)),
-                        isSelected: viewModel.query.status == filter,
-                    ) {
+                    Button {
                         viewModel.query.status = filter
+                    } label: {
+                        Text(String(localized: String.LocalizationValue(filter.titleKey)))
                     }
+                    .buttonStyle(.plinx(.chip(isSelected: viewModel.query.status == filter)))
                 }
             }
             #if os(tvOS)

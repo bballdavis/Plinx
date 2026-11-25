@@ -1,7 +1,8 @@
 import SwiftUI
 import PlinxUI
 
-/// 48 pt round icon with a short caption; filled icon and full-white caption when the state is on.
+/// A secondary icon button: a 48 pt round of the Plinx secondary glass with the glyph in the accent, and a short
+/// caption. The glyph fills and the caption turns full white when the state is on.
 struct DetailRoundActionLabel: View {
     @Environment(\.isEnabled) private var isEnabled
     let title: LocalizedStringKey
@@ -12,14 +13,13 @@ struct DetailRoundActionLabel: View {
     var body: some View {
         VStack(spacing: 6) {
             ZStack {
-                Circle()
-                    .fill(.surfaceRaised)
+                PlinxButtonGlass(role: .secondary, shape: Circle())
                 if isLoading {
                     ProgressView()
                 } else {
                     Image(systemName: systemImage)
                         .font(.title3.weight(.semibold))
-                        .foregroundStyle(isActive ? .textPrimary : .textSecondary)
+                        .foregroundStyle(Color.accentColor)
                 }
             }
             .frame(width: 48, height: 48)

@@ -149,7 +149,7 @@ struct PlinxSettingsActionButtonStyle: ButtonStyle {
 /// with the accent ring used by the Settings root and rating chooser.
 struct PlinxSettingsListButtonStyle: ButtonStyle {
     var isSelected = false
-    var cornerRadius: CGFloat = 18
+    var cornerRadius: CGFloat = Radius.row
 
     func makeBody(configuration: Configuration) -> some View {
         PlinxSettingsListButtonBody(
@@ -208,7 +208,7 @@ struct PlinxSettingsToggleStyle: ToggleStyle {
 }
 
 extension View {
-    func plinxSettingsListButton(isSelected: Bool = false, cornerRadius: CGFloat = 18) -> some View {
+    func plinxSettingsListButton(isSelected: Bool = false, cornerRadius: CGFloat = Radius.row) -> some View {
         buttonStyle(
             PlinxSettingsListButtonStyle(
                 isSelected: isSelected,
@@ -243,13 +243,13 @@ private struct PlinxSettingsActionButtonBody: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 58)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(Color.white.opacity(0.08))
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                    .fill(Color.surfaceSubtle)
             )
             .plinxFocusSurface(
                 isSelected: false,
                 isFocused: isFocused,
-                style: .tvSettings(cornerRadius: 16)
+                style: .tvSettings(cornerRadius: Radius.control)
             )
             .opacity(configuration.isPressed ? 0.82 : 1)
     }

@@ -52,7 +52,7 @@ struct SeerrCollectionSection: View {
                     }
                 }
             }
-            .actionButtonStyle(.secondary)
+            .buttonStyle(.plinx(.secondary, width: .fit))
             .disabled(viewModel.isRequestingCollection)
             .confirmationDialog(
                 "seerr.collection.requestAll.confirmTitle",

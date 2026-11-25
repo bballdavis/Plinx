@@ -263,7 +263,6 @@ targets:
           - "Views/Seerr/SeerrDetailHeroTitle.swift"
           - "Views/Seerr/SeerrEpisodeCardView.swift"
           - "Views/Seerr/SeerrSeasonEpisodesSection.swift"
-          - "Views/Theme/TileButtonStyle.swift"
       - path: Platform/tvOS
 
     resources:

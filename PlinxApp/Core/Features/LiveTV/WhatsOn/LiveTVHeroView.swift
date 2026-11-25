@@ -51,12 +51,12 @@ struct LiveTVHeroView: View {
                 if item.program?.isCurrentlyAiring ?? true {
                     Button("livetv.hero.watch", systemImage: "play.fill", action: onWatch)
                         .lineLimit(1)
-                        .actionButtonStyle(.primary)
+                        .buttonStyle(.plinx(.primary, width: .fit))
                 }
                 if item.program != nil {
                     Button("livetv.hero.details", systemImage: "info.circle", action: onDetails)
                         .lineLimit(1)
-                        .actionButtonStyle(.secondary)
+                        .buttonStyle(.plinx(.secondary, width: .fit))
                 }
             }
             .padding(.top, 4)

@@ -34,11 +34,15 @@ struct YoutarrExploreStateView: View {
                     .accessibilityLabel(Text(LocalizedStringKey(titleKey), tableName: "Plinx"))
             }
             if let retry {
-                PlinxChromeActionButton(
-                    titleKey: "youtarr.explore.retry",
-                    systemImage: "arrow.clockwise",
-                    action: retry
-                )
+                Button(action: retry) {
+                    Label {
+                        Text("youtarr.explore.retry", tableName: "Plinx")
+                    } icon: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                }
+                .buttonStyle(.plinx(.secondary, width: .fit))
+                .accessibilityHint(Text("accessibility.chromeButton.hint", tableName: "Plinx"))
                 .accessibilityIdentifier("youtarr.explore.retry")
             }
         }

@@ -256,7 +256,7 @@ struct ProfilePINSettingsView: View {
         ) {
             if profile?.pin != nil {
                 Button("profiles.pin.remove", role: .destructive, action: removePIN)
-                    .actionButtonStyle(.secondary)
+                    .buttonStyle(.plinx(.destructive, width: .fit))
             }
         }
     }

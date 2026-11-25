@@ -5,7 +5,8 @@ Status: proposal, 2026-11-25, written against `feat/strimr-hard-fork` at
 (tokens moved into `PlinxUI/Tokens`, no visual change) and step 3 (Plinx token
 values, radius tokens, `PlinxTheme` and `Background.colorset` retired) and
 step 4 (`plinxGlass` roles, `plinxCardFocus`, the focus surface in PlinxUI)
-have landed; steps 5 and later are still to do. Until a step below lands, the code
+and step 5 (one `PlinxButtonStyle`) have landed; steps 6 and later are still
+to do. Until a step below lands, the code
 wins over this page. Each step updates [branding](branding.md) in the
 same change, and branding stays the canonical description of the Plinx look.
 

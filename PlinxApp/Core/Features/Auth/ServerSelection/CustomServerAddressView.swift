@@ -123,7 +123,7 @@ struct CustomServerAddressView: View {
                         } label: {
                             confirmationLabel
                         }
-                        .actionButtonStyle(.primary)
+                        .buttonStyle(.plinx(.primary, width: .fit))
                         .disabled(model.isWorking)
 
                         Button("common.actions.cancel") {

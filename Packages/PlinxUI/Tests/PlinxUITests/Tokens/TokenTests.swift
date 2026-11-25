@@ -161,11 +161,6 @@ struct LayoutMetricTokenTests {
         #endif
     }
 
-    @Test func controlHeightsKeepTheirValues() {
-        #expect(LayoutMetrics.actionButtonHeight == 50)
-        #expect(LayoutMetrics.smallActionButtonHeight == 40)
-    }
-
     @Test func cardLabelAndChipSpacingKeepTheirValues() {
         #if os(tvOS)
             #expect(LayoutMetrics.cardLabelSpacing == 20)

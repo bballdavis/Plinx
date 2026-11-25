@@ -50,15 +50,15 @@ struct LiveTVPlayerStatusRow: View {
             Spacer(minLength: 0)
             if !isLive {
                 Button("livetv.player.goLive", systemImage: "dot.radiowaves.left.and.right", action: onGoLive)
-                    .actionButtonStyle(.primary)
+                    .buttonStyle(.plinx(.primary, width: .fit))
             }
             #if !os(tvOS)
                 if lastChannel != nil {
                     Button("livetv.player.lastChannel", systemImage: "arrow.uturn.backward", action: onLastChannel)
-                        .actionButtonStyle(.secondary)
+                        .buttonStyle(.plinx(.secondary, width: .fit))
                 }
                 Button("livetv.player.channels", systemImage: "list.bullet.rectangle", action: onShowChannels)
-                    .actionButtonStyle(.secondary)
+                    .buttonStyle(.plinx(.secondary, width: .fit))
             #endif
         }
         .animation(Motion.controls, value: isLive)

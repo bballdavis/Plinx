@@ -35,7 +35,10 @@ public struct PlinxErrorView: View {
                 .frame(maxWidth: 280)
 
             if let onRetry {
-                LiquidGlassButton("Try again", action: onRetry)
+                Button(action: onRetry) {
+                    Text(LocalizedStringResource("Try again"))
+                }
+                .buttonStyle(.plinx(.secondary, width: .fit))
             }
         }
         .padding()

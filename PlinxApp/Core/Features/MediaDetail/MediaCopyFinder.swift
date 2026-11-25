@@ -1,4 +1,5 @@
 import Foundation
+import PlinxUI
 import SwiftUI
 
 /// Another copy of a title: on another server, or in another library of the same server.
@@ -188,7 +189,7 @@ struct ReachableCopyPlayButton: View {
             } label: {
                 Label(String(localized: "media.availableOn.play \(copy.serverName)"), systemImage: "play.fill")
             }
-            .actionButtonStyle(.primary)
+            .buttonStyle(.plinx(.primary, width: .fit))
         }
     }
 }

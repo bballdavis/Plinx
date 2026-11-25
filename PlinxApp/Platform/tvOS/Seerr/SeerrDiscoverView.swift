@@ -71,7 +71,7 @@ struct SeerrDiscoverView: View {
                 Label("tabs.search", systemImage: "magnifyingglass")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .actionButtonStyle(.primary)
+            .buttonStyle(.plinx(.primary, width: .fit))
 
             Button {
                 coordinator.showSeerrRequests()
@@ -84,7 +84,7 @@ struct SeerrDiscoverView: View {
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .actionButtonStyle(.secondary)
+            .buttonStyle(.plinx(.secondary, width: .fit))
         }
         .frame(maxWidth: 720, alignment: .leading)
         // Full width so moving up from the right side of a rail still lands on an action, not on the tab bar.

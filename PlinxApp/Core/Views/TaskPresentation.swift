@@ -205,9 +205,9 @@ extension View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 24) {
                         primary()
-                            .actionButtonStyle(.primary)
+                            .buttonStyle(.plinx(.primary, width: .fit))
                         actions()
-                            .actionButtonStyle(.secondary)
+                            .buttonStyle(.plinx(.secondary, width: .fit))
                     }
                     .padding(12)
                 }

@@ -137,7 +137,7 @@ struct PlaylistDetailView: View {
                 Label("common.actions.play", systemImage: "play.fill")
                     .frame(maxWidth: .infinity)
             }
-            .actionButtonStyle(.primary)
+            .buttonStyle(.plinx(.primary, width: .fit))
             .disabled(viewModel.entries.isEmpty)
 
             Button {
@@ -145,7 +145,8 @@ struct PlaylistDetailView: View {
             } label: {
                 Image(systemName: "shuffle")
             }
-            .actionButtonStyle(.secondary)
+            // As tall as Play beside it.
+            .buttonStyle(.plinx(.secondary, width: .fit, minHeight: 64))
             .disabled(viewModel.entries.isEmpty)
             .accessibilityLabel(Text("common.actions.shuffle"))
 
@@ -160,7 +161,7 @@ struct PlaylistDetailView: View {
                     Image(systemName: "ellipsis")
                 }
                 .menuStyle(.button)
-                .actionButtonStyle(.secondary)
+                .buttonStyle(.plinx(.secondary, width: .fit, minHeight: 64))
                 .accessibilityLabel(Text("common.actions.more"))
             }
         }

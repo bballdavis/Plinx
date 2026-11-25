@@ -247,7 +247,7 @@ struct PlaybackOffsetBar: View {
         }
         .fontWeight(.semibold)
         #if !os(tvOS)
-            .actionButtonStyle(.primary)
+            .buttonStyle(.plinx(.primary, width: .fit))
         #endif
     }
 
