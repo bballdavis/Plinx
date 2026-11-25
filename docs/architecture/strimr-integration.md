@@ -395,7 +395,18 @@ migrates those values when libraries load:
 lost either way. Turning a library back on removes its stable key and its
 plain ID; the other loaded libraries that share that ID get their own stable
 keys, so they stay hidden. A library with that ID on another profile's server
-is not loaded, so it is shown again too. Library visibility
+is not loaded, so it is shown again too.
+
+The kept plain ID has a known trade-off: it is not tied to the servers it was
+set for. A server added after the migration (a second Plex server, or one
+shared later) whose library has the same ID is hidden from Home's Recently
+Added rows, and listed as hidden in Home settings, though no parent hid it.
+Plex numbers sections from 1 on every server, so this is likely for a family
+that hid library 1 before multi-server. It affects only Home's rows, never
+what a child may watch, and a parent fixes it by turning that library back on
+in Home settings. Scoping the plain ID to the servers known at migration
+would need every profile's servers, which are not loaded together; it is left
+for a later settings migration. Library visibility
 (Show in Plinx on Settings > Kids and content > Libraries) is a separate,
 per-profile setting and always wins: a
 hidden library is left out of Home whatever these keys say.

@@ -330,6 +330,9 @@ enum HomeLibrarySettingKeys {
     /// device, but `libraries` holds only the active profile's servers, so a
     /// library with the same id on another profile's server still falls back
     /// to it. An id that several libraries share, or none, gets no stable key.
+    /// The kept plain id also matches a same-id library on a server added
+    /// later (docs/architecture/strimr-integration.md, the Home settings
+    /// trade-off); a parent turns that one back on in Home settings.
     static func migrated(_ stored: [String], libraries: [Library]) -> [String] {
         var seen = Set<String>()
         return stored.flatMap { value -> [String] in
