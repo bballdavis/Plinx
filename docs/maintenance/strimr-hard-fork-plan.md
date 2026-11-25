@@ -10,7 +10,7 @@ say so.
 
 ## Status
 
-Status as of 2026-11-24, on `feat/strimr-hard-fork`.
+Status as of 2026-11-25, on `feat/strimr-hard-fork`.
 
 **Done:**
 
@@ -101,8 +101,63 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   Seerr tab setting are gone, and each profile is judged on its own link
   (`SeerrKidAccess`). Live verification remains (step 8): the owner runs
   `scripts/tests/live_seerr_tests.sh` (`SeerrLiveTests`) against a live Seerr
-  3.4 or later server, then checks the kid flow on devices. Seerr stays off for kids until the owner tests the flow on a live
-  Seerr 3.4 or later server; see [Turning Seerr on](#turning-seerr-on).
+  3.4 or later server, then checks the kid flow on devices. Seerr stays off
+  for kids until the owner tests the flow on a live Seerr 3.4 or later
+  server; see the checklist below and [Turning Seerr on](#turning-seerr-on).
+- **Owner's verification checklist.** Seerr stays off for kids until items
+  1 to 3 pass. All of it runs on the family's own servers and devices.
+  1. **Live Seerr test.** In `test_creds.yaml` at the repository root
+     (ignored by git) set:
+
+     ```yaml
+     PLINX_SEERR_URL: "https://your-seerr"     # https, or http on the home network
+     PLINX_PLEX_TOKEN: "your-plex-token"       # only to switch to the kid on plex.tv
+     PLINX_SEERR_KID_PROFILE: "Kid"            # the kid's Plex Home user, by name
+     # PLINX_SEERR_KID_PIN: "1234"              # only if that Home user has a PIN
+     ```
+
+     Run `scripts/tests/live_seerr_tests.sh`. It must end with
+     `test_liveSeerr_kidSignsInSeesOnlyAllowedTitlesAndLogsOut passed`; the
+     `[seerr-live]` lines show the version, image caching, local sign-in and
+     the kid's Seerr user. To check one real request, add
+     `PLINX_SEERR_REQUEST_TMDB_ID: "movie:<TMDB id of a G movie>"` and run it
+     with `--request`, then approve or decline that request in Seerr.
+  2. **Devices, Debug build, preview on.** In Settings > Requests (parent
+     PIN), turn on **Seerr requests (preview)**, set the Seerr address under
+     Seerr and read each profile's link. On the owner's server the page must
+     show both notices: posters need Seerr's image caching (kids see plain
+     title tiles until it is on), and a Seerr local user only works once
+     password sign-in is on in Seerr. Then, as each kid, use Discover (chips
+     and rows), Search (**Ask a grown-up**), a title page, **Ask a grown-up**
+     and My asks, and check in Seerr's Requests that each request names that
+     kid's own Seerr user and stays **Pending** until you approve it:
+     - a **Plex Home kid with an email**: links as their own Plex user;
+     - a **managed Plex kid** (no email): note whether their own Plex
+       sign-in links (not yet verified, and doubtful: Seerr finds users by
+       email); if it does not, link a Seerr local user for them;
+     - a **local-user kid**: in Seerr, turn on local (password) sign-in in
+       the user settings and create a local user without Admin or
+       Auto-Approve; add it under that kid in Settings > Requests > Seerr. The
+       link must read as linked, not "password sign-in is off".
+
+     For each kid: nothing over their ceiling, unrated or adult shows; the
+     kid pages have no trailer or outside link; **Stop allowing** or removing
+     the local user takes Seerr away from that kid at once. A Jellyfin kid
+     (Quick Connect) needs a Jellyfin-backed Seerr, which the owner's server
+     is not.
+  3. **Apple TV Remote pass** (an Apple TV, or a Mac with a tvOS simulator
+     runtime). With the Remote only: Settings opens on the split (sections
+     left, page right) and every section, including Requests and its preview
+     switch, is reachable and returns with Back; **Manage** lists the
+     servers, and Delete, Unmatch and Empty Trash ask for a fresh PIN; in
+     Discover, focus moves through the chips, the rows, a Seerr title page
+     and **Ask a grown-up**, and Back returns to the row. Run
+     `ManageTVUITests` there too.
+  4. **Turn it on.** Once 1 to 3 pass, set
+     `PlinxFeatureFlags.seerrKidRequestsInRelease` to `true` in
+     `PlinxApp/App/PlinxFeatureFlags.swift`: that one constant ships Seerr to
+     kids in Release. Update the test and docs listed under
+     [Turning Seerr on](#turning-seerr-on) in the same change.
 - **Jellyfin (P4).** End-to-end kid flow and live parity on a Jellyfin server.
   Seasons and episodes now must pass on their own rating and their series'
   rating, and one with no rating of its own is judged by its series

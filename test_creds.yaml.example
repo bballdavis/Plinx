@@ -36,5 +36,6 @@ PLINX_PLEX_TOKEN: "YOUR_TOKEN_HERE"
 # `scripts/tests/live_seerr_tests.sh --request` CREATES A REAL PENDING REQUEST
 # on the Seerr server, owned by the kid's Seerr user, for you to approve or
 # decline in Seerr. A TMDB ID (a movie), or movie:<id> or tv:<id>. The title
-# must be rated G (movie) or TV-Y/TV-Y7 (show), or nothing is sent.
+# must be rated G (movie) or TV-Y/TV-Y7 (show), or nothing is sent. Only
+# --request reads this key; no other script or test run ever sees it.
 # PLINX_SEERR_REQUEST_TMDB_ID: "movie:12345"
