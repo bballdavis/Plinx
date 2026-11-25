@@ -465,3 +465,14 @@
 "youtarr.settings.remove.confirm.action" = "Remove";
 "downloads.manage.delete.confirm.message" = "This deletes the download from this device. You can download it again while connected to its server.";
 "downloads.manage.delete.confirm.action" = "Delete Download";
+
+/* Manage — the fresh-PIN rule (docs/product/settings-structure.md) */
+"manage.pin.title" = "Parent PIN";
+"manage.pin.confirm" = "Confirm";
+"manage.pin.badge" = "PIN";
+"manage.pin.prompt.deleteMedia %@" = "Enter your parent PIN to delete “%@” from the server.";
+"manage.pin.prompt.unmatch %@" = "Enter your parent PIN to unmatch “%@”.";
+"manage.pin.prompt.emptyTrash %@" = "Enter your parent PIN to empty the trash of %@.";
+"manage.pin.wrong %lld" = "Incorrect PIN. Attempts left before a one-minute wait: %lld.";
+"manage.pin.needed" = "Set a parent PIN to use this.";
+"manage.pin.unavailable" = "Plinx cannot read the parent PIN on this device right now. Nothing was changed.";

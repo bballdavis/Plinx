@@ -144,6 +144,22 @@ the detail page's More menu offers Manage, any of its actions, or the library
 actions (Scan, Refresh All Metadata, Analyze Library, Empty Trash). Run both
 when you change the Manage menu, `MediaQuickActions`, or the parental gate.
 
+Delete, Unmatch and Empty Trash also need a fresh parent PIN, checked below
+the views. `ParentPINApprovalTests` covers `ParentPINApprover`: only the right
+PIN, typed while the gate is unlocked, mints an approval; an approval is
+single-use, bound to its action and target, honored only by the approver that
+minted it, and expires after 60 seconds; a wrong PIN counts toward the gate's
+shared lockout; no PIN, an unreadable Keychain, a lockout or a locked gate
+refuse; the math challenge never approves. `MediaQuickActionsTests` checks
+that Delete and Unmatch without a valid approval (none, another action,
+another title, a spent one, or quick actions with no approver) return
+`.cancelled` and never reach the server, and run once with one.
+`LibraryManageActionsTests` checks that Empty Trash needs an approval and
+Scan, Refresh and Analyze do not, and `MediaDeletionViewModelTests` that a
+deletion without one keeps the confirmation. `test_manageMenuIsEmptyAndRefusedWhileLocked`
+also hands the locked quick actions a valid approval, which still runs
+nothing.
+
 Both locks read `ContentSafetyGate.isParentUnlocked`, which
 `ContentSafetyBoundary` keeps equal to the parental gate.
 `ContentSafetyBoundaryTests` (in `ParentalAccessCoordinatorTests.swift`)

@@ -1,12 +1,20 @@
 import Observation
 import SwiftUI
 
-/// Runs the Manage actions of the card and detail menus. The server applies most of them in the background, so a
-/// success only means it accepted them, which the toast says. A deletion opens its confirmation right away, since a
-/// view that held a context menu cannot present one once the server has answered.
+/// Runs the Manage actions of the card and detail menus and of the parent Manage area. The server applies most of
+/// them in the background, so a success only means it accepted them, which the toast says. A deletion opens its
+/// confirmation right away, since a view that held a context menu cannot present one once the server has answered.
+/// Delete and Unmatch then ask for the fresh parent PIN (`ParentPINConfirmationView`) before they run.
 @MainActor
 @Observable
 final class MediaManageController {
+    /// A confirmed Unmatch waiting for the fresh parent PIN.
+    struct PINRequest: Identifiable {
+        let id = UUID()
+        let action: DestructiveManageAction
+        let item: MediaItem
+    }
+
     private(set) var isPerforming = false
     var toast: Toast?
     /// The media whose actions the tvOS dialog lists.
@@ -16,6 +24,8 @@ final class MediaManageController {
     var matchSearch: MatchSearchViewModel?
     /// The media whose unmatch waits for a confirmation.
     var pendingUnmatch: MediaItem?
+    /// The confirmed action waiting for the parent PIN.
+    var pinRequest: PINRequest?
     var metadataEditor: MetadataEditorViewModel?
     var itemSettings: ItemSettingsViewModel?
 
@@ -44,14 +54,27 @@ final class MediaManageController {
         }
     }
 
-    func unmatch(_ item: MediaItem, quickActions: MediaQuickActions, onAccepted: (() -> Void)?) {
+    /// The unmatch was confirmed: asks for the fresh parent PIN next (decision 6A, confirm then PIN).
+    func confirmUnmatch(_ item: MediaItem) {
+        pendingUnmatch = nil
+        pinRequest = PINRequest(action: .unmatch, item: item)
+    }
+
+    /// Runs once the parent PIN approved the unmatch of `item`.
+    func unmatch(
+        _ item: MediaItem,
+        approval: ParentPINApproval,
+        quickActions: MediaQuickActions,
+        onAccepted: (() -> Void)?,
+    ) {
         guard !isPerforming else { return }
-        run(.unmatch, on: item, quickActions: quickActions, onAccepted: onAccepted)
+        run(.unmatch, on: item, approval: approval, quickActions: quickActions, onAccepted: onAccepted)
     }
 
     private func run(
         _ action: MediaQuickAction,
         on item: MediaItem,
+        approval: ParentPINApproval? = nil,
         quickActions: MediaQuickActions,
         onAccepted: (() -> Void)?,
     ) {
@@ -60,7 +83,7 @@ final class MediaManageController {
             let outcome: MediaQuickActions.Outcome = switch action {
             case .refreshMetadata: await quickActions.refreshMetadata(item)
             case .analyze: await quickActions.analyze(item)
-            case .unmatch: await quickActions.unmatch(item)
+            case .unmatch: await quickActions.unmatch(item, approval: approval)
             default: .cancelled
             }
             isPerforming = false
@@ -120,9 +143,9 @@ extension MediaQuickAction {
 /// by `mediaManagePresentation`.
 ///
 /// Callers show it only when `MediaQuickActions.manageActions(for:)` has entries, which needs the parental gate
-/// unlocked. No Plinx screen shows a card or detail page while the gate is unlocked, so parents cannot reach it yet.
-/// Before adding a parent entry point, make delete, unmatch and empty trash ask for a fresh PIN
-/// (`ParentalAccessCoordinator.unlock(withPIN:)`) besides their confirmation (hard-fork plan, P6).
+/// unlocked. No Plinx screen shows a card or detail page while the gate is unlocked; parents manage titles from the
+/// Manage section of Settings (`ParentManageView`). Delete and Unmatch need a fresh parent PIN wherever they run, and
+/// are refused when the quick actions carry no `ParentPINApprover`.
 struct MediaManageMenu: View {
     let item: MediaItem
     let quickActions: MediaQuickActions
@@ -255,11 +278,21 @@ private struct MediaManagePresentation: ViewModifier {
                 presenting: controller.pendingUnmatch,
             ) { item in
                 Button("media.manage.unmatch", role: .destructive) {
-                    controller.unmatch(item, quickActions: quickActions, onAccepted: onAccepted)
+                    controller.confirmUnmatch(item)
                 }
                 Button("common.actions.cancel", role: .cancel) {}
             } message: { _ in
                 Text("media.manage.unmatch.confirmMessage")
+            }
+            .taskPresentation(item: $controller.pinRequest, style: .dialog) { request in
+                ParentPINConfirmationView(
+                    approver: quickActions.pinApprover,
+                    action: request.action,
+                    targetID: DestructiveManageAction.target(for: request.item),
+                    subject: request.item.title,
+                ) { approval in
+                    controller.unmatch(request.item, approval: approval, quickActions: quickActions, onAccepted: onAccepted)
+                }
             }
             .toast($controller.toast)
     }

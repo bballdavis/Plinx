@@ -73,9 +73,12 @@ struct LibraryManageActions {
     }
 
     private let management: Management?
+    /// Checks the fresh parent PIN of Empty Trash. Without one, Empty Trash is refused.
+    private let approver: ParentPINApprover?
 
-    /// Nothing is offered while the server is unreachable.
-    init(services: MediaServices, isReachable: Bool) {
+    /// Nothing is offered while the server is unreachable. `approver` is given only by the parent Manage area.
+    init(services: MediaServices, isReachable: Bool, approver: ParentPINApprover? = nil) {
+        self.approver = approver
         let service = services.management
         management = services.authorization.canManageLibrary && isReachable
             ? Management(
@@ -94,8 +97,19 @@ struct LibraryManageActions {
             : nil
     }
 
-    init(management: Management?) {
+    init(management: Management?, approver: ParentPINApprover? = nil) {
         self.management = management
+        self.approver = approver
+    }
+
+    /// The approver that checks the fresh parent PIN of Empty Trash; nil outside the parent Manage area.
+    var pinApprover: ParentPINApprover? {
+        approver
+    }
+
+    /// The library actions that also need a fresh parent PIN after their confirmation.
+    static func destructiveAction(for action: LibraryManageAction) -> DestructiveManageAction? {
+        action == .emptyTrash ? .emptyTrash : nil
     }
 
     /// Empty when the user does not manage the server, or for libraries that are not server sections.
@@ -111,9 +125,20 @@ struct LibraryManageActions {
         return actions
     }
 
-    func perform(_ action: LibraryManageAction, on library: Library) async -> MediaQuickActions.Outcome {
+    /// Empty Trash needs an approval of the fresh parent PIN for this library; without a valid one nothing reaches
+    /// the server. Scan, refresh and analyze need none.
+    func perform(
+        _ action: LibraryManageAction,
+        on library: Library,
+        approval: ParentPINApproval? = nil,
+    ) async -> MediaQuickActions.Outcome {
         guard let management, actions(for: library).contains(action), let id = serverID(of: library) else {
             return .cancelled
+        }
+        if let destructive = Self.destructiveAction(for: action) {
+            guard let approval, let approver,
+                  approver.consume(approval, for: destructive, targetID: DestructiveManageAction.target(for: library))
+            else { return .cancelled }
         }
         do {
             try await management.perform(action, id)

@@ -951,6 +951,21 @@ Status:
 - **Step 4 landed.** Youtarr's Remove Configuration and the per-download
   delete in Manage Downloads (both entry points) ask first, in an alert with
   Cancel. `SettingsNavigationUITests` covers both on iPhone.
+- **Step 5 landed.** `PlinxApp/Core/Safety/ParentPINApproval.swift` holds
+  `DestructiveManageAction`, `ParentPINApproval` (its initializer is
+  file-private, so only the approver mints one) and `ParentPINApprover`.
+  `approve` refuses while the gate is locked, so it never unlocks the gate.
+  `MediaQuickActions.delete(_:approval:)`, `unmatch(_:approval:)` and
+  `LibraryManageActions.perform(_:on:approval:)` (Empty Trash) consume the
+  approval before any server call; quick actions built without an approver
+  (every kid screen) refuse them. `ParentPINConfirmationView` reuses the gate's
+  number pad and Siri Remote digit pad (`NumberPadEntryField`,
+  `TvParentalNumberPad`). Delete asks for it inside its impact modal after
+  Delete is pressed; Unmatch and Empty Trash present it after their alert.
+  `LibraryManageController` and the action rows are restored in
+  `PlinxApp/Core/Features/Library/LibraryManageMenu.swift`; upstream's library
+  menu entry and its tvOS dialog are not, because Manage lists the actions as
+  rows.
 
 1. **Section model and shells.** `SettingsSection`; `PlinxSettingsView`
    becomes the gated shell with the iPhone section menu and the iPad sidebar;

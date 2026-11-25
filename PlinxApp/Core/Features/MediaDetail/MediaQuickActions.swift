@@ -106,6 +106,8 @@ struct MediaQuickActions {
     private let removeFromContinueWatchingHandler: ((String) async throws -> Void)?
     private let didChange: () -> Void
     private let management: Management?
+    /// Checks the fresh parent PIN of Delete and Unmatch. Without one, both are refused.
+    private let approver: ParentPINApprover?
 
     /// Present only when the user manages the server's library or can delete its media.
     struct Management {
@@ -131,7 +133,9 @@ struct MediaQuickActions {
         var itemSettings: (MediaItem) -> ItemSettingsViewModel? = { _ in nil }
     }
 
-    init(services: MediaServices) {
+    /// `approver` is given only by the parent Manage area; without one, Delete and Unmatch are refused.
+    init(services: MediaServices, approver: ParentPINApprover? = nil) {
+        self.approver = approver
         supportsFavorites = services.capabilities.favorites
         setPlayedHandler = { played, itemID in try await services.detail.setPlayed(played, itemID: itemID) }
         setFavoriteHandler = { favorite, media in try await services.favorites.setFavorite(favorite, media: media) }
@@ -195,7 +199,9 @@ struct MediaQuickActions {
         removeFromContinueWatching: ((String) async throws -> Void)? = nil,
         didChange: @escaping () -> Void = {},
         management: Management? = nil,
+        approver: ParentPINApprover? = nil,
     ) {
+        self.approver = approver
         self.supportsFavorites = supportsFavorites
         setPlayedHandler = setPlayed
         setFavoriteHandler = setFavorite
@@ -305,6 +311,20 @@ struct MediaQuickActions {
         [.movie, .series].contains(item.type)
     }
 
+    /// The approver that checks the fresh parent PIN of Delete and Unmatch; nil outside the parent Manage area.
+    var pinApprover: ParentPINApprover? {
+        approver
+    }
+
+    /// The Manage actions that also need a fresh parent PIN after their confirmation.
+    static func destructiveAction(for action: MediaQuickAction) -> DestructiveManageAction? {
+        switch action {
+        case .delete: .deleteMedia
+        case .unmatch: .unmatch
+        default: nil
+        }
+    }
+
     func itemSettings(for item: MediaItem) -> ItemSettingsViewModel? {
         guard manageActions(for: item).contains(.advancedSettings) else { return nil }
         return management?.itemSettings(item)
@@ -325,8 +345,10 @@ struct MediaQuickActions {
         return management.matchSearch(item)
     }
 
-    func unmatch(_ item: MediaItem) async -> Outcome {
-        guard let management, management.canManageLibrary, management.supportsUnmatch, Self.canMatch(item)
+    /// Needs an approval of the fresh parent PIN for this item; without a valid one nothing reaches the server.
+    func unmatch(_ item: MediaItem, approval: ParentPINApproval?) async -> Outcome {
+        guard let management, management.canManageLibrary, management.supportsUnmatch, Self.canMatch(item),
+              consume(approval, for: .unmatch, on: item)
         else { return .cancelled }
         return await performManagement(on: item) { try await management.unmatch(item.id) }
     }
@@ -369,8 +391,11 @@ struct MediaQuickActions {
         }
     }
 
-    func delete(_ item: MediaItem) async -> Outcome {
-        guard let management, manageActions(for: item).contains(.delete) else { return .cancelled }
+    /// Needs an approval of the fresh parent PIN for this item; without a valid one nothing reaches the server.
+    func delete(_ item: MediaItem, approval: ParentPINApproval?) async -> Outcome {
+        guard let management, manageActions(for: item).contains(.delete),
+              consume(approval, for: .deleteMedia, on: item)
+        else { return .cancelled }
         do {
             do {
                 try await management.delete(item)
@@ -384,6 +409,12 @@ struct MediaQuickActions {
             guard !Task.isCancelled, !error.isCancellation else { return .cancelled }
             return .failed(message: deletionFailureMessage(for: error))
         }
+    }
+
+    /// Spends `approval` on `action` for `item`. Fails closed without an approval or an approver.
+    private func consume(_ approval: ParentPINApproval?, for action: DestructiveManageAction, on item: MediaItem) -> Bool {
+        guard let approval, let approver else { return false }
+        return approver.consume(approval, for: action, targetID: DestructiveManageAction.target(for: item))
     }
 
     private func deletionFailureMessage(for error: Error) -> String {

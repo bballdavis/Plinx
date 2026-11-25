@@ -44,12 +44,17 @@ final class MediaDeletionViewModel {
         }
     }
 
-    /// Runs after the confirmation only, on the standing parental unlock. No screen reaches it today; a parent entry
-    /// point must add a fresh PIN before this call (see `MediaManageMenu`).
-    func delete() async {
+    /// The approver of the fresh parent PIN this deletion needs; nil when none was given, which refuses it.
+    var pinApprover: ParentPINApprover? {
+        quickActions.pinApprover
+    }
+
+    /// Runs after the confirmation and the fresh parent PIN (`ParentPINApprover`). Without a valid approval the
+    /// deletion is refused and the confirmation stays as it was.
+    func delete(approval: ParentPINApproval?) async {
         guard case let .ready(impact) = state else { return }
         state = .deleting(impact)
-        switch await quickActions.delete(item) {
+        switch await quickActions.delete(item, approval: approval) {
         case .succeeded: state = .deleted
         case let .failed(message): state = .failed(message: message)
         case .cancelled: state = .ready(impact)

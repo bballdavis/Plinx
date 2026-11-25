@@ -232,7 +232,8 @@ extension ParentalGateView {
 }
 
 #if os(tvOS)
-private struct TvParentalNumberPad: View {
+/// The Siri Remote digit pad of the parental gate, also used by `ParentPINConfirmationView`.
+struct TvParentalNumberPad: View {
     private enum Key: Hashable {
         case digit(Int)
         case delete
@@ -245,6 +246,10 @@ private struct TvParentalNumberPad: View {
     let accessibilityLabel: String
     let onRequestShellNavigationFocus: () -> Void
     let contentFocusRequest: Int
+    /// Prefix of the keys' and entry's accessibility identifiers.
+    var identifierPrefix = "parentalGate"
+    /// Title of the key that submits the entry.
+    var submitTitle = Text("parental.gate.unlock", tableName: "Plinx")
     let onSubmit: () -> Void
 
     @FocusState private var focusedKey: Key?
@@ -263,7 +268,7 @@ private struct TvParentalNumberPad: View {
                 .background(.white.opacity(0.88), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .accessibilityLabel(accessibilityLabel)
                 .accessibilityValue(text.isEmpty ? "Empty" : text)
-                .accessibilityIdentifier("parentalGate.numberEntry")
+                .accessibilityIdentifier("\(identifierPrefix).numberEntry")
 
             LazyVGrid(columns: columns, spacing: 14) {
                 ForEach(keys, id: \.self) { key in
@@ -304,7 +309,7 @@ private struct TvParentalNumberPad: View {
                     Image(systemName: "delete.left.fill")
                         .font(.system(size: 28, weight: .semibold))
                 case .unlock:
-                    Text("parental.gate.unlock", tableName: "Plinx")
+                    submitTitle
                         .font(.system(size: 24, weight: .bold, design: .rounded))
                         .minimumScaleFactor(0.75)
                 }
@@ -349,11 +354,11 @@ private struct TvParentalNumberPad: View {
     private func accessibilityIdentifier(for key: Key) -> String {
         switch key {
         case let .digit(value):
-            return "parentalGate.key.\(value)"
+            return "\(identifierPrefix).key.\(value)"
         case .delete:
-            return "parentalGate.delete"
+            return "\(identifierPrefix).delete"
         case .unlock:
-            return "parentalGate.unlock"
+            return "\(identifierPrefix).unlock"
         }
     }
 }
@@ -407,12 +412,16 @@ private struct TvParentalKeyBody: View {
 }
 #endif
 
-private struct NumberPadEntryField: UIViewRepresentable {
+/// The number-pad field of the parental gate on iPhone and iPad, also used by `ParentPINConfirmationView`.
+struct NumberPadEntryField: UIViewRepresentable {
     @Binding var text: String
     let placeholder: String
     var isSecure: Bool = false
     var maximumDigits: Int? = nil
     var accessibilityLabel: String
+    var identifier = "parentalGate.numberEntry"
+    /// Shows the number pad as soon as the field appears.
+    var focusesOnAppear = false
     var onSubmit: () -> Void = {}
 
     func makeCoordinator() -> Coordinator {
@@ -435,7 +444,7 @@ private struct NumberPadEntryField: UIViewRepresentable {
         textField.placeholder = placeholder
         textField.isSecureTextEntry = isSecure
         textField.accessibilityLabel = accessibilityLabel
-        textField.accessibilityIdentifier = "parentalGate.numberEntry"
+        textField.accessibilityIdentifier = identifier
         textField.addTarget(context.coordinator, action: #selector(Coordinator.textDidChange(_:)), for: .editingChanged)
         #if !os(tvOS)
         let toolbar = UIToolbar()
@@ -450,6 +459,11 @@ private struct NumberPadEntryField: UIViewRepresentable {
         ]
         textField.inputAccessoryView = NumberPadAccessoryView(toolbar: toolbar)
         #endif
+        if focusesOnAppear {
+            DispatchQueue.main.async {
+                textField.becomeFirstResponder()
+            }
+        }
         return textField
     }
 

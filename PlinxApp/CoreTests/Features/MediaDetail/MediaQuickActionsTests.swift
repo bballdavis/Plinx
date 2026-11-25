@@ -36,6 +36,7 @@ struct MediaQuickActionsTests {
         supportsUnmatch: Bool = false,
         supportsAdvancedSettings: Bool = false,
         metadataFields: [MetadataField] = [],
+        approver: ParentPINApprover? = nil,
     ) -> MediaQuickActions {
         MediaQuickActions(
             supportsFavorites: supportsFavorites,
@@ -117,7 +118,17 @@ struct MediaQuickActionsTests {
                     },
                 )
                 : nil,
+            approver: approver,
         )
+    }
+
+    /// An approver over an unlocked gate with a parent PIN, and an approval of `action` on `item`.
+    private func approved(
+        _ action: DestructiveManageAction,
+        on item: MediaItem,
+    ) -> (approver: ParentPINApprover, approval: ParentPINApproval) {
+        let approver = ParentPINTestSupport.makeApprover().approver
+        return (approver, ParentPINTestSupport.approval(from: approver, for: action, targetID: DestructiveManageAction.target(for: item)))
     }
 
     @Test func `manage submenu ends the menu of library managers when the server is reachable`() {
@@ -173,14 +184,64 @@ struct MediaQuickActionsTests {
 
     @Test func `unmatch calls the server and announces the background update`() async {
         let calls = Calls()
-        let actions = makeActions(calls: calls, canManageLibrary: true, supportsUnmatch: true)
+        let movie = makeMedia(type: .movie)
+        let (approver, approval) = approved(.unmatch, on: movie)
+        let actions = makeActions(calls: calls, canManageLibrary: true, supportsUnmatch: true, approver: approver)
 
-        #expect(await actions.unmatch(makeMedia(type: .movie)) == .succeeded)
-        #expect(await actions.unmatch(makeMedia(type: .episode)) == .cancelled)
-        #expect(await makeActions(calls: calls, canManageLibrary: true).unmatch(makeMedia(type: .movie)) == .cancelled)
+        #expect(await actions.unmatch(movie, approval: approval) == .succeeded)
+        let episode = makeMedia(type: .episode)
+        let episodeApproval = ParentPINTestSupport.approval(from: approver, for: .unmatch, targetID: DestructiveManageAction.target(for: episode))
+        #expect(await actions.unmatch(episode, approval: episodeApproval) == .cancelled)
+        #expect(await makeActions(calls: calls, canManageLibrary: true, approver: approver)
+            .unmatch(movie, approval: approval) == .cancelled)
 
         #expect(calls.unmatched == ["item"])
         #expect(calls.updatesStarted == ["item"])
+    }
+
+    @Test func `unmatch and delete without an approval never reach the server`() async {
+        let calls = Calls()
+        let movie = makeMedia(type: .movie)
+        let approver = ParentPINTestSupport.makeApprover().approver
+        let actions = makeActions(
+            calls: calls,
+            canManageLibrary: true,
+            canDelete: true,
+            supportsUnmatch: true,
+            approver: approver,
+        )
+
+        #expect(await actions.unmatch(movie, approval: nil) == .cancelled)
+        #expect(await actions.delete(movie, approval: nil) == .cancelled)
+        // An approval for another action or another title is refused, and spent.
+        let wrongAction = ParentPINTestSupport.approval(from: approver, for: .deleteMedia, targetID: DestructiveManageAction.target(for: movie))
+        #expect(await actions.unmatch(movie, approval: wrongAction) == .cancelled)
+        let otherTitle = ParentPINTestSupport.approval(from: approver, for: .deleteMedia, targetID: "plex:server:other")
+        #expect(await actions.delete(movie, approval: otherTitle) == .cancelled)
+        #expect(calls.unmatched.isEmpty)
+        #expect(calls.deleted.isEmpty)
+    }
+
+    @Test func `quick actions without an approver refuse every approval`() async {
+        let calls = Calls()
+        let movie = makeMedia(type: .movie)
+        let (_, approval) = approved(.deleteMedia, on: movie)
+        let actions = makeActions(calls: calls, canDelete: true)
+
+        #expect(actions.pinApprover == nil)
+        #expect(await actions.delete(movie, approval: approval) == .cancelled)
+        #expect(calls.deleted.isEmpty)
+    }
+
+    @Test func `an approval runs its action once`() async {
+        let calls = Calls()
+        let movie = makeMedia(type: .movie)
+        let (approver, approval) = approved(.deleteMedia, on: movie)
+        let actions = makeActions(calls: calls, canDelete: true, approver: approver)
+
+        #expect(await actions.delete(movie, approval: approval) == .succeeded)
+        #expect(await actions.delete(movie, approval: approval) == .cancelled)
+        #expect(calls.deleted == ["item"])
     }
 
     @Test func `artwork entry follows the kinds the server can change`() {
@@ -249,43 +310,52 @@ struct MediaQuickActionsTests {
 
     @Test func `deletion announces its impact, then deletes and reports the item`() async {
         let calls = Calls()
-        let actions = makeActions(calls: calls, canDelete: true)
+        let series = makeMedia(type: .series)
+        let (approver, approval) = approved(.deleteMedia, on: series)
+        let actions = makeActions(calls: calls, canDelete: true, approver: approver)
 
-        #expect(await actions.prepareDeletion(of: makeMedia(type: .series)) == .ready(.episodes(count: 24)))
-        #expect(await actions.delete(makeMedia(type: .series)) == .succeeded)
+        #expect(await actions.prepareDeletion(of: series) == .ready(.episodes(count: 24)))
+        #expect(await actions.delete(series, approval: approval) == .succeeded)
         #expect(calls.deleted == ["item"])
         #expect(calls.noted == ["item"])
     }
 
     @Test func `deletion is skipped without the right to delete`() async {
         let calls = Calls()
-        let actions = makeActions(calls: calls, canManageLibrary: true)
+        let movie = makeMedia(type: .movie)
+        let (approver, approval) = approved(.deleteMedia, on: movie)
+        let actions = makeActions(calls: calls, canManageLibrary: true, approver: approver)
 
-        #expect(await actions.prepareDeletion(of: makeMedia(type: .movie)) == .cancelled)
-        #expect(await actions.delete(makeMedia(type: .movie)) == .cancelled)
+        #expect(await actions.prepareDeletion(of: movie) == .cancelled)
+        #expect(await actions.delete(movie, approval: approval) == .cancelled)
         #expect(calls.deleted.isEmpty)
     }
 
     @Test func `an item already deleted elsewhere counts as deleted`() async {
         for error: Error in [PlexAPIError.requestFailed(statusCode: 404), JellyfinAPIError.itemUnavailable] {
             let calls = Calls()
-            let actions = makeActions(calls: calls, canDelete: true, deletionError: error)
+            let movie = makeMedia(type: .movie)
+            let (approver, approval) = approved(.deleteMedia, on: movie)
+            let actions = makeActions(calls: calls, canDelete: true, deletionError: error, approver: approver)
 
-            #expect(await actions.delete(makeMedia(type: .movie)) == .succeeded)
+            #expect(await actions.delete(movie, approval: approval) == .succeeded)
             #expect(calls.noted == ["item"])
         }
     }
 
     @Test func `deletion refusals explain the Plex setting or the item right`() async {
         let plexCalls = Calls()
+        let movie = makeMedia(type: .movie)
+        let (approver, approval) = approved(.deleteMedia, on: movie)
         let plex = makeActions(
             calls: plexCalls,
             canDelete: true,
             deletionError: PlexAPIError.requestFailed(statusCode: 403),
+            approver: approver,
         )
         let jellyfin = makeActions(canDelete: true, deletionError: JellyfinAPIError.permissionDenied)
 
-        #expect(await plex.delete(makeMedia(type: .movie))
+        #expect(await plex.delete(movie, approval: approval)
             == .failed(message: String(localized: "media.manage.delete.error.plexDisabled")))
         #expect(await jellyfin.prepareDeletion(of: makeMedia(type: .movie))
             == .failed(message: String(localized: "media.manage.delete.error.forbidden")))

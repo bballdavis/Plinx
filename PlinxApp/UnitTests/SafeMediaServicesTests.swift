@@ -646,15 +646,24 @@ final class SafeMediaServicesTests: XCTestCase {
     func test_manageMenuIsEmptyAndRefusedWhileLocked() async {
         let fixture = Fixture()
         let movie = fixture.provider.allowed
-        let locked = MediaQuickActions(services: fixture.plex)
+        // Even with a parent PIN approval in hand, nothing runs while the content gate is locked.
+        let approver = ParentPINTestSupport.makeApprover().approver
+        let target = DestructiveManageAction.target(for: movie)
+        let locked = MediaQuickActions(services: fixture.plex, approver: approver)
 
         XCTAssertEqual(locked.manageActions(for: movie), [])
         XCTAssertFalse(locked.menuActions(for: movie, canDownload: false, canManage: true).contains(.manage))
         let preparation = await locked.prepareDeletion(of: movie)
         XCTAssertEqual(preparation, .cancelled)
-        let deletion = await locked.delete(movie)
+        let deletion = await locked.delete(
+            movie,
+            approval: ParentPINTestSupport.approval(from: approver, for: .deleteMedia, targetID: target)
+        )
         XCTAssertEqual(deletion, .cancelled)
-        let unmatch = await locked.unmatch(movie)
+        let unmatch = await locked.unmatch(
+            movie,
+            approval: ParentPINTestSupport.approval(from: approver, for: .unmatch, targetID: target)
+        )
         XCTAssertEqual(unmatch, .cancelled)
         let refresh = await locked.refreshMetadata(movie)
         XCTAssertEqual(refresh, .cancelled)
@@ -662,7 +671,9 @@ final class SafeMediaServicesTests: XCTestCase {
         let deletionModel = MediaDeletionViewModel(item: movie, quickActions: locked)
         await deletionModel.load()
         XCTAssertFalse(deletionModel.canDelete, "The deletion confirmation never offers Delete while locked")
-        await deletionModel.delete()
+        await deletionModel.delete(
+            approval: ParentPINTestSupport.approval(from: approver, for: .deleteMedia, targetID: target)
+        )
         XCTAssertNotEqual(deletionModel.state, .deleted)
         XCTAssertEqual(fixture.management.calls, [], "Nothing reached server management while locked")
 

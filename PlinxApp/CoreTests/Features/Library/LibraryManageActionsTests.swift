@@ -20,18 +20,22 @@ struct LibraryManageActionsTests {
         error: Error? = nil,
         supportsAnalyze: Bool = true,
         supportsTrash: Bool = true,
+        approver: ParentPINApprover? = nil,
     ) -> LibraryManageActions {
-        LibraryManageActions(management: LibraryManageActions.Management(
-            supportsAnalyze: supportsAnalyze,
-            supportsTrash: supportsTrash,
-            perform: { action, id in
-                calls.performed.append((action, id))
-                if let error {
-                    throw error
-                }
-            },
-            updateStarted: { calls.updatesStarted.append($0) },
-        ))
+        LibraryManageActions(
+            management: LibraryManageActions.Management(
+                supportsAnalyze: supportsAnalyze,
+                supportsTrash: supportsTrash,
+                perform: { action, id in
+                    calls.performed.append((action, id))
+                    if let error {
+                        throw error
+                    }
+                },
+                updateStarted: { calls.updatesStarted.append($0) },
+            ),
+            approver: approver,
+        )
     }
 
     private func plexLibrary(
@@ -96,10 +100,52 @@ struct LibraryManageActionsTests {
         #expect(calls.performed.isEmpty)
     }
 
+    @Test func `empty trash needs a fresh parent PIN, scan, refresh and analyze do not`() async {
+        let calls = Calls()
+        let approver = ParentPINTestSupport.makeApprover().approver
+        let actions = makeActions(calls: calls, approver: approver)
+        let library = plexLibrary(sectionId: 7)
+
+        #expect(LibraryManageActions.destructiveAction(for: .emptyTrash) == .emptyTrash)
+        for action in [LibraryManageAction.scan, .refreshMetadata, .analyze] {
+            #expect(LibraryManageActions.destructiveAction(for: action) == nil)
+            #expect(await actions.perform(action, on: library) == .succeeded)
+        }
+        #expect(await actions.perform(.emptyTrash, on: library) == .cancelled)
+        let otherLibrary = ParentPINTestSupport.approval(
+            from: approver,
+            for: .emptyTrash,
+            targetID: DestructiveManageAction.target(for: plexLibrary(sectionId: 8)),
+        )
+        #expect(await actions.perform(.emptyTrash, on: library, approval: otherLibrary) == .cancelled)
+        let approval = ParentPINTestSupport.approval(
+            from: approver,
+            for: .emptyTrash,
+            targetID: DestructiveManageAction.target(for: library),
+        )
+        #expect(await actions.perform(.emptyTrash, on: library, approval: approval) == .succeeded)
+        #expect(await actions.perform(.emptyTrash, on: library, approval: approval) == .cancelled)
+        #expect(calls.performed.map(\.0) == [.scan, .refreshMetadata, .analyze, .emptyTrash])
+    }
+
+    @Test func `empty trash without an approver is refused`() async {
+        let calls = Calls()
+        let library = plexLibrary()
+        let otherApprover = ParentPINTestSupport.makeApprover().approver
+        let approval = ParentPINTestSupport.approval(
+            from: otherApprover,
+            for: .emptyTrash,
+            targetID: DestructiveManageAction.target(for: library),
+        )
+
+        #expect(await makeActions(calls: calls).perform(.emptyTrash, on: library, approval: approval) == .cancelled)
+        #expect(calls.performed.isEmpty)
+    }
+
     @Test func `server refusal explains the lost right and announces no update`() async {
         let calls = Calls()
         let outcome = await makeActions(calls: calls, error: PlexAPIError.requestFailed(statusCode: 403))
-            .perform(.emptyTrash, on: plexLibrary())
+            .perform(.scan, on: plexLibrary())
 
         #expect(outcome == .failed(message: String(localized: "media.manage.error.forbidden")))
         #expect(calls.updatesStarted.isEmpty)

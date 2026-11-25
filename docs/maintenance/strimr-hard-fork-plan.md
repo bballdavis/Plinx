@@ -85,8 +85,9 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   "Implementation order"): one section list on every platform, the iPhone
   menu, the iPad sidebar, the restored Apple TV split, the merged Libraries,
   Playback and audio and Accounts pages, and the Youtarr and per-download
-  confirmations. Steps 5 to 7 (the fresh-PIN rule, Manage, docs) remain.
-  Parents cannot reach the Manage menu yet,
+  confirmations. Step 5 landed too: Delete, Unmatch and Empty Trash need a
+  fresh parent PIN, enforced below the views (`ParentPINApprover`). Steps 6
+  and 7 (Manage, docs) remain. Parents cannot reach the Manage menu yet,
   on iOS or tvOS. Its entries exist only while the parental gate is
   unlocked, and the gate unlocks only behind Settings, Manage Downloads and
   the profile picker's management sheet, which cover browsing and lock the

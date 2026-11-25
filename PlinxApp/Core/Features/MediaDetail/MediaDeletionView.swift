@@ -1,12 +1,15 @@
 import SwiftUI
 import PlinxUI
 
-/// Confirms the deletion of a media from the server, with what it removes from the server's disk.
+/// Confirms the deletion of a media from the server, with what it removes from the server's disk, then asks for the
+/// fresh parent PIN in the same modal (decision 6A: confirm, then PIN) before deleting.
 struct MediaDeletionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(ToastCenter.self) private var toasts: ToastCenter?
     @State var viewModel: MediaDeletionViewModel
     var onDeleted: (() -> Void)?
+    /// The parent confirmed the impact and is typing the PIN.
+    @State private var isEnteringPIN = false
     #if os(iOS)
         @State private var contentHeight: CGFloat = 0
         /// The navigation bar and the bottom safe area, which the sheet height includes.
@@ -14,24 +17,42 @@ struct MediaDeletionView: View {
     #endif
 
     var body: some View {
-        TaskModalNavigationView {
-            titledContent
-                .taskModalActions {
-                    Button(role: .destructive, action: delete) {
-                        Text("media.manage.delete.confirm")
-                    }
-                    .disabled(!viewModel.canDelete)
-                } actions: {
-                    Button("common.actions.cancel") { dismiss() }
+        Group {
+            if isEnteringPIN {
+                ParentPINConfirmationView(
+                    approver: viewModel.pinApprover,
+                    action: .deleteMedia,
+                    targetID: DestructiveManageAction.target(for: viewModel.item),
+                    subject: viewModel.item.title,
+                    onCancel: { isEnteringPIN = false },
+                ) { approval in
+                    isEnteringPIN = false
+                    delete(approval: approval)
                 }
+            } else {
+                TaskModalNavigationView {
+                    titledContent
+                        .taskModalActions {
+                            Button(role: .destructive) {
+                                isEnteringPIN = true
+                            } label: {
+                                Text("media.manage.delete.confirm")
+                            }
+                            .disabled(!viewModel.canDelete)
+                            .accessibilityIdentifier("media.manage.delete.confirm")
+                        } actions: {
+                            Button("common.actions.cancel") { dismiss() }
+                        }
+                }
+                #if os(iOS)
+                .presentationDetents(contentHeight > 0 ? [.height(contentHeight + chromeHeight)] : [.medium])
+                #endif
+            }
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 140)
         #endif
-        #if os(iOS)
-        .presentationDetents(contentHeight > 0 ? [.height(contentHeight + chromeHeight)] : [.medium])
-        #endif
-        .interactiveDismissDisabled(isDeleting)
+        .interactiveDismissDisabled(isDeleting || isEnteringPIN)
         .task {
             await viewModel.load()
         }
@@ -99,11 +120,11 @@ struct MediaDeletionView: View {
     }
 
     /// The toast center is read first: once the item is deleted, the view that presented this one can go away.
-    private func delete() {
+    private func delete(approval: ParentPINApproval) {
         let toasts = toasts
         let title = viewModel.item.title
         Task {
-            await viewModel.delete()
+            await viewModel.delete(approval: approval)
             guard viewModel.state == .deleted else { return }
             toasts?.show(Toast(
                 style: .success,
