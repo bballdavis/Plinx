@@ -19,6 +19,8 @@ struct YoutarrSettingsView: View {
     @State private var capabilities: YoutarrCapabilities?
     @State private var connectionTask: Task<Void, Never>?
     @State private var isConfigured = false
+    /// Removing the connection asks first (settings structure, destructive actions).
+    @State private var isConfirmingRemoval = false
     @AppStorage(YoutarrExplorePreference.storageKey)
     private var isExploreEnabled = YoutarrExplorePreference.defaultEnabled
 
@@ -221,7 +223,9 @@ struct YoutarrSettingsView: View {
             }
 
             Section {
-                Button(role: .destructive, action: removeConfiguration) {
+                Button(role: .destructive) {
+                    isConfirmingRemoval = true
+                } label: {
                     Text("youtarr.settings.remove", tableName: "Plinx")
                 }
                     #if os(tvOS)
@@ -229,6 +233,7 @@ struct YoutarrSettingsView: View {
                     .plinxSettingsSingleSurfaceRow()
                     #endif
                     .disabled(isWorking || baseURL.isEmpty)
+                    .accessibilityIdentifier("youtarr.settings.remove")
             } footer: {
                 Text("youtarr.settings.remove.help", tableName: "Plinx")
                     .font(.caption)
@@ -245,6 +250,20 @@ struct YoutarrSettingsView: View {
         }
         .onDisappear {
             cancelConnectionTest()
+        }
+        .alert(
+            Text("youtarr.settings.remove.confirm.title", tableName: "Plinx"),
+            isPresented: $isConfirmingRemoval
+        ) {
+            Button(role: .destructive) {
+                removeConfiguration()
+            } label: {
+                Text("youtarr.settings.remove.confirm.action", tableName: "Plinx")
+            }
+            .accessibilityIdentifier("youtarr.settings.remove.confirm")
+            Button("common.actions.cancel", role: .cancel) {}
+        } message: {
+            Text("youtarr.settings.remove.confirm.message", tableName: "Plinx")
         }
     }
 

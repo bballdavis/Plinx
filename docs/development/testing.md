@@ -451,7 +451,9 @@ Critical user path and rendering checks such as:
   iPhone, as the menu tests are on iPad in regular width), and closing
   Settings relocks the gate (demo mode, unlocked with the sample PIN); the
   Libraries page lists each demo library with its Show toggle and Recommended
-  Rows; and every section renders (captured for review)
+  Rows; every section renders (captured for review); and Youtarr's Remove
+  and the per-download delete in Manage Downloads ask first, with Cancel
+  keeping the connection or the download
 
 ### `PlinxApp/UnitTestsTV/`
 

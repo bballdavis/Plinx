@@ -536,8 +536,8 @@ lists them so nobody restores them by accident.
 | Remove parent PIN | Parental controls | Needs the current PIN (`SetPinView.swift:228-245`) | Keep; the PIN entry is the confirmation |
 | Clear offline cache | Downloads and storage | Dialog (`SettingsStorageView.swift:63-75`) | Keep |
 | Delete other profiles' downloads | Downloads and storage | Dialog (`SettingsStorageView.swift:76-88`) | Keep |
-| Delete one download | Manage Downloads | None (`PlinxDownloadsGridView.swift:783-790`) | Add a confirmation |
-| Remove Youtarr configuration | Requests | None (`YoutarrSettingsView.swift:221`, `:316`) | Add a confirmation |
+| Delete one download | Manage Downloads | None (`PlinxDownloadsGridView.swift:783-790`) | Add a confirmation (done, step 4) |
+| Remove Youtarr configuration | Requests | None (`YoutarrSettingsView.swift:221`, `:316`) | Add a confirmation (done, step 4) |
 | Reset subtitle appearance | Subtitles | None | Keep without one: it resets display choices only, and every value can be set again |
 | Delete from server | Manage; card and detail Manage menus | Impact dialog (`MediaDeletionView`) | Keep, add fresh PIN |
 | Unmatch | Manage; card and detail Manage menus | Alert (`PlinxApp/Core/Features/MediaDetail/MediaManageMenu.swift:245-262`) | Keep, add fresh PIN |
@@ -948,6 +948,9 @@ Status:
   start with a text field (Youtarr, Parent PIN) register no control and fall
   back to Back. None of this has run on an Apple TV runtime yet: it compiles,
   and the Remote tests are updated but unrun.
+- **Step 4 landed.** Youtarr's Remove Configuration and the per-download
+  delete in Manage Downloads (both entry points) ask first, in an alert with
+  Cancel. `SettingsNavigationUITests` covers both on iPhone.
 
 1. **Section model and shells.** `SettingsSection`; `PlinxSettingsView`
    becomes the gated shell with the iPhone section menu and the iPad sidebar;

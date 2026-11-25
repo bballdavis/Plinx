@@ -37,7 +37,7 @@ available. Server-side preparation can continue while Plinx is not active, and
 Plinx resumes monitoring it when the correct server and profile return. The
 parent-gated Manage Downloads screen (the pencil on the Downloads tab, or
 Settings > Downloads and storage) shows storage use and each download's
-quality.
+quality. Deleting a download there asks you to confirm first.
 
 This flow requires Plex Media Server 1.41.9 or newer and a Plex account that is
 permitted to use server downloads/transcoding. A failed item stays on the

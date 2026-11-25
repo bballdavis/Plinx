@@ -66,7 +66,8 @@ which servers it uses), or to the device (the parent PIN).
 - **Accounts and servers**: Plex accounts and Jellyfin servers, which servers
   this profile uses, adding an account, switching and managing profiles, and
   Log Out.
-- **Requests**: the Youtarr connection.
+- **Requests**: the Youtarr connection. Removing it asks you to confirm
+  first, and turns off Explore.
 - **Parental controls**: the parent PIN and, on iPhone and iPad, touch lock.
 - **About and legal**: the app version, open-source licenses, and the
   source, privacy, and support addresses.

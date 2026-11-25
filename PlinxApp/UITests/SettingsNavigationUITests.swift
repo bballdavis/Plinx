@@ -156,7 +156,98 @@ final class SettingsNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.logOut"].exists || app.descendants(matching: .any)["settings.about.version"].exists)
     }
 
+    /// Removing the Youtarr connection asks first; Cancel keeps it (settings structure, destructive actions).
+    func test_youtarrRemove_asksForConfirmation() throws {
+        let app = launchDemoSettings()
+        select("Requests", section: "requests", in: app)
+        let youtarr = app.buttons["settings.youtarr"]
+        XCTAssertTrue(youtarr.waitForExistence(timeout: 10))
+        youtarr.tap()
+
+        let remove = app.buttons["youtarr.settings.remove"]
+        for _ in 0..<6 where !(remove.exists && remove.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(remove.waitForExistence(timeout: 10))
+        guard remove.isEnabled else {
+            throw XCTSkip("The sample library has no Youtarr connection to remove")
+        }
+
+        remove.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Remove must ask first")
+        capture(app, "settings-youtarr-remove-confirmation")
+        alert.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(remove.waitForExistence(timeout: 5))
+        XCTAssertTrue(remove.isEnabled, "Cancel keeps the connection")
+
+        remove.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(
+            app.staticTexts["Youtarr configuration removed."].waitForExistence(timeout: 5),
+            "Confirming removes the connection"
+        )
+    }
+
+    /// Deleting one download from Manage Downloads asks first; Cancel keeps it.
+    func test_manageDownloadsDelete_asksForConfirmation() throws {
+        let app = launchDemoSettings()
+        select("Downloads and storage", section: "downloads", in: app)
+        let manage = app.buttons["settings.downloads.manage"]
+        for _ in 0..<6 where !(manage.exists && manage.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(manage.waitForExistence(timeout: 10))
+        manage.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.downloads.manage.screen"].firstMatch
+                .waitForExistence(timeout: 10),
+            "Manage Downloads opens inside Settings"
+        )
+
+        let deleteButtons = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'downloads.manage.delete.'"))
+        guard deleteButtons.firstMatch.waitForExistence(timeout: 10) else {
+            throw XCTSkip("The sample library lists no downloads to delete")
+        }
+        let delete = deleteButtons.firstMatch
+        let identifier = delete.identifier
+        let countBefore = deleteButtons.count
+
+        delete.tap()
+        let alert = app.alerts.firstMatch
+        let confirm = alert.buttons["Delete Download"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Deleting a download must ask first")
+        capture(app, "settings-manage-downloads-delete-confirmation")
+        alert.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(app.buttons[identifier].waitForExistence(timeout: 5), "Cancel keeps the download")
+        XCTAssertEqual(deleteButtons.count, countBefore)
+
+        app.buttons[identifier].tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: app.buttons[identifier])
+        waitForExpectations(timeout: 10)
+    }
+
     // MARK: - Helpers
+
+    private func select(_ title: String, section: String, in app: XCUIApplication) {
+        let menu = app.buttons["settings.sectionMenu"]
+        if menu.waitForExistence(timeout: 5) {
+            menu.tap()
+            let item = app.buttons[title]
+            XCTAssertTrue(item.waitForExistence(timeout: 5))
+            item.tap()
+        } else {
+            app.descendants(matching: .any)["settings.section.\(section)"].firstMatch.tap()
+        }
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.section.\(section).page"].firstMatch
+                .waitForExistence(timeout: 10)
+        )
+    }
 
     private func launchDemoSettings() -> XCUIApplication {
         let app = XCUIApplication()

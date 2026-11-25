@@ -699,6 +699,9 @@ struct PlinxDownloadsManageView: View {
     /// and navigation bar, instead of in the Downloads tab's own gated sheet.
     var isInSettings = false
 
+    /// The download the parent chose to delete, waiting for confirmation.
+    @State private var downloadPendingDeletion: DownloadItem?
+
     private var profileDownloads: [DownloadItem] {
         DownloadAccessPolicy(downloadManager: downloadManager).filter(downloadManager.sortedOwnedItems)
     }
@@ -743,6 +746,25 @@ struct PlinxDownloadsManageView: View {
             }
         }
         .modifier(ManageChrome(isInSettings: isInSettings, header: manageHeader))
+        // An alert rather than a dialog: it always shows Cancel next to Delete.
+        .alert(
+            Text(downloadPendingDeletion?.metadata.title ?? ""),
+            isPresented: Binding(
+                get: { downloadPendingDeletion != nil },
+                set: { if !$0 { downloadPendingDeletion = nil } }
+            ),
+            presenting: downloadPendingDeletion
+        ) { item in
+            Button(role: .destructive) {
+                Task { await downloadManager.delete(item) }
+            } label: {
+                Text("downloads.manage.delete.confirm.action", tableName: "Plinx")
+            }
+            .accessibilityIdentifier("downloads.manage.delete.confirm")
+            Button("common.actions.cancel", role: .cancel) {}
+        } message: { _ in
+            Text("downloads.manage.delete.confirm.message", tableName: "Plinx")
+        }
         .task {
             // Queued downloads waiting for a connection start as soon as the
             // monitor sees one.
@@ -821,7 +843,7 @@ struct PlinxDownloadsManageView: View {
             }
 
             Button(role: .destructive) {
-                Task { await downloadManager.delete(item) }
+                downloadPendingDeletion = item
             } label: {
                 Image(systemName: "trash")
             }

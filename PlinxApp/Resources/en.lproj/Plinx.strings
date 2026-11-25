@@ -460,3 +460,8 @@
 "settings.actions.decrease" = "Decrease";
 "settings.actions.increase" = "Increase";
 "settings.appearance.banners.section" = "Library Artwork";
+"youtarr.settings.remove.confirm.title" = "Remove Youtarr?";
+"youtarr.settings.remove.confirm.message" = "Plinx forgets the server address and API key on this device and turns off Explore. Videos already on the Youtarr server are not touched.";
+"youtarr.settings.remove.confirm.action" = "Remove";
+"downloads.manage.delete.confirm.message" = "This deletes the download from this device. You can download it again while connected to its server.";
+"downloads.manage.delete.confirm.action" = "Delete Download";
