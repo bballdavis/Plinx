@@ -372,7 +372,9 @@ See `docs/development/ui-testing.md` for structure and device coverage.
 
 App integration logic such as:
 
-- settings behavior
+- settings behavior, including the Settings section order, identifiers and
+  per-platform visibility, and which devices get the iPad sidebar
+  (`SettingsSectionTests`)
 - home/library grouping
 - canonical library-catalog loading and complete movie/TV/Other Videos row projection
 - Other Videos recommendation rows and which rows offer "see all"
@@ -439,6 +441,11 @@ Critical user path and rendering checks such as:
 - the offline Downloads root: the connection banner above the Downloads
   title, no Back button, and a failed retry settling to a usable screen
   (`OfflineDownloadsRootUITests`, through the Debug `offlineDownloads` route)
+- the Settings shells (`SettingsNavigationUITests`): the iPhone section menu
+  lists every section and switches the page, a drill-down hides the menu and
+  returns to the same section, the iPad sidebar selects sections (skipped on
+  iPhone, as the menu tests are on iPad in regular width), and closing
+  Settings relocks the gate (demo mode, unlocked with the sample PIN)
 
 ### `PlinxApp/UnitTestsTV/`
 

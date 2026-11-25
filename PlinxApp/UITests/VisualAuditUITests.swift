@@ -39,10 +39,20 @@ final class VisualAuditUITests: XCTestCase {
         attachScreenshot(name: "parental-gate")
     }
 
+    /// iPhone captures the section menu layout; iPad in regular width captures the sidebar layout.
     func test_captureSettings() {
         launch(screen: "settings")
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 12))
-        attachScreenshot(name: "settings")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.section.kids.page"].firstMatch.waitForExistence(timeout: 12)
+        )
+        let menu = app.buttons["settings.sectionMenu"]
+        if menu.exists {
+            attachScreenshot(name: "settings-iphone-section-menu")
+        } else {
+            XCTAssertTrue(app.descendants(matching: .any)["settings.section.kids"].firstMatch.exists)
+            attachScreenshot(name: "settings-ipad-sidebar")
+        }
     }
 
     func test_captureProfileSwitcher() {

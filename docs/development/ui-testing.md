@@ -126,6 +126,11 @@ unlocked as when Settings presents the picker, so choosing the PIN-protected
 fixture opens its PIN keypad. That gate has no PIN, keeps its attempt counts
 in its own `UserDefaults` suite, and never changes the app's gate.
 
+`settings` shows unlocked Settings without the gate. On iPhone it opens the
+section-menu layout on Kids and content; on iPad in regular width, the sidebar
+layout. `VisualAuditUITests/test_captureSettings` captures whichever layout the
+device shows, and `SettingsNavigationUITests` drives both.
+
 Keep these routes deterministic and free of credentials or personal data.
 When a visual-audit route needs account-backed content, capture loading or
 empty states unless the test explicitly opts into the existing live-test mode.

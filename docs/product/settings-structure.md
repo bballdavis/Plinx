@@ -1,7 +1,9 @@
 # Settings Structure
 
-Design date: 2026-11-25, on `feat/strimr-hard-fork` at `21904d7`. Nothing on
-this page is built yet. It designs one settings structure for iPhone, iPad and
+Design date: 2026-11-25, on `feat/strimr-hard-fork` at `21904d7`. The owner
+accepted every recommendation below as written. Build status is under
+[Implementation order](#implementation-order). It designs one settings
+structure for iPhone, iPad and
 Apple TV, and the parent **Manage** area that the
 [hard-fork plan](../maintenance/strimr-hard-fork-plan.md) lists as P6, "next
 up". Where the design needs an owner decision, it lists the options with a
@@ -903,6 +905,19 @@ Recommendation: **A**.
 ## Implementation order
 
 Each step builds and keeps the gate tests green before the next starts.
+
+Status:
+
+- **Step 1 landed.** `SettingsSection` (`PlinxApp/Views/Settings/SettingsSection.swift`)
+  lists the sections; Manage stays unlisted until step 6
+  (`SettingsSection.isManageAvailable`). `PlinxSettingsView` is the gated
+  shell: the iPhone section menu and the iPad sidebar
+  (`PlinxSettingsShells.swift`) show the section pages in
+  `Views/Settings/Sections/`. Settings opens as a full-screen cover on iPad in
+  regular width; the style is fixed when Settings opens, and the gate in the
+  cover has a close button because a cover cannot be swiped away. Settings
+  draws its own header and close button. Apple TV keeps its single list until
+  step 3.
 
 1. **Section model and shells.** `SettingsSection`; `PlinxSettingsView`
    becomes the gated shell with the iPhone section menu and the iPad sidebar;

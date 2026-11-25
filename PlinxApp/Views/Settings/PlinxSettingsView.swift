@@ -4,40 +4,45 @@ import SwiftUI
 
 /// The Plinx settings screen, protected by a parental gate.
 ///
-/// Everything here is parent-only: content ratings, library visibility, the
-/// player, accounts and servers, profiles, legal notices and Log Out. Upstream's
-/// Settings shells (`SettingsView`, the tvOS settings columns) were not kept, so
-/// playback speed, external players, trackers and Seerr integrations never
-/// appear.
+/// Everything here is parent-only. One gated container and one access lease
+/// hold the whole tree, and the layouts (`PlinxSettingsShells.swift`, the
+/// Apple TV split) only arrange the same section pages
+/// (`SettingsSectionPage`), listed by `SettingsSection`. Upstream's Settings
+/// shells were not kept, so playback speed, external players, trackers and
+/// Seerr integrations never appear.
 struct PlinxSettingsView: View {
     @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
     private let bypassGateForTesting: Bool
     private let contentFocusRequest: Int
     private let onRequestShellNavigationFocus: () -> Void
+    private let onClose: (() -> Void)?
 
+    /// - Parameters:
+    ///   - isUnlocked: Debug UI-test routes only; skips the gate.
+    ///   - onClose: closes Settings through the presenting shell, which
+    ///     relocks the gate. `nil` shows no close button.
     init(
         isUnlocked: Bool = false,
         contentFocusRequest: Int = 0,
-        onRequestShellNavigationFocus: @escaping () -> Void = {}
+        onRequestShellNavigationFocus: @escaping () -> Void = {},
+        onClose: (() -> Void)? = nil
     ) {
         bypassGateForTesting = isUnlocked
         self.contentFocusRequest = contentFocusRequest
         self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
+        self.onClose = onClose
     }
 
     var body: some View {
         if bypassGateForTesting || parentalAccessCoordinator.isUnlocked {
-            settingsContent
+            SettingsBody(
+                contentFocusRequest: contentFocusRequest,
+                onRequestShellNavigationFocus: onRequestShellNavigationFocus,
+                onClose: onClose
+            )
         } else {
             ParentalGateView(onAllowed: {})
         }
-    }
-
-    private var settingsContent: some View {
-        SettingsBody(
-            contentFocusRequest: contentFocusRequest,
-            onRequestShellNavigationFocus: onRequestShellNavigationFocus
-        )
     }
 }
 
@@ -46,16 +51,18 @@ struct PlinxSettingsView: View {
 private struct SettingsBody: View {
     let contentFocusRequest: Int
     let onRequestShellNavigationFocus: () -> Void
+    let onClose: (() -> Void)?
 
-    @Environment(SettingsManager.self) private var settingsManager
     @Environment(LibraryStore.self) private var libraryStore
-    @Environment(SessionManager.self) private var sessionManager
     @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
 
-    #if !os(tvOS)
-    @Environment(DownloadManager.self) private var downloadManager
-    @AppStorage("plinx.babyLockEnabled") private var babyLockEnabled = false
-    #endif
+    @State private var accessLease = PlinxSettingsAccessLease()
+    /// Kids and content every time Settings opens (decision 3A).
+    @State private var section = SettingsSection.first
+
+    #if os(tvOS)
+    @Environment(SettingsManager.self) private var settingsManager
+    @Environment(SessionManager.self) private var sessionManager
     @AppStorage(PlinxSafetyPreferences.maxMovieRatingKey)
     private var maxMovieRatingRaw = PlinxSafetyPreferences.defaultMovieRating.rawValue
     @AppStorage(PlinxSafetyPreferences.maxTVRatingKey)
@@ -63,26 +70,14 @@ private struct SettingsBody: View {
     @AppStorage(PlinxSafetyPreferences.excludeUnratedKey) private var excludeUnrated = true
     @AppStorage(PlinxNavigationPreference.showSearchInMainNavigationStorageKey)
     private var showSearchInMainNavigation = PlinxNavigationPreference.defaultShowSearchInMainNavigation
-
     @State private var isPresentingProfileSwitcher = false
     @State private var isConfirmingSignOut = false
     @State private var isSigningOut = false
-    @State private var accessLease = PlinxSettingsAccessLease()
-    #if os(tvOS)
     @FocusState private var isFirstSettingFocused: Bool
     @State private var contentFocusGeneration = 0
+    #else
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
-
-    private var maxVolumeBinding: Binding<Double> {
-        Binding(
-            get: { Double(settingsManager.playback.maxVolumePercent) },
-            set: { settingsManager.setMaxVolumePercent(Int($0.rounded())) }
-        )
-    }
-
-    private var youtarrConfigurationStore: YoutarrConfigurationStore {
-        DemoFixtureBootstrap.isActive ? DemoPreferences.youtarrStore : YoutarrConfigurationStore()
-    }
 
     var body: some View {
         platformContent
@@ -91,6 +86,15 @@ private struct SettingsBody: View {
                     try? await libraryStore.loadLibraries()
                 }
             }
+            .onAppear {
+                accessLease.hold(parentalAccessCoordinator)
+            }
+    }
+
+    @ViewBuilder
+    private var platformContent: some View {
+        #if os(tvOS)
+        tvSettingsContent
             .sheet(isPresented: $isPresentingProfileSwitcher) {
                 NavigationStack {
                     ProfileSwitcherView(
@@ -112,391 +116,40 @@ private struct SettingsBody: View {
             } message: {
                 Text(verbatim: ProfileSwitcherView.logoutMessage)
             }
-            .onAppear {
-                accessLease.hold(parentalAccessCoordinator)
-            }
+        #else
+        if PlinxSettingsLayoutPolicy.usesSidebar(
+            isPad: UIDevice.current.userInterfaceIdiom == .pad,
+            horizontalSizeClass: horizontalSizeClass
+        ) {
+            PlinxSettingsSplitShell(
+                selection: $section,
+                sections: SettingsSection.visible(),
+                onClose: onClose
+            )
+        } else {
+            PlinxSettingsPhoneShell(
+                selection: $section,
+                sections: SettingsSection.visible(),
+                onClose: onClose
+            )
+        }
+        #endif
     }
 
-    @ViewBuilder
-    private var platformContent: some View {
-        #if os(tvOS)
-        tvSettingsContent
-        #else
-        iOSSettingsContent
-        #endif
+    #if os(tvOS)
+    private var youtarrConfigurationStore: YoutarrConfigurationStore {
+        DemoFixtureBootstrap.isActive ? DemoPreferences.youtarrStore : YoutarrConfigurationStore()
     }
 
     private func signOut() {
         guard !isSigningOut else { return }
         isSigningOut = true
         Task {
-            #if os(tvOS)
             await PlinxSignOut.signOut(
                 sessionManager: sessionManager,
                 parentalAccess: parentalAccessCoordinator
             )
-            #else
-            await PlinxSignOut.signOut(
-                sessionManager: sessionManager,
-                downloadManager: downloadManager,
-                parentalAccess: parentalAccessCoordinator
-            )
-            #endif
             isSigningOut = false
-        }
-    }
-
-    // MARK: - iPhone and iPad
-
-    #if !os(tvOS)
-    private var iOSSettingsContent: some View {
-        List {
-            contentSection
-            appearanceSection
-            downloadsSection
-            ratingSection
-            audioSafetySection
-            playerSection
-            touchProtectionSection
-            accountsSection
-            legalSection
-            signOutSection
-        }
-        .navigationTitle(Text("tabs.settings", tableName: "Plinx"))
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(Color.appBackground.ignoresSafeArea())
-        .plinxSettingsChrome(handlesExit: false)
-        .disabled(isSigningOut)
-    }
-
-    private var contentSection: some View {
-        Section {
-            NavigationLink(destination: VisibleLibrariesView()) {
-                Label {
-                    Text("settings.libraries.title", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "square.grid.2x2.fill")
-                }
-            }
-            .accessibilityIdentifier("settings.libraries")
-            NavigationLink(destination: HomeScreenSettingsView()) {
-                Label {
-                    Text("settings.homescreen.title", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "house.fill")
-                }
-            }
-            NavigationLink(destination: LibraryViewsSettingsView()) {
-                Label {
-                    Text("settings.libraryViews.title", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "rectangle.3.group.fill")
-                }
-            }
-            NavigationLink(destination: YoutarrSettingsView(configurationStore: youtarrConfigurationStore)) {
-                Label {
-                    Text("youtarr.settings.title", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "sparkles.tv")
-                }
-            }
-            .accessibilityIdentifier("settings.youtarr")
-            Toggle(isOn: $showSearchInMainNavigation) {
-                Label {
-                    Text("settings.navigation.showSearchInMainNavigation", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "magnifyingglass")
-                }
-            }
-        } header: {
-            Text("settings.content.section", tableName: "Plinx")
-        }
-    }
-
-    private var appearanceSection: some View {
-        Section {
-            NavigationLink(destination: AppearanceSettingsView()) {
-                Label {
-                    Text("settings.appearance.title", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "paintpalette.fill")
-                        .foregroundStyle(Color.accentColor)
-                }
-            }
-        } header: {
-            Text("settings.appearance.section", tableName: "Plinx")
-        }
-    }
-
-    private var downloadsSection: some View {
-        Section {
-            NavigationLink(destination: SettingsDownloadsView()) {
-                Label {
-                    Text("settings.downloads.title", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "arrow.down.circle.fill")
-                }
-            }
-            NavigationLink {
-                SettingsStorageView()
-                    .navigationBarTitleDisplayMode(.large)
-                    .background(Color.appBackground.ignoresSafeArea())
-                    .plinxSettingsChrome()
-            } label: {
-                Label {
-                    Text("settings.storage.title")
-                } icon: {
-                    Image(systemName: "internaldrive.fill")
-                }
-            }
-            .accessibilityIdentifier("settings.storage")
-        } header: {
-            Text("settings.downloads.title", tableName: "Plinx")
-        }
-    }
-
-    private var ratingSection: some View {
-        Section {
-            Picker(selection: $maxMovieRatingRaw) {
-                ForEach(PlinxRating.movieRatings, id: \.rawValue) { rating in
-                    Text(rating.rawValue).tag(rating.rawValue)
-                }
-            } label: {
-                Text("settings.safety.movie.rating.title", tableName: "Plinx")
-            }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("settings.rating.movie")
-
-            Picker(selection: $maxTVRatingRaw) {
-                ForEach(PlinxRating.tvRatings, id: \.rawValue) { rating in
-                    Text(rating.rawValue).tag(rating.rawValue)
-                }
-            } label: {
-                Text("settings.safety.tv.rating.title", tableName: "Plinx")
-            }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("settings.rating.tv")
-
-            Toggle(isOn: $excludeUnrated) {
-                Label {
-                    Text("settings.safety.excludeUnrated.title", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "nosign")
-                }
-            }
-        } header: {
-            Text("settings.safety.title", tableName: "Plinx")
-        } footer: {
-            Text("settings.safety.excludeUnrated.description", tableName: "Plinx")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var audioSafetySection: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    Label {
-                        Text("settings.safety.maxVolume.title", tableName: "Plinx")
-                    } icon: {
-                        Image(systemName: "speaker.wave.2.fill")
-                    }
-
-                    Spacer()
-
-                    Text("\(settingsManager.playback.maxVolumePercent)%")
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-
-                Slider(value: maxVolumeBinding, in: 0 ... 100, step: 5)
-                    .accessibilityLabel(
-                        Text("settings.safety.maxVolume.title", tableName: "Plinx")
-                    )
-            }
-            .padding(.vertical, 4)
-        } header: {
-            Text("settings.safety.audio.section", tableName: "Plinx")
-        } footer: {
-            Text("settings.safety.maxVolume.description", tableName: "Plinx")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var playerSection: some View {
-        Section {
-            NavigationLink(destination: PlinxPlaybackSettingsView()) {
-                Label {
-                    Text("settings.playback.title")
-                } icon: {
-                    Image(systemName: "play.rectangle.fill")
-                }
-            }
-            .accessibilityIdentifier("settings.playback")
-            NavigationLink(destination: PlinxAudioSettingsView()) {
-                Label {
-                    Text("settings.playback.audio.title")
-                } icon: {
-                    Image(systemName: "speaker.wave.3.fill")
-                }
-            }
-            .accessibilityIdentifier("settings.audio")
-            NavigationLink(destination: PlinxSubtitleSettingsView()) {
-                Label {
-                    Text("settings.playback.subtitles.title")
-                } icon: {
-                    Image(systemName: "captions.bubble.fill")
-                }
-            }
-            .accessibilityIdentifier("settings.subtitles")
-        } header: {
-            Text(verbatim: PlinxSettingsCopy.playerSection)
-        } footer: {
-            Text(verbatim: PlinxSettingsCopy.playerFooter)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var touchProtectionSection: some View {
-        Section {
-            Toggle(isOn: $babyLockEnabled) {
-                Label {
-                    Text("settings.safety.touchlock.title", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "lock.fill")
-                }
-            }
-            NavigationLink(destination: SetPinView()) {
-                Label {
-                    Text("settings.parentalPIN.title", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "key.fill")
-                }
-            }
-            .accessibilityIdentifier("settings.parentalPIN")
-        } header: {
-            Text("settings.safety.touchlock.section", tableName: "Plinx")
-        } footer: {
-            Text("settings.safety.touchlock.description", tableName: "Plinx")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var accountsSection: some View {
-        Section {
-            NavigationLink(destination: PlinxAccountsSettingsView()) {
-                Label {
-                    Text("settings.accounts.title")
-                } icon: {
-                    Image(systemName: "server.rack")
-                }
-            }
-            .accessibilityIdentifier("settings.accounts")
-
-            Button {
-                isPresentingProfileSwitcher = true
-            } label: {
-                Label {
-                    Text("settings.profile.switch", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "person.2.fill")
-                }
-            }
-            .accessibilityIdentifier("settings.profile.switch")
-        } header: {
-            Text(verbatim: PlinxSettingsCopy.accountsSection)
-        } footer: {
-            Group {
-                if DemoFixtureBootstrap.isActive {
-                    Text("settings.demo.profile", tableName: "Plinx")
-                } else {
-                    Text(verbatim: PlinxSettingsCopy.accountsFooter)
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-        .disabled(DemoFixtureBootstrap.isActive)
-    }
-
-    private var legalSection: some View {
-        Section {
-            Link(destination: OpenSourceLicense.strimr.url) {
-                Label {
-                    Text("settings.about.strimr", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "chevron.left.forwardslash.chevron.right")
-                }
-            }
-            .foregroundStyle(.primary)
-
-            Link(destination: PlinxSettingsLinks.plinxSource) {
-                Label {
-                    Text("settings.about.plinx", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "chevron.left.forwardslash.chevron.right")
-                }
-            }
-            .foregroundStyle(.primary)
-
-            NavigationLink(destination: PlinxLicensesSettingsView()) {
-                Label {
-                    Text("settings.licenses.title")
-                } icon: {
-                    Image(systemName: "doc.text.fill")
-                }
-            }
-            .accessibilityIdentifier("settings.licenses")
-
-            Link(destination: PlinxSettingsLinks.privacyPolicy) {
-                Label {
-                    Text("settings.about.privacy", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "hand.raised.fill")
-                }
-            }
-            .foregroundStyle(.primary)
-
-            Link(destination: PlinxSettingsLinks.support) {
-                Label {
-                    Text("settings.about.support", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "questionmark.circle.fill")
-                }
-            }
-            .foregroundStyle(.primary)
-        } header: {
-            Text("settings.about.title", tableName: "Plinx")
-        } footer: {
-            Text("settings.about.description", tableName: "Plinx")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var signOutSection: some View {
-        Section {
-            Button(role: .destructive) {
-                isConfirmingSignOut = true
-            } label: {
-                HStack {
-                    Label {
-                        Text("common.actions.logOut", tableName: "Plinx")
-                    } icon: {
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                    }
-                    if isSigningOut {
-                        Spacer()
-                        ProgressView()
-                    }
-                }
-            }
-            .accessibilityIdentifier("settings.logOut")
         }
     }
     #endif

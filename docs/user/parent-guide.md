@@ -32,6 +32,13 @@ above your limits. Opening one lists only the titles your limits allow.
 
 ## Family settings
 
+Settings is organized in sections. On iPhone, choose a section from the menu
+under the Settings title; on iPad, Settings fills the screen and lists the
+sections in a sidebar. Settings always opens on **Kids and content**, so the
+rating limits come first. The sections are Kids and content, Playback and
+audio, Subtitles, Appearance, Downloads and storage (iPhone and iPad),
+Accounts and servers, Requests, Parental controls, and About and legal.
+
 Protected settings can control:
 
 - visible libraries for each profile, and the home-screen arrangement;

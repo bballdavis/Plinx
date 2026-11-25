@@ -70,25 +70,16 @@ extension RootTabView {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .sheet(isPresented: $showSettings) {
-            Group {
-                if parentalAccessCoordinator.isUnlocked {
-                    NavigationStack {
-                        PlinxSettingsView()
-                            .toolbar(.hidden, for: .navigationBar)
-                            .safeAreaInset(edge: .top, spacing: 0) {
-                                settingsHeaderRow
-                            }
-                    }
-                } else {
-                    ParentalGateView {
-                        // The coordinator owns the authorization state. This
-                        // closure exists so UI-test and future presentation
-                        // layers can react without bypassing that state.
-                    }
-                }
-            }
-            .presentationDetents([.large])
+        // Settings is a sheet on iPhone and in compact width, and a
+        // full-screen cover on iPad in regular width, where the sidebar layout
+        // needs the room (settings structure, decision 2A). The style is
+        // fixed when Settings opens, so resizing never swaps presentations.
+        .sheet(isPresented: settingsSheetBinding) {
+            settingsPresentationContent
+                .presentationDetents([.large])
+        }
+        .fullScreenCover(isPresented: settingsCoverBinding) {
+            settingsPresentationContent
         }
         #endif
     }
@@ -383,9 +374,20 @@ extension RootTabView {
             #if os(tvOS)
             settingsExitDestination = nil
             #endif
-            parentalAccessCoordinator.lock()
-            showSettings = true
+            openSettings()
         }
+    }
+
+    /// Opens Settings behind a freshly locked gate.
+    func openSettings() {
+        parentalAccessCoordinator.lock()
+        #if !os(tvOS)
+        settingsUsesFullScreenCover = PlinxSettingsLayoutPolicy.usesSidebar(
+            isPad: UIDevice.current.userInterfaceIdiom == .pad,
+            horizontalSizeClass: horizontalSizeClass
+        )
+        #endif
+        showSettings = true
     }
 
     func closeSettings() {
@@ -454,27 +456,62 @@ extension RootTabView {
         #endif
     }
 
+    #if os(tvOS)
     var settingsHeaderRow: some View {
-        #if os(tvOS)
         Color.clear
             .frame(height: PlinxTVShellMetrics.contentClearance + 12)
             .accessibilityHidden(true)
-        #else
-        HStack(spacing: 12) {
-            Text("tabs.settings".plinxLocalized)
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.white.opacity(0.95))
-            Spacer()
-            PlinxChromeButton(systemImage: "xmark") {
-                closeSettings()
-            }
-            .accessibilityIdentifier("settings.close")
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-        #endif
     }
+    #else
+    var settingsSheetBinding: Binding<Bool> {
+        Binding(
+            get: { showSettings && !settingsUsesFullScreenCover },
+            set: { isPresented in
+                if !isPresented {
+                    closeSettings()
+                }
+            }
+        )
+    }
+
+    var settingsCoverBinding: Binding<Bool> {
+        Binding(
+            get: { showSettings && settingsUsesFullScreenCover },
+            set: { isPresented in
+                if !isPresented {
+                    closeSettings()
+                }
+            }
+        )
+    }
+
+    /// The gate, then Settings. Settings draws its own header with the one
+    /// close button; the gate gets a close button only in the full-screen
+    /// cover, which cannot be swiped away.
+    var settingsPresentationContent: some View {
+        Group {
+            if parentalAccessCoordinator.isUnlocked {
+                PlinxSettingsView(onClose: closeSettings)
+            } else {
+                ParentalGateView {
+                    // The coordinator owns the authorization state. This
+                    // closure exists so UI-test and future presentation
+                    // layers can react without bypassing that state.
+                }
+                .overlay(alignment: .topTrailing) {
+                    if settingsUsesFullScreenCover {
+                        PlinxChromeButton(systemImage: "xmark") {
+                            closeSettings()
+                        }
+                        .accessibilityIdentifier("settings.close")
+                        .padding(.horizontal, LayoutMetrics.pageMargin)
+                        .padding(.top, 8)
+                    }
+                }
+            }
+        }
+    }
+    #endif
 
     func scrollingHeaderContent(
         title: String,
@@ -515,8 +552,7 @@ extension RootTabView {
             chromeButtonSize: chromeButtonSize,
             onSearch: { handleTabSelection(.search) },
             onSettings: {
-                parentalAccessCoordinator.lock()
-                showSettings = true
+                openSettings()
             }
         )
     }

@@ -537,9 +537,8 @@ extension PlinxContentView {
             #if os(tvOS)
             AppleTVSettingsNavigationUITestHarness()
             #else
-            NavigationStack {
-                PlinxSettingsView(isUnlocked: true)
-            }
+            // The settings shells own their navigation containers.
+            PlinxSettingsView(isUnlocked: true)
             #endif
         #if os(tvOS)
         case "settingsNavigation":

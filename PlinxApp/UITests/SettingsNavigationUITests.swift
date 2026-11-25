@@ -1,0 +1,159 @@
+import XCTest
+
+/// The Settings shells on iPhone and iPad (docs/product/settings-structure.md, "Layouts"): the iPhone section menu
+/// lists every section and switches the page, drill-downs stay inside their section, the iPad sidebar selects
+/// sections, and closing Settings relocks the parental gate.
+final class SettingsNavigationUITests: XCTestCase {
+    /// Sections listed on iPhone and iPad, in order, until Manage lands.
+    private let sectionTitles = [
+        "Kids and content", "Playback and audio", "Subtitles", "Appearance", "Downloads and storage",
+        "Accounts and servers", "Requests", "Parental controls", "About and legal",
+    ]
+
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func test_sectionMenu_listsEverySectionAndSwitchesThePage() throws {
+        let app = launchSettingsRoute()
+        let menu = app.buttons["settings.sectionMenu"]
+        guard menu.waitForExistence(timeout: 15) else {
+            throw XCTSkip("This device shows the sidebar layout")
+        }
+        XCTAssertTrue(page(.kids, in: app).waitForExistence(timeout: 10), "Settings opens on Kids and content")
+        XCTAssertEqual(menu.value as? String, "Kids and content")
+
+        menu.tap()
+        for title in sectionTitles {
+            XCTAssertTrue(app.buttons[title].waitForExistence(timeout: 5), "The section menu should list \(title)")
+        }
+        XCTAssertFalse(app.buttons["Manage"].exists, "Manage is not listed until it is built")
+        capture(app, "settings-section-menu-open")
+
+        app.buttons["Subtitles"].tap()
+        XCTAssertTrue(page(.subtitles, in: app).waitForExistence(timeout: 10), "Choosing Subtitles shows its page")
+        XCTAssertEqual(menu.value as? String, "Subtitles")
+        XCTAssertFalse(page(.kids, in: app).exists)
+    }
+
+    func test_drillDown_staysInsideItsSectionAndHidesTheMenu() throws {
+        let app = launchSettingsRoute()
+        let menu = app.buttons["settings.sectionMenu"]
+        guard menu.waitForExistence(timeout: 15) else {
+            throw XCTSkip("This device shows the sidebar layout")
+        }
+        let home = app.buttons["settings.home"]
+        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        home.tap()
+
+        XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 10), "A subpage shows Back")
+        XCTAssertFalse(menu.isHittable, "The section menu never jumps sections from a subpage")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertEqual(menu.value as? String, "Kids and content", "Back returns to the same section")
+    }
+
+    func test_iPadSidebar_selectsSections() throws {
+        let app = launchSettingsRoute()
+        let sidebarRow = app.descendants(matching: .any)["settings.section.appearance"].firstMatch
+        guard sidebarRow.waitForExistence(timeout: 15), !app.buttons["settings.sectionMenu"].exists else {
+            throw XCTSkip("This device shows the section menu layout")
+        }
+        XCTAssertTrue(page(.kids, in: app).waitForExistence(timeout: 10), "Settings opens on Kids and content")
+        capture(app, "settings-ipad-sidebar")
+
+        sidebarRow.tap()
+        XCTAssertTrue(page(.appearance, in: app).waitForExistence(timeout: 10))
+
+        app.descendants(matching: .any)["settings.section.about"].firstMatch.tap()
+        XCTAssertTrue(page(.about, in: app).waitForExistence(timeout: 10))
+    }
+
+    /// The real shell in demo mode: open Settings through the gate, close it, and the gate asks again.
+    func test_closingSettings_relocksTheGate() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        app.launch()
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["home.hub.moviesAndTV"].waitForExistence(timeout: 30),
+            "Demo mode should open Home"
+        )
+        let settingsButton = app.buttons["home.header.settings"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10), "Demo Home should show the Settings button")
+        settingsButton.tap()
+        XCTAssertTrue(app.staticTexts["parentalGate.title"].waitForExistence(timeout: 10), "Settings opens behind the gate")
+        unlockGate(app)
+
+        XCTAssertTrue(page(.kids, in: app).waitForExistence(timeout: 10), "Unlocking shows Settings")
+        let close = app.buttons["settings.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
+
+        settingsButton.tap()
+        XCTAssertTrue(
+            app.staticTexts["parentalGate.title"].waitForExistence(timeout: 10),
+            "Reopening Settings must ask the gate again"
+        )
+        XCTAssertFalse(page(.kids, in: app).exists)
+    }
+
+    // MARK: - Helpers
+
+    private enum Section: String {
+        case kids, subtitles, appearance, about
+    }
+
+    private func page(_ section: Section, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["settings.section.\(section.rawValue).page"].firstMatch
+    }
+
+    private func launchSettingsRoute() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_SCREEN"] = "settings"
+        app.launch()
+        return app
+    }
+
+    /// The demo library's parent PIN (`DemoPreferences`), or the math challenge when no PIN is set.
+    private func unlockGate(_ app: XCUIApplication) {
+        let pinField = app.secureTextFields["parentalGate.numberEntry"]
+        let challenge = app.staticTexts["parentalGate.challenge"]
+        XCTAssertTrue(
+            pinField.waitForExistence(timeout: 5) || challenge.exists,
+            "Settings opens behind the PIN or the math challenge"
+        )
+        if pinField.exists {
+            pinField.tap()
+            pinField.typeText("2468")
+        } else {
+            let operands = challenge.label
+                .split(whereSeparator: { !$0.isNumber })
+                .compactMap { Int($0) }
+            XCTAssertEqual(operands.count, 2, "Unexpected challenge: \(challenge.label)")
+            let field = app.textFields.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap()
+            field.typeText(String(operands.reduce(1, *)))
+        }
+        let unlock = app.buttons["parentalGate.unlock"]
+        if unlock.exists, unlock.isHittable {
+            unlock.tap()
+        } else {
+            app.buttons["Done"].firstMatch.tap()
+        }
+    }
+
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

@@ -265,7 +265,7 @@ struct PlinxSubtitleSettingsView: View {
     var body: some View {
         let viewModel = SettingsViewModel(settingsManager: settingsManager)
 
-        List {
+        PlinxSettingsPage(section: .subtitles) {
             Section {
                 SubtitleAppearancePreview(appearance: settingsManager.playback.subtitleAppearance)
                     .frame(height: 180)
@@ -369,7 +369,5 @@ struct PlinxSubtitleSettingsView: View {
                 #endif
             }
         }
-        .plinxSettingsListPage(title: Text("settings.playback.subtitles.title"))
-        .accessibilityIdentifier("settings.subtitles.screen")
     }
 }

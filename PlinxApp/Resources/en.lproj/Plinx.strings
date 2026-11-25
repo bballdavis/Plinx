@@ -422,3 +422,22 @@
 "player.video.fit.action" = "Fit video";
 "player.video.fill.action" = "Fill screen";
 "player.video.fill.hint" = "Fill covers the screen and crops the edges of the video.";
+
+/* Settings — structure (docs/product/settings-structure.md) */
+"settings.section.kids" = "Kids and content";
+"settings.section.playback" = "Playback and audio";
+"settings.section.subtitles" = "Subtitles";
+"settings.section.appearance" = "Appearance";
+"settings.section.downloads" = "Downloads and storage";
+"settings.section.accounts" = "Accounts and servers";
+"settings.section.requests" = "Requests";
+"settings.section.manage" = "Manage";
+"settings.section.parental" = "Parental controls";
+"settings.section.about" = "About and legal";
+"settings.sectionMenu.label" = "Settings section";
+"settings.kids.libraries.section" = "Libraries";
+"settings.kids.home.section" = "Home";
+"settings.kids.navigation.section" = "Navigation";
+"settings.playback.limits.section" = "Limits";
+"settings.requests.youtarr.footer" = "Connect a Youtarr server to show its videos in Explore. Plinx checks Youtarr permissions and content ratings before showing anything.";
+"settings.parental.pin.footer" = "Without a PIN, Settings asks a grown-up math question instead.";

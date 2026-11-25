@@ -114,7 +114,8 @@ final class DesignBaselineUITests: XCTestCase {
         capture("baseline-downloads-grid")
     }
 
-    /// Settings root and the Playback subpage, the frozen settings layout on iPhone.
+    /// Settings on iPhone: the first section, the Playback and audio section chosen from the section menu, and one of
+    /// its subpages.
     func test_baseline_settingsRootAndSubpage() {
         let app = XCUIApplication()
         app.launchArguments += ["--ui-testing", "--disable-animations"]
@@ -122,22 +123,28 @@ final class DesignBaselineUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 15), "Settings root should render")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.section.kids.page"].firstMatch.waitForExistence(timeout: 10),
+            "Settings should open on Kids and content"
+        )
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capture("baseline-settings-root")
 
+        let menu = app.buttons["settings.sectionMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), "iPhone Settings should show the section menu")
+        menu.tap()
+        let playbackSection = app.buttons["Playback and audio"]
+        XCTAssertTrue(playbackSection.waitForExistence(timeout: 5))
+        playbackSection.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.section.playback.page"].firstMatch.waitForExistence(timeout: 10),
+            "Choosing Playback and audio should show its page"
+        )
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capture("baseline-settings-playback-section")
+
         let playback = app.descendants(matching: .any)["settings.playback"].firstMatch
-        var scrolls = 0
-        while !playback.exists && scrolls < 4 {
-            app.swipeUp()
-            scrolls += 1
-        }
-        if !playback.exists {
-            let hierarchy = XCTAttachment(string: app.debugDescription)
-            hierarchy.name = "baseline-settings-hierarchy"
-            hierarchy.lifetime = .keepAlways
-            add(hierarchy)
-        }
-        XCTAssertTrue(playback.waitForExistence(timeout: 10), "The Playback row should be in Settings")
+        XCTAssertTrue(playback.waitForExistence(timeout: 10), "The Playback row should be in its section")
         playback.tap()
         let playbackScreen = app.descendants(matching: .any)["settings.playback.screen"].firstMatch
         let playbackTitle = app.navigationBars["Playback"].firstMatch

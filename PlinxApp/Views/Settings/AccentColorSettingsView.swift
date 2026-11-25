@@ -53,19 +53,15 @@ struct AppearanceSettingsView: View {
     }
 
     var body: some View {
-        List {
+        PlinxSettingsPage(section: .appearance) {
             Section {
-                NavigationLink(destination: AccentColorSettingsView()) {
-                    Label {
-                        Text("settings.accent.title", tableName: "Plinx")
-                    } icon: {
-                        Image(systemName: "paintpalette.fill")
-                            .foregroundStyle(Color.accentColor)
-                    }
+                PlinxSettingsLink(
+                    Text("settings.accent.title", tableName: "Plinx"),
+                    systemImage: "paintpalette.fill",
+                    identifier: "settings.accentColor"
+                ) {
+                    AccentColorSettingsView()
                 }
-                #if os(tvOS)
-                .plinxSettingsListButton()
-                #endif
             } footer: {
                 Text("settings.appearance.description", tableName: "Plinx")
                     .font(.caption)
@@ -204,16 +200,6 @@ struct AppearanceSettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(Text("settings.appearance.title", tableName: "Plinx"))
-        #if os(tvOS)
-        .listStyle(.plain)
-        #else
-        .navigationBarTitleDisplayMode(.large)
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        #endif
-        .background(Color.appBackground.ignoresSafeArea())
-        .plinxSettingsChrome()
     }
 }
 

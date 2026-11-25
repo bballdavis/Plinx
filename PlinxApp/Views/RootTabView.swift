@@ -32,6 +32,11 @@ struct RootTabView: View {
     /// the player can reload that server's home.
     @State var playedServer: ServerIdentity?
     @State var showSettings = false
+    #if !os(tvOS)
+    /// Fixed when Settings opens: a full-screen cover on iPad in regular width.
+    @State var settingsUsesFullScreenCover = false
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    #endif
     @State var youtarrExploreConfiguration: YoutarrConfiguration?
     @State var isYoutarrConfigured = false
     @State var selectedQuickActionMedia: MediaDisplayItem?
