@@ -69,8 +69,6 @@ struct PlayerView: View {
     @State private var activeAdjustmentBar: PlayerAdjustmentBar?
     @State private var showsPlaybackStatistics = false
     @FocusState private var focusedPlayerSurface: PlayerFocusTarget?
-    /// Plinx draws its own branded buffering indicator above the player and turns this one off.
-    private let showsBufferingOverlay: Bool
     /// Final playback check (kid safety): every item is checked right before it loads, including next
     /// episodes, queue picks and SharePlay hand-offs. A refusal stops playback and closes the player.
     private let isPlaybackAuthorized: @MainActor (MediaItem) -> Bool
@@ -96,13 +94,11 @@ struct PlayerView: View {
     init(
         viewModel: PlayerViewModel,
         onExit: @escaping () -> Void,
-        showsBufferingOverlay: Bool = true,
         isPlaybackAuthorized: @escaping @MainActor (MediaItem) -> Bool = { ContentSafetyGate.shared.isAllowed($0) },
         onViewModelChange: @escaping @MainActor (PlayerViewModel) -> Void = { _ in },
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onExit = onExit
-        self.showsBufferingOverlay = showsBufferingOverlay
         self.isPlaybackAuthorized = isPlaybackAuthorized
         self.onViewModelChange = onViewModelChange
     }
@@ -559,10 +555,6 @@ struct PlayerView: View {
                     }
             }
 
-            if showsBufferingOverlay, viewModel.isBuffering || isRecoveringServerAccess {
-                bufferingOverlay
-            }
-
             if showsPlaybackStatistics, !isShowingInfoPanel {
                 PlaybackStatisticsOverlay(controller: playerController, viewModel: viewModel)
                     .padding(.top, controlsVisible ? PlayerControlsMetrics.statisticsTopInset : 0)
@@ -660,24 +652,6 @@ struct PlayerView: View {
 
     private var showsQueueTab: Bool {
         viewModel.hasNavigableQueue && viewModel.artworkServices != nil
-    }
-
-    private var bufferingOverlay: some View {
-        VStack {
-            Spacer()
-
-            HStack(spacing: 8) {
-                ProgressView()
-                    .progressViewStyle(.circular)
-                    .tint(.white)
-
-                Text("player.status.buffering")
-                    .font(.facts.weight(.semibold))
-                    .foregroundStyle(.textPrimary)
-                    .videoTextShadow()
-            }
-        }
-        .padding(.bottom, 20)
     }
 
     @ViewBuilder

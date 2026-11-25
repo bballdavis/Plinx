@@ -492,8 +492,9 @@ Pure logic tests for safety-critical and domain behavior:
 
 Component and layout verification:
 
-- logic and layout tests: token values (`Tokens/TokenTests`), glass fallbacks
-  and card focus geometry (`Surfaces/SurfaceTests`), button behavior
+- logic and layout tests: token values (`Tokens/TokenTests`), glass fallbacks,
+  card focus geometry, the focus styles, the Apple TV row surface and the video
+  scrims (`Surfaces/SurfaceTests`), button behavior
   (`Surfaces/ButtonStyleTests`), and card and state rules
 - snapshot tests, one suite per shared piece: the media card as the app draws
   it (`MovieCard_`, `TVCard_`, `ClipCard_`, `ContinueWatching_`,
@@ -548,6 +549,12 @@ App integration logic such as:
 - when the session root repeats work after a locked or offline launch, and
   when Apple TV shows the connection recovery card
   (`PlinxSessionRecoveryTests`)
+- one design system (`BrandingAssetsTests`): token values and contrast, the
+  app-wide source scan, and `test_playerOverlaysDrawWithPlinxUI`, which keeps
+  the player overlays and panels (everything in the player folders but the
+  frozen chrome, Live TV and the Debug harnesses) free of system button
+  styles, white and primary opacities, materials, font sizes, literal corner
+  radii and spinners
 
 #### Manual check: launch on a locked device
 

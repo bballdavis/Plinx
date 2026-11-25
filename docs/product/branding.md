@@ -1340,6 +1340,15 @@ draws with the PlinxUI tokens, surfaces and button roles. The Debug
 - **Player Settings sheet (iPhone and iPad).** A system list like Settings;
   its version rows draw their title and detail in `textPrimary` and
   `textSecondary`.
+- **Buffering.** `PlinxVideoBufferingOverlay`, the playback loading beacon, is
+  the player's only buffering indicator; upstream's spinner is gone.
+
+The frozen chrome keeps its own literals, and so do the parts that follow the
+parent's subtitle appearance settings (subtitle text, its caption box and the
+preview's stand-in video) and the black behind video.
+`BrandingAssetsTests.test_playerOverlaysDrawWithPlinxUI` fails if a player
+overlay takes a system button style, a white or primary opacity, a material, a
+font size, a literal corner radius or a spinner again.
 
 ## Content Cards And Media Tiles
 
@@ -1559,8 +1568,11 @@ Changes in these files usually imply a branding review:
 Run these when branding, theme, assets, or branded shell behavior changes:
 
 - `PlinxApp/UnitTests/BrandingAssetsTests.swift`: asset names and bundle
-  lookups, the asset catalog, token values and contrast, radii, and the source
-  scan that keeps one design system and Debug-only branding hooks
+  lookups, the asset catalog, token values and contrast, radii, the source
+  scan that keeps one design system and Debug-only branding hooks, and the
+  scan that keeps the player overlays on PlinxUI
+- `PlinxApp/UITests/PlayerOverlayCaptureUITests.swift`: every player overlay
+  and panel in portrait and landscape, for screen-by-screen comparison
 - `PlinxApp/UITests/BrandingUITests.swift`: the parental PIN and gate, home and
   app-transition loading, content loading, the home header, sign-in, the
   loading and state galleries, the `designGallery` button roles and media card,

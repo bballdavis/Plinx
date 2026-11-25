@@ -852,6 +852,34 @@ and system styles, one area per change:
 - **Tests:** the area's UI tests and screenshots, plus the frozen-surface
   comparison in every change.
 
+**Area 4 landed (2026-11-25):** the player overlays and panels draw only with
+PlinxUI ([branding](branding.md#player-overlays-and-panels)). PlinxUI gained
+`PlinxVideoScrim` (the controls, info-panel and pause-screen gradients, with
+their old values), `plinxRowSurface` and `PlinxFocusSurfaceStyle.tvButton`
+(the focus `PlinxButtonStyle` already drew on Apple TV) and the
+`tileGlyph` and `tileGlyphProminent` type roles of the touch remote.
+`PlayerPromptCard` was already on `PlinxButtonStyle` (step 5); the sync and
+zoom bars' Done and reset, which still showed the native Apple TV plate, now
+are too, and their repeat buttons and the Apple TV Settings and subtitle
+appearance rows lost their white focus plate for the Plinx row and focus
+surface the track panel had. The info panel's close and restart are chips, the
+queue's Now Playing and the current chapter's mark use the badge tokens, and
+chapter thumbnails show the card placeholder rather than a spinner. Deleted
+with no caller: the queue's drawer layout (with `PlayerQueueView`'s bordered
+button), upstream's round `PlayerControlButtonStyle` (iOS had no caller and
+Apple TV excluded it for a same-named replacement) and the upstream
+buffering spinner, which Plinx always turned off. The new Debug
+`playerOverlays` route and `PlayerOverlayCaptureUITests` capture each overlay,
+and `BrandingAssetsTests.test_playerOverlaysDrawWithPlinxUI` keeps the area
+free of the literals it removed. Left on purpose: the frozen chrome and the
+indicator dot it draws on Tracks; subtitle text, its caption box and the
+appearance preview's stand-in video, which follow the parent's subtitle
+settings; system text styles where no role has the same size on Apple TV;
+the black behind video and the tabletop halves; the iOS reset glyph, which
+also sits in the Settings audio offset row; and the player Settings sheet's
+system list. The Apple TV changes are compiled, not run (no tvOS runtime);
+they are in the owner's Apple TV Remote pass in the fork plan.
+
 ### Step 9: Delete leftovers and update the docs
 
 - Delete what remains of `Core/Views/Theme`. `ThemeExtensions.swift` shrinks

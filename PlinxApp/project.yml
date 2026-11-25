@@ -230,7 +230,6 @@ targets:
           - "Features/MediaDetail/DetailPlaybackCard.swift"
           - "Features/MediaDetail/DetailRoundActionLabel.swift"
           - "Features/MediaDetail/SeasonEpisodeComponents.swift"
-          - "Features/Player/Controls/PlayerControlButtonStyle.swift"
           - "Features/Player/DoubleTapSeek.swift"
           - "Features/Player/PlayerLayoutMode.swift"
           - "Features/Settings/SubtitleAppearanceSections.swift"

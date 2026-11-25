@@ -45,7 +45,7 @@ app on upstream `0235d27` and settled each patch as follows.
 | No playback-speed control (`8d9412a`) | Speed pickers, the player's rate plumbing and the `defaultPlaybackRate` setting are deleted; `PlayerController` always plays at 1x. An upstream speed change has nothing to port onto |
 | Volume cap (`24d9689`) | `PlaybackSettings.maxVolumePercent` (same JSON key, default 70), `PlayerController.maximumVolume`, re-applied around every engine load; the player volume follows the cap until something sets it |
 | SharePlay presentation capability (`3ffa298`, plan 10) | `\.sharePlayPresentationPolicy`, now defaulting to `.hidden` so it fails closed |
-| Buffering overlay switch (`9cf6cf0`) | `showsBufferingOverlay` on both player wrappers |
+| Buffering overlay switch (`9cf6cf0`) | Superseded: Plinx always turned upstream's buffering spinner off, so the spinner and the switch are deleted (design-system consolidation, step 8). `PlinxVideoBufferingOverlay` is the player's only buffering indicator |
 | Local playback state (`75052bd`, part) | Downloaded files never show the buffering spinner |
 | Clip queue continuation (`bc3fdca`, plan 01) | A finished clip continues the queue like a movie |
 | Download integrity and index recovery (`1ef6a7b`, plan 07) | `DownloadIntegrityValidator`; `DownloadManager` never overwrites an unreadable index and drops damaged entries one by one |

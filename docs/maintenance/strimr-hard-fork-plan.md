@@ -152,7 +152,11 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
      servers, and Delete, Unmatch and Empty Trash ask for a fresh PIN; in
      Discover, focus moves through the chips, the rows, a Seerr title page
      and **Ask a grown-up**, and Back returns to the row. Run
-     `ManageTVUITests` there too.
+     `ManageTVUITests` there too. In the player, focus moves through the
+     Settings menu and its submenus, the audio and subtitle panels, subtitle
+     appearance, the sync and zoom bars (a held step button repeats) and the
+     Up Next and sleep-timer prompts, each focused control showing the Plinx
+     ring and never the white plate.
   4. **Turn it on.** Once 1 to 3 pass, set
      `PlinxFeatureFlags.seerrKidRequestsInRelease` to `true` in
      `PlinxApp/App/PlinxFeatureFlags.swift`: that one constant ships Seerr to
@@ -257,8 +261,8 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
     are deleted. The branding accessibility hooks are Debug-only
     (`plinxDesignSemantic(_:)`), and the Debug `designGallery` route covers
     every button role and the shared card. Step 8 (restyling the absorbed
-    screens by area) has iOS media detail and the Apple TV cast row done; the
-    player overlays and panels, downloads and offline, the tvOS library
+    screens by area) has iOS media detail, the Apple TV cast row and the
+    player overlays and panels done; downloads and offline, the tvOS library
     filters, toasts, task sheets, Manage sheets and the profile and settings
     subpages remain;
   - the design work and the Seerr kid flow are on one branch: the Seerr,
