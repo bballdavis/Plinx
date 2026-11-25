@@ -80,7 +80,13 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   (`f2542cdf`). Confirm on a real Jellyfin library, where unrated episodes are
   common, that a normal family still sees episodes. Read Jellyfin's parental
   policy.
-- **Parent tools (P6), next up.** Parents cannot reach the Manage menu yet,
+- **Parent tools (P6), in progress.** The settings structure's steps 1 to 4
+  have landed ([settings structure](../product/settings-structure.md),
+  "Implementation order"): one section list on every platform, the iPhone
+  menu, the iPad sidebar, the restored Apple TV split, the merged Libraries,
+  Playback and audio and Accounts pages, and the Youtarr and per-download
+  confirmations. Steps 5 to 7 (the fresh-PIN rule, Manage, docs) remain.
+  Parents cannot reach the Manage menu yet,
   on iOS or tvOS. Its entries exist only while the parental gate is
   unlocked, and the gate unlocks only behind Settings, Manage Downloads and
   the profile picker's management sheet, which cover browsing and lock the
@@ -526,7 +532,7 @@ The durations are estimates, not commitments.
 | P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; UI and focus test runs pending |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
 | P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Not started; Seerr is off for kids |
-| P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Partly: Manage is parent-only at the boundary and settings use one Plinx tree; the kid-mode UI test is written (run pending); no parent entry point reaches Manage on either platform; per-action PIN open |
+| P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Partly: settings structure steps 1 to 4 landed (sections, shells, merges, confirmations); Manage is parent-only at the boundary; no parent entry point reaches Manage on either platform yet; per-action PIN open |
 | P7 | Shrink pass | Items above closed or ticketed | ~1 week, then ongoing | Partly; see Status |
 | P8 | Live TV allowlist, filtered Top Shelf, in-app approvals | Separate privacy and safety review | Later | Later |
 
