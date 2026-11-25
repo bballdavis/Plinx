@@ -34,6 +34,17 @@ public extension Font {
         #endif
     }
 
+    /// Glyph of a large touch-remote tile, such as the tabletop player's transport. The tiles have a fixed size, so
+    /// their glyphs do too.
+    static var tileGlyph: Font {
+        .system(size: 30, weight: .bold)
+    }
+
+    /// The play and pause glyph of the touch remote, the tile a hand finds first.
+    static var tileGlyphProminent: Font {
+        .system(size: 44, weight: .black)
+    }
+
     /// Title of a full-width list row, such as a library item or a folder in list mode.
     static var rowTitle: Font {
         #if os(tvOS)

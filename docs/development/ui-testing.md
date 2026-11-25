@@ -133,6 +133,12 @@ the app also receives `--ui-testing`:
 - `playerTracks`: on Apple TV the track selection panel; on iPhone and iPad
   the player's real Tracks button and menu with fixture audio and subtitle
   tracks
+- `playerOverlays` (iPhone and iPad): one production player overlay or panel,
+  chosen by `PLINX_PLAYER_OVERLAY` (`pauseScreen`, `upNext`,
+  `sleepTimerPrompt`, `infoPanel`, `chapters`, `queue`, `offsetBar`,
+  `subtitleAppearance` or `feedback`), with fixture media over a stand-in video
+  frame. Its services belong to a server that was never connected, so artwork
+  shows the card placeholder and nothing reaches the network
 - `quickActions`
 - `libraryLoading`
 - `selectServer`

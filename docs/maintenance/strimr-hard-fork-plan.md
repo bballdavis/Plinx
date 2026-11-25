@@ -152,7 +152,11 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
      servers, and Delete, Unmatch and Empty Trash ask for a fresh PIN; in
      Discover, focus moves through the chips, the rows, a Seerr title page
      and **Ask a grown-up**, and Back returns to the row. Run
-     `ManageTVUITests` there too.
+     `ManageTVUITests` there too. In the player, focus moves through the
+     Settings menu and its submenus, the audio and subtitle panels, subtitle
+     appearance, the sync and zoom bars (a held step button repeats) and the
+     Up Next and sleep-timer prompts, each focused control showing the Plinx
+     ring and never the white plate.
   4. **Turn it on.** Once 1 to 3 pass, set
      `PlinxFeatureFlags.seerrKidRequestsInRelease` to `true` in
      `PlinxApp/App/PlinxFeatureFlags.swift`: that one constant ships Seerr to
@@ -257,10 +261,10 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
     are deleted. The branding accessibility hooks are Debug-only
     (`plinxDesignSemantic(_:)`), and the Debug `designGallery` route covers
     every button role and the shared card. Step 8 (restyling the absorbed
-    screens by area) has areas 1 to 3 and 5 done (media detail, the Apple TV
-    cast row, the hub, person and playlist pages, downloads and offline, and
-    everything else reachable outside the player), and lone glyphs take
-    `IconSize` tokens; the player overlays and panels (area 4) remain;
+    screens by area) has all five areas done (media detail, the Apple TV
+    cast row, the hub, person and playlist pages, the player overlays and
+    panels, downloads and offline, and everything else reachable outside the
+    player), and lone glyphs take `IconSize` tokens;
   - the design work and the Seerr kid flow are on one branch: the Seerr,
     Discover, Search, My asks and Youtarr screens draw only with PlinxUI
     tokens and components (Video Details' request uses `PlinxButtonStyle`,

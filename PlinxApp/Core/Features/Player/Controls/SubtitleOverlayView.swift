@@ -526,7 +526,7 @@ struct SubtitleAppearancePreview: View {
                 .padding(.bottom, bottomPadding(height: geometry.size.height))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
         .accessibilityLabel("settings.playback.subtitles.preview.title")
     }
 

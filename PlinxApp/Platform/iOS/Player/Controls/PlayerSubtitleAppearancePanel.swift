@@ -17,10 +17,12 @@ struct PlayerSubtitleAppearancePanel: View, Equatable {
         VStack(spacing: 0) {
             HStack {
                 Text("player.settings.subtitles.appearance")
-                    .font(.headline)
+                    .font(.rowTitle)
+                    .foregroundStyle(.textPrimary)
                 Spacer()
                 Button("common.actions.done", action: onClose)
-                    .fontWeight(.semibold)
+                    .buttonStyle(.plinx(.primary, width: .fit))
+                    .controlSize(.small)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
@@ -31,7 +33,7 @@ struct PlayerSubtitleAppearancePanel: View, Equatable {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.overlay))
+        .plinxGlass(.video, in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
         .environment(\.colorScheme, .dark)
     }
 }

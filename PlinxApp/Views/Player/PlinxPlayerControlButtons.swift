@@ -1,10 +1,9 @@
 import SwiftUI
 import PlinxUI
 
-// iOS player buttons with Plinx chrome. Core's `PlayerIconButton` and
-// `PlayPauseButton` (the round glass upstream buttons) stay available for the
-// tabletop layout; the Plinx controls use the larger rounded-square
-// `PlinxPlayerSeekButton` and `PlinxPlayPauseButton` below.
+// iOS player buttons with Plinx chrome: the rounded-square
+// `PlinxPlayerSeekButton` and `PlinxPlayPauseButton` below. The tabletop layout
+// draws its own tiles with `PlinxButtonStyle`.
 
 private struct PlinxPlayerControlMetrics {
     let scale: CGFloat

@@ -3,7 +3,6 @@ import SwiftUI
 struct PlayerWrapper: View {
     let viewModel: PlayerViewModel
     let onExit: () -> Void
-    let showsBufferingOverlay: Bool
     let isPlaybackAuthorized: @MainActor (MediaItem) -> Bool
     let onViewModelChange: @MainActor (PlayerViewModel) -> Void
 
@@ -12,13 +11,11 @@ struct PlayerWrapper: View {
     init(
         viewModel: PlayerViewModel,
         onExit: @escaping () -> Void,
-        showsBufferingOverlay: Bool = true,
         isPlaybackAuthorized: @escaping @MainActor (MediaItem) -> Bool = { ContentSafetyGate.shared.isAllowed($0) },
         onViewModelChange: @escaping @MainActor (PlayerViewModel) -> Void = { _ in },
     ) {
         self.viewModel = viewModel
         self.onExit = onExit
-        self.showsBufferingOverlay = showsBufferingOverlay
         self.isPlaybackAuthorized = isPlaybackAuthorized
         self.onViewModelChange = onViewModelChange
     }
@@ -27,7 +24,6 @@ struct PlayerWrapper: View {
         PlayerView(
             viewModel: viewModel,
             onExit: onExit,
-            showsBufferingOverlay: showsBufferingOverlay,
             isPlaybackAuthorized: isPlaybackAuthorized,
             onViewModelChange: onViewModelChange,
         )

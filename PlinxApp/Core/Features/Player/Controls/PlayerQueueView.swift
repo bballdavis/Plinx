@@ -1,19 +1,12 @@
 import SwiftUI
 import PlinxUI
 
-enum PlayerQueueLayout {
-    case carousel
-    case drawer
-}
-
 @MainActor
 struct PlayerQueueView: View {
     let items: [PlaybackQueueItem]
     let currentIndex: Int
     let services: MediaServices
-    let layout: PlayerQueueLayout
     let onSelect: (Int) -> Void
-    let onClose: () -> Void
     var showsCarouselHeader = true
     var focusesCurrentItemOnAppear = true
 
@@ -22,15 +15,6 @@ struct PlayerQueueView: View {
     #endif
 
     var body: some View {
-        switch layout {
-        case .carousel:
-            carousel
-        case .drawer:
-            drawer
-        }
-    }
-
-    private var carousel: some View {
         VStack(alignment: .leading, spacing: 14) {
             if showsCarouselHeader {
                 HStack(spacing: 10) {
@@ -50,7 +34,7 @@ struct PlayerQueueView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: carouselItemSpacing) {
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            queueItemButton(item: item, index: index, layout: .carousel)
+                            queueItemButton(item: item, index: index)
                         }
                     }
                     .padding(.horizontal, carouselContentHorizontalPadding)
@@ -81,52 +65,10 @@ struct PlayerQueueView: View {
         #endif
     }
 
-    private var drawer: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                Label("player.queue.title", systemImage: "list.bullet.rectangle")
-                    .font(.sectionTitle)
-
-                Spacer()
-
-                Button("common.actions.close", systemImage: "xmark", action: onClose)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel(String(localized: "player.queue.close"))
-            }
-
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 12) {
-                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            queueItemButton(item: item, index: index, layout: .drawer)
-                        }
-                    }
-                }
-                .onAppear {
-                    scrollToCurrentItem(with: proxy, anchor: .top)
-                }
-            }
-        }
-        .padding(22)
-        .frame(minWidth: 360, idealWidth: 420, maxWidth: 480, maxHeight: .infinity, alignment: .top)
-        .foregroundStyle(.textPrimary)
-        .plinxGlass(.video, in: Rectangle())
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(.strokeSubtle)
-                .frame(width: 1)
-        }
-    }
-
     @ViewBuilder
-    private func queueItemButton(
-        item: PlaybackQueueItem,
-        index: Int,
-        layout: PlayerQueueLayout,
-    ) -> some View {
+    private func queueItemButton(item: PlaybackQueueItem, index: Int) -> some View {
         #if os(tvOS)
-            itemView(item: item, index: index, layout: layout, isFocused: focusedItemID == item.id)
+            itemView(item: item, index: index, isFocused: focusedItemID == item.id)
                 .focusable()
                 .focused($focusedItemID, equals: item.id)
                 .onTapGesture {
@@ -134,26 +76,16 @@ struct PlayerQueueView: View {
                 }
                 .accessibilityAddTraits(.isButton)
         #else
-            let button = Button {
+            Button {
                 onSelect(index)
             } label: {
-                itemView(item: item, index: index, layout: layout, isFocused: false)
+                itemView(item: item, index: index, isFocused: false)
             }
-            switch layout {
-            case .carousel:
-                button.buttonStyle(.plinxCard(cornerRadius: Radius.card))
-            case .drawer:
-                button.buttonStyle(.plain)
-            }
+            .buttonStyle(.plinxCard(cornerRadius: Radius.card))
         #endif
     }
 
-    private func itemView(
-        item: PlaybackQueueItem,
-        index: Int,
-        layout: PlayerQueueLayout,
-        isFocused: Bool,
-    ) -> some View {
+    private func itemView(item: PlaybackQueueItem, index: Int, isFocused: Bool) -> some View {
         PlayerQueueItemView(
             item: item,
             position: index + 1,
@@ -162,7 +94,6 @@ struct PlayerQueueView: View {
             isPlayed: index < currentIndex,
             isFocused: isFocused,
             services: services,
-            layout: layout,
         )
     }
 
@@ -219,25 +150,19 @@ struct PlayerQueueItemView: View {
     let isPlayed: Bool
     let isFocused: Bool
     let services: MediaServices
-    let layout: PlayerQueueLayout
 
     private var media: MediaItem {
         item.media
     }
 
     private var cardWidth: CGFloat {
-        switch layout {
-        case .carousel:
-            #if os(iOS)
-                190
-            #elseif os(tvOS)
-                280
-            #else
-                220
-            #endif
-        case .drawer:
-            150
-        }
+        #if os(iOS)
+            190
+        #elseif os(tvOS)
+            280
+        #else
+            220
+        #endif
     }
 
     private var artworkWidth: CGFloat {
@@ -271,29 +196,14 @@ struct PlayerQueueItemView: View {
             )
     }
 
-    @ViewBuilder
     private var content: some View {
-        switch layout {
-        case .carousel:
-            VStack(alignment: .leading, spacing: LayoutMetrics.cardLabelSpacing) {
-                artwork
-                    .plinxCardFocus(isFocused: isFocused, cornerRadius: Radius.card)
-                details
-            }
-            .frame(width: cardWidth, alignment: .leading)
-            .contentShape(Rectangle())
-        case .drawer:
-            HStack(alignment: .top, spacing: 12) {
-                artwork
-                details
-            }
-            .padding(9)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                isCurrent ? Color.surfaceRaised : .surfaceSubtle,
-                in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous),
-            )
+        VStack(alignment: .leading, spacing: LayoutMetrics.cardLabelSpacing) {
+            artwork
+                .plinxCardFocus(isFocused: isFocused, cornerRadius: Radius.card)
+            details
         }
+        .frame(width: cardWidth, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private var details: some View {
@@ -346,16 +256,17 @@ struct PlayerQueueItemView: View {
             ),
         )
         .frame(width: artworkWidth, height: artworkHeight)
-        .mediaArtworkStyle(layout == .carousel ? .standard : .compact)
+        .mediaArtworkStyle(.standard)
         .overlay(alignment: .topLeading) {
             if isCurrent {
+                // A card badge in the selection accent, like the one prominent request status.
                 Text("player.queue.current")
                     .font(.badge)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(.selectionAccent)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
-                    .background(.white, in: Capsule())
-                    .padding(8)
+                    .background(.badgeBackground, in: Capsule(style: .continuous))
+                    .padding(PlinxCardMetrics.badgeInset)
             }
         }
     }

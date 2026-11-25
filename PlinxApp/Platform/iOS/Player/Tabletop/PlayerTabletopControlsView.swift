@@ -198,7 +198,7 @@ struct PlayerTabletopControlsView: View {
                 accessibilityLabel: isPaused
                     ? String(localized: "common.actions.play")
                     : String(localized: "common.actions.pause"),
-                font: .system(size: 44, weight: .black),
+                font: .tileGlyphProminent,
                 action: actions.onPlayPause,
             )
 
@@ -260,7 +260,7 @@ struct PlayerTabletopControlsView: View {
         Button(action: interacting(actions.onToggleLock)) {
             VStack(spacing: 12) {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 34, weight: .semibold))
+                    .font(.tileGlyph)
                 Text("player.controls.touchLock.unlock")
                     .font(.rowTitle)
                     .multilineTextAlignment(.center)
@@ -299,7 +299,7 @@ struct PlayerTabletopControlsView: View {
     private func transportTile(
         systemName: String,
         accessibilityLabel: String,
-        font: Font = .system(size: 30, weight: .bold),
+        font: Font = .tileGlyph,
         action: @escaping () -> Void,
     ) -> some View {
         Button(action: interacting(action)) {

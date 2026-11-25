@@ -103,11 +103,11 @@ struct TrackSelectionRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(.textPrimary)
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.textSecondary)
                     }
                 }
 

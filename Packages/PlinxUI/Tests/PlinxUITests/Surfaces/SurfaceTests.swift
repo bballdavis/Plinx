@@ -87,5 +87,46 @@ struct GlassRoleTests {
         #expect(style.focusedFillOpacity == 0.14)
         #expect(style.resolvedScale(isFocused: true, reduceMotion: false) == 1)
     }
+
+    @Test func buttonFocusStyleIsTheCalmDefaultWithALightFill() {
+        let style = PlinxFocusSurfaceStyle.tvButton(cornerRadius: 12)
+        #expect(style.focusedScale == PlinxFocusSurfaceStyle.calmPremium.focusedScale)
+        #expect(style.focusedShadowRadius == PlinxFocusSurfaceStyle.calmPremium.focusedShadowRadius)
+        #expect(style.cornerRadius == 12)
+        #expect(style.focusedFillOpacity == 0.12)
+    }
+}
+
+struct RowSurfaceTests {
+    /// The Apple TV player's track panel drew these values before the row surface took them over.
+    @Test func selectedRowKeepsTheTrackPanelAccent() {
+        #expect(PlinxRowSurfaceMetrics.selectedFillOpacity == 0.14)
+        #expect(PlinxRowSurfaceMetrics.selectedStrokeOpacity == 0.5)
+        #expect(PlinxRowSurfaceMetrics.selectedStrokeWidth == 1.5)
+        #expect(PlinxRowSurfaceMetrics.strokeWidth == 1)
+    }
+}
+
+struct VideoScrimTests {
+    /// The controls scrims sit behind the frozen player chrome (`PlayerControlsBackground`), so they keep the values
+    /// the chrome was frozen with.
+    @Test func controlsScrimsKeepTheFrozenChromeValues() {
+        #expect(PlinxVideoScrimMetrics.controlsTopOpacity == 0.55)
+        #expect(PlinxVideoScrimMetrics.controlsBottomOpacity == 0.7)
+    }
+
+    @Test func panelAndPauseScrimsKeepTheirOpacities() {
+        #expect(PlinxVideoScrimMetrics.panelOpacity == 0.75)
+        #expect(PlinxVideoScrimMetrics.panelEndOpacity == 0.9)
+        #expect(PlinxVideoScrimMetrics.pauseDimOpacity == 0.35)
+        #expect(PlinxVideoScrimMetrics.pauseCornerOpacity == 0.85)
+        #expect(PlinxVideoScrimMetrics.pauseCornerMidOpacity == 0.5)
+    }
+
+    @Test func pauseDimIsBlack() {
+        let resolved = PlinxVideoScrim.pauseDim.resolve(in: EnvironmentValues())
+        #expect(resolved.red == 0 && resolved.green == 0 && resolved.blue == 0)
+        #expect(abs(Double(resolved.opacity) - 0.35) < 0.004)
+    }
 }
 #endif

@@ -36,6 +36,8 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxHairline.swift` (the one-pixel `strokeSubtle` rule between
   rows and under the search bar; never a system `Divider` tinted over)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift` (glass roles and variants)
+- `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxVideoScrim.swift` (the dark gradients drawn straight on video)
+- `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxRowSurface.swift` (the plate of a selectable Apple TV list row)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxCardFocus.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Mascot/PlinxLoadingStateView.swift`
@@ -311,8 +313,14 @@ Two focus treatments exist, both in `Packages/PlinxUI/Sources/PlinxUI/Surfaces`:
 
 - `plinxFocusSurface(isSelected:isFocused:style:)` for buttons, rows and chips:
   the gradient ring, an optional accent fill and a restrained scale.
-  `PlinxFocusSurfaceStyle.calmPremium` is the default; `.tvSettings(cornerRadius:)`
+  `PlinxFocusSurfaceStyle.calmPremium` is the default; `.tvButton(cornerRadius:)`
+  adds a 12% accent fill for Apple TV buttons (every `PlinxButtonStyle` role and
+  chip, and controls that must draw their own button body); `.tvSettings(cornerRadius:)`
   is the Settings variant (no scale, accent fill 14%).
+- `plinxRowSurface(isSelected:cornerRadius:)` is the plate under a selectable
+  Apple TV list row, such as the player's panels: `surfaceSolid` with a
+  `strokeSubtle` hairline, or, while selected, a 14% accent fill with a 1.5-point
+  accent 50% outline. Focus goes on top with `.tvSettings`.
 - `plinxCardFocus(isFocused:cornerRadius:)` for media artwork, the only card
   focus on Apple TV: a 4-point accent ring just outside the artwork, an accent
   glow and a 1.08 scale, applied to the artwork only. Whole-card buttons use
@@ -527,6 +535,8 @@ lift, never the label's opacity.
 | `heroTitle` | `.largeTitle.bold()` | 56 bold | hero brand moments, detail titles |
 | `sectionTitle` | `.title3.bold()` | 30 bold | rail and section titles, such as Home's rows |
 | `tileTitle` | `.title2.bold()` | 38 bold | prompt and panel titles |
+| `tileGlyph` | 30 bold | 30 bold | glyphs of the fixed-size touch-remote tiles |
+| `tileGlyphProminent` | 44 black | 44 black | the touch remote's play and pause glyph |
 | `rowTitle` | `.headline` | 30 semibold | list and settings rows |
 | `cardTitle` | `.subheadline.weight(.semibold)` | 24 semibold | media card titles |
 | `cardMetadata` | `.caption` | 20 | card support text |
@@ -673,7 +683,14 @@ for chrome and controls, black 88% for panels and video. Video glass is also
 opaque black 88% on Apple TV HD and the first Apple TV 4K, which drop frames
 when glass samples video (`DeviceCapabilities.prefersOpaqueVideoOverlays`).
 Text drawn straight on video, with no surface behind it, uses
-`videoTextShadow()`.
+`videoTextShadow()`. The dark gradients behind such text are `PlinxVideoScrim`
+(`Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxVideoScrim.swift`):
+`controlsTop` and `controlsBottom` behind the player header and transport
+(black 55% and 70%, the values the chrome was frozen with), `panel` behind the
+info panel (clear, then black 75% a quarter of the way down and 90% at the
+bottom), and `pauseDim` (black 35%) with `pauseCorner` (black 85% to 50% to
+clear from the bottom leading corner) for the pause screen. A prompt or modal
+over video dims with the flat `overlayScrim` instead.
 
 Use glass for:
 
@@ -1341,6 +1358,56 @@ lime-to-teal ring, restrained glow, and optional scale; persistent track
 selection remains visible as a quieter checkmark/ring. Never allow the native
 white tvOS focus plate to replace these surfaces.
 
+## Player overlays and panels
+
+Everything the player lays over the video, other than the frozen chrome above,
+draws with the PlinxUI tokens, surfaces and button roles. The Debug
+`playerOverlays` UI-test route shows each one with fixture media.
+
+- **Info panel.** It rises from the bottom over `PlinxVideoScrim.panel`. Its
+  tabs are chips; on iPhone and iPad, Play from start (which drops its title
+  when the row is narrow) and the close control are chips in the same row.
+- **Chapters and queue.** Cards whose artwork takes `plinxCardFocus` on Apple
+  TV. A chapter thumbnail shows the card placeholder while it loads or when
+  there is none, never a spinner. The current chapter carries a checkmark in
+  `textPrimary` on `badgeBackground`; the playing queue item carries Now
+  Playing in `selectionAccent` on a `badgeBackground` capsule, 8 points in,
+  like the one prominent request status.
+- **Pause screen.** `PlinxVideoScrim.pauseDim` and `pauseCorner` behind the
+  details, which use the text roles.
+- **Prompts, feedback and badges.** Up Next and the sleep timer check-in are
+  `.video` glass at `Radius.overlay` with a `.primary` and a `.secondary`
+  button; seek and player feedback and the player badges are `.video` glass.
+- **Sync and zoom bars.** `.video` glass at `Radius.overlay` with white text;
+  Done is `.plinx(.primary)`. On Apple TV, reset is a compact `.secondary` and
+  the step buttons, which repeat while held, draw the same compact plate
+  themselves (`surfaceSolid` with `PlinxFocusSurfaceStyle.tvButton`). On iPhone
+  and iPad the step buttons are `.tile` surfaces (`surfaceRaised`, brighter
+  while held) and reset stays a bare glyph, because it also sits beside the
+  title of the Settings audio offset row.
+- **Apple TV panels.** The Settings menu and its submenus, the audio and
+  subtitle panels and subtitle appearance share one row: `plinxRowSurface` on
+  `Radius.row` with the `.tvSettings` focus, text in the text roles, a
+  checkmark in `selectionAccent` for the current choice and a `textTertiary`
+  chevron for a submenu. Focus never scales a row or turns it white.
+- **Subtitle appearance on iPhone and iPad.** A `.video` glass panel at
+  `Radius.overlay` beside or under the video, its title in `rowTitle` and Done
+  a compact `.primary`; the appearance sections inside keep the Settings list.
+- **Touch remote (tabletop).** `.tile` buttons whose glyphs use `tileGlyph`
+  and, for play and pause, `tileGlyphProminent`.
+- **Player Settings sheet (iPhone and iPad).** A system list like Settings;
+  its version rows draw their title and detail in `textPrimary` and
+  `textSecondary`.
+- **Buffering.** `PlinxVideoBufferingOverlay`, the playback loading beacon, is
+  the player's only buffering indicator; upstream's spinner is gone.
+
+The frozen chrome keeps its own literals, and so do the parts that follow the
+parent's subtitle appearance settings (subtitle text, its caption box and the
+preview's stand-in video) and the black behind video.
+`BrandingAssetsTests.test_playerOverlaysDrawWithPlinxUI` fails if a player
+overlay takes a system button style, a white or primary opacity, a material, a
+font size, a literal corner radius or a spinner again.
+
 ## Content Cards And Media Tiles
 
 ## Card priorities
@@ -1592,9 +1659,12 @@ Changes in these files usually imply a branding review:
 Run these when branding, theme, assets, or branded shell behavior changes:
 
 - `PlinxApp/UnitTests/BrandingAssetsTests.swift`: asset names and bundle
-  lookups, the asset catalog, token values and contrast, radii, and the source
+  lookups, the asset catalog, token values and contrast, radii, the source
   scan that keeps one design system, Debug-only branding hooks and `IconSize`
-  glyphs in Plinx screens
+  glyphs in Plinx screens, and the scan that keeps the player overlays on
+  PlinxUI
+- `PlinxApp/UITests/PlayerOverlayCaptureUITests.swift`: every player overlay
+  and panel in portrait and landscape, for screen-by-screen comparison
 - `PlinxApp/UITests/BrandingUITests.swift`: the parental PIN and gate, home and
   app-transition loading, content loading, the home header, sign-in, the
   loading and state galleries, the `designGallery` button roles and media card,

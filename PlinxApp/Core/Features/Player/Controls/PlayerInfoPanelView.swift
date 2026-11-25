@@ -60,17 +60,9 @@ struct PlayerInfoPanelView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             if !isEmbedded {
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .black.opacity(0.75), location: 0.25),
-                        .init(color: .black.opacity(0.9), location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom,
-                )
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
+                PlinxVideoScrim.panel
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
             }
         }
         .environment(\.colorScheme, .dark)
@@ -119,12 +111,8 @@ struct PlayerInfoPanelView: View {
 
                 Button(action: onClose) {
                     Image(systemName: "chevron.down")
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(.textPrimary)
-                        .frame(width: 36, height: 30)
-                        .background(.surfaceRaised, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plinx(.chip(isSelected: false)))
                 .accessibilityLabel(Text("common.actions.close"))
             #endif
         }
@@ -187,9 +175,7 @@ struct PlayerInfoPanelView: View {
                     items: queueItems,
                     currentIndex: queueCurrentIndex,
                     services: services,
-                    layout: .carousel,
                     onSelect: onSelectQueueItem,
-                    onClose: onClose,
                     showsCarouselHeader: false,
                     focusesCurrentItemOnAppear: false,
                 )
@@ -237,21 +223,15 @@ struct PlayerInfoPanelView: View {
     }
 
     #if !os(tvOS)
+        /// A chip like the tabs beside it; it drops its title when the row is too narrow.
         private var compactRestartButton: some View {
             Button(action: onRestart) {
                 ViewThatFits(in: .horizontal) {
                     Label("common.actions.playFromStart", systemImage: "arrow.counterclockwise")
-                        .padding(.horizontal, 12)
                     Image(systemName: "arrow.counterclockwise")
-                        .frame(width: 36)
                 }
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(.textPrimary)
-                .lineLimit(1)
-                .frame(height: 30)
-                .background(.surfaceRaised, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.plinx(.chip(isSelected: false)))
             .accessibilityLabel(Text("common.actions.playFromStart"))
         }
     #endif

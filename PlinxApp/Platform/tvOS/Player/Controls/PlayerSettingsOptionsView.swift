@@ -20,7 +20,6 @@ struct PlayerSettingsOptionsView: View {
     var initialOptionID: String?
     /// Shown before the title of a submenu, since the remote's Back button returns to it.
     var parentTitle: LocalizedStringKey?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedOption: String?
 
     private var initialFocusID: String? {
@@ -56,14 +55,11 @@ struct PlayerSettingsOptionsView: View {
                                     .padding(.top, 24)
                                     .padding(.horizontal, 20)
                             }
-                            let isFocused = focusedOption == option.id
-                            let foreground: Color = isFocused ? .black : .white
                             Button(action: option.action) {
                                 HStack(spacing: 16) {
                                     Image(systemName: option
                                         .isSelected ? "checkmark.circle.fill" : (option.systemImage ?? "circle"))
-                                        .foregroundStyle(option.isSelected ? Color.selectionAccent : foreground
-                                            .opacity(option.opensSubmenu ? 1 : 0.5))
+                                        .foregroundStyle(iconStyle(for: option))
                                     VStack(alignment: .leading, spacing: 6) {
                                         Text(option.title).font(.bodyText.weight(.semibold))
                                         if let subtitle = option.subtitle {
@@ -72,31 +68,22 @@ struct PlayerSettingsOptionsView: View {
                                                     .weight(option.highlightsSubtitle ? .semibold : .regular))
                                                 .foregroundStyle(option.highlightsSubtitle
                                                     ? Color.selectionAccent
-                                                    : foreground.opacity(0.65))
+                                                    : Color.textSecondary)
                                         }
                                     }
                                     Spacer(minLength: 0)
                                     if option.opensSubmenu {
                                         Image(systemName: "chevron.right")
                                             .font(.bodyText.weight(.semibold))
-                                            .foregroundStyle(foreground.opacity(0.5))
+                                            .foregroundStyle(.textTertiary)
                                     }
                                 }
-                                .foregroundStyle(foreground)
+                                .foregroundStyle(.textPrimary)
                                 .padding(20)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(
-                                    isFocused ? Color.white : .surfaceSubtle,
-                                    in: RoundedRectangle(
-                                        cornerRadius: Radius.card,
-                                        style: .continuous,
-                                    ),
-                                )
-                                .animation(Motion.focus, value: isFocused)
-                                .scaleEffect(isFocused && !reduceMotion ? 1.02 : 1)
-                                .animation(
-                                    Motion.animation(Motion.focusScale, reduceMotion: reduceMotion),
-                                    value: isFocused,
+                                .playerPanelRow(
+                                    isSelected: option.isSelected,
+                                    isFocused: focusedOption == option.id,
                                 )
                             }
                             .buttonStyle(PlayerPanelButtonStyle())
@@ -107,7 +94,7 @@ struct PlayerSettingsOptionsView: View {
                             .id(option.id)
                         }
                     }
-                    // Room for the focused row's scale inside the scroll view's clipping.
+                    // Room for the focused row's ring and glow inside the scroll view's clipping.
                     .padding(8)
                 }
                 .onAppear {
@@ -120,11 +107,33 @@ struct PlayerSettingsOptionsView: View {
         }
         .padding(.vertical, 36)
     }
+
+    private func iconStyle(for option: PlayerSettingsOption) -> Color {
+        if option.isSelected { return .selectionAccent }
+        return option.opensSubmenu ? .textPrimary : .textTertiary
+    }
 }
 
-/// A custom style avoids tvOS's additional native button focus background/scale.
-private struct PlayerPanelButtonStyle: ButtonStyle {
+/// A row button that draws nothing of its own, so tvOS adds no native focus plate or scale; the row draws its own
+/// focus with `playerPanelRow(isSelected:isFocused:)`.
+struct PlayerPanelButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+extension View {
+    /// A row of the Apple TV player's panels (Settings, tracks, subtitle appearance): the Plinx row surface with the
+    /// settings focus, which neither scales nor shows the native white plate.
+    func playerPanelRow(isSelected: Bool, isFocused: Bool) -> some View {
+        plinxRowSurface(isSelected: isSelected)
+            .plinxFocusSurface(isSelected: isSelected, isFocused: isFocused, style: .playerPanelRow)
+    }
+}
+
+extension PlinxFocusSurfaceStyle {
+    /// The focus of a player panel row: the settings focus on the row radius.
+    static var playerPanelRow: Self {
+        .tvSettings(cornerRadius: Radius.row)
     }
 }

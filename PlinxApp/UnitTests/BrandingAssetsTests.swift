@@ -280,6 +280,65 @@ final class BrandingAssetsTests: XCTestCase {
         XCTAssertGreaterThan(scanned, 100, "The scan should see the app sources")
     }
 
+    /// The player overlays and panels draw with PlinxUI tokens, surfaces and button roles (design-system
+    /// consolidation, step 8 area 4). The frozen player chrome keeps its own literals, Live TV waits for its own
+    /// design (decision 9), and the Debug harnesses are not shipped screens.
+    func test_playerOverlaysDrawWithPlinxUI() throws {
+        let folders = ["Core/Features/Player/", "Platform/iOS/Player/", "Platform/tvOS/Player/", "Views/Player/"]
+        let exemptPaths = [
+            "Core/Features/Player/Live/",
+            // The frozen chrome (docs/product/design-system-consolidation.md, "Rules This Design Keeps").
+            "Views/Player/PlinxPlayerControlsView.swift",
+            "Views/Player/PlinxPlayerControlButtons.swift",
+            "Views/Player/PlinxPlayerControlButtonsTV.swift",
+            "Views/Player/PlinxPlayerControlLayout.swift",
+            "Views/Player/PlinxPlayerTimelineView.swift",
+            "Views/Player/PlinxPlayerTitleView.swift",
+            "Views/Player/PlinxPlayerView.swift",
+            "Platform/tvOS/Player/Controls/PlayerControlsView.swift",
+        ]
+        let bannedPatterns: [(pattern: String, reason: String)] = [
+            (".buttonStyle(.bordered", "use PlinxButtonStyle"),
+            ("white.opacity(", "use a text, surface or stroke token"),
+            ("Color.white", "use .textPrimary or a surface token"),
+            ("Color.primary", "use a text or surface token"),
+            (".foregroundStyle(.secondary)", "use .textSecondary"),
+            (".foregroundStyle(.primary)", "use .textPrimary"),
+            ("Material)", "use plinxGlass(_:in:)"),
+            (".font(.system(size:", "use a type role"),
+            ("ProgressView(", "use the card placeholder or PlinxLoadingIndicator"),
+            ("PlayerControlButtonStyle", "deleted: the tvOS player buttons are PlinxPlayerControlButtonsTV"),
+        ]
+        let literalRadius = try NSRegularExpression(pattern: #"cornerRadius: [0-9]"#)
+        let root = Self.appSourceRoot
+        var scanned = 0
+        for folder in folders {
+            let enumerator = try XCTUnwrap(FileManager.default.enumerator(
+                at: root.appendingPathComponent(folder),
+                includingPropertiesForKeys: nil
+            ))
+            for case let url as URL in enumerator where url.pathExtension == "swift" {
+                let relative = url.path.replacingOccurrences(of: root.path + "/", with: "")
+                guard !exemptPaths.contains(where: relative.hasPrefix),
+                      !relative.hasSuffix("UITestHarness.swift") else { continue }
+                let source = try String(contentsOf: url, encoding: .utf8)
+                scanned += 1
+                for banned in bannedPatterns where source.contains(banned.pattern) {
+                    XCTFail("\(relative) uses \(banned.pattern): \(banned.reason)")
+                }
+                // The subtitle box follows the parent's subtitle appearance settings, not a Plinx surface.
+                let radiusSource = relative.hasSuffix("SubtitleOverlayView.swift")
+                    ? source.replacingOccurrences(of: "RoundedRectangle(cornerRadius: 6)", with: "")
+                    : source
+                let range = NSRange(radiusSource.startIndex..., in: radiusSource)
+                if literalRadius.firstMatch(in: radiusSource, range: range) != nil {
+                    XCTFail("\(relative) uses a literal corner radius: use a Radius token")
+                }
+            }
+        }
+        XCTAssertGreaterThan(scanned, 30, "The scan should see the player sources")
+    }
+
     /// `PlinxApp/`, found from this file's location in the source tree.
     private static var appSourceRoot: URL {
         URL(fileURLWithPath: #filePath)

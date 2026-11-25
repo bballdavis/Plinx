@@ -260,7 +260,6 @@ struct PlinxPlayerPlaybackView: View {
             PlayerWrapper(
                 viewModel: viewModel,
                 onExit: onExit,
-                showsBufferingOverlay: false,
                 isPlaybackAuthorized: isPlaybackAuthorized,
                 onViewModelChange: { reportViewModel($0) }
             )
@@ -268,7 +267,6 @@ struct PlinxPlayerPlaybackView: View {
             // The upstream player dismisses its presentation itself.
             PlayerWrapper(
                 viewModel: viewModel,
-                showsBufferingOverlay: false,
                 isPlaybackAuthorized: isPlaybackAuthorized,
                 onViewModelChange: { reportViewModel($0) }
             )

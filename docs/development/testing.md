@@ -507,8 +507,9 @@ Pure logic tests for safety-critical and domain behavior:
 
 Component and layout verification:
 
-- logic and layout tests: token values (`Tokens/TokenTests`), glass fallbacks
-  and card focus geometry (`Surfaces/SurfaceTests`), button behavior
+- logic and layout tests: token values (`Tokens/TokenTests`), glass fallbacks,
+  card focus geometry, the focus styles, the Apple TV row surface and the video
+  scrims (`Surfaces/SurfaceTests`), button behavior
   (`Surfaces/ButtonStyleTests`), and card and state rules
 - snapshot tests, one suite per shared piece: the media card as the app draws
   it (`MovieCard_`, `TVCard_`, `ClipCard_`, `ContinueWatching_`,
@@ -579,6 +580,12 @@ App integration logic such as:
 - the Downloads poster on the shared card: the downloaded badge on kept
   downloads and the progress capsule only for a running transfer of known
   length (`DownloadPosterCardModelTests`)
+- one design system (`BrandingAssetsTests`): token values and contrast, the
+  app-wide source scan, and `test_playerOverlaysDrawWithPlinxUI`, which keeps
+  the player overlays and panels (everything in the player folders but the
+  frozen chrome, Live TV and the Debug harnesses) free of system button
+  styles, white and primary opacities, materials, font sizes, literal corner
+  radii and spinners
 
 #### Manual check: launch on a locked device
 
@@ -865,7 +872,13 @@ captures both modes for visual inspection, and opens Settings
 (`player.settings`). `BrandingUITests/test_playerChrome_headerOrderAndSizeUnchanged`
 guards the frozen header on the same route in landscape: Back, Tracks,
 Fit/Fill, More Actions and Settings in that order, each at least 63 points,
-and the lock above the timeline. Player layout unit tests
+and the lock above the timeline. `PlayerOverlayCaptureUITests` captures every
+player overlay and panel on the `playerOverlays` route, in portrait and
+landscape (`player-overlay-<name>-<orientation>`), so a restyle of the
+overlays can be compared screen by screen while the chrome tests above guard
+the header. `PlayerTimelineUITests/test_fullPlayerOverlayLandscape` rotates the
+simulator as well as passing `--app-store-landscape`, because only an iPhone
+locks to landscape from the launch argument. Player layout unit tests
 exercise native and sample-buffer video layers, late layer attachment, a
 renderer replacement, source gravity resets, and observer teardown. The Plinx
 adapter identifies Aether's public render view and updates AVFoundation video

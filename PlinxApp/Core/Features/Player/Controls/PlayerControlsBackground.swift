@@ -1,15 +1,16 @@
 import SwiftUI
+import PlinxUI
 
 /// Darkens the top and bottom of the video behind the player controls so they stay readable.
 struct PlayerControlsBackground: View {
     var body: some View {
         VStack(spacing: 0) {
-            LinearGradient(colors: [.black.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
+            PlinxVideoScrim.controlsTop
                 .frame(height: Self.topHeight)
 
             Spacer()
 
-            LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+            PlinxVideoScrim.controlsBottom
                 .frame(height: Self.bottomHeight)
         }
         .ignoresSafeArea()

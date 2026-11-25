@@ -89,7 +89,7 @@ struct PlayerChapterTrayView: View {
                 if isCurrent {
                     Image(systemName: "checkmark.circle.fill")
                         .font(Metrics.usesFocus ? .title2 : .body)
-                        .foregroundStyle(.white, .black.opacity(0.6))
+                        .foregroundStyle(.textPrimary, .badgeBackground)
                         .padding(Metrics.usesFocus ? 12 : 6)
                 }
             }

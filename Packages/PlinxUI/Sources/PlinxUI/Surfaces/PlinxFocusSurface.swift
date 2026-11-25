@@ -28,6 +28,12 @@ public struct PlinxFocusSurfaceStyle: Sendable, Equatable {
     /// The calm premium default: persistent selection, with a brighter live-focus cue.
     public static let calmPremium = Self()
 
+    /// Apple TV buttons: the calm default with a light accent fill, so a focused plate reads as lit. `PlinxButtonStyle`
+    /// draws its glass roles and chips with it, and so does a control that must draw its own button body.
+    public static func tvButton(cornerRadius: CGFloat) -> Self {
+        Self(cornerRadius: cornerRadius, focusedFillOpacity: 0.12)
+    }
+
     /// The stable Settings focus treatment: no scale, a quieter glow and an accent fill, so tvOS never applies its
     /// own bright focus plate while each control keeps its native geometry.
     public static func tvSettings(cornerRadius: CGFloat) -> Self {
