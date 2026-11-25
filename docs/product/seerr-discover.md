@@ -1,0 +1,829 @@
+# Seerr In Discover
+
+Design for Seerr requests inside Plinx's Discover tab: phase P5 of the
+[hard-fork plan](../maintenance/strimr-hard-fork-plan.md) and the Seerr
+protocol it still owes under P2. Written 2026-11-25 against
+`feat/strimr-hard-fork` at `21904d7`. Nothing here is built yet. Where a choice
+belongs to the owner, the options and a recommendation are listed under
+[Decisions](#decisions); the rest of the page assumes the recommendation.
+
+## Summary
+
+- **One Discover page, one search.** Discover becomes a single page that mixes
+  Seerr movies and shows with Youtarr videos, with filter chips (All, Movies,
+  Shows, Videos) instead of separate sub-tabs. The Search tab becomes one search
+  with three sections: **Watch now** (library), **Ask a grown-up** (Seerr) and
+  **Videos** (Youtarr).
+- **One Seerr user per profile.** Plinx signs in to Seerr as the active
+  profile: the kid's Plex Home token, or the kid's Jellyfin user through Seerr's
+  Quick Connect. It never falls back to the owner's token. Each profile
+  activation gets its own in-memory cookie storage, which is thrown away on
+  profile switch and sign-out.
+- **Certification fails closed.** A Seerr title appears only once its US
+  certification is known and within the family's ceiling. The certification
+  comes from Seerr's movie and TV detail endpoints and is cached by TMDB ID.
+  TMDB-adult titles and adult-only certifications never appear. Uncertified
+  titles never appear, even when the parent allows unrated library content.
+- **Kids only ask.** The only action is **Ask a grown-up**. The request is
+  owned by the kid's Seerr user and waits for a parent's approval in Seerr.
+  Kid UI has no trailers, no external links, no 4K and no advanced options.
+- **One boundary.** A new `SeerrCatalogService` protocol is wrapped by
+  `SafeSeerrCatalogService`, which uses the same `ContentSafetyGate` as
+  `SafeMediaServices`. Its requirements go into
+  `SafeMediaServices.reviewedRequirements`, and `SafeMediaServicesTests` covers
+  them.
+
+## What Exists Today
+
+Evidence from the fork working tree.
+
+| Area | State | Evidence |
+|---|---|---|
+| Seerr off for kids | `PlinxSettingsSanitizer` turns the discover tab off at launch | `PlinxApp/App/PlinxSettingsSanitizer.swift:23-29`; `docs/architecture/strimr-integration.md:208`, `:316` |
+| Shared navigation path | The Explore tab is `MainCoordinator.Tab.seerrDiscover`, but it hosts Youtarr Explore on `seerrDiscoverPath`. Upstream helpers push `SeerrMedia` and `SeerrRequestsRoute` onto that same path, where no destination handles them | `PlinxApp/Views/KidsMainTabPicker.swift:309-322`; `PlinxApp/Views/Root/RootTabView+Shell.swift:311-331`; `PlinxApp/Core/Features/MainCoordinator.swift:19`, `:72`, `:104-107`, `:428-441` |
+| No protocol | Seerr view models build repositories directly with a base URL. Nothing passes through `MediaServices` | `PlinxApp/Core/Features/Seerr/SeerrDiscoverViewModel.swift:105-124`; `SeerrSearchViewModel.swift:38-42`; `PlinxApp/Core/Features/Home/FeaturedTrendingLoader.swift:44-62` |
+| Shared cookies | Every client uses `URLSession.shared`, so the Seerr cookie lives in `HTTPCookieStorage.shared` for the whole app. Sign-out deletes cookies there | `PlinxApp/Core/Networking/Seerr/SeerrNetworkClient.swift:7`; `PlinxApp/Core/Features/Integrations/SeerrSessionService.swift:48-51` |
+| App-wide store | `SeerrStore` is built once at launch and immediately calls `auth/me` with whatever cookie is stored | `PlinxApp/App/PlinxApp.swift:157`; `PlinxApp/Core/Store/SeerrStore.swift:17-22` |
+| Owner-token fallback | `activePlexToken` falls back to the account owner's token when the profile has no Home token | `PlinxApp/Core/Session/SessionManager.swift:128-136` |
+| Jellyfin needs a password | Upstream signs in to Seerr's Jellyfin auth with a username and password | `PlinxApp/Core/Features/Integrations/SeerrViewModel.swift:81-104`; `PlinxApp/Core/Repository/Seerr/SeerrAuthRepository.swift:30-36` |
+| No certification | `SeerrMedia` decodes no certification, content rating or adult flag | `PlinxApp/Core/Models/Seerr/SeerrMedia.swift:9-41`; `SeerrMediaFacts.swift:25` |
+| No attribution field | The request payload has no user field | `PlinxApp/Core/Models/Seerr/SeerrRequestPayloads.swift:3-13` |
+| Trailers and links | iOS shows a trailer `Link`; tvOS opens the YouTube app | `PlinxApp/Platform/iOS/Seerr/SeerrMediaDetailHeaderSection.swift:67-69`; `PlinxApp/Platform/tvOS/Seerr/SeerrMediaDetailView.swift:125-129` |
+| Third-party images | Posters load from `image.tmdb.org` directly | `PlinxApp/Core/Networking/Seerr/TMDBImageService.swift:19` |
+| Youtarr precedent | Two-policy filter, unknown ratings rejected, same-origin images only | `PlinxApp/App/Youtarr/YoutarrCatalogPolicy.swift:97-163`; `docs/security/youtarr-privacy-and-safety.md` |
+| Family-wide policy | One stored policy for the family, applied to `ContentSafetyGate.shared` | `PlinxApp/App/PlinxApp.swift:136`, `:236-259` |
+
+## What Seerr Provides
+
+Overseerr and Jellyseerr have merged into **Seerr** (`seerr-team/seerr`), and
+the Overseerr repository is archived. Fields below were read from Seerr's
+`develop` branch on 2026-11-25. Pin them to the release tag Plinx supports when
+the work starts. Overseerr's movie and TV models carry the same certification
+fields.
+
+### Verified
+
+| What Plinx relies on | Seerr behavior | Source |
+|---|---|---|
+| Movie certifications | `GET /api/v1/movie/{id}` returns `releases` (TMDB `release_dates`): `results[]` of `{ iso_3166_1, release_dates[] { certification, iso_639_1?, note?, release_date, type } }`. Seerr asks TMDB for `release_dates` in `append_to_response` | `server/models/Movie.ts`, `server/api/themoviedb/interfaces.ts`, `server/api/themoviedb/index.ts` |
+| Movie adult flag | Movie detail `adult: boolean`; movie search and discover results also carry `adult` | `server/models/Movie.ts`, `server/models/Search.ts` |
+| TV content ratings | `GET /api/v1/tv/{id}` returns `contentRatings`: `results[]` of `{ iso_3166_1, rating }`. Seasons and episodes carry no rating | `server/models/Tv.ts`, `server/api/themoviedb/interfaces.ts` |
+| Release types | TMDB types 1 Premiere, 2 Theatrical (limited), 3 Theatrical, 4 Digital, 5 Physical, 6 TV | TMDB movie release dates reference |
+| Adult filtering upstream | Search and movie discover send `include_adult=false` by default. Trending sends no adult filter. Seerr's routes add no adult filter of their own | `server/api/themoviedb/index.ts`, `server/routes/discover.ts` |
+| Discover certification filter | `/discover/movies` and `/discover/tv` accept `certification`, `certificationGte`, `certificationLte` and `certificationCountry` and pass them to TMDB. TMDB documents them for movie discover only | `server/routes/discover.ts`; TMDB discover references |
+| Plex sign-in | `POST /api/v1/auth/plex` with `{ authToken }`. Seerr reads the plex.tv account for that token, then admits it if it is the owner or has access to the configured server (`plex.tv/api/users`). New users need "new sign-in" enabled and get the default permissions | `server/routes/auth.ts`, `server/api/plextv.ts` |
+| Jellyfin sign-in | `POST /api/v1/auth/jellyfin` needs `username` and `password`. When a password is sent, Seerr also stores it as the user's local password | `server/routes/auth.ts` |
+| Jellyfin Quick Connect | `POST /auth/jellyfin/quickconnect/initiate` returns `{ code, secret }`; `GET .../check?secret=`; `POST .../authenticate { secret }` sets the session. Jellyfin servers only. Added in Seerr 3.4.0 | `server/routes/auth.ts`; Seerr v3.4.0 release notes |
+| Jellyfin authorize | `POST /QuickConnect/Authorize?code=` with the user's own token; `userId` is optional and defaults to the caller | Jellyfin `QuickConnectController.cs` |
+| Local sign-in | `POST /api/v1/auth/local { email, password }`, only when local sign-in is enabled. Local users are created by a user with Manage Users | `server/routes/auth.ts`, `server/routes/user/index.ts` |
+| Session | `express-session` on `/api`, default cookie name `connect.sid`, `maxAge` and store TTL 30 days. `POST /auth/logout` destroys it (and, for Jellyfin users, deletes Seerr's Jellyfin device) | `server/index.ts`, `server/routes/auth.ts`, express-session README |
+| Current user | `GET /auth/me` returns the user with `permissions`, `displayName`, `userType`; it strips email and tokens | `server/routes/auth.ts`, `server/entity/User.ts` |
+| Request attribution | `MediaRequest.request` uses the caller as the requester. A `userId` in the body is honored only when the caller has Manage Users and Manage Requests (an AND check unless admin) | `server/entity/MediaRequest.ts`, `server/lib/permissions.ts` |
+| Pending vs approved | A request is approved at once when the caller has Auto-Approve (or the movie, TV or 4K variant) or Manage Requests; otherwise it is pending. Approve and decline need Manage Requests | `server/entity/MediaRequest.ts`, `server/routes/request.ts` |
+| No server-side rating check | Request creation never reads `adult` or a certification | `server/entity/MediaRequest.ts` |
+| Own requests only | `GET /request` limits callers without Manage Requests or Request View to their own requests, and refuses another user's `requestedBy`. A requester may delete their own pending request | `server/routes/request.ts` |
+| Permission bits | Values match `SeerrPermission` in Plinx (Admin 2, Manage Users 8, Manage Requests 16, Request 32, Auto-Approve 128 and so on); Admin passes every check | `server/lib/permissions.ts`; `PlinxApp/Core/Features/Integrations/SeerrPermissionService.swift:3-34` |
+| Public settings | `GET /settings/public` (no auth) includes `cacheImages`, `mediaServerType` (1 Plex, 2 Jellyfin, 3 Emby, 4 not configured), `localLogin`, `newPlexLogin`, `partialRequestsEnabled`, `youtubeUrl`. `GET /status` (no auth) returns `version` | `server/lib/settings/index.ts`, `server/routes/index.ts`, `server/constants/server.ts` |
+| Image proxy | `GET /imageproxy/{tmdb,tvdb}/...` needs no auth and sets no cookies, but returns 404 unless "cache images" is on (off by default) | `server/routes/imageproxy.ts`, `server/index.ts`, `server/lib/settings/index.ts` |
+| API key impersonation | `X-API-Key` acts as user 1, or as the user in `X-API-User` | `server/middleware/auth.ts` |
+| CSRF option | An optional `csrfProtection` setting (off by default) applies csurf to the whole app | `server/index.ts` |
+
+### Not Verified
+
+- **Plex Home managed users.** Seerr's sign-in looks users up by email, its
+  `email` column is unique and not nullable, and its Plex import skips accounts
+  without an email. Managed Home users usually have no email of their own. It is
+  therefore unknown, and doubtful, that a managed kid's Home token can sign in.
+  Test on a live server before relying on it.
+- **TV adult flag.** Seerr's TV detail and TV results expose no `adult` field,
+  so TV titles are judged on their US content rating alone.
+- **TV certification filter.** TMDB's discover-TV reference doesn't list the
+  certification parameters, so the TV pre-filter may be ignored.
+- **CSRF token handling.** Which header csurf reads was not checked. With CSRF
+  protection on, Plinx's POSTs would likely fail.
+- **Duplicate requests.** How Seerr answers a second request for a title that
+  is already pending wasn't checked. Plinx avoids sending one.
+- **Quick Connect default.** Whether Quick Connect is on by default on a
+  Jellyfin server wasn't checked. Plinx treats it as possibly off.
+- **Live behavior.** Every row above was read from source, not run against a
+  live server.
+
+## Layout
+
+### Options
+
+**(a) Separate sub-tabs.** Discover opens on a segmented control: Movies,
+Shows, Videos. Each segment is its own page with its own search.
+
+```text
+┌──────────────────────────────────┐
+│ Discover                         │
+│ [ Movies | Shows | Videos ]      │
+│ ┌──────────────────────────────┐ │
+│ │ ⌕ Search movies              │ │
+│ └──────────────────────────────┘ │
+│ Popular movies                   │
+│ ┌────┐ ┌────┐ ┌────┐ ┌──         │
+│ └────┘ └────┘ └────┘ └──         │
+└──────────────────────────────────┘
+```
+
+**(b) One page, one search.** Discover is one scrolling page of rows from every
+source, with filter chips that narrow it. The Search tab searches the library,
+Seerr and Youtarr at once and groups the results.
+
+**Recommendation: (b).** Kids look for a show, not a source. One page puts
+Seerr and Youtarr next to each other without a second level of navigation,
+which matters most with the Siri Remote. The chips keep (a)'s focus when a kid
+wants only movies. One search also fixes a real problem: a kid who types a title
+should see **Watch now** first when the library already has it, rather than an
+**Ask** card for something they could play.
+
+### Discover On iPhone
+
+Cards carry one state badge: **Watch** (in the library, opens the library
+page), **Ask**, **Asked** (waiting for a grown-up), **On its way** (approved,
+downloading) or **Video** (Youtarr). The badge sits under the rating chip so the
+kid can always see the rating that let the title through.
+
+```text
+┌──────────────────────────────────┐
+│ Discover                  ⌕   ▤  │  ⌕ opens Search, ▤ My asks
+│ (All) (Movies) (Shows) (Videos)  │
+│                                  │
+│ Popular movies                   │
+│ ┌─────┐ ┌─────┐ ┌─────┐ ┌──      │
+│ │     │ │     │ │     │ │        │
+│ │ PG  │ │  G  │ │ PG  │ │        │
+│ └─────┘ └─────┘ └─────┘ └──      │
+│  Ask    ▶ Watch  Asked           │
+│                                  │
+│ New videos                       │
+│ ┌──────────┐ ┌──────────┐ ┌──    │
+│ │  video   │ │  video   │ │      │
+│ └──────────┘ └──────────┘ └──    │
+│                                  │
+│ Popular shows                    │
+│ ┌─────┐ ┌─────┐ ┌─────┐ ┌──      │
+│ │TV-Y │ │TV-Y7│ │TV-G │ │        │
+│ └─────┘ └─────┘ └─────┘ └──      │
+│        ┌─────────────────────┐   │
+│        │ ⌂    ▤    ✦    ⌕    │   │  floating tab picker
+│        └─────────────────────┘   │
+└──────────────────────────────────┘
+```
+
+Row order under **All**: New videos (Youtarr), Popular movies, Popular shows,
+Channels (Youtarr), Trending, Coming soon, All videos (Youtarr grid). A row with
+fewer than four allowed titles is hidden. **Movies** and **Shows** show
+Popular, Trending (filtered to that kind) and Coming soon, then a paged grid.
+**Videos** is today's Youtarr Explore content. Chips for a missing source are
+not shown, and Discover itself is hidden when neither Seerr nor Youtarr is set
+up for the profile.
+
+### Discover On iPad
+
+```text
+┌────────────────────────────────────────────────────────────────────────┐
+│ Discover                                               ⌕ Search  ▤ Asks │
+│ (All) (Movies) (Shows) (Videos)                                        │
+│                                                                        │
+│ Popular movies                                                 See all │
+│ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌───   │
+│ │      │ │      │ │      │ │      │ │      │ │      │ │      │ │      │
+│ │  PG  │ │  G   │ │  PG  │ │  G   │ │  PG  │ │  G   │ │  PG  │ │      │
+│ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └───   │
+│  Ask      ▶ Watch  Asked    Ask      On its way                        │
+│                                                                        │
+│ New videos                                                     See all │
+│ ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌─────     │
+│ └────────────┘ └────────────┘ └────────────┘ └────────────┘ └─────     │
+│                                                                        │
+│                  ┌──────────────────────────────────┐                  │
+│                  │  ⌂ Home  ▤ Library  ✦ Discover  ⌕ │                  │
+│                  └──────────────────────────────────┘                  │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+**See all** pushes a paged grid for that row. A Seerr title opens a full page
+(pushed, like library detail), not a sheet.
+
+### Discover On Apple TV
+
+```text
+┌──────────────────────────────────────────────────────────────────────────┐
+│  plinx        Home   Library  [Discover]  Search   Settings              │
+│                                                                          │
+│  ( All )  ( Movies )  ( Shows )  ( Videos )                 [ My asks ]  │
+│                                                                          │
+│  Popular movies                                                          │
+│  ┏━━━━━━━━┓ ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐ ┌───            │
+│  ┃        ┃ │        │ │        │ │        │ │        │ │               │
+│  ┃   PG   ┃ │   G    │ │   PG   │ │   G    │ │   PG   │ │               │
+│  ┗━━━━━━━━┛ └────────┘ └────────┘ └────────┘ └────────┘ └───            │
+│   Ask        ▶ Watch    Asked      On its way  Ask                       │
+│                                                                          │
+│  New videos                                                              │
+│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────              │
+│  └──────────────┘ └──────────────┘ └──────────────┘ └──────              │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+Down from the shell header lands on the first chip; Down again lands on the
+first card of the first row. Up from the first row returns to the chips, and Up
+from the chips returns to the header, through the existing
+`onRequestShellNavigationFocus` path. Search stays the Search tab.
+
+### Seerr Title Page
+
+```text
+┌──────────────────────────────────────────────────────────────────────────┐
+│  (backdrop through the Seerr image proxy, dimmed)                        │
+│                                                                          │
+│  Robot Island                                                            │
+│  2024 · 1 h 42 min · PG · Animation, Family                              │
+│                                                                          │
+│  ┏━━━━━━━━━━━━━━━━━━━━━━━┓                                               │
+│  ┃  ✋ Ask a grown-up     ┃      focused by default                       │
+│  ┗━━━━━━━━━━━━━━━━━━━━━━━┛                                               │
+│                                                                          │
+│  A robot washes up on a wild island and learns to ... (three lines)     │
+│                                                                          │
+│  More like this                                                          │
+│  ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐                            │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+The page shows title, year, runtime or season count, the US certification that
+let it through, genres, overview, cast names (no person pages, as upstream's
+cast section already has no destination), and a lazily loaded, filtered
+**More like this** row. It has no trailer, no ratings links, no "open in Plex",
+no collection request, no 4K, no season picker and no episode list.
+
+The button follows the title's state:
+
+| State | Button |
+|---|---|
+| Requestable | **Ask a grown-up** |
+| This kid asked, pending | **Waiting for a grown-up** (disabled) and **Never mind** |
+| Someone else asked, pending | **A grown-up is already checking** (disabled). Never shows who asked |
+| Approved or processing | **On its way** (disabled) |
+| Available and found in this profile's filtered library | **Watch**, which opens the library page |
+| Declined | **Ask a grown-up** again |
+| Seerr quota used up | **You've asked for a lot. Ask a grown-up later.** (disabled) |
+
+Tapping **Ask a grown-up** shows one confirmation, then a short thank-you:
+
+```text
+┌──────────────────────────────────┐
+│        Ask a grown-up?           │
+│  We'll ask if you can watch      │
+│  Robot Island.                   │
+│                                  │
+│   [ Yes, ask ]    [ Not now ]    │
+└──────────────────────────────────┘
+          then: "We asked! A grown-up will check."
+```
+
+A title Seerr reports as available but that the boundary can't find in this
+profile's library (a hidden library, or a stricter library rating) is left out
+of Discover entirely. Showing **Ask** for it would be confusing, and showing it
+at all would hint at a hidden library.
+
+### Unified Search
+
+```text
+┌──────────────────────────────────┐
+│ Search                           │
+│ ┌──────────────────────────────┐ │
+│ │ ⌕ dinosaurs                  │ │
+│ └──────────────────────────────┘ │
+│ Watch now                        │
+│ ┌────┐ ┌────┐ ┌────┐ ┌──         │
+│ └────┘ └────┘ └────┘ └──         │
+│ Ask a grown-up                   │
+│ ┌────┐ ┌────┐ ┌────┐ ┌──         │
+│ └────┘ └────┘ └────┘ └──         │
+│ Videos                           │
+│ ┌────────┐ ┌────────┐ ┌──        │
+│ └────────┘ └────────┘ └──        │
+└──────────────────────────────────┘
+```
+
+- **Watch now** is today's `PlinxSearchView` result, through `MediaServices`.
+- **Ask a grown-up** is `SeerrCatalogService.search`, minus any title matched
+  to a Watch now result by TMDB ID (`MediaMatching`, as
+  `FeaturedTrendingLoader.copies(of:)` does today).
+- **Videos** is Youtarr search through `YoutarrExploreSafetyPolicy`.
+- Each section loads on its own, an empty or failed section is hidden, and the
+  order never changes, so library titles always come first.
+- The Discover header's search button switches to the Search tab.
+
+### My Asks
+
+One list for Seerr and Youtarr, grouped by the shared status (see
+[Shared request status](#shared-request-status)): Ready to watch, On its way,
+Waiting for a grown-up, Not this time. A ready Seerr title opens its library
+page through the boundary; a ready Youtarr video opens as it does today. The
+list refreshes only while visible and only while something is waiting, like
+Youtarr's My Requests today.
+
+## Navigation
+
+Rename `MainCoordinator.Tab.seerrDiscover` to `.discover`, a Plinx tab that
+hosts both sources. Its one `NavigationStack` pushes typed routes:
+
+```swift
+enum DiscoverRoute: Hashable {
+    case seerrTitle(SeerrTitleRef)
+    case seerrRow(SeerrDiscoverRow)   // "See all"
+    case youtarrChannel(YoutarrChannel.ID)
+    case asks                         // My asks
+}
+```
+
+Library titles reached through **Watch** push the existing
+`MainCoordinator.Route.mediaDetail`. Delete `showSeerrMediaDetail(_:)` and
+`showSeerrRequests()`, which push untyped Seerr values, and the upstream
+`.discover` startup screen. That gives Seerr and Youtarr separate routes, which
+is what the fork plan asks for before Seerr is enabled. The persisted startup
+value `discover` falls back to Home, as it does today. Keep the tab mounted only
+while active, as `YoutarrExploreTabContent` does, and keep it in
+`resetAllToRoot()`, so a policy change pops it.
+
+## Kid-Safety Model
+
+### One Seerr User Per Profile
+
+Plinx signs in to Seerr as the active profile, so every request is owned by
+that kid's Seerr user. The identity is chosen from the profile's links, matching
+Seerr's `mediaServerType`:
+
+| Seerr's media server | Profile identity | Method |
+|---|---|---|
+| Plex | Plex Home user (`LinkedUser.plexHome`) other than the account owner | `POST /auth/plex` with that user's Home token from `/home/users/{uuid}/switch` |
+| Jellyfin, Seerr 3.4.0 or later | Jellyfin account that is not a Jellyfin administrator | Quick Connect: Seerr `initiate` returns a code; Plinx authorizes the code on the kid's Jellyfin server with the kid's own token (`POST /QuickConnect/Authorize?code=`); Seerr `authenticate` sets the session |
+| Either, as fallback | A Seerr local user the parent created for this kid | `POST /auth/local`; the parent enters the email and password once and Plinx keeps them in the Keychain for this profile |
+
+Rules:
+
+- **No owner fallback.** Seerr sign-in uses a new
+  `SessionManager.seerrIdentity(for:)` that returns only the profile's own Home
+  token or Jellyfin user. It never uses `activePlexToken`'s fallback to the
+  account token (`SessionManager.swift:135`). A profile with no own identity
+  gets no Seerr until a parent links a local user.
+- **Sign in on every activation.** Plinx signs in when a profile becomes active
+  and signs out (`POST /auth/logout`) when it stops being active. It is one
+  request and needs nothing stored for Plex and Quick Connect.
+- **No API key on the device.** Seerr's API key acts as the admin or as any user
+  named in `X-API-User`. It is never stored or sent by Plinx.
+- **No parent session on a kid's device.** Requesting "on behalf of" a kid with
+  `userId` needs Manage Users and Manage Requests, and Seerr then auto-approves
+  because the caller can manage requests. Plinx never does this.
+- **Jellyfin passwords are not collected.** Before Seerr 3.4.0 the only
+  Jellyfin route takes the kid's password, and Seerr then stores it as a local
+  password. Plinx uses the local-user fallback instead.
+
+### Sessions And Cookies
+
+- Each profile activation builds its own `URLSession` from
+  `URLSessionConfiguration.ephemeral`, which has its own in-memory cookie
+  storage. Nothing Seerr-related touches `HTTPCookieStorage.shared`.
+- Profile switch and sign-out: `POST /auth/logout` (best effort), then
+  `invalidateAndCancel()`. The cookie is gone with the session.
+- Removing a profile, its account or the Seerr server deletes the profile's
+  Seerr link and any Keychain credential for it.
+- `SeerrStore` stops being an app-wide object that hydrates at launch. It
+  becomes the per-profile `SeerrProfileSession`, built where the active
+  profile's `HomeViewModel` is built and rebuilt with `RootTabView`. The family
+  keeps one Seerr base URL (key `strimr.seerr.baseURL`, kept per `AGENTS.md`).
+- Only requests to the configured Seerr origin carry the cookie. Redirects to
+  another origin are refused, as for Youtarr.
+
+### What Parents See
+
+The Seerr group of the **Requests** section in parent settings, next to Youtarr
+(section 7 of the [settings structure](settings-structure.md), which lists Seerr
+only once this flow ships):
+
+```text
+Settings › Requests › Seerr
+  Server    http://seerr.local:5055        Seerr 3.5.0  ✓
+  Posters   Image caching is off in Seerr. Turn it on to show posters.
+  Profiles
+    Mia   Signed in as "Mia" (Plex)          Request only  ✓
+    Leo   Signed in as "Leo" (Jellyfin)      ⚠ Auto-approve: requests skip you
+          [ Allow anyway ]  [ Sign in again ]  [ Sign out ]
+    Sam   Not signed in: Seerr refused this Plex Home user
+          [ Use a Seerr local account… ]
+  Approve requests in Seerr ›                (opens Seerr; parent only)
+```
+
+For each profile: the Seerr display name and user type, the sign-in method, and
+the permissions from `auth/me`, re-read at every sign-in. The recommended Seerr
+setup is **Request** (or Request Movie and Request TV) only, so every request
+waits for a parent.
+
+| Seerr permission on the kid's user | Treatment |
+|---|---|
+| Admin | Blocked, no override. It means the profile resolved to the owner or an admin |
+| Manage Requests, Manage Users, Manage Settings | Blocked until a parent taps **Allow anyway** for this profile and this Seerr user |
+| Auto-Approve (any variant, including 4K) | Blocked until **Allow anyway**: requests would skip the parent |
+| Auto-Request (any variant) | Blocked until **Allow anyway**: Seerr would request from the kid's Plex watchlist without Plinx |
+| Request View | Warning: the user can list other family members' requests. Plinx still lists only the kid's own |
+| Advanced Requests, 4K | Warning; Plinx never sends those options |
+| No Request permission | Explained; Discover shows Seerr titles without the Ask button |
+
+**Allow anyway** is stored per profile and Seerr user ID, and is cleared when
+the user or its permissions change. Other things the section explains in plain
+words: Seerr's version (3.4.0 or later is supported), image caching off,
+local sign-in or new sign-in disabled when a method needs them, CSRF protection
+on (not supported), and a server whose media server type doesn't match any of
+the profile's links.
+
+**Approvals in v1** happen in Seerr. The parent-only link opens Seerr in the
+browser on iPhone and iPad. Apple TV has no browser, so it shows the address.
+In-app approvals with a separate parent session stay in P8; upstream's
+`SeerrManageRequestsViewModel` stays dormant for that.
+
+### Certification Filtering
+
+Seerr titles are not in the family's library and no parent has curated them, so
+the rule is stricter than for library items.
+
+A title is shown only when all of these hold:
+
+1. It is a movie or a show. People and collections are dropped.
+2. Its TMDB `adult` flag is not `true`. Movie results are dropped on the
+   listing's own flag before any detail request. TV has no flag in Seerr (see
+   [Not verified](#not-verified)).
+3. Its US certification is known:
+   - **Movie:** every non-empty `certification` in the `US` entry of
+     `releases.results`, across all release types.
+   - **Show:** the `rating` of the `US` entry of `contentRatings.results`.
+4. No certification classifies as `.adultOnly` in `ContentRatingNormalizer`
+   (NC-17, X, any 18+ age certificate).
+5. At least one certification classifies as `.rated`. Values it can't read
+   (`NR`, blank, another country's system) don't count. A title with none is
+   hidden **even when the parent allows unrated content**: `allowUnrated` does
+   not apply to Seerr.
+6. Every recognized certification is within the ceiling for its own scale (TV
+   ratings against the TV ceiling, movie ratings against the movie ceiling), as
+   `ContentSafetyGate` judges library ratings. For a movie this means the
+   strictest US certification wins.
+7. The policy requires no label. Seerr titles carry none, so a label policy
+   hides every Seerr title, which fails closed like library items.
+
+Only US certifications are used, because Plinx's ceilings are US ratings and
+`ContentRatingNormalizer` maps no other system. Other countries can come later
+with tests and a parent-visible mapping, as the fork plan requires.
+
+When the certification can't be fetched (network error, decoding error, 404),
+the title is hidden. The downloaded file is judged again by the library
+boundary on its own Plex or Jellyfin rating, so a Seerr decision never lets a
+title play.
+
+**Cache.** `SeerrCertificationStore` keeps, per Seerr origin, media type and TMDB
+ID: the US certification strings, the adult flag and when they were fetched. It
+keeps no titles, in the Caches directory on both platforms, capped at 5,000
+entries like `SeriesRatingStore`. A known certification is refetched after
+seven days; a title with no US certification yet (common for upcoming titles)
+after one day; a failure after 30 seconds. The store keeps raw strings, not
+decisions, so a policy change re-judges every cached title at once without a
+network request.
+
+**Cost.** Seerr listings carry no certification, so each uncached title needs
+one detail request. A first visit to Discover can mean about 100 detail
+requests (five rows of 20). To keep that bounded:
+
+- judge cached titles at once, and fetch uncached ones four at a time;
+- drop movie results flagged adult before fetching;
+- pass `certificationCountry=US` and `certificationLte` (the movie ceiling) to
+  `/discover/movies`, as a hint only; every result is still checked;
+- show a row once it has four allowed titles, and fetch at most three pages per
+  row to fill it to ten;
+- load **More like this** only when the title page is opened.
+
+**Policy changes.** A change bumps `ContentSafetyGate.revision`. Discover
+re-judges from the cache and `resetAllToRoot()` pops a title page that may no
+longer be allowed.
+
+### Requests
+
+The kid's request type can't carry what a kid must not send:
+
+```swift
+struct SeerrKidRequest: Equatable {
+    let title: SeerrTitleRef
+}
+```
+
+The raw service encodes it as `{ mediaId, mediaType, is4k: false, seasons }`.
+It never sends `userId`, `serverId`, `profileId`, `rootFolder`, `tags`,
+`languageProfileId` or `ignoreQuota`. For a show, `seasons` lists every season
+that is not yet available or requested (season 0 only when Seerr's special
+episodes setting is on), so the kid asks for the whole show and the parent can
+trim it in Seerr.
+
+Before sending, the safe wrapper re-judges the title from a certification no
+older than a day, fetching it again if needed, and throws
+`ContentSafetyError.blocked` without a network request when it fails. Seerr
+itself never checks ratings on a request, so this is the only rating check
+before a parent sees it.
+
+Seerr's per-user quota is the anti-spam control. Parent settings show it and
+suggest one (for example three movies and one show a week). The kid sees only
+the friendly "You've asked for a lot" state.
+
+A kid may cancel their own pending request (**Never mind**); Seerr allows a
+requester to delete their own pending request and nothing else.
+
+### No Trailers Or Outside Links
+
+The kid title page drops the iOS trailer `Link`, the tvOS YouTube button, the
+Rotten Tomatoes and IMDb URLs, `mediaUrl`, collection requests and person pages.
+Kid UI never shows another family member's name from `mediaInfo.requests` or
+`requestedBy`. The only external link in the feature is the parent-only
+**Approve requests in Seerr** row.
+
+### Artwork And Privacy
+
+- Posters, backdrops and TVDB stills load only through Seerr's same-origin
+  image proxy (`/imageproxy/tmdb/...`, `/imageproxy/tvdb/...`). The device never
+  contacts `image.tmdb.org` or `artworks.thetvdb.com`, matching the Youtarr
+  rule. When Seerr's image caching is off, cards draw a plain tile with the
+  title, and parent settings explain how to turn it on.
+- Artwork paths come only from titles that passed the gate.
+- Nothing is collected. Seerr traffic goes only to the family's Seerr server.
+  Plinx logs no response bodies or credentials. Seerr stores the kid's Plex
+  token or a Jellyfin session on the family's own server, which the privacy
+  page must say.
+- App Transport Security stays as for Youtarr: local-network HTTP only.
+
+## SeerrCatalogService
+
+### Protocol
+
+`PlinxApp/Core/Services/Protocols/SeerrCatalogService.swift`:
+
+```swift
+/// The family's Seerr server, as the active profile's Seerr user sees it.
+@MainActor
+protocol SeerrCatalogService: AnyObject {
+    /// Version, media server type, image caching and request options. No titles.
+    func instance() async throws -> SeerrInstance
+    /// The signed-in Seerr user and its permissions.
+    func currentUser() async throws -> SeerrUser
+    func quota() async throws -> SeerrUserQuota
+    func discover(_ row: SeerrDiscoverRow, page: Int) async throws -> SeerrTitlePage
+    func search(query: String, page: Int) async throws -> SeerrTitlePage
+    /// Throws `ContentSafetyError.blocked` through the safe wrapper for a blocked title.
+    func title(_ ref: SeerrTitleRef) async throws -> SeerrTitleDetail
+    func related(to ref: SeerrTitleRef, kind: SeerrRelatedKind, page: Int) async throws -> SeerrTitlePage
+    /// The US certifications and adult flag of a title. Rating text only.
+    func certification(of ref: SeerrTitleRef) async throws -> SeerrCertification
+    /// Only the signed-in user's own requests (`requestedBy` is always the user's ID).
+    func myRequests(page: Int) async throws -> SeerrRequestPage
+    func ask(_ request: SeerrKidRequest) async throws -> SeerrRequestReceipt
+    /// The user's own pending request.
+    func cancel(requestID: Int) async throws
+    /// Same-origin image proxy URL; `nil` when Seerr's image caching is off.
+    func artworkURL(path: String, width: CGFloat?) -> URL?
+}
+```
+
+`SeerrTitleRef` is `{ kind: .movie | .tv, tmdbID: Int }`, with no person case.
+`SeerrDiscoverRow` is trending, popular movies, popular shows, upcoming movies
+and upcoming shows. `SeerrTitlePage` keeps Seerr's page and total so the safe
+wrapper can re-index pages after filtering, as the library wrappers do.
+
+The raw implementation (`SeerrCatalogRepository`) wraps the existing
+repositories and decodes the new fields: `adult`, `releases` and
+`contentRatings` on `SeerrMedia`, and `cacheImages`, `mediaServerType`,
+`localLogin` and `newPlexLogin` on `SeerrSettings`.
+
+### Where It Plugs In
+
+`SafeMediaServices` is per media server; Seerr is one server per family with
+one user per profile. So Seerr gets a sibling wrapper, not a field on
+`MediaServices`:
+
+- `SeerrServices`, built by `SeerrProfileSession`, is the only way to get a
+  catalog. Its initializer wraps the raw service in `SafeSeerrCatalogService`,
+  the same way `MediaServices.init` applies `SafeMediaServices`, so no
+  unfiltered Seerr catalog exists.
+- `SafeSeerrCatalogService` (`PlinxApp/Core/Safety/`) uses
+  `ContentSafetyGate.shared`, so it follows the same policy, revision and parent
+  unlock as every library source.
+- The gate gains `isAllowed(_ certification: SeerrCertification) -> Bool` and a
+  parent-facing `decision(for:)` overload in `ContentSafetyGate+Seerr.swift`.
+  They implement the rules above with a `SafetyInterceptor` built from the
+  policy with `allowUnrated` forced off.
+- `docs/architecture/strimr-integration.md` moves Seerr from "Outside the
+  boundary" and "Dormant on purpose" into the boundary section.
+
+### Reviewed Requirements
+
+Add to `SafeMediaServices.reviewedRequirements`:
+
+| `SeerrCatalogService` requirement | Treatment | How |
+|---|---|---|
+| `instance()` | passthrough | No titles |
+| `currentUser()` | passthrough | No titles |
+| `quota()` | passthrough | No titles |
+| `discover(_:page:)` | filtered | Each title judged; pages re-indexed |
+| `search(query:page:)` | filtered | Same |
+| `title(_:)` | filtered | Throws `.blocked`; its seasons and related rows filtered |
+| `related(to:kind:page:)` | filtered | Same as discover |
+| `certification(of:)` | passthrough | Rating text the wrapper itself uses; no title |
+| `myRequests(page:)` | filtered | Own requests only; each request's title judged, so a tighter policy hides old asks |
+| `ask(_:)` | filtered | Refused before the network unless the title passes |
+| `cancel(requestID:)` | passthrough | Own pending request only |
+| `artworkURL(path:width:)` | passthrough | Draws only paths of titles that passed |
+
+### Conformance Test
+
+- Add the protocol file to `ProviderProtocolSources.allProtocolFiles`
+  (`PlinxApp/UnitTests/SafeMediaServicesTests.swift:2466-2471`), so a new
+  requirement fails `test_reviewedRequirementsMatchTheProviderProtocols` until
+  it is classified.
+- Add `test_everySeerrServiceIsReviewed`, the `SeerrServices` twin of
+  `test_everyServiceMediaServicesStoresIsReviewed`.
+- Add a `FakeSeerrCatalog` that returns, from every method, one allowed title
+  (US PG movie) next to: R and TV-MA titles over the ceiling, a movie with only
+  `NR`, a movie with only a non-US certification, an adult-flagged movie rated
+  G, an NC-17 movie, a show with no US rating, and a title whose certification
+  lookup fails. Register a content probe for every filtered requirement, so
+  `test_blockedTitlesNeverLeaveTheBoundary` covers Seerr. The `ask(_:)` probe
+  returns the IDs the fake received.
+- New tests:
+  - `test_seerrUncertifiedTitlesStayHiddenWhenUnratedIsAllowed`
+  - `test_seerrAdultFlagHidesATitleWhateverItsCertification`
+  - `test_seerrMovieIsJudgedOnItsStrictestUSCertification`
+  - `test_seerrCertificationFailureHidesTheTitle`
+  - `test_seerrPolicyChangeRejudgesCachedCertificationsWithoutFetching`
+  - `test_seerrKidRequestCarriesNoAttributionOrAdvancedFields` (encodes the
+    payload and asserts the keys)
+  - `test_seerrRequestForABlockedTitleNeverReachesTheServer`
+  - `test_seerrLabelPolicyHidesEverySeerrTitle`
+  - `test_seerrRequestsListOnlyTheSignedInUsersOwn`
+- `SeerrProfileSessionTests`: cookies don't cross profiles; switch and sign-out
+  drop the session and call logout; a profile without its own identity never
+  signs in with the owner's token; Admin blocks; Auto-Approve blocks until
+  **Allow anyway**; changing the Seerr user clears the override.
+- UI tests: kid title page has no trailer or link; Discover has no Seerr rows
+  when the profile has no Seerr link; tvOS focus moves header, chips, rows and
+  back.
+
+## Shared Request Status
+
+The fork plan asks Seerr and Youtarr to share one status model and UI. Add
+`KidRequestStatus` in `PlinxApp/Views/Requests/` with one badge view and one
+**My asks** list:
+
+| Kid status | Seerr | Youtarr |
+|---|---|---|
+| Waiting for a grown-up | request pending | `pending` |
+| On its way | request approved, media pending or processing | `approved`, `processing` |
+| Ready to watch | media available or partially available, found in the filtered library | `completed` |
+| Not this time | request declined | `rejected` |
+| Something went wrong (a grown-up will check) | request failed | `failed` |
+| Hidden | title now blocked by the policy | `cancelled`, a video now blocked |
+| Waiting for a grown-up | unknown status | `unknown(_)` |
+
+## Decisions
+
+1. **Layout.** (a) Movies, Shows and Videos sub-tabs; (b) one Discover page with
+   chips and one mixed search. **Recommended: (b).**
+2. **Navigation.** One Discover tab with typed routes per source, or two tabs
+   (Explore for Youtarr, Discover for Seerr) with separate stacks.
+   **Recommended: one tab, named Discover.**
+3. **Unrated Seerr titles.** Never shown, or shown when the parent allows
+   unrated content. **Recommended: never.** Seerr titles are uncurated, and
+   requesting needs no unrated escape hatch.
+4. **Movie certification.** Strictest recognized US certification across all
+   release types, or theatrical only. **Recommended: strictest.**
+5. **Sign-in when the profile's own identity fails** (managed Plex users, old
+   Seerr with Jellyfin). A Seerr local user per kid with the credentials in the
+   Keychain; or no Seerr for that profile. A parent session with `userId` and the
+   API key with `X-API-User` are both ruled out above. **Recommended: local
+   user fallback.**
+6. **Minimum Seerr version.** Seerr 3.4.0 or later (Quick Connect, recent
+   security fixes), or best effort for Overseerr and Jellyseerr.
+   **Recommended: 3.4.0 or later**, with older servers shown as unsupported.
+7. **Risky Seerr permissions.** Warn only; block with a per-profile override;
+   or block outright. **Recommended: Admin blocked outright; Manage, Auto-Approve
+   and Auto-Request blocked with an override; the rest warn.**
+8. **Artwork.** Seerr's image proxy only (plain tiles when image caching is
+   off), or TMDB directly. **Recommended: proxy only.**
+9. **What a show request asks for.** The whole show (every missing season), the
+   first missing season, or a kid season picker. **Recommended: whole show**;
+   parents trim in Seerr.
+10. **Certification country.** US only, or Seerr's discover region with a
+    mapping. **Recommended: US only in v1.**
+11. **Approvals.** A parent-only link to Seerr in v1, or in-app approvals now.
+    **Recommended: link in v1, in-app in P8.**
+
+## Implementation Plan
+
+Each step lands with its tests and doc updates.
+
+1. **Split navigation.** Rename the tab, add `DiscoverRoute`, delete the
+   upstream Seerr push helpers and startup screen, keep Youtarr Explore working
+   under the new tab.
+2. **Per-profile Seerr session.** `SeerrProfileSession` with an ephemeral
+   session, `seerrIdentity(for:)` without owner fallback, Plex, Quick Connect
+   and local sign-in, logout on switch. Retire the launch-time `SeerrStore`
+   hydration and shared-cookie sign-out.
+3. **Protocol and boundary.** `SeerrCatalogService`, the raw repository and new
+   model fields, `SeerrCertificationStore`, the gate's Seerr judgment,
+   `SafeSeerrCatalogService`, `SeerrServices`, reviewed requirements and the
+   conformance additions.
+4. **Parent settings.** The Requests section: server, version and image-caching
+   checks, per-profile link, permissions, overrides, quota, the approvals link.
+5. **Kid Discover.** The Discover page and chips, the Seerr title page, the
+   proxy image loader, the shared status model and My asks, tvOS focus. Delete
+   the upstream Seerr discover, search, detail and request-sheet screens they
+   replace.
+6. **Unified search.** Three sections in the Search tab with TMDB matching.
+7. **Turn it on.** Replace the sanitizer's Seerr switch with per-profile link
+   gating. Update the integration doc, privacy and safety page, parent and Apple
+   TV guides, and the fork plan status.
+8. **Live verification** on a Seerr server: a managed Plex kid, a Plex Home
+   kid with an email, a Jellyfin kid with Quick Connect, a local-user kid;
+   attribution and pending status for each.
+
+## Risks
+
+- **Managed Plex kids may not sign in.** See [Not verified](#not-verified).
+  Many families use managed users, so the local-user fallback may be the common
+  path on Plex.
+- **TV titles have no adult flag.** A show is judged on its US content rating
+  alone. A family whose TV ceiling is TV-MA would see any TV-MA show.
+- **First-load cost.** Around 100 detail requests on a cold cache, more while
+  filling rows. TV can't be pre-filtered.
+- **Requests made outside Plinx.** A kid with Seerr's web UI and the same login
+  can request anything; Seerr doesn't check ratings. Parent approval is the
+  backstop, which is why Auto-Approve is blocked.
+- **CSRF protection.** With Seerr's CSRF option on, sign-in and requests likely
+  fail. Plinx detects the failure and explains it rather than sending tokens.
+- **Sparse rows.** Upcoming titles often have no US certification yet, so
+  Coming soon may be thin or hidden.
+- **Family-wide ceiling.** Today's policy is family-wide. If per-profile
+  ceilings arrive, the Seerr judgment follows the gate's policy and needs no
+  change, but the certification cache must stay policy-free, as designed.
+- **Home hero trending.** `FeaturedTrendingLoader` still calls Seerr with the
+  shared session. The hero is forced off; if it comes back, move it onto
+  `SeerrCatalogService`.
+
+## Dependencies On The Other Designs
+
+- **Settings.** The [settings structure](settings-structure.md) already
+  reserves a Seerr group in its Requests section (section 7) and keeps Seerr
+  request management out of Manage; its decision 10 hides Seerr until this flow
+  ships. This page specifies that group's content. The settings design lists
+  rating ceilings as shared by every profile on the device, which is what the
+  certification rule judges against. The profile management sheet should show
+  each profile's Seerr link state.
+- **Visuals.** The badge states, rating chip and plain no-artwork tile should be
+  part of the one shared media card (P7). Chips reuse `FilterChip`. The tab name
+  and icon (Discover, sparkles) come from the visual design.
+- **Youtarr.** The shared status model and My asks change Youtarr's request
+  screens too.
+
+## Sources
+
+Seerr source, `develop` branch, read 2026-11-25:
+
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/routes/auth.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/api/plextv.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/routes/user/index.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/entity/User.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/models/Movie.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/models/Tv.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/models/Search.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/api/themoviedb/interfaces.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/api/themoviedb/index.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/routes/discover.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/routes/request.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/entity/MediaRequest.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/lib/permissions.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/lib/settings/index.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/index.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/routes/index.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/routes/imageproxy.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/middleware/auth.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/constants/media.ts
+- https://raw.githubusercontent.com/seerr-team/seerr/develop/server/constants/server.ts
+
+Other sources:
+
+- Seerr release announcement: https://docs.seerr.dev/blog/seerr-release/
+- Seerr v3.4.0 release notes: https://newreleases.io/project/github/seerr-team/seerr/release/v3.4.0
+- Overseerr models: https://raw.githubusercontent.com/sct/overseerr/develop/server/models/Movie.ts,
+  https://raw.githubusercontent.com/sct/overseerr/develop/server/models/Tv.ts
+- Jellyfin Quick Connect: https://raw.githubusercontent.com/jellyfin/jellyfin/master/Jellyfin.Api/Controllers/QuickConnectController.cs
+- TMDB: https://developer.themoviedb.org/reference/movie-release-dates,
+  https://developer.themoviedb.org/reference/discover-movie,
+  https://developer.themoviedb.org/reference/discover-tv
+- express-session: https://github.com/expressjs/session#name
