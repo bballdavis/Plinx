@@ -183,7 +183,7 @@ struct SeerrTitleView: View {
             .clipped()
             .overlay {
                 LinearGradient(
-                    colors: [Color.appBackground.opacity(0.2), Color.appBackground],
+                    colors: [Color.heroShade, Color.appBackground],
                     startPoint: .top,
                     endPoint: .bottom
                 )

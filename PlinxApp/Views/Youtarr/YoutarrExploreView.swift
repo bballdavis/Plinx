@@ -172,8 +172,8 @@ struct YoutarrExploreView: View {
     private var searchField: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
+                .font(.rowTitle)
+                .foregroundStyle(.selectionAccent)
 
             TextField(
                 text: $viewModel.searchText,

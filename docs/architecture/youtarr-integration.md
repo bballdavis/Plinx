@@ -91,7 +91,11 @@ Video and channel cards are adapters over PlinxUI's `PlinxMediaCard`
 square card whose state line follows the shared request status
 (`KidRequestStatus`, `YoutarrVideoActionState.cardStatus`): Ask, Asked, On its
 way, or Video once downloaded. Requests are made from Video Details or the
-long-press quick actions.
+long-press quick actions. Video Details draws its request with
+`PlinxButtonStyle` (Ask is the primary button; a state the child can't act on
+is a disabled secondary button with the `KidRequestStatus` copy, as on the
+Seerr title page), and My asks draws each status with PlinxUI's
+`PlinxRequestStatusBadge`.
 
 Youtarr does not go through `MediaServices`, so the
 [content boundary](strimr-integration.md#outside-the-boundary) lists it with

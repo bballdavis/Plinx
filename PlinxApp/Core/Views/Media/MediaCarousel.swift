@@ -172,9 +172,6 @@ struct MediaCarousel: View {
 // metrics are `LayoutMetrics` in PlinxUI (Tokens/Metrics.swift); these depend
 // on the app's media layouts, so they live with the rail.
 extension LayoutMetrics {
-    /// The card radius under its upstream name, for the Seerr screens; new code reads `Radius.card`.
-    static var cardCornerRadius: CGFloat { Radius.card }
-
     static func railSpacing(for layout: MediaCarousel.Layout) -> CGFloat {
         switch layout {
         case .portrait:

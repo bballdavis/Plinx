@@ -83,8 +83,6 @@ struct YoutarrSettingsView: View {
                 Text("youtarr.settings.connection", tableName: "Plinx")
             } footer: {
                 Text("youtarr.settings.address.help", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -143,8 +141,6 @@ struct YoutarrSettingsView: View {
                 Text("youtarr.settings.additionalHeader.section", tableName: "Plinx")
             } footer: {
                 Text("youtarr.settings.additionalHeader.help", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Section {
@@ -175,7 +171,7 @@ struct YoutarrSettingsView: View {
 
                 if let statusMessage {
                     Text(statusMessage)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                 }
             }
 
@@ -201,8 +197,6 @@ struct YoutarrSettingsView: View {
                         : "youtarr.settings.explore.configureFirst",
                     tableName: "Plinx"
                 )
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
 
             if let capabilities {
@@ -236,8 +230,6 @@ struct YoutarrSettingsView: View {
                     .accessibilityIdentifier("youtarr.settings.remove")
             } footer: {
                 Text("youtarr.settings.remove.help", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
         .task {

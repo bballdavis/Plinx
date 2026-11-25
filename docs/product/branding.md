@@ -31,6 +31,8 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
   status line and placeholder)
 - `PlinxApp/Views/Common/MediaItemCard.swift` (the card adapter for app items and its touch contract)
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxStateView.swift` (empty, error, offline and unavailable states)
+- `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxRequestStatusBadge.swift` (where a child's ask stands; the
+  status model is the app's `KidRequestStatus`)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift` (glass roles and variants)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxCardFocus.swift`

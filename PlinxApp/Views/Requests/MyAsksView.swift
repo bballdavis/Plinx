@@ -404,14 +404,8 @@ private struct MyAskRow<Artwork: View>: View {
                         .foregroundStyle(.textSecondary)
                         .lineLimit(1)
                 }
-                Label {
-                    Text(LocalizedStringKey(status.titleKey), tableName: "Plinx")
-                } icon: {
-                    Image(systemName: status.systemImage)
-                }
-                .font(.cardMetadata.weight(.semibold))
-                .foregroundStyle(status == .ready ? Color.accentColor : Color.textSecondary)
-                .lineLimit(1)
+                status.badge
+                    .padding(.top, 2)
             }
 
             Spacer(minLength: 0)

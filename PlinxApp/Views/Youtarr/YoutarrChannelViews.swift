@@ -98,8 +98,8 @@ struct YoutarrChannelView: View {
                     } icon: {
                         Image(systemName: "clock.arrow.circlepath")
                     }
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.facts)
+                    .foregroundStyle(.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .accessibilityIdentifier("youtarr.explore.partialCatalog")
@@ -141,9 +141,12 @@ struct YoutarrChannelView: View {
                 }
 
                 if viewModel.isLoadingNextPage {
-                    ProgressView()
-                        .padding()
-                        .accessibilityLabel(Text("youtarr.explore.loadingMore", tableName: "Plinx"))
+                    PlinxLoadingStateView(
+                        role: .inline,
+                        accessibilityLabel: LocalizedStringResource("youtarr.explore.loadingMore", table: "Plinx")
+                    )
+                    .frame(maxWidth: .infinity)
+                    .padding()
                 }
             }
             .padding(.vertical, 16)

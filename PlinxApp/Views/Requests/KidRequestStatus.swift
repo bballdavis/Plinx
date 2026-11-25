@@ -1,5 +1,6 @@
 import Foundation
 import PlinxUI
+import SwiftUI
 
 // ─────────────────────────────────────────────────────────────────────────────
 // KidRequestStatus — the one request status a child sees
@@ -56,6 +57,16 @@ enum KidRequestStatus: String, CaseIterable, Hashable, Sendable {
         case .waiting, .somethingWentWrong: .asked
         case .notThisTime: .ask
         }
+    }
+
+    /// The shared visual of this status (`PlinxRequestStatusBadge`), for Seerr and Youtarr alike. Only Ready to
+    /// watch uses the accent.
+    var badge: PlinxRequestStatusBadge {
+        PlinxRequestStatusBadge(
+            LocalizedStringResource(String.LocalizationValue(titleKey), table: "Plinx"),
+            systemImage: systemImage,
+            isProminent: self == .ready
+        )
     }
 
     /// Still moving: My asks keeps refreshing while it shows one of these.

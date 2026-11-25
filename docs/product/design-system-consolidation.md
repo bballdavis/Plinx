@@ -598,6 +598,8 @@ one glyph and a short label for each status. The statuses are "Waiting for a
 grown-up", "On its way", "Ready to watch" (the only one in the accent), "Not
 this time" and "Something went wrong". Hidden titles get no badge, because
 they are not shown. Youtarr uses the badge first; Seerr uses it at P5.
+Built: `PlinxRequestStatusBadge` draws every status in My asks, and
+`KidRequestStatus.badge` maps the app's model onto it.
 
 For Seerr discover, the card gains two optional parts: a rating chip on the
 artwork, so a kid can always see the rating that let the title through, and
@@ -873,8 +875,8 @@ and system styles, one area per change:
 
 **Landed (2026-11-25), except the website:** `Core/Views/Theme` is gone (the
 rail metrics that need `MediaCarousel.Layout` moved next to the rail, and
-screens read `Radius.card`; the `LayoutMetrics.cardCornerRadius` alias stays
-only until the Seerr screens read `Radius.card`). A build confirmed and removed
+screens read `Radius.card`; the `LayoutMetrics.cardCornerRadius` alias went
+when the upstream Seerr screens were deleted). A build confirmed and removed
 the unused profile-entrance views, `DownloadRow`, `DownloadsOfflineBanner` and
 `LibraryViewModel.manageActions(for:)`; `MediaListRow`, `ListRowSkeleton`,
 `PlinxPlaceholderView` and `PlinxieLoadingView` were already gone. Two items
@@ -885,6 +887,17 @@ in the defect list were wrong and stay: `PINEntryPad` draws `PINPrompt`, and
 exist, and the player settings test drives the real Tracks menu (defect 7).
 The lock and loading-indicator snapshot references were re-recorded; see
 `docs/development/ui-testing.md` ("Re-Recording Snapshots").
+
+**Merged with the Seerr kid flow (2026-11-25):** after the design branch was
+merged into the hard fork, the Seerr, Discover, Search, My asks and Youtarr
+screens were checked for local literals. The new Seerr screens already drew
+with the tokens, `PlinxMediaCard`, `PlinxButtonStyle` and `PlinxStateView`.
+The rest now does too: the Search field and prompts follow the root accent
+(no fixed green), its no-results and error states are `PlinxStateView`, Video
+Details draws its request with `PlinxButtonStyle` and its facts with the
+tokens, its header artwork is the shared card artwork, and the Youtarr
+settings footers are plain. `BrandingAssetsTests` no longer exempts Seerr from
+the `PlinxStateView` rule and fails on `cardCornerRadius`.
 
 ## Branding Tests
 

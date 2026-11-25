@@ -123,6 +123,14 @@ struct PlinxMediaCardTests {
         }
     }
 
+    @Test func requestStatusBadgeUsesTheAccentOnlyWhenProminent() {
+        let waiting = PlinxRequestStatusBadge("Waiting", systemImage: "clock.fill")
+        let ready = PlinxRequestStatusBadge("Ready", systemImage: "play.circle.fill", isProminent: true)
+        #expect(waiting.isProminent == false)
+        #expect(waiting.foreground == .textPrimary)
+        #expect(ready.foreground == .selectionAccent)
+    }
+
     @Test func cardInsetsMatchTheSpecification() {
         #expect(PlinxCardMetrics.badgeInset == 8)
         #expect(PlinxCardMetrics.progressInset == 10)

@@ -1,39 +1,6 @@
 import Foundation
 import SwiftUI
 
-enum YoutarrRequestPresentation {
-    static func label(for status: YoutarrRequestStatus) -> String {
-        guard case .unknown = status else {
-            return YoutarrStrings.value("youtarr.requests.status.\(status.rawValue)")
-        }
-        return YoutarrStrings.value("youtarr.requests.status.unknown")
-    }
-
-    static func systemImage(for status: YoutarrRequestStatus) -> String {
-        switch status {
-        case .pending: return "clock"
-        case .approved: return "checkmark.circle"
-        case .processing: return "arrow.triangle.2.circlepath"
-        case .completed: return "checkmark.circle.fill"
-        case .rejected: return "hand.raised.fill"
-        case .failed: return "exclamationmark.triangle.fill"
-        case .cancelled: return "xmark.circle"
-        case .unknown: return "questionmark.circle"
-        }
-    }
-
-    static func tint(for status: YoutarrRequestStatus) -> Color {
-        switch status {
-        case .pending: return .orange
-        case .approved, .completed: return .green
-        case .processing: return .blue
-        case .rejected, .failed: return .red
-        case .cancelled: return .secondary
-        case .unknown: return .secondary
-        }
-    }
-}
-
 /// Orders the family's Youtarr requests for My asks: newest first.
 enum YoutarrRequestListPolicy {
     static func sorted(_ requests: [YoutarrRequest]) -> [YoutarrRequest] {

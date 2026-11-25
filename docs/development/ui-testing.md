@@ -40,6 +40,8 @@ Tests/PlinxUITests/
 - card width/layout rules, and the Apple TV label gap that keeps a focused
   card clear of its labels (`PlinxMediaCardTests`)
 - progress clamping: none at zero, a full bar above one
+- the request status badge draws in the accent only for Ready to watch
+  (`PlinxRequestStatusBadge`)
 - fixture integrity before snapshot runs
 - design token values (`Tokens/TokenTests`)
 - glass role fallbacks and the Apple TV card focus geometry (`Surfaces/SurfaceTests`)

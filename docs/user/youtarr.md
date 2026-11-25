@@ -59,8 +59,9 @@ Search finds Youtarr videos whenever Discover shows them: they appear in a
 Each video card shows one state line under the artwork: **Ask** while the
 video can be asked for, **Asked** once it was, **On its way** while Youtarr is
 downloading it, and **Video** once it is downloaded. Selecting the card opens
-Video Details with larger landscape artwork, a full-width request control,
-duration and rating, and the additional description and technical information
+Video Details with larger landscape artwork, a full-width request button
+(after asking, it shows the same status as My asks, such as Waiting for a
+grown-up), duration and rating, and the additional description and technical information
 available from Youtarr. This detail view stays inside Plinx and does not
 provide links to YouTube or other external sites.
 

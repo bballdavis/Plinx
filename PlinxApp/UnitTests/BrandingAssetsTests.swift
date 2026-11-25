@@ -225,12 +225,13 @@ final class BrandingAssetsTests: XCTestCase {
             ("accessibilityValue(\"darkPlinx", "use plinxDesignSemantic(_:) (step 9)"),
             ("PlinxPlaceholderView(", "deleted: no app caller (step 9)"),
             ("PlinxieLoadingView(", "use PlinxLoadingIndicator (step 9)"),
+            ("cardCornerRadius", "use Radius.card (step 9)"),
         ]
         // Kid-facing screens draw empty, error, offline and unavailable states with PlinxStateView (step 7).
-        // Seerr and Live TV are unreachable until their own designs (decision 9), and Debug test harnesses are not
-        // shipped screens.
+        // Live TV is unreachable until its own design (decision 9), and Debug test harnesses are not shipped
+        // screens. The kid Seerr screens are built (Views/Discover, Views/Requests), so Seerr has no exemption.
         let stateExemptPaths = [
-            "Core/Features/LiveTV/", "Core/Views/Seerr/", "Platform/tvOS/Seerr/", "Core/Features/Seerr/",
+            "Core/Features/LiveTV/",
             "Views/PlinxContentView.swift",
             // Its success confirmation is not one of the four states.
             "Core/Features/Match/MatchSearchView.swift",

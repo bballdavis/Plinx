@@ -56,8 +56,6 @@ struct PlinxSearchView: View {
         self.onLongPressMedia = onLongPressMedia
     }
 
-    private var searchAccentColor: Color { PlinxAccentColor.green.color }
-
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -70,7 +68,7 @@ struct PlinxSearchView: View {
                     .padding(.top, 12)
                     .padding(.bottom, 8)
 
-                Divider().opacity(0.2)
+                Divider().overlay(Color.strokeSubtle)
 
                 resultsContent
                     .padding(.top, 12)
@@ -193,8 +191,8 @@ struct PlinxSearchView: View {
     private var searchBar: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(searchAccentColor)
+                .font(.rowTitle)
+                .foregroundStyle(.selectionAccent)
 
             #if os(tvOS)
             PlinxTVTextEntry(
@@ -208,13 +206,13 @@ struct PlinxSearchView: View {
             #else
             TextField(text: $viewModel.query) {
                 Text("search.placeholder", tableName: "Plinx")
-                    .foregroundStyle(.white.opacity(0.52))
+                    .foregroundStyle(.textTertiary)
             }
             .accessibilityIdentifier("search.field")
             .textFieldStyle(.plain)
-            .font(.body)
-            .foregroundStyle(.white)
-            .tint(searchAccentColor)
+            .font(.bodyText)
+            .foregroundStyle(.textPrimary)
+            .tint(.selectionAccent)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .focused($searchFocused)
@@ -226,8 +224,8 @@ struct PlinxSearchView: View {
             if !viewModel.query.isEmpty {
                 Button(action: clear) {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.white.opacity(0.5))
-                        .font(.system(size: 18))
+                        .foregroundStyle(.textTertiary)
+                        .font(.rowTitle)
                 }
                 .accessibilityLabel(Text(String(
                     localized: "search.clear",
@@ -239,8 +237,8 @@ struct PlinxSearchView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(PlinxBrand.surface.opacity(0.98))
+            RoundedRectangle(cornerRadius: Radius.compact, style: .continuous)
+                .fill(.surfaceSolid)
         )
         #if os(tvOS)
         .plinxFocusSurface(isSelected: false, isFocused: searchFocused)
@@ -353,31 +351,30 @@ struct PlinxSearchView: View {
         }
     }
 
+    @ViewBuilder
     private var noResults: some View {
-        Group {
-            if let errorMessage = viewModel.errorMessage {
-                // Every server failed to answer, and no other source found anything.
-                Text(errorMessage)
-            } else {
-                Text("search.no_results \(trimmedQuery)", tableName: "Plinx")
-            }
+        if viewModel.errorMessage != nil {
+            // Every server failed to answer, and no other source found anything.
+            PlinxStateView(.error, titleIdentifier: "search.error", onRetry: submitSearch)
+        } else {
+            PlinxStateView(
+                .empty,
+                title: LocalizedStringResource("search.no_results \(trimmedQuery)", table: "Plinx"),
+                verbatimMessage: nil,
+                titleIdentifier: "search.noResults"
+            )
         }
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 24)
-        .accessibilityIdentifier("search.noResults")
     }
 
     private var emptyPrompt: some View {
         VStack(spacing: 12) {
             Image(systemName: "sparkle.magnifyingglass")
                 .font(.system(size: 48, weight: .bold))
-                .foregroundStyle(searchAccentColor.opacity(0.7))
+                .foregroundStyle(.selectionAccent)
+                .accessibilityHidden(true)
             Text("search.placeholder.prompt", tableName: "Plinx")
-                .font(.headline)
-                .foregroundStyle(.secondary)
+                .font(.rowTitle)
+                .foregroundStyle(.textSecondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 20)
@@ -386,11 +383,12 @@ struct PlinxSearchView: View {
     private var liveSearchPrompt: some View {
         VStack(spacing: 12) {
             Image(systemName: "text.magnifyingglass")
-                .font(.system(size: 44, weight: .bold))
-                .foregroundStyle(searchAccentColor.opacity(0.7))
+                .font(.system(size: 48, weight: .bold))
+                .foregroundStyle(.selectionAccent)
+                .accessibilityHidden(true)
             Text("search.live.minimum \(Int64(remainingCharactersForLiveSearch))", tableName: "Plinx")
-                .font(.headline)
-                .foregroundStyle(.secondary)
+                .font(.rowTitle)
+                .foregroundStyle(.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -425,8 +423,8 @@ struct PlinxSearchView: View {
                 #endif
 
                 Divider()
+                    .overlay(Color.strokeSubtle)
                     .padding(.leading, 20 + SearchResultThumbnail.posterWidth + 14)
-                    .opacity(0.15)
             }
         }
     }
@@ -450,7 +448,7 @@ struct PlinxSearchView: View {
             SearchResultLabels(item: item)
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.caption.bold())
+                .font(.cardMetadata.bold())
                 .foregroundStyle(.textTertiary)
         }
         .padding(.horizontal, 20)
@@ -561,7 +559,7 @@ private struct SearchResultButton: View {
                 SearchResultLabels(item: item)
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.caption.bold())
+                    .font(.cardMetadata.bold())
                     .foregroundStyle(isFocused ? Color.textSecondary : Color.textTertiary)
             }
             .padding(.horizontal, 28)

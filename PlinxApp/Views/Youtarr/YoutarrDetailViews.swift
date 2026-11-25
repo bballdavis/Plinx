@@ -44,7 +44,7 @@ struct YoutarrVideoDetailSheet: View {
                             configuration: configuration,
                             aspectRatio: 16 / 9
                         )
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
 
                         YoutarrWideRequestControl(
                             video: video,
@@ -55,12 +55,10 @@ struct YoutarrVideoDetailSheet: View {
                         primaryInformation
 
                         if viewModel.phase == .loading {
-                            HStack(spacing: 10) {
-                                ProgressView()
-                                Text("youtarr.details.loading", tableName: "Plinx")
-                            }
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
+                            PlinxLoadingStateView(
+                                role: .inline,
+                                label: LocalizedStringResource("youtarr.details.loading", table: "Plinx")
+                            )
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 18)
                         }
@@ -99,7 +97,8 @@ struct YoutarrVideoDetailSheet: View {
     private var detailHeader: some View {
         HStack(spacing: 12) {
             Text("youtarr.details.title", tableName: "Plinx")
-                .font(.title2.bold())
+                .font(.tileTitle)
+                .foregroundStyle(.textPrimary)
 
             Spacer()
 
@@ -117,12 +116,13 @@ struct YoutarrVideoDetailSheet: View {
     private var primaryInformation: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(viewModel.detail?.title ?? video.title)
-                .font(.title2.bold())
+                .font(.tileTitle)
+                .foregroundStyle(.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(viewModel.detail?.channelTitle ?? video.channelTitle)
-                .font(.headline)
-                .foregroundStyle(.secondary)
+                .font(.rowTitle)
+                .foregroundStyle(.textSecondary)
 
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 118), alignment: .leading)],
@@ -176,24 +176,25 @@ struct YoutarrVideoDetailSheet: View {
                     ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                         HStack(alignment: .firstTextBaseline, spacing: 16) {
                             Text(row.0)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.textSecondary)
                             Spacer()
                             Text(row.1)
+                                .foregroundStyle(.textPrimary)
                                 .multilineTextAlignment(.trailing)
                         }
-                        .font(.callout)
+                        .font(.facts)
                         .padding(.vertical, 10)
 
                         if index < rows.count - 1 {
                             Divider()
-                                .overlay(Color.white.opacity(0.08))
+                                .overlay(Color.strokeSubtle)
                         }
                     }
                 }
                 .padding(.horizontal, 14)
                 .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(.ultraThinMaterial)
+                    RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                        .fill(.surfaceSubtle)
                 )
             }
         }
@@ -204,11 +205,7 @@ struct YoutarrVideoDetailSheet: View {
                     HStack(spacing: 8) {
                         ForEach(tags.prefix(16), id: \.self) { tag in
                             Text(tag)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 7)
-                                .background(.ultraThinMaterial, in: Capsule())
+                                .modifier(YoutarrDetailChipStyle())
                         }
                     }
                 }
@@ -219,8 +216,8 @@ struct YoutarrVideoDetailSheet: View {
     private func descriptionSection(_ description: String) -> some View {
         detailSection(titleKey: "youtarr.details.description") {
             Text(description)
-                .font(.body)
-                .foregroundStyle(.secondary)
+                .font(.bodyText)
+                .foregroundStyle(.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -231,19 +228,17 @@ struct YoutarrVideoDetailSheet: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(LocalizedStringKey(titleKey), tableName: "Plinx")
-                .font(.title3.bold())
+                .font(.sectionTitle)
+                .foregroundStyle(.textPrimary)
+                .accessibilityAddTraits(.isHeader)
             content()
         }
     }
 
     private func detailChip(_ text: String, systemImage: String) -> some View {
         Label(text, systemImage: systemImage)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
             .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(.ultraThinMaterial, in: Capsule())
+            .modifier(YoutarrDetailChipStyle())
     }
 
     private var formattedPublishedDate: String? {
@@ -326,6 +321,8 @@ struct YoutarrVideoDetailSheet: View {
     }
 }
 
+/// Video Details' one action, drawn like the Seerr title page's: Ask is the primary button, and a state the child
+/// can't act on is a disabled secondary button, so it still reads as the page's action.
 private struct YoutarrWideRequestControl: View {
     let video: YoutarrVideo
     let state: YoutarrVideoActionState
@@ -346,27 +343,28 @@ private struct YoutarrWideRequestControl: View {
             )
 
         case .submitting:
-            wideSurface {
+            stateButton {
                 HStack(spacing: 10) {
-                    ProgressView()
+                    PlinxLoadingStateView(role: .inline)
                     Text("youtarr.request.submitting", tableName: "Plinx")
                 }
             }
             .accessibilityIdentifier("youtarr.request.submitting.\(video.youtubeId)")
 
         case .requested(let status):
-            wideSurface {
-                Label(
-                    status.map { YoutarrRequestPresentation.label(for: $0) }
-                        ?? YoutarrStrings.value("youtarr.explore.requested"),
-                    systemImage: status.map {
-                        YoutarrRequestPresentation.systemImage(for: $0)
-                    } ?? "clock.fill"
-                )
+            // The shared kid status, as in My asks; a request without a known status is still waiting.
+            let kidStatus = status.flatMap(KidRequestStatus.youtarr) ?? .waiting
+            stateButton {
+                Label {
+                    Text(LocalizedStringKey(kidStatus.titleKey), tableName: "Plinx")
+                } icon: {
+                    Image(systemName: kidStatus.systemImage)
+                }
             }
+            .accessibilityIdentifier("youtarr.details.status.\(kidStatus.rawValue)")
 
         case .downloaded:
-            wideSurface {
+            stateButton {
                 Label(
                     YoutarrStrings.value("youtarr.explore.downloaded"),
                     systemImage: "checkmark.circle.fill"
@@ -374,40 +372,40 @@ private struct YoutarrWideRequestControl: View {
             }
 
         case .unavailable:
-            wideSurface {
+            stateButton {
                 Label(
                     YoutarrStrings.value("youtarr.explore.unavailable"),
                     systemImage: "lock.fill"
                 )
             }
-            .foregroundStyle(.secondary)
         }
     }
 
     private func actionButton(title: String, systemImage: String) -> some View {
         Button(action: action) {
-            wideSurface {
-                Label(title, systemImage: systemImage)
-            }
+            Label(title, systemImage: systemImage)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plinx(.primary))
         .accessibilityIdentifier("youtarr.details.request.\(video.youtubeId)")
     }
 
-    private func wideSurface<Content: View>(
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        content()
-            .font(.headline)
-            .foregroundStyle(Color.accentColor)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .stroke(Color.accentColor.opacity(0.38), lineWidth: 1)
-            }
+    private func stateButton<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        Button {} label: {
+            content()
+        }
+        .buttonStyle(.plinx(.secondary))
+        .disabled(true)
+    }
+}
+
+/// A fact or tag on Video Details: a resting chip.
+private struct YoutarrDetailChipStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.cardMetadata.weight(.semibold))
+            .foregroundStyle(.textSecondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(.surfaceRaised, in: Capsule())
     }
 }
