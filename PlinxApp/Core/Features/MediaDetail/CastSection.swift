@@ -158,13 +158,12 @@ struct CastCard: View {
         VStack(spacing: 2) {
             Text(member.name)
                 .font(.cardTitle)
-                .foregroundStyle(.textPrimary.opacity(nameOpacity))
+                .foregroundStyle(.textPrimary)
                 .lineLimit(2)
             if let character = member.character {
                 Text(character)
                     .font(.cardMetadata)
                     .foregroundStyle(.textSecondary)
-                    .opacity(characterOpacity)
                     .lineLimit(2)
             }
         }
@@ -173,23 +172,6 @@ struct CastCard: View {
             // Follows the bottom edge of the focused avatar so the lifted photo does not cover its caption.
             .offset(y: isFocused && !reduceMotion ? avatarSize * (PlinxCardFocus.focusedScale - 1) / 2 : 0)
             .animation(Motion.animation(Motion.focusScale, reduceMotion: reduceMotion), value: isFocused)
-        #endif
-    }
-
-    private var nameOpacity: Double {
-        #if os(tvOS)
-            isFocused ? 1 : 0.45
-        #else
-            1
-        #endif
-    }
-
-    /// Relative to `textSecondary`, matching the unfocused captions of media cards.
-    private var characterOpacity: Double {
-        #if os(tvOS)
-            isFocused ? 1 : 0.32 / 0.65
-        #else
-            1
         #endif
     }
 }

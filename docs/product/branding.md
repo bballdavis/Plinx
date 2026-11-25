@@ -488,7 +488,9 @@ Rules for accent behavior:
 
 Text roles live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/TypeRoles.swift`.
 iPhone and iPad follow Dynamic Type; Apple TV has no text-size preference, so
-its sizes are fixed.
+its sizes are fixed. Cast names and characters keep full text contrast on Apple
+TV whether or not the card is focused; focus changes only the avatar's ring and
+lift, never the label's opacity.
 
 | Role | iPhone and iPad | Apple TV | Use |
 |---|---|---|---|
