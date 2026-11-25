@@ -34,10 +34,11 @@ final class SettingsSectionTests: XCTestCase {
         XCTAssertFalse(SettingsSection.visible(on: .tv).contains(.downloads))
     }
 
-    func test_manageIsListedOnlyOnceItIsBuilt() {
-        XCTAssertFalse(SettingsSection.isManageAvailable, "Manage lands with settings structure step 6")
-        XCTAssertFalse(SettingsSection.visible(on: .touch).contains(.manage))
-        XCTAssertFalse(SettingsSection.visible(on: .tv).contains(.manage))
+    func test_manageIsListedOnEveryPlatform() {
+        XCTAssertTrue(SettingsSection.isManageAvailable, "Manage is always listed (decision 4A)")
+        XCTAssertTrue(SettingsSection.visible(on: .touch).contains(.manage))
+        XCTAssertTrue(SettingsSection.visible(on: .tv).contains(.manage))
+        XCTAssertFalse(SettingsSection.visible(on: .touch, includesManage: false).contains(.manage))
         XCTAssertEqual(
             SettingsSection.visible(on: .touch, includesManage: true),
             [.kids, .playback, .subtitles, .appearance, .downloads, .accounts, .requests, .manage, .parental, .about]

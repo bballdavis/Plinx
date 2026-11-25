@@ -43,14 +43,15 @@ enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
     /// The section shown whenever Settings opens (decision 3A).
     static let first: SettingsSection = .kids
 
-    /// Whether the Manage section has pages to show. It is listed once
-    /// `ParentManageView` lands (settings structure, implementation step 6);
-    /// until then it would be an empty section with nothing to explain.
-    static let isManageAvailable = false
+    /// Whether the Manage section is listed. `ParentManageView` is built, and
+    /// Manage is always listed, explaining itself when no server qualifies
+    /// (decision 4A). The switch stays so a build can take the section out
+    /// without touching the list logic.
+    static let isManageAvailable = true
 
     /// The sections listed on `platform`, in order. A section appears only
     /// when it has content there: Downloads and storage never appears on Apple
-    /// TV, and Manage only once it is built.
+    /// TV.
     static func visible(
         on platform: Platform = .current,
         includesManage: Bool = isManageAvailable

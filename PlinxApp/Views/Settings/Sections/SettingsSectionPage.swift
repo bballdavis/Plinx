@@ -29,8 +29,7 @@ struct SettingsSectionPage: View {
         case .requests:
             RequestsSettingsPage()
         case .manage:
-            // Not listed until Manage is built (`SettingsSection.isManageAvailable`).
-            EmptyView()
+            ParentManageView()
         case .parental:
             ParentalControlsSettingsPage()
         case .about:

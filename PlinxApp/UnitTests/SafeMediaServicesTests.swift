@@ -684,6 +684,50 @@ final class SafeMediaServicesTests: XCTestCase {
         XCTAssertTrue(unlocked.menuActions(for: movie, canDownload: false, canManage: true).contains(.manage))
     }
 
+    /// Settings > Manage reads server rights through the boundary: with the gate locked it lists no server, even one
+    /// the account administers; once a parent unlocks it, the server is listed.
+    func test_manageListsNoServerWhileLocked() {
+        let fixture = Fixture()
+        let session = ServerSession(
+            identity: FakeTitles.server,
+            name: "Fake",
+            accountID: "plex:owner",
+            services: fixture.plex,
+            isEnabled: true,
+            status: .ready
+        )
+        func listing() -> ParentManageViewModel {
+            let candidate = ParentManageViewModel.candidate(for: session, isOwnedByAccount: true, isReachable: true)
+            return ParentManageViewModel(candidates: [candidate].compactMap(\.self), isPINSet: true)
+        }
+
+        XCTAssertEqual(listing().servers, [], "Manage lists nothing while the gate is locked")
+        XCTAssertEqual(fixture.management.calls, [])
+
+        fixture.gate.isParentUnlocked = true
+        XCTAssertEqual(listing().servers.map(\.identity), [FakeTitles.server])
+        XCTAssertFalse(listing().suggestsSwitchProfile)
+    }
+
+    /// Find a Title in Manage searches through the boundary, so it finds only titles the family's policy allows, and
+    /// drops results from the libraries the active profile hides.
+    func test_manageTitleSearchStaysBehindThePolicyAndHiddenLibraries() async throws {
+        let fixture = Fixture()
+        fixture.gate.isParentUnlocked = true
+        let found = try await fixture.plex.search.search(query: "a", kinds: [.movie, .series])
+
+        let results = ManageTitleSearch.manageableResults(found, on: fixture.plex, hiddenLibraries: [])
+        XCTAssertEqual(results.map(\.id), ["allowed"], "Only the allowed movie is found")
+        XCTAssertTrue(results.allSatisfy { fixture.gate.isAllowed($0) })
+
+        let hidden: Set<LibraryIdentity> = [LibraryIdentity(server: FakeTitles.server, libraryID: "9")]
+        XCTAssertEqual(
+            ManageTitleSearch.manageableResults(found, on: fixture.plex, hiddenLibraries: hidden),
+            [],
+            "A result with no library is hidden while the profile hides any library of its server"
+        )
+    }
+
     func test_liveTVAndUnfilteredLetterCountsAreOff() async throws {
         let fixture = Fixture()
         let services = fixture.plex

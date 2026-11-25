@@ -160,6 +160,19 @@ deletion without one keeps the confirmation. `test_manageMenuIsEmptyAndRefusedWh
 also hands the locked quick actions a valid approval, which still runs
 nothing.
 
+Settings > Manage reads server rights through the same boundary.
+`test_manageListsNoServerWhileLocked` checks that it lists no server, even one
+the account administers, while the gate is locked, and lists it once a parent
+unlocks. `test_manageTitleSearchStaysBehindThePolicyAndHiddenLibraries` checks
+that Find a Title returns only titles the policy allows and drops results from
+libraries the profile hides. `ParentManageViewModelTests` covers the list
+itself: only servers whose account may manage libraries or delete media, an
+unreachable server listed but disabled, the Switch profile hint only when the
+account owns a connected server the active profile cannot manage, and the PIN
+banner when no PIN is set. `ManageUITests` (iPhone and iPad) and
+`ManageTVUITests` (Apple TV) drive the pages on the sample library; see
+[UI testing](ui-testing.md).
+
 Both locks read `ContentSafetyGate.isParentUnlocked`, which
 `ContentSafetyBoundary` keeps equal to the parental gate.
 `ContentSafetyBoundaryTests` (in `ParentalAccessCoordinatorTests.swift`)

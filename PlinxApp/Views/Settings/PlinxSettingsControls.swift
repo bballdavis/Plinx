@@ -104,6 +104,72 @@ struct PlinxSettingsLink<Destination: View>: View {
     }
 }
 
+/// A row with its own label (a poster and two lines, say) that opens another
+/// Settings page. `title` names the pushed page in the Apple TV breadcrumb.
+struct PlinxSettingsCustomLink<Label: View, Destination: View>: View {
+    private let title: Text
+    private let identifier: String
+    private let label: () -> Label
+    private let destination: () -> Destination
+    #if os(tvOS)
+    @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
+    #endif
+
+    init(
+        _ title: Text,
+        identifier: String,
+        @ViewBuilder destination: @escaping () -> Destination,
+        @ViewBuilder label: @escaping () -> Label
+    ) {
+        self.title = title
+        self.identifier = identifier
+        self.destination = destination
+        self.label = label
+    }
+
+    var body: some View {
+        #if os(tvOS)
+        Group {
+            if let navigation {
+                Button {
+                    navigation.push(title, content: destination)
+                } label: {
+                    row
+                }
+            } else {
+                NavigationLink {
+                    destination()
+                } label: {
+                    row
+                }
+            }
+        }
+        .plinxSettingsListButton()
+        .settingsFocus(identifier)
+        .accessibilityIdentifier(identifier)
+        #else
+        NavigationLink {
+            destination()
+        } label: {
+            label()
+        }
+        .accessibilityIdentifier(identifier)
+        #endif
+    }
+
+    #if os(tvOS)
+    private var row: some View {
+        HStack(spacing: PlinxSettingsMetrics.rowSpacing) {
+            label()
+            Spacer(minLength: PlinxSettingsMetrics.rowSpacing)
+            Image(systemName: "chevron.right")
+                .font(.cardMetadata.weight(.bold))
+                .foregroundStyle(.textTertiary)
+        }
+    }
+    #endif
+}
+
 /// One setting chosen from a short list of values: a menu on iPhone and iPad,
 /// a page of options on Apple TV (upstream's `SettingsPicker`).
 struct PlinxSettingsChoice<Value: Hashable>: View {

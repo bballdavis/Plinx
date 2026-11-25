@@ -82,6 +82,13 @@ the capture scripts already use. In a Release build these hooks do nothing:
 - `--ui-testing` with `PLINX_UI_TEST_SCREEN` (the visual-audit routes below and
   their harness screens);
 - `PLINX_UI_TEST_MODE=demo`, which enters the sample library at launch;
+- `PLINX_UI_TEST_MANAGE=admin`, the Manage fixture: with `--ui-testing` and
+  the sample library, the sample account owns its server, so Settings >
+  Manage lists it with administrator rights (media deletion allowed), and the
+  sample server answers the management calls (scan, refresh, analyze, empty
+  trash, unmatch, delete) with success without changing its catalog. Without
+  it, as in the App Review demo, the sample server is not owned and Manage
+  only explains itself;
 - the live Plex sign-in used by live smoke tests;
 - screenshot capture mode, its network mutation blocker, and the screenshot
   orientation override.
@@ -130,6 +137,18 @@ in its own `UserDefaults` suite, and never changes the app's gate.
 section-menu layout on Kids and content; on iPad in regular width, the sidebar
 layout. `VisualAuditUITests/test_captureSettings` captures whichever layout the
 device shows, and `SettingsNavigationUITests` drives both.
+
+`ManageUITests` drives Settings > Manage on iPhone and iPad through the sample
+library (PIN 2468). Without the Manage fixture it checks the explanation shown
+when no server can be managed. With `PLINX_UI_TEST_MANAGE=admin` it opens the
+server, its Family Movies library and the library actions (Scan runs after its
+confirmation without a PIN; Empty Trash asks for confirmation, refuses a wrong
+PIN and runs with the right one), finds Moonbound with Find a Title, checks
+that its Manage page offers Unmatch and Delete from Server and no Play, that
+Unmatch and Delete each confirm first and then ask for the PIN, and that the
+right PIN deletes it. It also checks that, even on the administered server,
+a card's quick actions in kid mode offer no Manage entry. Its screenshots are
+named `manage-*`.
 
 Keep these routes deterministic and free of credentials or personal data.
 When a visual-audit route needs account-backed content, capture loading or
@@ -242,6 +261,12 @@ capture when the simulator is otherwise ready.
   `plinxSettingsFocus` (the shared rows, links, choices and toggles do it
   themselves). A page with no registered control, such as one that starts with
   a text field, falls back to the Back button after 400 ms
+- Manage pages are Settings pages: server, library, result, season and episode
+  rows, and every action row, register with the settings focus system. A
+  server page opens on its Find a Title field (`manage.search`, registered as
+  the page's default control); Down reaches its libraries. The parent PIN
+  prompt of Delete, Unmatch and Empty Trash is a dialog with the parental
+  gate's digit pad (`managePIN.key.<digit>`, `managePIN.unlock`) focused on 1
 - playback preparation exposes a default-focused Back action, supports Menu
   cancellation, and returns to the originating card after failure or exit
 - the tvOS parental gate Select action enters the focused digit and never submits or dismisses the gate; only the explicit Unlock action submits
@@ -261,7 +286,9 @@ browse states, Library drill-down, Search field Down/Up with shell-focus trace,
 Settings sidebar Down/Up to the header, navigation-based Settings exit and
 focus restoration, absence of `settings.close`, the high-contrast parental
 gate, Settings subpage, first-page and sidebar Menu behavior, the sidebar
-selecting sections with About's addresses shown as text, Youtarr dark
+selecting sections with About's addresses shown as text, Manage in the
+sidebar with its explanation and, on the Manage fixture, the server, a library,
+its actions and Empty Trash's PIN digit pad (`ManageTVUITests`), Youtarr dark
 single-surface entry focus reached through Requests, the rating chooser page, playback preparation, profile/PIN focus surfaces, player controls,
 Plex-card long-press quick actions, and localized library loading copy. Search keyboard/results beyond the field
 handoff, Settings reordering,

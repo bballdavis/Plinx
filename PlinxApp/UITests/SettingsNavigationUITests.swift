@@ -4,10 +4,10 @@ import XCTest
 /// lists every section and switches the page, drill-downs stay inside their section, the iPad sidebar selects
 /// sections, and closing Settings relocks the parental gate.
 final class SettingsNavigationUITests: XCTestCase {
-    /// Sections listed on iPhone and iPad, in order, until Manage lands.
+    /// Sections listed on iPhone and iPad, in order.
     private let sectionTitles = [
         "Kids and content", "Playback and audio", "Subtitles", "Appearance", "Downloads and storage",
-        "Accounts and servers", "Requests", "Parental controls", "About and legal",
+        "Accounts and servers", "Requests", "Manage", "Parental controls", "About and legal",
     ]
 
     override func setUp() {
@@ -29,7 +29,6 @@ final class SettingsNavigationUITests: XCTestCase {
         for title in sectionTitles {
             XCTAssertTrue(app.buttons[title].waitForExistence(timeout: 5), "The section menu should list \(title)")
         }
-        XCTAssertFalse(app.buttons["Manage"].exists, "Manage is not listed until it is built")
         capture(app, "settings-section-menu-open")
 
         app.buttons["Subtitles"].tap()
@@ -139,7 +138,8 @@ final class SettingsNavigationUITests: XCTestCase {
         guard menu.waitForExistence(timeout: 10) else { return }
         for (title, section) in [
             ("Playback and audio", "playback"), ("Appearance", "appearance"), ("Downloads and storage", "downloads"),
-            ("Accounts and servers", "accounts"), ("Requests", "requests"), ("Parental controls", "parental"),
+            ("Accounts and servers", "accounts"), ("Requests", "requests"), ("Manage", "manage"),
+            ("Parental controls", "parental"),
             ("About and legal", "about"),
         ] {
             menu.tap()

@@ -16,6 +16,15 @@ enum DemoFixtureBootstrap {
     static let userUUID = "plinx-demo-family"
     #if DEBUG
         static let uiTestMode = "demo"
+
+        /// Debug UI tests only (`--ui-testing`, `PLINX_UI_TEST_MANAGE=admin`): the sample account owns its server, so
+        /// Settings > Manage lists it with administrator rights, and the sample server accepts the management calls
+        /// without changing anything. Release builds, and the App Review demo, never own the sample server.
+        static let isManageAdminFixture: Bool = {
+            let process = ProcessInfo.processInfo
+            return process.arguments.contains("--ui-testing")
+                && process.environment["PLINX_UI_TEST_MANAGE"] == "admin"
+        }()
     #endif
     private static let serverName = "Plinx Demo Library"
 
@@ -86,6 +95,7 @@ enum DemoFixtureBootstrap {
                   serverName: serverName,
                   serverIdentifier: serverIdentifier,
                   serverURL: serverURL,
+                  owned: ownsSampleServer,
               )
         else {
             DemoMediaServer.shared.stop()
@@ -181,6 +191,15 @@ enum DemoFixtureBootstrap {
         #endif
     }
 
+    /// Only the Debug Manage fixture owns the sample server.
+    private static var ownsSampleServer: Bool {
+        #if DEBUG
+            isManageAdminFixture
+        #else
+            false
+        #endif
+    }
+
     /// The demo never shares the session with a family account.
     @MainActor
     private static func canStart(on sessionManager: SessionManager) -> Bool {
@@ -213,6 +232,7 @@ struct PlexDirectSession {
         serverName: String,
         serverIdentifier: String,
         serverURL: URL,
+        owned: Bool = false,
     ) {
         guard let scheme = serverURL.scheme?.lowercased(), scheme == "http" || scheme == "https",
               let host = serverURL.host, !host.isEmpty, !token.isEmpty
@@ -229,13 +249,14 @@ struct PlexDirectSession {
         self.userUUID = userUUID
         self.displayName = displayName
         self.token = token
-        // Not owned: the account administers nothing, so server management never shows for these sessions.
+        // Not owned, except in the Debug Manage fixture: the account administers nothing, so server management
+        // never shows for these sessions.
         resource = PlexCloudResource(
             name: serverName,
             clientIdentifier: serverIdentifier,
             accessToken: token,
             connections: [connection],
-            owned: false,
+            owned: owned,
             provides: "server",
         )
     }
@@ -625,6 +646,13 @@ enum DemoFixtureCatalog {
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let method = request.httpMethod?.uppercased() ?? "GET"
 
+        #if DEBUG
+            if DemoFixtureBootstrap.isManageAdminFixture,
+               let response = manageAdminResponse(method: method, path: path) {
+                return response
+            }
+        #endif
+
         switch (method, path) {
         case (_, "/"):
             return json(["MediaContainer": [:]])
@@ -749,6 +777,31 @@ enum DemoFixtureCatalog {
             return DemoFixtureResponse(statusCode: 404, mimeType: "application/json", data: jsonData(["error": "demo fixture endpoint not found", "path": path]))
         }
     }
+
+    #if DEBUG
+        /// The Debug Manage fixture's server: media deletion is allowed, and every management call is accepted
+        /// without changing the catalog.
+        private static func manageAdminResponse(method: String, path: String) -> DemoFixtureResponse? {
+            let accepted = json(["MediaContainer": [:]])
+            let parts = path.split(separator: "/").map(String.init)
+            switch (method, parts.count) {
+            case ("GET", 0):
+                return json(["MediaContainer": ["allowMediaDeletion": true]])
+            case ("DELETE", 3) where parts[0] == "library" && parts[1] == "metadata":
+                return accepted
+            case ("PUT", 4) where parts[0] == "library" && parts[1] == "metadata"
+                && ["refresh", "analyze", "unmatch"].contains(parts[3]):
+                return accepted
+            case ("GET", 4) where parts[0] == "library" && parts[1] == "sections" && parts[3] == "refresh":
+                return accepted
+            case ("PUT", 4) where parts[0] == "library" && parts[1] == "sections"
+                && ["analyze", "emptyTrash"].contains(parts[3]):
+                return accepted
+            default:
+                return nil
+            }
+        }
+    #endif
 
     /// The two fictional cast members every sample title credits, and the titles they appear in.
     private static let cast = [1: "Avery North", 2: "Jordan Vale"]

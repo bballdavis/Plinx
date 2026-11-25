@@ -966,6 +966,26 @@ Status:
   `PlinxApp/Core/Features/Library/LibraryManageMenu.swift`; upstream's library
   menu entry and its tvOS dialog are not, because Manage lists the actions as
   rows.
+- **Step 6 landed.** `ParentManageView` (`PlinxApp/Views/Settings/Manage/`) is
+  the Manage section on every platform, and `SettingsSection.isManageAvailable`
+  is on. `ParentManageViewModel` lists the enabled servers whose
+  `services.authorization` allows managing libraries or deleting media; an
+  offline server is listed but disabled; an empty list explains itself and
+  offers Switch profile when the account owns a server the active profile
+  cannot manage; with no PIN, a banner links to the Parent PIN page. Each
+  Manage visit holds one `ParentPINApprover`. The server page
+  (`ParentManageServerView`) has Find a Title (`ManageTitleSearch`, movies and
+  shows through `MediaServices` search, policy-filtered and without the
+  profile's hidden libraries) and the server's movie and TV libraries,
+  hidden ones marked. The library page lists the restored actions; the title
+  page (`ParentManageTitleView`) lists `manageActions(for:)` as rows with
+  `mediaManagePresentation`, marks Unmatch and Delete with "PIN" and disables
+  them without one, and lists a show's seasons or a season's episodes. Rows
+  register with the Apple TV settings focus system; search results and
+  children use `PlinxSettingsCustomLink`. The Debug-only Manage fixture
+  (`PLINX_UI_TEST_MANAGE=admin`) makes the sample account own its server for
+  `ManageUITests` and `ManageTVUITests`. The iPhone tests pass; the Apple TV
+  ones compile but have not run.
 
 1. **Section model and shells.** `SettingsSection`; `PlinxSettingsView`
    becomes the gated shell with the iPhone section menu and the iPad sidebar;
