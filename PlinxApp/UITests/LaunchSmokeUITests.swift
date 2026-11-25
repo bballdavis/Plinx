@@ -121,13 +121,21 @@ final class LaunchSmokeUITests: XCTestCase {
         let changed = NSPredicate(format: "label != %@", originalLabel)
         expectation(for: changed, evaluatedWith: playPause)
         waitForExpectations(timeout: 5)
+
+        // The controls hide three seconds after the last touch, which a slow screenshot on a large simulator can
+        // outlast. Let them hide, reveal them with one tap on the video, and check the production controls at once.
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: playPause)
+        waitForExpectations(timeout: 10)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let timeline = app.descendants(matching: .any)["player.timeline"].firstMatch
+        XCTAssertTrue(timeline.waitForExistence(timeout: 2), "A tap on the video must reveal the production timeline")
+        XCTAssertTrue(playPause.exists, "The revealed controls must include play and pause")
+        XCTAssertNotEqual(playPause.label, originalLabel, "Revealing the controls must not undo the play/pause tap")
+        XCTAssertFalse(app.buttons["demo.player.close"].exists)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = "demo-production-player"
         attachment.lifetime = .keepAlways
         add(attachment)
-        let timeline = app.descendants(matching: .any)["player.timeline"].firstMatch
-        XCTAssertTrue(timeline.exists)
-        XCTAssertFalse(app.buttons["demo.player.close"].exists)
     }
 
     /// Hard-fork plan P6: kid mode never offers the server Manage menu, neither in a card's quick actions nor in the

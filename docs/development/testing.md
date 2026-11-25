@@ -806,7 +806,9 @@ items under the current policy.
 Run `LaunchSmokeUITests/test_demoModeRendersProductionHomeAndRealPlayback` on
 both iPhone and iPad. It verifies help can be dismissed without starting a session, enters via
 information → Explore the Demo Library, captures both sign-in/help, and checks
-the production player controls. The engine integration test separately checks
+the production player controls: after the play/pause tap it lets the controls
+auto-hide, reveals them with one tap on the video and checks the timeline and
+play/pause at once, so the three-second auto-hide can't race the check. The engine integration test separately checks
 real progression, seeking, pause, and the volume limit. It saves a player screenshot.
 Also perform the fresh-install release checklist in the
 [review runbook](../release/app-store.md#reviewer-access). The demo PIN is 2468;
