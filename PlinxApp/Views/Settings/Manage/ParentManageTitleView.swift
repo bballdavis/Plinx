@@ -81,7 +81,9 @@ struct ParentManageTitleView: View {
             controller,
             quickActions: quickActions,
             onEdited: { Task { await reload() } },
-            onDeleted: { isDeleted = true }
+            onDeleted: { isDeleted = true },
+            // A new or removed match changes the title, and Unmatch is offered only while it is matched.
+            onAccepted: { Task { await reload() } }
         )
         .task {
             await loadChildren()

@@ -77,7 +77,8 @@ enum MediaQuickAction: Hashable {
         case .editArtwork: "photo.on.rectangle"
         case .delete: "trash"
         case .fixMatch, .identify: "magnifyingglass"
-        case .unmatch: "link.badge.minus"
+        // `link.badge.minus` is not an SF Symbol; the broken-link hotspot glyph reads as detaching the match.
+        case .unmatch: "personalhotspot.slash"
         case .editMetadata: "pencil"
         case .advancedSettings: "slider.horizontal.3"
         }
