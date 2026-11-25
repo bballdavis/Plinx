@@ -205,7 +205,11 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
     screens by area) has iOS media detail and the Apple TV cast row done; the
     player overlays and panels, downloads and offline, the tvOS library
     filters, toasts, task sheets, Manage sheets and the profile and settings
-    subpages remain.
+    subpages remain;
+  - the design work and the Seerr kid flow are on one branch: the Seerr,
+    Discover, Search, My asks and Youtarr screens draw only with PlinxUI
+    tokens and components (Video Details' request uses `PlinxButtonStyle`,
+    and My asks draws each status with `PlinxRequestStatusBadge`).
 
   Still to do: close the remaining dead-code items below.
 - **P8** is unchanged: Live TV allowlist, a filtered Top Shelf, and in-app
