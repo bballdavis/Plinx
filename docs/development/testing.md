@@ -503,6 +503,14 @@ once however many triggers arrive; that the Apple TV recovery card stays on
 screen while such a link is resolved again; and that repeated triggers start
 one connection to an unreachable server.
 
+Timer-driven player code (`DoubleTapSeekTests`, `PauseScreenPresentationTests`)
+runs on `CoreTests/Support/TestClock.swift`, a clock that moves only when the
+test advances it. It counts no yields: `advance(by:expectingSleepers:)` first
+waits until the tasks the test started are asleep on the clock (a cancelled
+task never counts), and the test checks a woken task's effect with
+`waitUntil(_:)`, because that task finishes on its own executor. Both waits
+fail the test after 10 seconds instead of hanging.
+
 ### `PlinxApp/UITests/`
 
 Critical user path and rendering checks such as:
