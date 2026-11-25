@@ -76,7 +76,15 @@ is off. Discover is mounted only while its tab is on screen, so leaving the tab
 closes its pages, and a change of Youtarr server pops it. When the profile may
 also see Seerr (`DiscoverSeerr`), `YoutarrExploreView` hosts the whole Discover
 page with chips and places Seerr rails between its sections
-([Seerr in Discover](../product/seerr-discover.md)).
+([Seerr in Discover](../product/seerr-discover.md)); its search is then the
+Search tab.
+
+The Search tab searches Youtarr's videos together with the libraries and
+Seerr whenever Discover shows Youtarr (set up, and **Show Videos in
+Discover** on). Its **Videos** section (`YoutarrVideoSearch`) runs a
+`YoutarrExploreViewModel` that reads videos only, not channels, so search
+results pass the same `requestable` filter, `YoutarrExploreSafetyPolicy` and
+request flow as Discover; a video opens the same Video Details.
 
 Video and channel cards are adapters over PlinxUI's `PlinxMediaCard`
 (`YoutarrVideoCard`, `YoutarrChannelCard`, `YoutarrCardArtwork`): a 16:9 or

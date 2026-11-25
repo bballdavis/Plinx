@@ -200,6 +200,7 @@ extension RootTabView {
                         sessionManager: sessionManager,
                         settingsManager: settingsManager
                     ),
+                    sources: searchSources,
                     topContent: scrollingHeaderContent(title: "tabs.search", showsSettingsButton: false),
                     onRequestShellNavigationFocus: {
                         requestHeaderFocus()
@@ -216,6 +217,15 @@ extension RootTabView {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: MainCoordinator.Route.self) { route in
                     destination(for: route)
+                }
+                // A Seerr title from Ask a grown-up (`MainCoordinator.showDiscover(_:)`).
+                .navigationDestination(for: DiscoverRoute.self) { route in
+                    DiscoverDestination(
+                        route: route,
+                        youtarrConfiguration: visibleYoutarrConfiguration,
+                        safetyPolicy: safetyPolicy,
+                        seerr: searchSources.availableSeerr
+                    )
                 }
             }
             .opacity(activeRootTab == .search ? 1 : 0)
@@ -311,12 +321,12 @@ extension RootTabView {
             .accessibilityHidden(activeRootTab != .more)
 
         case .discover:
-            if youtarrExploreConfiguration != nil || showsSeerrInDiscover {
+            if visibleYoutarrConfiguration != nil || showsSeerrInDiscover {
                 NavigationStack(
                     path: mainCoordinator.pathBinding(for: .discover)
                 ) {
                     DiscoverTabContent(
-                        youtarrConfiguration: youtarrExploreConfiguration,
+                        youtarrConfiguration: visibleYoutarrConfiguration,
                         safetyPolicy: safetyPolicy,
                         isActive: activeRootTab == .discover,
                         seerr: discoverSeerr,
@@ -612,8 +622,9 @@ extension RootTabView {
             sessionManager: sessionManager
         )
         if hadSeerr, !showsSeerrInDiscover {
-            // Seerr pages never stay on Discover's stack once Seerr is gone.
+            // Seerr pages never stay on Discover's or Search's stack once Seerr is gone.
             mainCoordinator.resetToRoot(for: .discover)
+            mainCoordinator.resetToRoot(for: .search)
         }
         leaveDiscoverIfHidden()
     }

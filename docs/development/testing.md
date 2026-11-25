@@ -278,6 +278,18 @@ Ask. `SeerrLegacyCookieCleanupTests` (same file) checks that the configured
 host's leftover `connect.sid` is deleted from the cookie jar once per install
 and nothing else is.
 
+Unified search is covered by `UnifiedSearchTests` (`PlinxApp/UnitTests/`):
+`UnifiedSearchSections` keeps a Seerr title out of Ask a grown-up when a
+Watch now result has its kind and TMDB ID (a Plex edition still counts, a show
+and a movie sharing an ID don't) and shows only titles a child may ask about;
+`DiscoverSeerr.search(_:)` hands out only titles that pass the real
+`SafeSeerrCatalogService` and sends nothing without a session; `SearchSources`
+searches Seerr only while the kid flow is on; and `YoutarrVideoSearch` reads
+videos (never channels) with the query and drops videos above the family's
+ratings. `MainCoordinatorTests` checks that a Seerr title opened from Search
+goes on Search's own stack, that no other Discover page does, and that it is
+refused while the kid flow is off.
+
 Jellyfin titles carry two ratings. `JellyfinMappingTests` covers how
 `JellyfinContentRating` picks the stricter of `OfficialRating` and
 `CustomRating`, and that every Jellyfin `Fields` list asks for `CustomRating`.
@@ -585,6 +597,12 @@ Critical user path and rendering checks such as:
   page has no link or trailer, **Ask a grown-up** sends one request as the
   profile's fixture user, the card then reads Asked, and My asks lists it and
   not the other member's
+- unified search against the same fixture (`UnifiedSearchUITests`, iPhone):
+  "garden" shows Watch now, Ask a grown-up and Videos in that order; the
+  fixture's Hidden Gardens, which the sample library has under the same TMDB
+  ID, shows under Watch now only; the R title never shows; a Seerr card opens
+  its title page on the Search tab; with the kid flow off nothing from Seerr
+  shows
 
 ### `PlinxApp/UnitTestsTV/`
 
@@ -602,6 +620,7 @@ Apple TV-specific policy and live parity coverage.
 | Provider protocols, providers, or the content-safety boundary | `SafeMediaServicesTests` plus `PlinxCore` tests |
 | Seerr models, repositories, sign-in or catalog boundary | `SafeMediaServicesTests`, `SeerrCatalogRepositoryTests`, `SeerrCertificationStoreTests`, `SeerrProfileSessionTests` and `SeerrIdentityTests` |
 | Seerr kid screens (Discover, title page, My asks) | `KidDiscoverTests`, and `SeerrDiscoverUITests` on iPhone and iPad against the Debug Seerr fixture |
+| Search tab (unified search) | `UnifiedSearchTests`, `MainCoordinatorTests`, and `UnifiedSearchUITests` against the Debug Seerr fixture |
 | `PlinxPlaybackLauncher`, playback queues, or a playback entry point | `PlaybackLauncherTests` plus `SafeMediaServicesTests` |
 | Manage, server management actions, or the fresh-PIN rule | `ParentPINApprovalTests`, `MediaQuickActionsTests`, `LibraryManageActionsTests`, `ParentManageViewModelTests`, `SafeMediaServicesTests`, `LaunchSmokeUITests/test_kidModeOffersNoManageMenu`, `ManageUITests`, and `ManageTVUITests` on an Apple TV runtime |
 | Release/archive/build pipeline changes | Archive validation and any touched script/workflow validation |

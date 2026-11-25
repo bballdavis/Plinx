@@ -48,7 +48,11 @@ When the family's Seerr server is also available to the profile (a test build
 feature for now; see the [parent guide](parent-guide.md)), Discover becomes one
 page with filter chips: **All** mixes the videos with movies and shows,
 **Movies** and **Shows** narrow to Seerr titles, and **Videos** shows the
-Youtarr videos with their search.
+Youtarr videos. Its search button opens Search, which finds videos together
+with library titles and Seerr titles.
+
+Search finds Youtarr videos whenever Discover shows them: they appear in a
+**Videos** section under the library's results.
 
 ## Requests and video details
 

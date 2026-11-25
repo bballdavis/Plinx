@@ -1,6 +1,7 @@
 import Foundation
 
-/// A page the Discover tab's stack can push (`MainCoordinator.showDiscover(_:)`).
+/// A page the Discover tab's stack can push (`MainCoordinator.showDiscover(_:)`); the Search tab pushes Seerr title pages
+/// too.
 ///
 /// Each source has its own typed routes, so a Seerr value and a Youtarr value never share a pushed type and every
 /// destination knows which source it shows. A library title reached from Discover (Watch) pushes the existing
@@ -23,6 +24,15 @@ enum DiscoverRoute: Hashable {
         case .youtarrChannel, .asks:
             false
         }
+    }
+
+    /// The Search tab's stack pushes only Seerr title pages, from its **Ask a grown-up** section; the other pages
+    /// belong to Discover.
+    var opensFromSearch: Bool {
+        if case .seerrTitle = self {
+            return true
+        }
+        return false
     }
 
     /// Seerr pages open only while Seerr's kid flow is on (`PlinxFeatureFlags.seerrKidRequests`, always off in

@@ -156,8 +156,10 @@ Every title a family sees passes one boundary in `Core/Safety`.
   same gate (`ContentSafetyGate+Seerr.swift`) under a stricter rule, described
   below. Only a signed-in `SeerrProfileSession` builds `SeerrServices`. The
   kid screens (`Views/Discover/`: the Discover page, the Seerr title page,
-  See all and My asks) read Seerr only through the active profile's
-  `SeerrServices`, held by `DiscoverSeerr`, never through a repository. They
+  See all and My asks; and the Search tab's **Ask a grown-up** section,
+  `Views/Search/UnifiedSearch.swift`) read Seerr only through the active
+  profile's `SeerrServices`, held by `DiscoverSeerr`, never through a
+  repository. They
   show Seerr only while `PlinxFeatureFlags.seerrKidRequests` is on (`false`
   in Release, off by default in Debug) and the profile has a working Seerr
   link (`SeerrKidAccess`); otherwise `DiscoverSeerr` starts no session and

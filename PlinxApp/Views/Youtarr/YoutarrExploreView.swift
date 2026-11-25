@@ -3,8 +3,8 @@ import PlinxCore
 import PlinxUI
 
 /// Discover with Youtarr: the family's videos, and, when the profile may see Seerr (`DiscoverSeerr`), the whole
-/// Discover page with its chips, Seerr rails between the Youtarr sections (`DiscoverAllContent`). Without Seerr it is
-/// the Youtarr page alone, with its own search.
+/// Discover page with its chips, Seerr rails between the Youtarr sections (`DiscoverAllContent`); its search is then the
+/// Search tab, which searches Youtarr's videos too. Without Seerr it is the Youtarr page alone, with its own search.
 struct YoutarrExploreView: View {
     @StateObject private var viewModel: YoutarrExploreViewModel
     @State private var chip: DiscoverChip = .all
@@ -119,7 +119,7 @@ struct YoutarrExploreView: View {
         #if os(tvOS)
         .onChange(of: contentFocusRequest) { _, _ in
             // With Seerr, the chips take the focus (`DiscoverChipBar`).
-            guard seerr == nil || chip == .videos else { return }
+            guard seerr == nil else { return }
             contentFocusGeneration &+= 1
             let generation = contentFocusGeneration
             isSearchFocused = false
@@ -167,8 +167,8 @@ struct YoutarrExploreView: View {
         .padding(.bottom, 8)
     }
 
-    /// Searches the Youtarr videos. With Seerr it shows under the Videos chip until the unified Search tab takes it
-    /// over (docs/product/seerr-discover.md, step 6).
+    /// Searches the Youtarr videos and channels, on the Youtarr page alone. With Seerr, the Discover header's search
+    /// button opens the Search tab instead (docs/product/seerr-discover.md, "Unified search").
     private var searchField: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
@@ -209,8 +209,7 @@ struct YoutarrExploreView: View {
             style: PlinxFocusSurfaceStyle(cornerRadius: Radius.compact)
         )
         .onMoveCommand { direction in
-            // With Seerr, Up reaches the chips above on its own.
-            guard direction == .up, seerr == nil else { return }
+            guard direction == .up else { return }
             contentFocusGeneration &+= 1
             onRequestShellNavigationFocus()
         }
@@ -306,12 +305,7 @@ struct YoutarrExploreView: View {
                 await seerr.reload()
             }
         case .videos:
-            VStack(spacing: 8) {
-                searchField
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                youtarrContent
-            }
+            youtarrContent
         }
     }
 

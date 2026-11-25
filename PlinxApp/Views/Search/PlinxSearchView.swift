@@ -1,19 +1,26 @@
 import PlinxUI
 import SwiftUI
 
-/// Plinx search on the shared multi-server `SearchViewModel`.
+/// Plinx search: the profile's libraries on the shared multi-server `SearchViewModel`, and, when the profile has them,
+/// the family's Seerr and Youtarr (`UnifiedSearch.swift`).
 ///
 /// Every server's search service is wrapped by `SafeMediaServices`, so
 /// results arrive filtered; the page re-checks them against the gate so
 /// results from before a policy change never show. Copies of a title on
 /// several servers appear once, and selecting it uses the best reachable
 /// copy without asking a child to pick a server.
+///
+/// With the library alone, results are one list. With Seerr or Youtarr too, they show in sections, always in the same
+/// order: Watch now (the library), Ask a grown-up (Seerr), Videos (Youtarr).
 struct PlinxSearchView: View {
     /// Typing searches live only from this many characters; Search on the
     /// keyboard always searches.
     static let minimumLiveSearchCharacters = 4
 
     @State private var viewModel: SearchViewModel
+    @State private var seerrResults = SeerrSearchResults()
+    @StateObject private var videoSearch = YoutarrVideoSearch()
+    private let sources: SearchSources
     private let topContent: AnyView?
     private let onRequestShellNavigationFocus: () -> Void
     private let contentFocusRequest: Int
@@ -21,6 +28,7 @@ struct PlinxSearchView: View {
     private let onLongPressMedia: (MediaDisplayItem) -> Void
 
     @Environment(ServerRegistry.self) private var registry
+    @Environment(\.safetyPolicy) private var safetyPolicy
     @FocusState private var searchFocused: Bool
     /// True once the current query was searched, live or submitted.
     @State private var hasSearched = false
@@ -32,6 +40,7 @@ struct PlinxSearchView: View {
 
     init(
         viewModel: SearchViewModel,
+        sources: SearchSources = .libraryOnly,
         topContent: AnyView? = nil,
         onRequestShellNavigationFocus: @escaping () -> Void = {},
         contentFocusRequest: Int = 0,
@@ -39,6 +48,7 @@ struct PlinxSearchView: View {
         onLongPressMedia: @escaping (MediaDisplayItem) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
+        self.sources = sources
         self.topContent = topContent
         self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
         self.contentFocusRequest = contentFocusRequest
@@ -71,6 +81,21 @@ struct PlinxSearchView: View {
             // Results ranked under the previous policy are searched again.
             guard hasSearched else { return }
             viewModel.submitSearch()
+            searchOtherSources(immediate: true)
+        }
+        .onChange(of: sources.availableSeerr != nil) { _, _ in
+            // Seerr signed in, or went away, after the query was searched.
+            if hasSearched {
+                seerrResults.search(trimmedQuery, in: sources.availableSeerr, immediate: true)
+            } else {
+                seerrResults.clear()
+            }
+        }
+        .onChange(of: sources.youtarrConfiguration, initial: true) { _, configuration in
+            videoSearch.configure(configuration, safetyPolicy: safetyPolicy)
+            if hasSearched {
+                videoSearch.search(trimmedQuery, immediate: true)
+            }
         }
         .onAppear {
             guard ReleaseScreenshotCaptureMode.isActive(),
@@ -127,9 +152,11 @@ struct PlinxSearchView: View {
             hasSearched = false
             // Clears the results and cancels a pending search.
             viewModel.queryDidChange()
+            clearOtherSources()
         } else if trimmedQuery.count >= Self.minimumLiveSearchCharacters {
             hasSearched = true
             viewModel.queryDidChange()
+            searchOtherSources(immediate: false)
         } else {
             // Too short to search live; the typing prompt hides older results.
             hasSearched = false
@@ -139,12 +166,26 @@ struct PlinxSearchView: View {
     private func submitSearch() {
         hasSearched = viewModel.hasQuery
         viewModel.submitSearch()
+        searchOtherSources(immediate: true)
     }
 
     private func clear() {
         viewModel.query = ""
         hasSearched = false
         viewModel.queryDidChange()
+        clearOtherSources()
+    }
+
+    /// Seerr and Youtarr search the same query as the library, each on its own; a source the profile doesn't have
+    /// clears.
+    private func searchOtherSources(immediate: Bool) {
+        seerrResults.search(trimmedQuery, in: sources.availableSeerr, immediate: immediate)
+        videoSearch.search(trimmedQuery, immediate: immediate)
+    }
+
+    private func clearOtherSources() {
+        seerrResults.clear()
+        videoSearch.clear()
     }
 
     // MARK: - Search bar
@@ -169,6 +210,7 @@ struct PlinxSearchView: View {
                 Text("search.placeholder", tableName: "Plinx")
                     .foregroundStyle(.white.opacity(0.52))
             }
+            .accessibilityIdentifier("search.field")
             .textFieldStyle(.plain)
             .font(.body)
             .foregroundStyle(.white)
@@ -221,12 +263,22 @@ struct PlinxSearchView: View {
 
     @ViewBuilder
     private var resultsContent: some View {
-        let results = shouldShowTypingPrompt ? [] : visibleResults
         if !viewModel.hasQuery {
             emptyPrompt
         } else if shouldShowTypingPrompt {
             liveSearchPrompt
-        } else if viewModel.isLoading && results.isEmpty {
+        } else if sources.hasOtherSources {
+            sectionedResults
+        } else {
+            libraryResults
+        }
+    }
+
+    /// The library alone: one list.
+    @ViewBuilder
+    private var libraryResults: some View {
+        let results = visibleResults
+        if viewModel.isLoading && results.isEmpty {
             PlinxLoadingStateView(
                 role: .content,
                 accessibilityLabel: LocalizedStringResource(
@@ -238,22 +290,84 @@ struct PlinxSearchView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 24)
         } else if results.isEmpty {
-            Group {
-                if let errorMessage = viewModel.errorMessage {
-                    // Every server failed to answer.
-                    Text(errorMessage)
-                } else {
-                    Text("search.no_results \(trimmedQuery)", tableName: "Plinx")
-                }
-            }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 24)
+            noResults
         } else {
             resultsList(results)
         }
+    }
+
+    /// Seerr's titles for **Ask a grown-up**: those still passing the boundary, minus the library's own.
+    private var askTitles: [SeerrTitle] {
+        guard let seerr = sources.availableSeerr else { return [] }
+        let watchNow = visibleResults.flatMap { $0.sources.map(\.media) }
+        return UnifiedSearchSections.askTitles(
+            seerrResults.titles.filter(seerr.passesBoundary),
+            watchNow: watchNow,
+            state: seerr.state(for:)
+        )
+    }
+
+    /// Watch now, Ask a grown-up and Videos, each shown once it has results.
+    @ViewBuilder
+    private var sectionedResults: some View {
+        let watchNow = visibleResults
+        let askTitles = askTitles
+        let hasResults = !watchNow.isEmpty || !askTitles.isEmpty || !videoSearch.videos.isEmpty
+        let isSearching = viewModel.isLoading || seerrResults.isSearching || videoSearch.isSearching
+        if hasResults {
+            #if os(tvOS)
+            UnifiedSearchResults(
+                watchNow: watchNow,
+                askTitles: askTitles,
+                seerr: sources.availableSeerr,
+                videos: videoSearch,
+                preferredMedia: preferredMedia(for:),
+                onSelectMedia: onSelectMedia,
+                onLongPressMedia: onLongPressMedia,
+                focusedResultID: $focusedResultID
+            )
+            #else
+            UnifiedSearchResults(
+                watchNow: watchNow,
+                askTitles: askTitles,
+                seerr: sources.availableSeerr,
+                videos: videoSearch,
+                preferredMedia: preferredMedia(for:),
+                onSelectMedia: onSelectMedia,
+                onLongPressMedia: onLongPressMedia
+            )
+            #endif
+        } else if isSearching {
+            PlinxLoadingStateView(
+                role: .content,
+                accessibilityLabel: LocalizedStringResource(
+                    "search.loading",
+                    table: "Plinx"
+                ),
+                accessibilityIdentifier: "search.loading"
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.top, 24)
+        } else {
+            noResults
+        }
+    }
+
+    private var noResults: some View {
+        Group {
+            if let errorMessage = viewModel.errorMessage {
+                // Every server failed to answer, and no other source found anything.
+                Text(errorMessage)
+            } else {
+                Text("search.no_results \(trimmedQuery)", tableName: "Plinx")
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 24)
+        .accessibilityIdentifier("search.noResults")
     }
 
     private var emptyPrompt: some View {

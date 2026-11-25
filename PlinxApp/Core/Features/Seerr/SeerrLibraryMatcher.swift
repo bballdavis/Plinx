@@ -23,7 +23,7 @@ struct SeerrLibraryMatcher {
         let result = await aggregation.fanOut(servers: sessions) { services -> MediaItem? in
             let items = try await services.search.search(query: name, kinds: [kind]).compactMap(\.playableItem)
             let hidden = hiddenLibraryIDs[services.identity] ?? []
-            let matches = items.filter { $0.type == kind && MediaMatching.matches($0.matchDescriptor, descriptor) }
+            let matches = items.filter { $0.type == kind && Self.isSameTitle($0, descriptor: descriptor) }
             for item in matches {
                 if try await !Self.isInHiddenLibrary(item, hidden: hidden, services: services) {
                     return item
@@ -62,6 +62,22 @@ struct SeerrLibraryMatcher {
 
     static func kind(of ref: SeerrTitleRef) -> MediaKind {
         ref.kind == .movie ? .movie : .series
+    }
+
+    /// Whether a library item is the Seerr title: a movie or a show of the same kind sharing its TMDB ID
+    /// (`MediaMatching`). A Plex edition is still the title, so the item's edition is not compared.
+    static func isSameTitle(_ item: MediaItem, as ref: SeerrTitleRef) -> Bool {
+        item.type == kind(of: ref) && isSameTitle(item, descriptor: descriptor(of: ref))
+    }
+
+    private static func isSameTitle(_ item: MediaItem, descriptor: MediaMatchDescriptor) -> Bool {
+        let itemDescriptor = item.matchDescriptor
+        let withoutEdition = MediaMatchDescriptor(
+            kind: itemDescriptor.kind,
+            guid: itemDescriptor.guid,
+            externalIDs: itemDescriptor.externalIDs,
+        )
+        return MediaMatching.matches(withoutEdition, descriptor)
     }
 
     /// Jellyfin items do not carry their library, so it is looked up for the matching copies only. A copy whose

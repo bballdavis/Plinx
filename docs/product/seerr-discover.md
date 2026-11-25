@@ -92,7 +92,22 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   connection. `FeaturedTrendingLoader` reads the safe catalog. Once per
   install, launch deletes the configured Seerr host's leftover `connect.sid`
   cookie from `HTTPCookieStorage.shared` (`SeerrLegacyCookieCleanup`).
-- Steps 6 to 8 are not built here.
+- **Step 6, unified search: built.** The Search tab (`PlinxSearchView`,
+  `Views/Search/UnifiedSearch.swift`) searches every source the profile has at
+  once and shows each in its own section, in a fixed order: **Watch now** (the
+  libraries, `SearchViewModel` through `MediaServices`), **Ask a grown-up**
+  (`DiscoverSeerr.search(_:)` through the profile's safe catalog, only while
+  the flag is on and the profile has a working Seerr link) and **Videos**
+  (Youtarr, through `YoutarrExploreViewModel` without its channels, only while
+  a parent shows Youtarr videos in Discover). Each section is a rail of
+  `PlinxMediaCard`s (`MediaItemCard`, `SeerrTitleCard`, `YoutarrVideoCard`),
+  loads on its own and is hidden when empty or failed. A Seerr title the
+  library already has (same kind and TMDB ID as a Watch now result,
+  `SeerrLibraryMatcher.isSameTitle`) shows under Watch now only
+  (`UnifiedSearchSections`). A Seerr card opens its title page on the Search
+  tab's own stack (`DiscoverRoute.opensFromSearch`); a video opens Video
+  Details. With the library alone, Search is the one result list it was.
+- Steps 7 and 8 are not built here.
 
 Choices the implementation made where this page left room:
 
@@ -136,9 +151,23 @@ Choices the implementation made where this page left room:
 - **My asks has no filters.** The status groups replace Youtarr's Recent,
   Outstanding and All filters and its search; a cancelled Youtarr request is
   not listed.
-- **Videos keeps its search.** Until the unified Search tab (step 6), the
-  Videos chip keeps Youtarr's own video search; the Discover header's search
-  button opens the Search tab.
+- **One search with Seerr.** With Seerr, the Discover header's search button
+  opens the Search tab, which searches Youtarr's videos too, so the Videos
+  chip has no search of its own. The Youtarr page without Seerr keeps its
+  video and channel search.
+- **Search sections need a second source.** With the library alone, Search
+  stays one list; section titles and rails appear only when Seerr or Youtarr
+  adds a section.
+- **Available titles stay under Watch now.** A Seerr title Seerr reports as
+  available shows under Watch now when the library search found it, and not
+  at all otherwise: Search does not look it up separately, as Discover does.
+  A title the boundary no longer allows (`DiscoverSeerr.passesBoundary`) is
+  dropped before it draws.
+- **Hidden Youtarr stays hidden.** With **Show Videos in Discover** off,
+  neither Discover (with Seerr) nor Search shows Youtarr videos
+  (`RootTabView.visibleYoutarrConfiguration`).
+- **Editions are the title.** Matching a library item to a Seerr title
+  ignores Plex editions, in Discover's Watch and in Search.
 - **The copy says Discover.** The tab, the tvOS header and the page title read
   Discover; Youtarr's setting reads **Show Videos in Discover**. The code keeps
   the Youtarr Explore type names.

@@ -25,6 +25,9 @@ rating policy. Media types are limited to `video`, `short`, and `livestream`
 and must also be allowed by the key. Unknown rating values and unknown media
 types are hidden. Unrated videos appear only when both policies permit them.
 This defense-in-depth filter applies even though Youtarr filters its response.
+The Search tab's Videos section sends what the child typed to the configured
+Youtarr server only while Discover shows Youtarr videos, reads videos only
+(not channels), and applies the same filters.
 
 Thumbnail URLs are never displayed as links. Current Youtarr catalog responses
 provide same-origin proxy URLs, and Plinx does not derive or contact public

@@ -332,6 +332,39 @@ final class DiscoverSeerr {
         library[ref] = presence
     }
 
+    // MARK: - Search
+
+    /// Titles matching `query`, for the Search tab's **Ask a grown-up** section, through the safe catalog: pages are
+    /// read until `rowTarget` titles a child may see, Seerr has no more, or `maximumPagesPerRow` pages were read. The
+    /// request limit is read first, so each title shows the right state.
+    func search(_ query: String) async throws -> [SeerrTitle] {
+        guard let services else { throw SeerrSessionError.ended }
+        if quota == nil {
+            await loadQuota()
+        }
+        var titles: [SeerrTitle] = []
+        var page = 1
+        var pagesRead = 0
+        var hasMore = true
+        while hasMore, pagesRead < Self.maximumPagesPerRow, shownCount(of: titles) < Self.rowTarget {
+            let result = try await services.catalog.search(query: query, page: page)
+            // A session that ended or changed meanwhile hands out nothing.
+            guard services === self.services else { throw SeerrSessionError.ended }
+            try Task.checkCancellation()
+            titles = Self.merging(titles, result.titles)
+            hasMore = result.hasMore
+            page = result.page + 1
+            pagesRead += 1
+        }
+        return titles
+    }
+
+    /// Whether a title the catalog handed out still passes the boundary under the current policy: its certification is
+    /// cached for this server and allowed. Search re-checks every title with it before showing it.
+    func passesBoundary(_ title: SeerrTitle) -> Bool {
+        services?.rating(of: title.ref) != nil
+    }
+
     // MARK: - Asking
 
     func loadQuota() async {

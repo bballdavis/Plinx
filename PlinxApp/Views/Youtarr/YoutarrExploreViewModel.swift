@@ -34,6 +34,8 @@ final class YoutarrExploreViewModel: ObservableObject {
     private let client: YoutarrClient
     private let requestService: any YoutarrRequestServing
     private let localSafetyPolicy: SafetyPolicy
+    /// Discover lists the channels too; the Search tab's Videos section reads videos only.
+    private let includesChannels: Bool
     private(set) var capabilities: YoutarrCapabilities?
     private var nextVideoCursor: String?
     private var activeSearch = ""
@@ -44,11 +46,13 @@ final class YoutarrExploreViewModel: ObservableObject {
         configuration: YoutarrConfiguration,
         localSafetyPolicy: SafetyPolicy,
         client: YoutarrClient? = nil,
-        requestService: (any YoutarrRequestServing)? = nil
+        requestService: (any YoutarrRequestServing)? = nil,
+        includesChannels: Bool = true
     ) {
         let resolvedClient = client ?? YoutarrClient(configuration: configuration)
         self.configuration = configuration
         self.localSafetyPolicy = localSafetyPolicy
+        self.includesChannels = includesChannels
         self.client = resolvedClient
         self.requestService = requestService ?? resolvedClient
     }
@@ -113,7 +117,7 @@ final class YoutarrExploreViewModel: ObservableObject {
                 serverPolicy: loadedCapabilities.policy,
                 localPolicy: localSafetyPolicy
             )
-            async let channelsResult = loadChannels(search: requestedSearch)
+            async let channelsResult = includesChannels ? loadChannels(search: requestedSearch) : nil
             async let catalogResult = loadCatalog(
                 startingAt: nil,
                 pageSize: 40,
@@ -128,6 +132,10 @@ final class YoutarrExploreViewModel: ObservableObject {
 
             let channelsSucceeded: Bool
             switch loadedChannels {
+            case nil:
+                channels = []
+                channelsErrorMessage = nil
+                channelsSucceeded = false
             case let .success(response):
                 channels = response.data
                 channelsErrorMessage = nil
@@ -351,9 +359,9 @@ final class YoutarrExploreViewModel: ObservableObject {
     }
 
     private func channelsTotal(
-        from result: Result<YoutarrChannelsResponse, Error>
+        from result: Result<YoutarrChannelsResponse, Error>?
     ) -> Int? {
-        guard case let .success(response) = result else { return nil }
+        guard case let .success(response)? = result else { return nil }
         return response.pagination.total
     }
 

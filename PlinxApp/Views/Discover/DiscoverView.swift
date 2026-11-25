@@ -11,8 +11,8 @@ import SwiftUI
 //           (Youtarr), Trending, Coming soon, All videos (Youtarr grid)
 //   Movies  Trending and Coming soon movies, then a paged grid
 //   Shows   Trending and Coming soon shows, then a paged grid
-//   Videos  the Youtarr videos, with their own search until the unified
-//           Search tab (step 6) takes it over
+//   Videos  the Youtarr videos; the Search tab searches them with the
+//           library and Seerr (unified search, step 6)
 //
 // With Youtarr, `YoutarrExploreView` hosts the page and supplies its sections;
 // with Seerr alone, `SeerrDiscoverPage` does. Without Seerr (the kid flow off,

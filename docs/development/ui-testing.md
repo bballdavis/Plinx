@@ -95,7 +95,10 @@ the capture scripts already use. In a Release build these hooks do nothing:
   Seerr local user, so Discover runs the real Seerr sign-in and
   `SafeSeerrCatalogService`. Its catalog has allowed titles next to an R
   movie, an NR-only movie, an adult-flagged G movie and a TV-MA show, and one
-  pending request of another family member. Seerr shows to kids only with
+  pending request of another family member. For unified search, "garden"
+  also finds an R movie and Hidden Gardens, which the sample library item
+  `hidden-gardens` matches by TMDB ID while the fixture runs (it gains a
+  `tmdb://` Guid). Seerr shows to kids only with
   `PLINX_SEERR_KID_REQUESTS=1` too (`PlinxFeatureFlags.seerrKidRequests`);
   `SeerrDiscoverUITests` passes `-plinx.debug.seerrKidRequestsPreview NO` so
   a preview switch saved by an earlier run can't turn it on;

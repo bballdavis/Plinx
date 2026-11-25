@@ -95,6 +95,27 @@ struct RootTabView: View {
         DiscoverRoute.allowsSeerr && discoverSeerr.isAvailable
     }
 
+    /// The family's Youtarr server whose videos kids see, in Discover and in Search: set up, and shown in Discover by
+    /// a parent ("Show Videos in Discover").
+    var visibleYoutarrConfiguration: YoutarrConfiguration? {
+        if YoutarrLiveTestBootstrap.mainTabConfiguration() != nil {
+            return youtarrExploreConfiguration
+        }
+        guard YoutarrExploreVisibility.shouldShow(
+            isEnabled: isYoutarrExploreEnabled,
+            isConfigured: isYoutarrConfigured
+        ) else { return nil }
+        return youtarrExploreConfiguration
+    }
+
+    /// What the Search tab searches besides the libraries (`SearchSources`).
+    var searchSources: SearchSources {
+        SearchSources(
+            seerr: showsSeerrInDiscover ? discoverSeerr : nil,
+            youtarrConfiguration: visibleYoutarrConfiguration
+        )
+    }
+
     /// The family's Seerr server for the kid flow. Debug UI tests of the sample library use the Seerr fixture
     /// (`SeerrUITestFixture`) instead.
     var seerrBaseURL: URL? {

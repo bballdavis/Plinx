@@ -19,6 +19,11 @@
     // attributed to the user whose session cookie made them, as Seerr does; the
     // seed has one pending request of another family member.
     //
+    // For the unified search, "garden" finds an allowed movie to ask for, an R
+    // movie, and a movie Seerr doesn't know the family has, which the sample
+    // library has under the same TMDB ID (`libraryGuids(forItem:)`): search
+    // must show it under Watch now only.
+    //
     // Nothing here is a real credential: the local user exists only in this
     // loopback fixture.
     //
@@ -48,7 +53,13 @@
             static let adultMovie = 203
             static let allowedShows = [301, 303, 304, 305]
             static let overCeilingShow = 302
+            /// In the sample library too, as "Hidden Gardens"; Seerr lists it as not requested and not available.
+            static let inLibraryMovie = 105
+            static let overCeilingSearchMovie = 204
         }
+
+        /// The sample library item that is `Title.inLibraryMovie`.
+        static let inLibraryItemID = "hidden-gardens"
 
         static var isActive: Bool {
             let process = ProcessInfo.processInfo
@@ -79,9 +90,11 @@
             Record(id: 102, kind: "movie", name: "Paper Kites", year: 2023, certifications: ["PG"]),
             Record(id: 103, kind: "movie", name: "Tidepool Friends", year: 2025, certifications: ["G"]),
             Record(id: 104, kind: "movie", name: "Comet Garden", year: 2022, certifications: ["PG", "G"]),
+            Record(id: 105, kind: "movie", name: "Hidden Gardens", year: 2023, certifications: ["G"]),
             Record(id: 201, kind: "movie", name: "Midnight Harbor", year: 2024, certifications: ["PG-13", "R"]),
             Record(id: 202, kind: "movie", name: "Quiet Field", year: 2021, certifications: ["NR"]),
             Record(id: 203, kind: "movie", name: "Velvet Room", year: 2020, certifications: ["G"], adult: true),
+            Record(id: 204, kind: "movie", name: "Garden Heist", year: 2024, certifications: ["R"]),
             Record(id: 301, kind: "tv", name: "Pebble Patrol", year: 2024, certifications: ["TV-Y7"]),
             Record(id: 302, kind: "tv", name: "Night Shift", year: 2023, certifications: ["TV-MA"]),
             Record(id: 303, kind: "tv", name: "Moss and Mo", year: 2025, certifications: ["TV-Y"]),
@@ -129,6 +142,13 @@
                 sessions = [:]
                 requests = []
             }
+        }
+
+        /// The external IDs the sample library gives an item while the fixture runs: Plex's `Guid` list, with the TMDB
+        /// ID Seerr knows the title by. Only `inLibraryItemID` has one.
+        static func libraryGuids(forItem itemID: String) -> [[String: String]]? {
+            guard isActive, itemID == inLibraryItemID else { return nil }
+            return [["id": "tmdb://\(Title.inLibraryMovie)"]]
         }
 
         // MARK: - Responses

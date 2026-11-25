@@ -147,6 +147,30 @@ struct MainCoordinatorTests {
         #expect(!DiscoverRoute.youtarrChannel(youtarrChannel, youtarrCapabilities).isSeerr)
     }
 
+    @Test func `opens a Seerr title from Search on Search's own stack`() {
+        let coordinator = coordinator(startupScreen: .home)
+        coordinator.tab = .search
+
+        coordinator.showDiscover(.seerrTitle(.movie(42)), allowsSeerr: true)
+        // Only title pages open from Search; the rest of Discover's pages stay on Discover.
+        coordinator.showDiscover(.seerrRow(.popularMovies), allowsSeerr: true)
+        coordinator.showDiscover(.asks, allowsSeerr: true)
+
+        #expect(coordinator.searchPath.count == 1)
+        #expect(coordinator.discoverPath.isEmpty)
+        #expect(DiscoverRoute.seerrTitle(.movie(42)).opensFromSearch)
+        #expect(!DiscoverRoute.asks.opensFromSearch)
+    }
+
+    @Test func `opens no Seerr title from Search while the kid flow is off`() {
+        let coordinator = coordinator(startupScreen: .home)
+        coordinator.tab = .search
+
+        coordinator.showDiscover(.seerrTitle(.movie(42)), allowsSeerr: false)
+
+        #expect(coordinator.searchPath.isEmpty)
+    }
+
     @Test func `opens a library title from Discover on Discover's stack`() throws {
         let coordinator = coordinator(startupScreen: .home)
         coordinator.tab = .discover

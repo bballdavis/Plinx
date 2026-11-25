@@ -168,6 +168,9 @@
 "search.loading" = "Searching your library…";
 "search.no_results %@" = "No results for \"%@\"";
 "search.clear" = "Clear search";
+"search.section.watchNow" = "Watch now";
+"search.section.ask" = "Ask a grown-up";
+"search.section.videos" = "Videos";
 
 /* Settings — Content */
 "settings.content.section" = "Content";

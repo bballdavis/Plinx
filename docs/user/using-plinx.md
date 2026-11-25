@@ -93,6 +93,14 @@ become discoverable just because it matches a search term. Results from a
 library hidden for the current profile are left out. When the same title is on
 more than one server, Plinx opens the best allowed copy without asking.
 
+When Discover has Youtarr videos, or (in test builds for now) the family's
+Seerr, Search looks there too and shows the results in sections, always in
+this order: **Watch now** for what the libraries already have, **Ask a
+grown-up** for movies and shows from Seerr, and **Videos** for Youtarr videos.
+A section with nothing to show is hidden. A movie or show the library already
+has appears under Watch now only, so a child is never asked to request
+something they can play.
+
 ## Playback
 
 Choose an item to view its details, resume progress, select an episode, or

@@ -426,12 +426,19 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
         }
     }
 
-    /// Pushes a Discover page, only while Discover is the tab on screen. A Seerr route is refused while Seerr's kid
-    /// flow is off (`DiscoverRoute.allowsSeerr`), so no Seerr page can open for a child.
-    func showDiscover(_ route: DiscoverRoute) {
-        guard tab == .discover else { return }
-        guard !route.isSeerr || DiscoverRoute.allowsSeerr else { return }
-        discoverPath.append(route)
+    /// Pushes a Discover page on the tab on screen: any page on Discover, and a Seerr title page on Search, whose
+    /// **Ask a grown-up** section opens it (`DiscoverRoute.opensFromSearch`). Other tabs push nothing. A Seerr route is
+    /// refused while Seerr's kid flow is off (`DiscoverRoute.allowsSeerr`), so no Seerr page can open for a child.
+    func showDiscover(_ route: DiscoverRoute, allowsSeerr: Bool = DiscoverRoute.allowsSeerr) {
+        guard !route.isSeerr || allowsSeerr else { return }
+        switch tab {
+        case .discover:
+            discoverPath.append(route)
+        case .search where route.opensFromSearch:
+            searchPath.append(route)
+        default:
+            return
+        }
     }
 
     func showPlayer(

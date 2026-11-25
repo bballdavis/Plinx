@@ -904,6 +904,12 @@ enum DemoFixtureCatalog {
             item["viewCount"] = 1
             item["lastViewedAt"] = lastViewedAt
         }
+        #if DEBUG
+            // Debug UI tests only: the TMDB ID the Seerr fixture knows this title by (`SeerrUITestFixture`).
+            if let guids = SeerrUITestFixture.libraryGuids(forItem: record.id) {
+                item["Guid"] = guids
+            }
+        #endif
         if record.type == "show" {
             item["childCount"] = 2
             item["leafCount"] = 4
