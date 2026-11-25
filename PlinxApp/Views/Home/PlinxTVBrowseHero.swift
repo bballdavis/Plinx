@@ -159,72 +159,6 @@ private struct TvShelfViewportMask: View {
     }
 }
 
-struct TvPillButtonStyle: ButtonStyle {
-    let isSelected: Bool
-    let cornerRadius: CGFloat
-
-    init(isSelected: Bool = false, cornerRadius: CGFloat = 16) {
-        self.isSelected = isSelected
-        self.cornerRadius = cornerRadius
-    }
-
-    func makeBody(configuration: Configuration) -> some View {
-        TvPillButtonBody(configuration: configuration, isSelected: isSelected, cornerRadius: cornerRadius)
-    }
-}
-
-private struct TvPillButtonBody: View {
-    let configuration: TvPillButtonStyle.Configuration
-    let isSelected: Bool
-    let cornerRadius: CGFloat
-
-    @Environment(\.isFocused) private var isFocused
-
-    var body: some View {
-        configuration.label
-            .foregroundStyle(foregroundColor)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 58)
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(backgroundColor)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(borderColor, lineWidth: isFocused ? 2.5 : 1.2)
-            )
-            .shadow(color: shadowColor, radius: isFocused ? 18 : 6)
-            .scaleEffect(isFocused ? 1.08 : (isSelected ? 1.03 : 1.0))
-            .animation(.easeOut(duration: 0.14), value: isFocused)
-            .animation(.easeOut(duration: 0.14), value: isSelected)
-    }
-
-    private var foregroundColor: Color {
-        if isSelected {
-            return .white
-        }
-        return isFocused ? .white : .white.opacity(0.86)
-    }
-
-    private var backgroundColor: Color {
-        if isSelected {
-            return Color.accentColor.opacity(isFocused ? 0.82 : 0.68)
-        }
-        return Color.white.opacity(isFocused ? 0.12 : 0.08)
-    }
-
-    private var borderColor: Color {
-        if isSelected {
-            return Color.accentColor.opacity(isFocused ? 1.0 : 0.78)
-        }
-        return isFocused ? Color.accentColor.opacity(0.94) : Color.white.opacity(0.22)
-    }
-
-    private var shadowColor: Color {
-        (isFocused || isSelected) ? Color.accentColor.opacity(isFocused ? 0.68 : 0.32) : .clear
-    }
-}
-
 private struct TvHeroExternalRating: Identifiable, Hashable {
     let id: String
     let provider: String
@@ -424,7 +358,7 @@ private struct TvHeroMetadataPanel: View {
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .plinxGlass(.control(.compact), in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
     }
 
     private var metadataItems: [String] {
@@ -593,8 +527,8 @@ struct TvPinnedHeroBackdrop: View {
 
     private var fallbackIdentityText: some View {
         Text(displayedTitle.isEmpty ? media.primaryLabel : displayedTitle)
-            .font(.system(size: 54, weight: .heavy, design: .rounded))
-            .foregroundStyle(.white)
+            .font(.heroTitle)
+            .foregroundStyle(.textPrimary)
             .lineLimit(2)
             .minimumScaleFactor(0.55)
             .multilineTextAlignment(.trailing)

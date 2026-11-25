@@ -215,7 +215,7 @@ struct SelectServerView: View {
                         .font(.system(.subheadline, design: .rounded, weight: .semibold))
                 }
                 #if os(tvOS)
-                .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: 16, focusedFillOpacity: 0.1))
+                .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: Radius.control, focusedFillOpacity: 0.1))
                 #else
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.accentColor)

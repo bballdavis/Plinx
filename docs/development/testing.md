@@ -585,7 +585,10 @@ App integration logic such as:
   the player overlays and panels (everything in the player folders but the
   frozen chrome, Live TV and the Debug harnesses) free of system button
   styles, white and primary opacities, materials, font sizes, literal corner
-  radii and spinners
+  radii and spinners, and `test_screensKeepNoStep8Literals`, which fails any
+  app source that brings back a system bordered button, a point-size font, a
+  white opacity, a literal corner radius or a system material outside the
+  allowlist in [branding](../product/branding.md#where-literals-may-stay)
 
 #### Manual check: launch on a locked device
 

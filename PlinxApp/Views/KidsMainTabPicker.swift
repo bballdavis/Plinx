@@ -176,7 +176,7 @@ struct KidsMainTabPicker: View {
                 .background(
                     shape
                         .fill(PlinxBrand.shell.opacity(0.96))
-                        .overlay(shape.stroke(Color.white.opacity(0.24), lineWidth: 1))
+                        .overlay(shape.stroke(.strokeSubtle, lineWidth: 1))
                         .shadow(color: Color.black.opacity(0.30), radius: 12, y: 7)
                 )
                 .clipShape(shape)
@@ -430,12 +430,12 @@ private struct TabButtonContent: View {
 
     private var foregroundColor: Color {
         if isFocused {
-            return .white
+            return .textPrimary
         }
         if isSelected {
             return .accentColor
         }
-        return .white.opacity(surfaceAppearance == .onBrightBrandSurface ? 0.92 : 0.72)
+        return surfaceAppearance == .onBrightBrandSurface ? .textPrimary : .textSecondary
     }
 }
 
@@ -444,7 +444,9 @@ enum PlinxTVShellMetrics {
     static let buttonMinWidth: CGFloat = 108
     static let buttonHeight: CGFloat = 52
     static let iconPointSize: CGFloat = 22
-    static let cornerRadius: CGFloat = 16
+    static let cornerRadius = Radius.control
+    /// The page title that stands in the header where Home shows the logo.
+    static let contextTitleSize: CGFloat = 44
     static let logoMaxWidth: CGFloat = 220
     static let logoHeight: CGFloat = 52
     static let homeBrandLeadingInset: CGFloat = -27

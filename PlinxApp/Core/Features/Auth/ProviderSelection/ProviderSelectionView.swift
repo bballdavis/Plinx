@@ -225,11 +225,11 @@ struct ProviderSelectionView: View {
                             .foregroundStyle(.white)
                             .frame(width: 420, height: 60)
                             .background(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
                                     .fill(PlinxBrand.surface)
                             )
                     }
-                    .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.08))
+                    .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: Radius.row, focusedFillOpacity: 0.08))
                     .accessibilityIdentifier("providerSelection.cancel")
                 }
             }
@@ -253,7 +253,7 @@ struct ProviderSelectionView: View {
             }
             .frame(width: 420, height: 260)
             .background(
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.hero, style: .continuous)
                     .fill(PlinxBrand.surface)
             )
         }
@@ -262,7 +262,7 @@ struct ProviderSelectionView: View {
             style: PlinxFocusSurfaceStyle(
                 focusedScale: 1.04,
                 focusedShadowRadius: 22,
-                cornerRadius: 28,
+                cornerRadius: Radius.hero,
                 focusedFillOpacity: 0.1
             )
         )

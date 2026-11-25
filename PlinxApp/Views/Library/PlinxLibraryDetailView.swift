@@ -278,7 +278,7 @@ struct PlinxLibraryDetailView: View {
             }
         }
         .focused($focusedLibraryFilterTab, equals: tab)
-        .buttonStyle(TvPillButtonStyle(isSelected: selectedTab == tab))
+        .buttonStyle(.plinx(.chip(isSelected: selectedTab == tab)))
         .focusEffectDisabled()
         .accessibilityIdentifier("library.detail.filter.\(tab.rawValue)")
         .onMoveCommand { direction in

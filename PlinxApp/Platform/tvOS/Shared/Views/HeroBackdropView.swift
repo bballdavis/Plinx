@@ -1,3 +1,4 @@
+import PlinxUI
 import SwiftUI
 
 struct HeroBackdrop {
@@ -43,7 +44,7 @@ struct HeroBackdropView<Key: Equatable>: View {
                     height: (proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom) * 0.66,
                 )
                 .clipped()
-                .overlay(Color.black.opacity(0.2))
+                .overlay(Color.heroShade)
                 .mask(HeroMaskView())
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .ignoresSafeArea()

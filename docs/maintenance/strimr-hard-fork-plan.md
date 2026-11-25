@@ -156,7 +156,10 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
      Settings menu and its submenus, the audio and subtitle panels, subtitle
      appearance, the sync and zoom bars (a held step button repeats) and the
      Up Next and sleep-timer prompts, each focused control showing the Plinx
-     ring and never the white plate.
+     ring and never the white plate. On a title page, Back, Read more, the
+     season pills and the episode cards take focus in order and Up from Back
+     reaches the header; on a library page the filter chips do the same, and
+     the hero's rating badges and the search field's text read cleanly.
   4. **Turn it on.** Once 1 to 3 pass, set
      `PlinxFeatureFlags.seerrKidRequestsInRelease` to `true` in
      `PlinxApp/App/PlinxFeatureFlags.swift`: that one constant ships Seerr to
@@ -261,10 +264,14 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
     are deleted. The branding accessibility hooks are Debug-only
     (`plinxDesignSemantic(_:)`), and the Debug `designGallery` route covers
     every button role and the shared card. Step 8 (restyling the absorbed
-    screens by area) has all five areas done (media detail, the Apple TV
+    screens by area) is complete: all five areas (media detail, the Apple TV
     cast row, the hub, person and playlist pages, the player overlays and
-    panels, downloads and offline, and everything else reachable outside the
-    player), and lone glyphs take `IconSize` tokens;
+    panels, downloads and offline, and everything else reachable), lone
+    glyphs on `IconSize` tokens, and a final sweep that removed the Apple TV
+    pill button style and the last kid-screen literals.
+    `BrandingAssetsTests.test_screensKeepNoStep8Literals` keeps them out,
+    allowing only the frozen chrome, Live TV, subtitles, a grown-up's
+    screens, the Apple TV profile switcher and the Debug routes;
   - the design work and the Seerr kid flow are on one branch: the Seerr,
     Discover, Search, My asks and Youtarr screens draw only with PlinxUI
     tokens and components (Video Details' request uses `PlinxButtonStyle`,

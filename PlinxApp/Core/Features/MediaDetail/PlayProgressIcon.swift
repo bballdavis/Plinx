@@ -1,43 +1,30 @@
+import PlinxUI
 import SwiftUI
 
-/// Play glyph of the white play button, ringed by the resume progress when there is some.
+/// Play glyph of the title page's primary Play button, ringed by the resume progress when there is some. The ring
+/// follows the button's label, so it reads on the accent glass.
 struct PlayProgressIcon: View {
     let progress: Double?
     private let lineWidth: CGFloat = 4
+    private let size: CGFloat = 30
 
     var body: some View {
         ZStack {
             if let progress {
                 Circle()
-                    .stroke(Color.black.opacity(0.25), lineWidth: lineWidth)
+                    .stroke(.progressTrack, lineWidth: lineWidth)
                 Circle()
                     .trim(from: 0, to: progress)
                     .stroke(
-                        Color.black,
+                        .textPrimary,
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round),
                     )
                     .rotationEffect(.degrees(-90))
             }
 
             Image(systemName: "play.fill")
-                .font(glyphFont)
+                .font(.title3.weight(.semibold))
         }
         .frame(width: size, height: size)
-    }
-
-    private var size: CGFloat {
-        #if os(tvOS)
-            36
-        #else
-            30
-        #endif
-    }
-
-    private var glyphFont: Font {
-        #if os(tvOS)
-            .system(size: 18, weight: .semibold)
-        #else
-            .title3.weight(.semibold)
-        #endif
     }
 }

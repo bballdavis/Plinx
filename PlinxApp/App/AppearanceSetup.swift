@@ -1,5 +1,6 @@
 import UIKit
 import PlinxUI
+import SwiftUI
 
 /// Applies the Plinx look globally via UIKit appearance proxies.
 ///
@@ -13,8 +14,8 @@ enum AppearanceSetup {
         // Navigation bar — transparent, white text
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithTransparentBackground()
-        navAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
-        navAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        navAppearance.titleTextAttributes = [.foregroundColor: UIColor(Color.textPrimary)]
+        navAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor(Color.textPrimary)]
         navAppearance.buttonAppearance.normal.titleTextAttributes = [
             .foregroundColor: accent
         ]
@@ -28,7 +29,7 @@ enum AppearanceSetup {
         tabAppearance.configureWithTransparentBackground()
         UITabBar.appearance().standardAppearance = tabAppearance
         UITabBar.appearance().tintColor = accent
-        UITabBar.appearance().unselectedItemTintColor = UIColor.white.withAlphaComponent(0.55)
+        UITabBar.appearance().unselectedItemTintColor = UIColor(Color.textTertiary)
         #endif
 
         // Global tint — only set at window level so SwiftUI .tint() can still override

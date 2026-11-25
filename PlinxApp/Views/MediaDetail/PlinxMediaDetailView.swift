@@ -140,27 +140,22 @@ struct PlinxMediaDetailView: View {
         VStack(spacing: 24) {
             Image(systemName: "lock.shield.fill")
                 .font(.system(size: IconSize.notice, weight: .bold))
-                .foregroundStyle(.orange)
+                .foregroundStyle(.warning)
             Text("media.unavailable.title", tableName: "Plinx")
                 .font(.title2.bold())
-                .foregroundStyle(.white)
+                .foregroundStyle(.textPrimary)
             Text("media.unavailable.description", tableName: "Plinx")
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
                 .frame(maxWidth: 280)
             #if os(tvOS)
             Button {
                 dismiss()
             } label: {
-                Label {
-                    Text("common.actions.back", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "chevron.left")
-                }
-                .font(.headline.weight(.semibold))
+                PlinxTVBackButtonLabel()
             }
-            .buttonStyle(TvPillButtonStyle(isSelected: false, cornerRadius: 16))
+            .buttonStyle(.plinx(.secondary, width: .fit))
             .focusEffectDisabled()
             #endif
         }
@@ -355,7 +350,8 @@ private struct PlinxMediaDetailTVView: View {
                     .font(.system(size: IconSize.control, weight: .bold))
                     .frame(width: 28, height: 28)
             }
-            .buttonStyle(TvPillButtonStyle(isSelected: false, cornerRadius: 16))
+            .buttonStyle(.plinx(.secondary, width: .fit))
+            .controlSize(.small)
             .focusEffectDisabled()
             .focused($isBackFocused)
             .accessibilityLabel(Text("common.actions.back", tableName: "Plinx"))
@@ -378,7 +374,7 @@ private struct PlinxMediaDetailTVView: View {
             if let tagline = viewModel.media.tagline, !tagline.isEmpty {
                 Text(tagline)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.92))
+                    .foregroundStyle(.textPrimary)
             }
 
             summarySection
@@ -389,10 +385,10 @@ private struct PlinxMediaDetailTVView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("media.detail.studio")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(.white.opacity(0.62))
+                        .foregroundStyle(.textSecondary)
                     Text(studio)
                         .font(.title3)
-                        .foregroundStyle(.white.opacity(0.88))
+                        .foregroundStyle(.textSupporting)
                 }
             }
 
@@ -416,13 +412,13 @@ private struct PlinxMediaDetailTVView: View {
             if let secondary = viewModel.detailSecondaryLabel, !secondary.isEmpty {
                 Text(secondary)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.84))
+                    .foregroundStyle(.textSupporting)
             }
 
             if let tertiary = viewModel.detailTertiaryLabel, !tertiary.isEmpty {
                 Text(tertiary)
                     .font(.headline)
-                    .foregroundStyle(.white.opacity(0.68))
+                    .foregroundStyle(.textSecondary)
             }
         }
     }
@@ -432,12 +428,12 @@ private struct PlinxMediaDetailTVView: View {
         if viewModel.media.mediaItem.shouldHideSpoilerSummary(at: spoilerProtection) {
             Label("media.spoilerProtection.summaryHidden", systemImage: "eye.slash")
                 .font(.title3)
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(.textSecondary)
         } else if let summary = viewModel.media.summary, !summary.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text(summary)
                     .font(.title3)
-                    .foregroundStyle(.white.opacity(0.84))
+                    .foregroundStyle(.textSupporting)
                     .multilineTextAlignment(.leading)
                     .lineLimit(isSummaryExpanded ? nil : 4)
 
@@ -451,7 +447,8 @@ private struct PlinxMediaDetailTVView: View {
                     }
                     .font(.headline.weight(.semibold))
                 }
-                .buttonStyle(TvPillButtonStyle(isSelected: false, cornerRadius: 14))
+                .buttonStyle(.plinx(.secondary, width: .fit))
+                .controlSize(.small)
                 .focusEffectDisabled()
                 .accessibilityIdentifier("media.detail.summary-disclosure")
             }
@@ -484,7 +481,7 @@ private struct PlinxMediaDetailTVView: View {
                 ForEach(viewModel.media.ratings.indices, id: \.self) { index in
                     MediaRatingLabel(rating: viewModel.media.ratings[index], iconHeight: 22)
                         .font(.headline)
-                        .foregroundStyle(.white.opacity(0.9))
+                        .foregroundStyle(.textPrimary)
                 }
             }
         }
@@ -496,7 +493,7 @@ private struct PlinxMediaDetailTVView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("media.detail.genres")
                     .font(.headline.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(.textPrimary)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
@@ -515,25 +512,25 @@ private struct PlinxMediaDetailTVView: View {
         if let errorMessage = viewModel.errorMessage {
             Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                 .font(.headline)
-                .foregroundStyle(.red)
+                .foregroundStyle(.destructive)
         }
 
         if let watchActionErrorMessage = viewModel.watchActionErrorMessage {
             Label(watchActionErrorMessage, systemImage: "exclamationmark.octagon.fill")
                 .font(.headline)
-                .foregroundStyle(.red)
+                .foregroundStyle(.destructive)
         }
 
         if let favoriteActionErrorMessage = viewModel.favoriteActionErrorMessage {
             Label(favoriteActionErrorMessage, systemImage: "exclamationmark.octagon.fill")
                 .font(.headline)
-                .foregroundStyle(.red)
+                .foregroundStyle(.destructive)
         }
 
         if viewModel.isLoading {
             ProgressView("media.detail.updating")
                 .font(.headline)
-                .tint(.white)
+                .tint(.textPrimary)
         }
     }
 
@@ -545,16 +542,16 @@ private struct PlinxMediaDetailTVView: View {
             Text(text)
         }
         .font(.headline.weight(.semibold))
-        .foregroundStyle(.white.opacity(0.92))
+        .foregroundStyle(.textPrimary)
         .padding(.horizontal, 13)
         .padding(.vertical, 8)
         .background(
             Capsule(style: .continuous)
-                .fill(Color.white.opacity(0.12))
+                .fill(.surfaceRaised)
         )
         .overlay(
             Capsule(style: .continuous)
-                .stroke(Color.white.opacity(0.22), lineWidth: 1)
+                .stroke(.strokeSubtle, lineWidth: 1)
         )
     }
 
@@ -621,7 +618,7 @@ private struct PlinxMediaDetailTVView: View {
                     if let detail = primaryActionDetail, !detail.isEmpty {
                         Text(detail)
                             .font(.footnote)
-                            .foregroundStyle(.white.opacity(0.72))
+                            .foregroundStyle(.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.72)
                     }
@@ -654,7 +651,7 @@ private struct PlinxMediaDetailTVView: View {
         } label: {
             if viewModel.isUpdatingWatchStatus {
                 ProgressView()
-                    .tint(.white)
+                    .tint(.textPrimary)
                     .frame(width: PlinxTVDetailActionMetrics.height, height: PlinxTVDetailActionMetrics.height)
             } else {
                 Image(systemName: viewModel.isWatched ? "arrow.uturn.backward" : "checkmark")
@@ -674,7 +671,7 @@ private struct PlinxMediaDetailTVView: View {
         } label: {
             if viewModel.isLoadingFavoriteStatus || viewModel.isUpdatingFavoriteStatus {
                 ProgressView()
-                    .tint(.white)
+                    .tint(.textPrimary)
                     .frame(width: PlinxTVDetailActionMetrics.height, height: PlinxTVDetailActionMetrics.height)
             } else {
                 Image(systemName: viewModel.favoriteActionIcon)
@@ -732,16 +729,16 @@ private struct PlinxMediaDetailTVView: View {
     private var seasonSelector: some View {
         if let error = viewModel.seasonsErrorMessage {
             Label(error, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(.destructive)
         } else if viewModel.isLoadingSeasons || viewModel.isLoading, viewModel.seasons.isEmpty {
             HStack(spacing: 8) {
                 ProgressView()
                 Text("media.detail.loadingSeasons")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
             }
         } else if viewModel.seasons.isEmpty {
             Text("media.detail.noSeasons")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 16) {
@@ -774,12 +771,12 @@ private struct PlinxMediaDetailTVView: View {
     private var episodesRow: some View {
         if let error = viewModel.episodesErrorMessage {
             Label(error, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(.destructive)
         } else if viewModel.isLoadingEpisodes, viewModel.episodes.isEmpty {
             ProgressView("media.detail.loadingEpisodes")
         } else if viewModel.episodes.isEmpty {
             Text("media.detail.noEpisodes")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
         } else {
             ScrollViewReader { scrollProxy in
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -886,7 +883,7 @@ private struct PlinxMediaDetailTVView: View {
 
 private enum PlinxTVDetailActionMetrics {
     static let height: CGFloat = 82
-    static let cornerRadius: CGFloat = 20
+    static let cornerRadius = Radius.controlLarge
 }
 
 private extension View {
@@ -905,7 +902,7 @@ private extension View {
             )
             .stroke(Color.accentColor.opacity(isPrimary ? 0.48 : 0.32), lineWidth: 1)
         )
-        .foregroundStyle(.white)
+        .foregroundStyle(.textPrimary)
         .frame(height: PlinxTVDetailActionMetrics.height)
         .plinxTVFocusButton(
             style: PlinxFocusSurfaceStyle(
@@ -925,7 +922,7 @@ private struct PlinxTVDetailPlayProgressIcon: View {
         ZStack {
             if let progress {
                 Circle()
-                    .stroke(Color.white.opacity(0.24), lineWidth: 4)
+                    .stroke(.progressTrack, lineWidth: 4)
                 Circle()
                     .trim(from: 0, to: min(max(progress, 0), 1))
                     .stroke(
@@ -955,21 +952,9 @@ private struct PlinxTVSeasonPillButton: View {
     var body: some View {
         Text(title)
             .font(.headline.weight(.semibold))
-            .padding(.horizontal, 18)
-            .frame(minHeight: 52)
-            .foregroundStyle(.white)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(isSelected ? Color.accentColor.opacity(0.48) : Color.white.opacity(0.08))
-            )
-            .overlay(
-                Capsule(style: .continuous)
-                    .stroke(isFocused ? Color.accentColor : Color.white.opacity(0.22), lineWidth: isFocused ? 2.5 : 1.2)
-            )
+            .plinxChip(isSelected: isSelected, isFocused: isFocused)
             .focusable()
             .focused($isFocused)
-            .scaleEffect(isFocused ? 1.06 : 1)
-            .animation(.easeOut(duration: 0.15), value: isFocused)
             .onChange(of: isFocused) { _, focused in
                 if focused { onFocus() } else { onBlur() }
             }
@@ -1018,12 +1003,12 @@ private struct PlinxTVEpisodeArtworkCard: View {
             if let eyebrow {
                 Text(eyebrow)
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(.white.opacity(isFocused ? 0.82 : 0.56))
+                    .foregroundStyle(isFocused ? Color.textSupporting : Color.textTertiary)
                     .lineLimit(1)
             }
             Text(title)
                 .font(.headline.weight(.semibold))
-                .foregroundStyle(.white.opacity(isFocused ? 1 : 0.68))
+                .foregroundStyle(isFocused ? Color.textPrimary : Color.textSecondary)
                 .lineLimit(1)
         }
         // Follows the focused artwork's lift so the scaled card never covers its caption.

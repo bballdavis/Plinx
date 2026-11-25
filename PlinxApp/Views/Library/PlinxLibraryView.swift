@@ -140,10 +140,10 @@ struct PlinxLibraryView: View {
                 style: PlinxFocusSurfaceStyle(
                     focusedScale: 1.05,
                     focusedShadowRadius: 30,
-                    cornerRadius: 22
+                    cornerRadius: Radius.glass
                 )
             )
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.glass, style: .continuous))
             .onMoveCommand { direction in
                 handleMoveCommand(direction, fromRow: rowIndex, libraries: libraries)
             }
@@ -212,12 +212,7 @@ struct PlinxLibraryView: View {
     #endif
 
     private func libraryPlaceholder(for library: Library) -> some View {
-        ZStack {
-            Color.gray.opacity(0.2)
-            Image(systemName: library.iconName)
-                .font(.system(size: IconSize.placeholder, weight: .bold))
-                .foregroundStyle(.white.opacity(0.25))
-        }
+        PlinxCardArtworkPlaceholder(systemImage: library.iconName)
     }
 
     private var bannerArtworkDisplayCount: Int {
@@ -457,10 +452,10 @@ private struct LibraryTileBody<Placeholder: View, Artwork: View>: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Image(systemName: library.iconName)
                         .font(.system(size: iconSize, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(.textSupporting)
                     Text(library.title)
                         .font(titleFont)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.textPrimary)
                         .lineLimit(2)
                 }
                 .padding(labelPadding)

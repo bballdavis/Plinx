@@ -29,7 +29,7 @@ struct DetailPlaybackCard: View {
 
     private enum Row: Hashable { case version, audio, subtitles }
 
-    private let cornerRadius: CGFloat = 14
+    private let cornerRadius = Radius.card
     private static let rowHeight: CGFloat = 48
 
     private var rows: [Row] {

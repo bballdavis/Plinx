@@ -94,7 +94,7 @@ struct PlinxLibraryHeaderRow: View {
 
                 Text(title)
                     .font(.title3.weight(.bold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -127,20 +127,15 @@ struct PlinxLibraryHeaderRow: View {
         } label: {
             Image(systemName: tab.plinxIconName)
                 .font(.system(size: size.iconFontSize, weight: .semibold))
-                .foregroundStyle(isSelected ? Color.white : Color.accentColor)
+                .foregroundStyle(isSelected ? Color.textPrimary : Color.accentColor)
                 .frame(width: size.sideLength, height: size.sideLength)
                 .background {
+                    // Unselected tabs wear the chrome glass of the Back button beside them.
                     if isSelected {
                         shape.fill(Color.accentColor)
                     } else {
-                        shape.fill(.ultraThinMaterial)
+                        Color.clear.plinxGlass(.chrome(), in: shape)
                     }
-                }
-                .overlay {
-                    shape.stroke(
-                        Color.accentColor.opacity(isSelected ? 0 : 0.35),
-                        lineWidth: 1
-                    )
                 }
                 .contentShape(shape)
         }

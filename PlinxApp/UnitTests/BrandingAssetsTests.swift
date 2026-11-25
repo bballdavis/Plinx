@@ -227,6 +227,7 @@ final class BrandingAssetsTests: XCTestCase {
             ("PlinxieLoadingView(", "use PlinxLoadingIndicator (step 9)"),
             ("cardCornerRadius", "use Radius.card (step 9)"),
             (".buttonStyle(.borderedProminent)", "use .plinx(.primary) (step 8)"),
+            ("TvPillButtonStyle", "use .plinx(.chip(isSelected:)) or .plinx(.secondary) (step 8)"),
         ]
         // Kid-facing screens draw empty, error, offline and unavailable states with PlinxStateView (step 7).
         // Live TV is unreachable until its own design (decision 9), and Debug test harnesses are not shipped
@@ -337,6 +338,107 @@ final class BrandingAssetsTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(scanned, 30, "The scan should see the player sources")
+    }
+
+    /// Step 8 of the design-system consolidation removed system bordered buttons, point-size fonts, white
+    /// opacities, literal corner radii and system materials from the app's screens. What is left is listed below,
+    /// each with the kinds it may keep and why; anything else that brings one back fails.
+    func test_screensKeepNoStep8Literals() throws {
+        enum Literal: CaseIterable {
+            case borderedButton, pointSizeFont, whiteOpacity, cornerRadius, material
+
+            var pattern: String {
+                switch self {
+                case .borderedButton: #"\.buttonStyle\(\.bordered"#
+                case .pointSizeFont: #"\.system\(size: *[0-9]"#
+                case .whiteOpacity: #"white\.opacity\(|Color\(white:|white\.withAlphaComponent\("#
+                case .cornerRadius: #"[cC]ornerRadius: *(CGFloat = )?[0-9]"#
+                case .material: #"Material[),]"#
+                }
+            }
+
+            var advice: String {
+                switch self {
+                case .borderedButton: "use PlinxButtonStyle"
+                case .pointSizeFont: "use a type role or an IconSize token"
+                case .whiteOpacity: "use a text, surface or stroke token"
+                case .cornerRadius: "use a Radius token"
+                case .material: "use plinxGlass(_:in:)"
+                }
+            }
+        }
+        let everything = Set(Literal.allCases)
+        let frozenChrome = [
+            "Views/Player/PlinxPlayerControlsView.swift",
+            "Views/Player/PlinxPlayerControlButtons.swift",
+            "Views/Player/PlinxPlayerControlButtonsTV.swift",
+            "Views/Player/PlinxPlayerControlLayout.swift",
+            "Views/Player/PlinxPlayerTimelineView.swift",
+            "Views/Player/PlinxPlayerTitleView.swift",
+            "Views/Player/PlinxPlayerView.swift",
+            "Platform/tvOS/Player/Controls/PlayerControlsView.swift",
+        ]
+        var allowed: [(path: String, kinds: Set<Literal>, reason: String)] = frozenChrome.map {
+            ($0, everything, "the frozen player chrome")
+        }
+        allowed += [
+            ("Core/Features/LiveTV/", everything, "Live TV waits for its own design (decision 9)"),
+            ("Core/Features/Player/Live/", everything, "Live TV waits for its own design (decision 9)"),
+            ("Views/PlinxContentView.swift", [.pointSizeFont], "the Debug UI-test routes"),
+            (
+                "Core/Features/Player/Controls/SubtitleOverlayView.swift", [.whiteOpacity, .cornerRadius],
+                "subtitles follow the parent's subtitle appearance settings"
+            ),
+            (
+                "Core/Features/Profiles/ProfilesSettingsView.swift", [.whiteOpacity],
+                "the Apple TV name field matches the system form rows it sits above"
+            ),
+            // A grown-up's screens: the brand layout of sign-in, onboarding and the parental gate keypad.
+            ("Views/Auth/SignInView.swift", [.pointSizeFont, .whiteOpacity, .cornerRadius], "sign-in brand layout"),
+            ("Views/ParentalGateView.swift", [.pointSizeFont, .whiteOpacity, .cornerRadius], "the gate's keypad"),
+            ("Views/Auth/SelectServerView.swift", [.cornerRadius], "onboarding layout"),
+            ("Core/Features/Auth/", [.pointSizeFont], "onboarding glyphs"),
+            ("Core/Features/Jellyfin/Auth/", [.pointSizeFont, .whiteOpacity], "onboarding glyphs and outline"),
+            // Hand-drawn Apple TV focus that can't be checked without an Apple TV run; only same-value swaps so far.
+            (
+                "Views/Auth/ProfileSwitcherView+tvOS.swift", [.pointSizeFont, .whiteOpacity, .cornerRadius],
+                "the Apple TV profile switcher's hand-drawn focus"
+            ),
+        ]
+        let expressions = try Dictionary(uniqueKeysWithValues: Literal.allCases.map {
+            ($0, try NSRegularExpression(pattern: $0.pattern))
+        })
+        let excludedFolders: Set<String> = ["UnitTests", "UnitTestsTV", "UITests", "UITestsTV", "CoreTests"]
+        let root = Self.appSourceRoot
+        let enumerator = try XCTUnwrap(FileManager.default.enumerator(
+            at: root,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ))
+        var scanned = 0
+        for case let url as URL in enumerator {
+            let relative = url.path.replacingOccurrences(of: root.path + "/", with: "")
+            if let first = relative.split(separator: "/").first,
+               excludedFolders.contains(String(first)) || first.hasSuffix(".xcodeproj") {
+                enumerator.skipDescendants()
+                continue
+            }
+            // Debug harnesses are not shipped screens.
+            guard url.pathExtension == "swift", !relative.contains("UITestHarness") else { continue }
+            let source = try String(contentsOf: url, encoding: .utf8)
+            scanned += 1
+            let allowedKinds = allowed.filter { relative.hasPrefix($0.path) }.reduce(into: Set<Literal>()) {
+                $0.formUnion($1.kinds)
+            }
+            let range = NSRange(source.startIndex..., in: source)
+            for kind in Literal.allCases where !allowedKinds.contains(kind) {
+                if let match = expressions[kind]?.firstMatch(in: source, range: range),
+                   let found = Range(match.range, in: source) {
+                    XCTFail("\(relative) uses \(source[found]): \(kind.advice) (step 8)")
+                }
+            }
+        }
+        XCTAssertGreaterThan(scanned, 100, "The scan should see the app sources")
     }
 
     /// `PlinxApp/`, found from this file's location in the source tree.

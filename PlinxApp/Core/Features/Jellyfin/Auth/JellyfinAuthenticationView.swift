@@ -299,7 +299,7 @@ struct JellyfinAuthenticationView: View {
             .padding(20)
             .frame(maxWidth: .infinity)
             .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.controlLarge, style: .continuous)
                     .fill(PlinxBrand.surface)
             )
         } else {
@@ -329,7 +329,7 @@ struct JellyfinAuthenticationView: View {
                             .font(.system(size: Self.serverIconSize * 0.45, weight: .semibold))
                             .foregroundStyle(Color.accentColor)
                             .frame(width: Self.serverIconSize, height: Self.serverIconSize)
-                            .background(Circle().fill(Color.white.opacity(0.08)))
+                            .background(Circle().fill(.surfaceSubtle))
                             .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 4) {
@@ -351,13 +351,13 @@ struct JellyfinAuthenticationView: View {
                     .padding(Self.serverRowPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.controlLarge, style: .continuous)
                             .fill(PlinxBrand.surface)
                     )
-                    .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: Radius.controlLarge, style: .continuous))
                 }
                 #if os(tvOS)
-                .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: 20, focusedFillOpacity: 0.12))
+                .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: Radius.controlLarge, focusedFillOpacity: 0.12))
                 #else
                 .buttonStyle(.plain)
                 #endif

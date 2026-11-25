@@ -56,7 +56,7 @@ struct PlinxLibraryHubSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 5) {
                 titleView
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                Capsule(style: .continuous)
                     .fill(Color.accentColor)
                     .frame(width: 40, height: 4)
             }
@@ -94,7 +94,7 @@ struct PlinxLibraryHubSection<Content: View>: View {
     private var titleText: some View {
         Text(title)
             #if os(tvOS)
-            .font(.system(size: 30, weight: .bold, design: .rounded))
+            .font(.sectionTitle)
             #else
             .font(.headline.weight(.semibold))
             #endif

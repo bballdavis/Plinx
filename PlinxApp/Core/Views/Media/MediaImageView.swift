@@ -179,7 +179,7 @@ struct SpoilerProtectionIndicator: View {
     var body: some View {
         Image(systemName: "eye.slash.fill")
             .font(.caption.weight(.semibold))
-            .foregroundStyle(.primary)
+            .foregroundStyle(.textPrimary)
             .padding(7)
             .plinxGlass(.control(.compact), in: Circle())
             .accessibilityLabel("media.spoilerProtection.artworkHidden")

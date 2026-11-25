@@ -86,7 +86,7 @@ struct PlinxCollectionDetailView: View {
                         if let years = viewModel.yearsText ?? viewModel.elementsCountText {
                             Text(years)
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.textSecondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 16)
                                 .padding(.top, 8)

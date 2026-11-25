@@ -339,7 +339,7 @@ private struct PlinxLibraryBrowseControlsView: View {
                 }
             }
         }
-        .buttonStyle(TvPillButtonStyle(isSelected: isSelected, cornerRadius: 18))
+        .buttonStyle(.plinx(.chip(isSelected: isSelected)))
         .focusEffectDisabled()
     }
 }

@@ -51,7 +51,7 @@ struct PlinxScrollingHeaderRow: View {
         } else {
             Text(title.plinxLocalized)
                 .font(.title3.weight(.bold))
-                .foregroundStyle(.white.opacity(0.95))
+                .foregroundStyle(.textPrimary)
                 .lineLimit(1)
         }
     }

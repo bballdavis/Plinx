@@ -64,7 +64,7 @@ struct PlinxQuickActionMenu: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color.black.opacity(0.45)
+            Color.overlayScrim
                 .ignoresSafeArea()
                 .accessibilityIdentifier("quickAction.backdrop")
                 .onTapGesture(perform: onDismiss)
@@ -77,7 +77,7 @@ struct PlinxQuickActionMenu: View {
 
                 Text(title)
                     .font(.headline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.textPrimary)
                     .lineLimit(2)
 
                 ForEach(options) { option in
@@ -122,7 +122,7 @@ struct PlinxQuickActionMenu: View {
                     .font(.subheadline.weight(.semibold))
                 Spacer()
             }
-            .foregroundStyle(.white.opacity(0.95))
+            .foregroundStyle(.textPrimary)
             .padding(.horizontal, horizontalPadding)
             .frame(maxWidth: .infinity, minHeight: optionMinHeight)
             .background(
@@ -157,7 +157,7 @@ struct PlinxQuickActionMenu: View {
         return Button(action: onDismiss) {
             Text(String(localized: "common.actions.cancel"))
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.95))
+                .foregroundStyle(.textPrimary)
                 .frame(maxWidth: .infinity, minHeight: cancelMinHeight)
                 .background(
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)

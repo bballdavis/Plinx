@@ -78,32 +78,6 @@ struct MediaCopiesMenuItems: View {
     }
 }
 
-struct MediaDetailTrackEllipsisMenu: View {
-    @Bindable var viewModel: MediaDetailViewModel
-    var onSearchSubtitles: (() -> Void)?
-
-    var body: some View {
-        Menu {
-            MediaDetailTrackMenuItems(
-                viewModel: viewModel,
-                onSearchSubtitles: onSearchSubtitles,
-            )
-        } label: {
-            if viewModel.isUpdatingTracks {
-                ProgressView()
-            } else {
-                Image(systemName: "ellipsis")
-                    .font(.title2.weight(.semibold))
-            }
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.regular)
-        .tint(.secondary)
-        .disabled(viewModel.isUpdatingTracks)
-        .accessibilityLabel(Text("media.detail.tracks"))
-    }
-}
-
 struct MediaDetailTrackMenuItems: View {
     @Bindable var viewModel: MediaDetailViewModel
     var ratingKey: String?

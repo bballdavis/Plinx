@@ -554,6 +554,10 @@ Implementation note:
   `Core` and `Platform` screens inherits the same friendly treatment.
 - Brand moments whose size is really layout, such as the 40 and 58-point
   sign-in headline and the home lockup, stay in `PlinxBrandLayoutMetrics`.
+  The Apple TV shell's page title, which stands where Home shows the logo,
+  is 44 bold (`PlinxTVShellMetrics.contextTitleSize`), and the Apple TV text
+  entry's visible text mirrors its hidden UIKit field at 30 medium
+  (`PlinxTVTextEntry.fontSize`).
 - Timers, PINs, and other numeric information may retain monospaced digits.
 - Do not swap in random font families or novelty typefaces.
 - The personality comes from weight, spacing, surface treatment, and color, not from decorative type.
@@ -652,6 +656,27 @@ The frozen player chrome keeps its own glyph sizes, and sign-in and the
 parental gate's keypad, which are a grown-up's, keep theirs.
 `BrandingAssetsTests` fails a Plinx screen (`Views/`) that sizes a lone glyph
 with a point literal.
+
+## Where literals may stay
+
+Screens draw with the tokens above: no system bordered button, point size,
+white opacity, literal corner radius or system material.
+`BrandingAssetsTests.test_screensKeepNoStep8Literals` scans every app source
+for them and allows only these, each for the kinds it names:
+
+| Where | May keep | Why |
+|---|---|---|
+| The frozen player chrome (eight files, listed in the test) | everything | the chrome is frozen ([design-system consolidation](design-system-consolidation.md#rules-this-design-keeps)) |
+| `Core/Features/LiveTV/`, `Core/Features/Player/Live/` | everything | Live TV waits for its own design |
+| `SubtitleOverlayView` | white opacities, radii | the parent's subtitle appearance settings choose them |
+| `ProfilesSettingsView` (Apple TV name field) | white opacity | it matches the system form rows above it |
+| Sign-in, the onboarding provider, server and Jellyfin screens, the parental gate | point sizes, white opacities, radii (as listed) | a grown-up's brand layout and glyphs |
+| `ProfileSwitcherView+tvOS` | point sizes, white opacities, radii | hand-drawn Apple TV focus, waiting for an Apple TV run |
+| `PlinxContentView` and `*UITestHarness` files | point sizes (harnesses: everything) | Debug UI-test routes, not shipped |
+
+Layout that no token names stays in the screen: per-platform heights,
+paddings and the tab picker's per-size radii, shadows, and the gradients and
+blurs over artwork. A new exception is a new row in the test and here.
 
 ## Material system
 
@@ -1522,7 +1547,10 @@ draws its own `plinxFocusSurface` (gradient ring, 12% accent fill, 1.035 scale)
 and the native white focus plate is never shown. Disabled buttons fade to 60%
 (50% on Apple TV). Non-button chips use `plinxChip(isSelected:isFocused:)`.
 Buttons that draw their own label, such as cards and rows, press with
-`PlinkButtonStyle`; tvOS custom labels keep `plinxTVFocusButton`. Settings keep
+`PlinkButtonStyle`; tvOS custom labels keep `plinxTVFocusButton`. Apple TV has
+no pill style of its own: the title page's Back and Read more are
+`.secondary` (compact where the old pill was), the library filters are
+`.chip`, and the title page's season pills use `plinxChip`. Settings keep
 their own `PlinxSettings*` styles and layout, drawn with tokens of the same
 values. In Debug builds each role exposes its name as its accessibility value
 for UI tests: `plinxPrimary`, `plinxSecondary`, `plinxDestructive`,
@@ -1661,8 +1689,9 @@ Run these when branding, theme, assets, or branded shell behavior changes:
 - `PlinxApp/UnitTests/BrandingAssetsTests.swift`: asset names and bundle
   lookups, the asset catalog, token values and contrast, radii, the source
   scan that keeps one design system, Debug-only branding hooks and `IconSize`
-  glyphs in Plinx screens, and the scan that keeps the player overlays on
-  PlinxUI
+  glyphs in Plinx screens, the scan that keeps the player overlays on
+  PlinxUI, and the app-wide scan that keeps step 8's literals out
+  (`test_screensKeepNoStep8Literals`; see "Where literals may stay")
 - `PlinxApp/UITests/PlayerOverlayCaptureUITests.swift`: every player overlay
   and panel in portrait and landscape, for screen-by-screen comparison
 - `PlinxApp/UITests/BrandingUITests.swift`: the parental PIN and gate, home and

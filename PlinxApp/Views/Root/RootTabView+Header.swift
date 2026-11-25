@@ -204,11 +204,11 @@ struct PlinxTVShellHeader: View {
 
         case let .title(title):
             Text(title)
-                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .font(.system(size: PlinxTVShellMetrics.contextTitleSize, weight: .bold))
                 .foregroundStyle(
                     appearance == .onBrightBrandSurface
                         ? PlinxBrand.shell
-                        : Color.white.opacity(0.96)
+                        : Color.textPrimary
                 )
                 .lineLimit(1)
                 .minimumScaleFactor(0.68)

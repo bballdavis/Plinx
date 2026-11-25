@@ -168,20 +168,13 @@ struct PlinxTVTextEntry: View {
                 .padding(.horizontal, 20)
                 .frame(minHeight: 68)
                 .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(PlinxBrand.surface.opacity(0.98))
+                    RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                        .fill(.surfaceSolid)
                 )
                 .plinxFocusSurface(
                     isSelected: false,
                     isFocused: isNativeFocused,
-                    style: PlinxFocusSurfaceStyle(
-                        selectionOpacity: 0.72,
-                        focusRingOpacity: 0.98,
-                        focusedScale: 1,
-                        focusedShadowRadius: 10,
-                        cornerRadius: 16,
-                        focusedFillOpacity: 0.14
-                    )
+                    style: .tvSettings(cornerRadius: Radius.control)
                 )
         } else {
             entryContent
@@ -205,14 +198,17 @@ struct PlinxTVTextEntry: View {
             .opacity(0.011)
 
             Text(displayText)
-                .font(.system(size: 30, weight: .medium))
-                .foregroundStyle(text.isEmpty ? .white.opacity(0.52) : .white)
+                .font(.system(size: Self.fontSize, weight: .medium))
+                .foregroundStyle(text.isEmpty ? Color.textTertiary : Color.textPrimary)
                 .lineLimit(1)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 48)
     }
+
+    /// The size of the hidden UIKit field's text, which the visible text mirrors.
+    static let fontSize: CGFloat = 30
 
     private var displayText: String {
         guard !text.isEmpty else { return placeholder }
@@ -258,12 +254,12 @@ private struct PlinxTVNativeTextEntry: UIViewRepresentable {
     private func configure(_ textField: ClearTVTextField) {
         textField.isSecureTextEntry = isSecure
         textField.returnKeyType = submitKind == .search ? .search : .done
-        textField.textColor = .white
+        textField.textColor = UIColor(Color.textPrimary)
         textField.tintColor = UIColor(PlinxBrand.teal)
-        textField.font = .systemFont(ofSize: 30, weight: .medium)
+        textField.font = .systemFont(ofSize: PlinxTVTextEntry.fontSize, weight: .medium)
         textField.attributedPlaceholder = NSAttributedString(
             string: placeholder,
-            attributes: [.foregroundColor: UIColor.white.withAlphaComponent(0.52)]
+            attributes: [.foregroundColor: UIColor(Color.textTertiary)]
         )
     }
 

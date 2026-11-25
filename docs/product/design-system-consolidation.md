@@ -6,10 +6,13 @@ Status: proposal, 2026-11-25, written against `feat/strimr-hard-fork` at
 values, radius tokens, `PlinxTheme` and `Background.colorset` retired) and
 step 4 (`plinxGlass` roles, `plinxCardFocus`, the focus surface in PlinxUI)
 and step 5 (one `PlinxButtonStyle`), step 6 (one `PlinxMediaCard` through
-`MediaItemCard`), step 7 (one `PlinxStateView`) and step 9 have landed. Of
-step 8, areas 1 to 3 and area 5 have landed (see the notes under step 8);
-area 4, the player overlays and panels, is still to do. Until a step below lands, the code wins over this page. Each step updates [branding](branding.md) in the
-same change, and branding stays the canonical description of the Plinx look.
+`MediaItemCard`), step 7 (one `PlinxStateView`), step 8 (every area, closed by
+a final sweep on 2026-11-25; see the notes under step 8, including what was
+left on purpose) and step 9 have landed. The Apple TV side of step 8 is
+compiled, not run, and waits for the owner's Apple TV Remote pass in the
+[fork plan](../maintenance/strimr-hard-fork-plan.md). The code wins over this
+page. Each step updated [branding](branding.md) in the same change, and
+branding stays the canonical description of the Plinx look.
 
 This page audits where the app still looks like Strimr, or like several apps
 at once, and proposes one Plinx design system with an ordered build plan. It
@@ -955,6 +958,65 @@ keypad, which are a grown-up's. The media card's artwork placeholder glyph is
 sized from the card, not a literal. The blocked
 title page still draws its own state instead of `PlinxStateView`, so it keeps
 its own layout and orange glyph.
+
+**Step 8 complete (2026-11-25):** after the player lane was merged, a sweep
+of the whole app for what this step removes (system bordered buttons, point
+sizes, white opacities, literal corner radii and system materials) converted
+what was left in kid screens:
+
+- Dead code went: the unused `MediaDetailTrackEllipsisMenu` (with its
+  `.bordered` style and string), the Apple TV branch of `OtherEditionsButton`
+  (only the iPhone and iPad hero shows it), the unused `MediaTypeBadge` and
+  its strings. No `.buttonStyle(.bordered)` remains outside Live TV.
+- The Apple TV title page and library pages lost their own hand-drawn pill
+  button (`TvPillButtonStyle`): Back and Read more are
+  `PlinxButtonStyle(.secondary)`, the library filters are `.chip`, and the
+  season pills use `plinxChip`, so each focuses with the shared Plinx focus
+  surface. Their focus bindings and move commands did not change.
+- Text on the Apple TV title page, the Apple TV hero, the library tiles, the
+  quick-action menu, the tab picker and the header rows takes the text
+  tokens; the title page's badges take `surfaceRaised` and `strokeSubtle`,
+  its progress ring `progressTrack`, and its errors `destructive` and
+  `warning`. Home and library section titles use `sectionTitle`, the Apple TV
+  hero's fallback title `heroTitle`, and its rating badges compact glass. The
+  quick-action backdrop is `overlayScrim`, the Apple TV backdrop's dim
+  `heroShade`, the tvOS text entry the `.tvSettings` focus it already
+  copied, and the library tab picker's unselected tabs the chrome glass of
+  the Back button beside them. The library tile placeholder is the card's
+  `PlinxCardArtworkPlaceholder`.
+- The iPhone and iPad Play button's resume ring was black, left over from
+  the white Play button; it now follows the label (`textPrimary` on
+  `progressTrack`), so it reads on the accent glass.
+- Radii of the same value became tokens (`Radius.control`, `.row`,
+  `.controlLarge`, `.glass`, `.overlay`, `.hero`, `.card`), including the
+  focus styles of the Apple TV onboarding screens.
+
+`BrandingAssetsTests.test_screensKeepNoStep8Literals` scans every app source
+and fails on these patterns outside an allowlist that names each file, the
+kinds it may keep and why:
+
+- the frozen player chrome (eight files) and Live TV
+  ([decision 9](#9-unreachable-seerr-and-live-tv-screens)): everything;
+- subtitles (`SubtitleOverlayView`): the parent's subtitle appearance
+  settings choose their colors and box;
+- the Apple TV profile name field: it matches the system form rows above it;
+- a grown-up's screens: sign-in, the onboarding provider, server and
+  Jellyfin screens and the parental gate keypad keep their brand layout and
+  glyphs;
+- the Apple TV profile switcher: its hand-drawn focus treatment waits for an
+  Apple TV run, so it took only same-value swaps;
+- the Debug UI-test routes in `PlinxContentView` and the `*UITestHarness`
+  files.
+
+Also left on purpose, because no pattern bans them and each is layout or a
+system control: computed per-platform metrics (button heights, paddings and
+the tab picker's per-size radii), shadows and the gradients and blurs over
+artwork, which have no token; `Color.black` behind video; hierarchical
+`.secondary` in system `List` and `Form` rows, which follows a focused Apple
+TV row; the Apple TV episode cards' own focus lift, whose caption offset
+depends on it; and the Apple TV title page's action buttons, which keep the
+shared `plinxTVFocusButton` for their custom labels. The Apple TV changes are
+compiled, not run, and are in the owner's Apple TV Remote pass.
 
 ### Step 9: Delete leftovers and update the docs
 

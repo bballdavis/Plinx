@@ -522,8 +522,8 @@ struct PlinxHomeView: View {
     private func hubRow(_ hub: Hub, layout: CardLayout, sectionKey: String, rowIndex: Int, rowCount: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(hub.title)
-                .font(sectionTitleFont)
-                .foregroundStyle(.white)
+                .font(.sectionTitle)
+                .foregroundStyle(.textPrimary)
                 .padding(.horizontal, 20)
                 .accessibilityIdentifier("home.section.\(sectionKey)")
 
@@ -623,14 +623,6 @@ struct PlinxHomeView: View {
             onTap: { onSelectMedia(item) },
             onLongPress: { onLongPressMedia(item) }
         )
-    }
-
-    private var sectionTitleFont: Font {
-        #if os(tvOS)
-        .system(size: 30, weight: .bold, design: .rounded)
-        #else
-        .title3.bold()
-        #endif
     }
 
     /// Gap between cards. On Apple TV it includes the focus halo on both sides of each card.

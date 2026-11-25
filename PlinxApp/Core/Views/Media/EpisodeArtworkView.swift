@@ -32,7 +32,7 @@ struct EpisodeArtworkView: View {
         }
         .frame(width: width)
         .clipped()
-        .mediaArtworkStyle(.compact, borderColor: .white.opacity(0.05))
+        .mediaArtworkStyle(.compact)
         .overlay(alignment: .topTrailing) {
             MediaWatchBadge(media: .playable(episode))
         }

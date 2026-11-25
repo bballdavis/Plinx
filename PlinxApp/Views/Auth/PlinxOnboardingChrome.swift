@@ -200,7 +200,7 @@ struct PlinxOnboardingNextStepsCard: View {
                 if isCurrent {
                     Circle().fill(Color.accentColor)
                 } else {
-                    Circle().strokeBorder(Color.white.opacity(0.24), lineWidth: 2)
+                    Circle().strokeBorder(.strokeSubtle, lineWidth: 2)
                 }
             }
             .accessibilityHidden(true)

@@ -2,7 +2,8 @@ import SwiftUI
 import PlinxUI
 
 /// Leads to the title's other editions. Each one is a separate item with its own progress, so this opens its page
-/// instead of switching what plays like the version menu does.
+/// instead of switching what plays like the version menu does. Only the iPhone and iPad title page shows it
+/// (`DetailHeroTitle`); the Apple TV title page has its own layout.
 struct OtherEditionsButton: View {
     let viewModel: MediaDetailViewModel
 
@@ -38,47 +39,24 @@ struct OtherEditionsButton: View {
     }
 
     private func label(_ title: String, systemImage: String) -> some View {
-        #if os(tvOS)
-            // Matches the version, audio and subtitle pills it sits next to.
-            HStack(spacing: 10) {
-                Image(systemName: "rectangle.stack")
-                    .foregroundStyle(.secondary)
-                Text(verbatim: title)
-                    .lineLimit(1)
-                Image(systemName: systemImage)
-                    .font(.cardMetadata.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .font(.cardMetadata)
-        #else
-            HStack(spacing: 6) {
-                Text(verbatim: title)
-                    .lineLimit(1)
-                Image(systemName: systemImage)
-                    .font(.badge.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-        #endif
+        HStack(spacing: 6) {
+            Text(verbatim: title)
+                .lineLimit(1)
+            Image(systemName: systemImage)
+                .font(.badge.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        }
     }
 }
 
 private struct OtherEditionsButtonStyle: ViewModifier {
     func body(content: Content) -> some View {
-        #if os(tvOS)
-            // Hierarchical styles, not the white theme tokens, so the label turns dark when focused.
-            content
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .controlSize(.small)
-                .menuIndicator(.hidden)
-        #else
-            content
-                .font(.facts)
-                .foregroundStyle(.textSecondary)
-                .menuStyle(.button)
-                .menuIndicator(.hidden)
-                .buttonStyle(.plain)
-                .fixedSize()
-        #endif
+        content
+            .font(.facts)
+            .foregroundStyle(.textSecondary)
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(.plain)
+            .fixedSize()
     }
 }

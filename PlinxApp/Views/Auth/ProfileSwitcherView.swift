@@ -57,7 +57,7 @@ struct ProfileSwitcherView: View {
     @State private var isShowingLogoutConfirmation = false
     @State private var isSigningOut = false
 
-    private let profileCardCornerRadius: CGFloat = 24
+    private let profileCardCornerRadius = Radius.overlay
     private let onClose: (() -> Void)?
 
     /// - Parameter onClose: set when presented from protected Settings; shows a close control.
