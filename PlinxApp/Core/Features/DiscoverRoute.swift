@@ -25,9 +25,10 @@ enum DiscoverRoute: Hashable {
         }
     }
 
-    /// Seerr pages open only while Seerr's kid flow is on. Nothing pushes them before the kid Discover screens exist
-    /// (docs/product/seerr-discover.md, step 5), and the coordinator refuses them until then.
+    /// Seerr pages open only while Seerr's kid flow is on (`PlinxFeatureFlags.seerrKidRequests`, always off in
+    /// Release until it ships). Nothing pushes them before the kid Discover screens exist
+    /// (docs/product/seerr-discover.md, step 5).
     static var allowsSeerr: Bool {
-        false
+        PlinxFeatureFlags.seerrKidRequests
     }
 }

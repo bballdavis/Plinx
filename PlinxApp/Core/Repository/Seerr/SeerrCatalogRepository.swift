@@ -66,7 +66,7 @@ final class SeerrCatalogRepository: SeerrCatalogService {
         try await auth.fetchQuota(userId: currentUserID)
     }
 
-    static func instance(settings: SeerrSettings, status: SeerrStatus) -> SeerrInstance {
+    nonisolated static func instance(settings: SeerrSettings, status: SeerrStatus) -> SeerrInstance {
         SeerrInstance(
             version: status.version,
             mediaServerType: SeerrMediaServerType(rawValue: settings.mediaServerType),

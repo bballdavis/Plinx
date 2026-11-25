@@ -368,12 +368,15 @@ enum RequestsSettingsGroup: CaseIterable, Equatable {
     case youtarr
     case seerr
 
-    /// Seerr is listed only once its kid flow ships (decision 10A); until
-    /// then nothing about it appears in Settings.
-    static let isSeerrKidFlowAvailable = false
+    /// Seerr is listed where its kid flow can run (`PlinxFeatureFlags.seerrParentSettings`): Debug builds, and
+    /// Release once Seerr ships there (decision 10A). The sample library never lists it, since its settings would be
+    /// the family's.
+    static var isSeerrListed: Bool {
+        PlinxFeatureFlags.seerrParentSettings && !DemoFixtureBootstrap.isActive
+    }
 
-    static func visible(seerrKidFlowAvailable: Bool = isSeerrKidFlowAvailable) -> [RequestsSettingsGroup] {
-        seerrKidFlowAvailable ? allCases : [.youtarr]
+    static func visible(seerrListed: Bool = isSeerrListed) -> [RequestsSettingsGroup] {
+        seerrListed ? allCases : [.youtarr]
     }
 }
 
@@ -399,9 +402,7 @@ struct RequestsSettingsPage: View {
                         Text("settings.requests.youtarr.footer", tableName: "Plinx")
                     }
                 case .seerr:
-                    // The Seerr server, each profile's Seerr user and its
-                    // permissions arrive with the Seerr kid flow (P5).
-                    EmptyView()
+                    SeerrRequestsSettingsSection()
                 }
             }
         }

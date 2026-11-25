@@ -88,6 +88,10 @@ final class SeerrProfileSession {
     private(set) var instance: SeerrInstance?
     /// The signed-in user's permissions, judged for a kid. Kept when they block the session, for parent settings.
     private(set) var permissionReview: SeerrPermissionReview?
+    /// The Seerr user the profile signed in as, and how, once Seerr answered. Kept when its permissions block the
+    /// session, so parent settings can name the user and allow it anyway.
+    private(set) var resolvedUser: SeerrUser?
+    private(set) var resolvedMethod: SeerrSignInMethod?
     /// Only while signed in; `nil` again once the session ends.
     @ObservationIgnored private(set) var services: SeerrServices?
 
@@ -221,6 +225,8 @@ final class SeerrProfileSession {
         instance: SeerrInstance,
         auth: SeerrAuthRepository,
     ) async throws -> SeerrServices {
+        resolvedUser = user
+        resolvedMethod = method
         // A missing permission field is unknown, not "no permissions": refuse rather than admit an unreviewed user.
         guard let review = SeerrPermissionReview(user: user) else {
             permissionReview = nil
@@ -354,7 +360,20 @@ final class SeerrSessions {
             return current
         }
         endCurrent()
-        let session = SeerrProfileSession(
+        let session = makeSession(profileID: profileID, identity: identity, baseURL: baseURL)
+        current = session
+        return session
+    }
+
+    /// A session for parent settings to check one profile's link (`SeerrProfileLinkStatus`), with its own connection
+    /// and cookies. It is never the current session, so checking every profile leaves the active one alone; the
+    /// caller ends it once the check is read.
+    func checkSession(profileID: String, identity: SeerrProfileIdentity, baseURL: URL) -> SeerrProfileSession {
+        makeSession(profileID: profileID, identity: identity, baseURL: baseURL)
+    }
+
+    private func makeSession(profileID: String, identity: SeerrProfileIdentity, baseURL: URL) -> SeerrProfileSession {
+        SeerrProfileSession(
             profileID: profileID,
             baseURL: baseURL,
             identity: identity,
@@ -364,8 +383,6 @@ final class SeerrSessions {
             contentGate: contentGate,
             certificationStore: certificationStore,
         )
-        current = session
-        return session
     }
 
     /// Ends the current session, if any; see `SeerrProfileSession.end()`.
@@ -384,6 +401,15 @@ final class SeerrSessions {
         }
         localCredentials.remove(profileIDs: profileIDs)
         permissionOverrides.remove(profileIDs: profileIDs)
+    }
+
+    /// The family's Seerr server changed or was removed (`SeerrStore`): every profile is logged out, and the local
+    /// users and "Allow anyway" overrides given for the old server's users are forgotten, so a local password is never
+    /// sent to another server and an override never matches another server's user.
+    func forgetServer() {
+        endCurrent()
+        localCredentials.removeAll()
+        permissionOverrides.removeAll()
     }
 
     /// Log Out: ends the session, forgets every profile's local user and override, and deletes the cached

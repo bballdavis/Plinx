@@ -148,7 +148,7 @@ added as its own section (see [decision 1](#1-where-appearance-goes)).
 | 4 | Appearance | `settings.section.appearance` | Yes | Yes | Accent color, button size, artwork, animations |
 | 5 | Downloads and storage | `settings.section.downloads` | Yes | No | Download rules, quality, storage, Manage Downloads |
 | 6 | Accounts and servers | `settings.section.accounts` | Yes | Yes | Plex accounts, Jellyfin servers, servers per profile, profiles, Log Out |
-| 7 | Requests | `settings.section.requests` | Yes | Yes | Youtarr; Seerr once the Seerr kid flow (P5) ships |
+| 7 | Requests | `settings.section.requests` | Yes | Yes | Youtarr; Seerr in Debug builds until the Seerr kid flow (P5) ships |
 | 8 | Manage | `settings.section.manage` | Yes | Yes | Server and library actions and title Manage actions for servers this account manages |
 | 9 | Parental controls | `settings.section.parental` | Yes | Yes | Parent PIN, touch lock |
 | 10 | About and legal | `settings.section.about` | Yes | Yes | Version, licenses and Strimr attribution, source, privacy, support |
@@ -250,11 +250,18 @@ column.
 - **Youtarr**: connection, additional header, Save, Test, Show Videos in
   Discover toggle,
   Remove (adds a confirmation)
-- **Seerr**: not listed until the Seerr kid flow ships (see
-  [decision 10](#10-seerr-before-the-kid-flow)). When it ships, this group
-  holds the Seerr server, each profile's signed-in Seerr user and its
-  permissions with the warnings from the fork plan's Seerr kid model, and the
-  parent-only link to approve requests in Seerr. Seerr request management
+- **Seerr**: not listed in Release builds until the Seerr kid flow ships (see
+  [decision 10](#10-seerr-before-the-kid-flow)); listed in Debug builds, never
+  in the sample library (`RequestsSettingsGroup.isSeerrListed`). The group is
+  built ([Seerr in Discover](seerr-discover.md), step 4): a **Seerr** link
+  (`SeerrSettingsView`) to the server address, its version and media server,
+  plain notes on Seerr settings that matter for kids (image caching off,
+  password sign-in off, new Plex sign-in off, an unsupported version or media
+  server), each profile's link with the Seerr user it resolves to, its
+  permissions with Allow anyway and Stop allowing, its request limits and a
+  Seerr local user, the parent-only **Approve Requests in Seerr** link, and
+  Remove (with a confirmation). Debug builds add the **Seerr requests
+  (preview)** switch, off by default. Seerr request management
   stays out of Manage.
 
 ### 8. Manage
@@ -521,7 +528,7 @@ lists them so nobody restores them by accident.
 | Skip commercials | Hidden | Only applies to DVR and Live TV |
 | Automatic subtitle search | Hidden, pinned off (`PlinxSettingsSanitizer.swift:46-49`) | Server write; parent-only |
 | Home hero, trending in hero | Hidden, pinned off (`PlinxSettingsSanitizer.swift:43-45`) | Not a Plinx Home element |
-| Seerr Discover tab | Hidden, pinned off (`PlinxSettingsSanitizer.swift:26-29`) | Until the Seerr kid flow ships |
+| Seerr Discover tab | Hidden, pinned off while `PlinxFeatureFlags.seerrKidRequests` is off (`PlinxSettingsSanitizer`) | Until the Seerr kid flow ships |
 | Upstream interface settings (poster size, tab bar placement, startup screen, title logo, card labels, watch badges, continue watching action, merge Next Up, spoiler protection, episode artwork, default library layout, Playlists, Favorites and Downloads tabs, multi-server search, grouped results, upstream Home rows and navigation libraries) | Stored, no UI (`AppSettings.swift:616-655`) | Plinx owns Home, Library and navigation; these do not drive Plinx screens |
 | Center click action, clock, info when paused, generate missing scrub thumbnails | Stored, no UI (`AppSettings.swift:410-447`) | Plinx player chrome decides these |
 | Account language preferences (audio language, subtitle language and mode) | `AccountPreferencesViewModel` with no view | Per-account server write; see [decision 9](#9-account-language-preferences) |
@@ -932,7 +939,7 @@ Status:
   Switch profile, a direct Manage profiles entry and Log Out (last), and the
   `PlinxAccountsSettingsView` wrapper is deleted. About shows the version and
   build. Section footers name where a setting applies. Seerr stays out of
-  Requests (`RequestsSettingsGroup.isSeerrKidFlowAvailable`).
+  Requests in Release (`RequestsSettingsGroup.isSeerrListed`).
 - **Step 3 landed.** Apple TV shows upstream's split, restored from
   `32d0881` into `PlinxApp/Platform/tvOS/Settings/` (`PlinxTVSettingsSplitView`,
   `SettingsNavigation`, `SettingsList`) with the sidebar of `SettingsSection`,

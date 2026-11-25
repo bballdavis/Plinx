@@ -70,8 +70,11 @@ It adds the Plinx objects: `ParentalAccessCoordinator`, the watched-status
 store, the playback launch and playback coordinators, the theme, and the
 computed `SafetyPolicy`. All of them go into the SwiftUI environment.
 
-`SeerrStore` only keeps the family's Seerr address (`strimr.seerr.baseURL`)
-for the dormant upstream screens; it no longer calls Seerr at launch. Seerr
+`SeerrStore` only keeps the family's Seerr address (`strimr.seerr.baseURL`);
+it no longer calls Seerr at launch. Parent settings (Settings › Requests ›
+Seerr, `SeerrSettingsModel`) are the only place that sets it; changing or
+removing the server logs every profile out and forgets the old server's local
+users, allowances and cached certifications. Seerr
 sign-in is per profile: `SessionManager.seerr` (`SeerrSessions`) holds the
 active profile's `SeerrProfileSession`, which `seerrSession(baseURL:)` builds
 on first use and which signs in as the profile's own identity
@@ -152,8 +155,12 @@ Every title a family sees passes one boundary in `Core/Safety`.
   the wrapper, so no unwrapped Seerr catalog exists. It judges titles with the
   same gate (`ContentSafetyGate+Seerr.swift`) under a stricter rule, described
   below. Only a signed-in `SeerrProfileSession` builds `SeerrServices`. Kids
-  can't reach it yet: no screen starts a Seerr session, and
-  `PlinxSettingsSanitizer` keeps the Seerr tab off.
+  can't reach it yet: no kid screen starts a Seerr session,
+  `PlinxFeatureFlags.seerrKidRequests` is `false` in Release (and off by
+  default in Debug), and `PlinxSettingsSanitizer` keeps the Seerr tab off
+  while it is. Parent settings start check sessions
+  (`SeerrSessions.checkSession`) to show each profile's link, and end them at
+  once.
 - **The conformance test, `SafeMediaServicesTests`,** checks that a blocked
   item never leaves the wrapper, including through the offline caches and
   the Seerr catalog, and that every parent-only requirement is refused while
@@ -303,7 +310,7 @@ control:
 |---|---|
 | Youtarr videos in Discover | `YoutarrExploreSafetyPolicy`: a video must pass both the Youtarr key's server policy and the local policy. Unknown and adult-only labels are rejected, unrated videos need both policies to allow them, and the kid UI has no external links |
 | Downloaded files and the offline store | `DownloadAccessPolicy` checks stored and pinned metadata with the gate. The downloads screens list only the active profile's allowed downloads; other downloads appear only while the parental gate is unlocked and never play from that list. The "downloaded only" library listing checks every item it reads |
-| Upstream Seerr screens and Home trending | Off for kids. `PlinxSettingsSanitizer` disables the discover tab and the Home hero. The upstream Seerr screens build their own repositories and bypass `SafeSeerrCatalogService`; they are replaced, not wired up, when Discover ships. Their clients and the trending loader's use `SeerrNetworkClient.detachedSession`, which has no cookie storage, so they never send a shared or stale Seerr cookie. Trending candidates are only library titles fetched through the boundary, and are checked again |
+| Upstream Seerr screens and Home trending | Off for kids. `PlinxSettingsSanitizer` disables the discover tab and the Home hero, and Discover refuses Seerr routes while `PlinxFeatureFlags.seerrKidRequests` is off. The upstream Seerr screens build their own repositories and bypass `SafeSeerrCatalogService`; they are replaced, not wired up, when Discover ships. Their clients and the trending loader's use `SeerrNetworkClient.detachedSession`, which has no cookie storage, so they never send a shared or stale Seerr cookie. Trending candidates are only library titles fetched through the boundary, and are checked again |
 | Artwork | Passed through: it only draws paths the caller already has, and the boundary hands out no path that draws a blocked title. Collections and playlists lose their server composite, which shows every entry (blocked ones too), and draw a plain tile |
 | Plex account, Home user and server lists | Carry no titles |
 

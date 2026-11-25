@@ -205,18 +205,29 @@ final class SettingsManagerPlaybackTests: XCTestCase {
 
         XCTAssertTrue(settings.interface.displaySeerrDiscoverTab)
 
-        PlinxSettingsSanitizer.disableUnsupportedExternalDiscovery(settings)
+        PlinxSettingsSanitizer.disableUnsupportedExternalDiscovery(settings, seerrKidRequests: false)
 
         XCTAssertFalse(settings.interface.displaySeerrDiscoverTab)
         let reloaded = SettingsManager(userDefaults: defaults)
         XCTAssertFalse(reloaded.interface.displaySeerrDiscoverTab)
     }
 
+    /// With the Seerr flag on (the Debug preview), the sanitizer leaves the stored value; a profile still needs a
+    /// working Seerr link (`SeerrKidAccess`).
+    func test_disableUnsupportedExternalDiscovery_leavesSeerrToTheLinkWhileTheFlagIsOn() {
+        let settings = SettingsManager(userDefaults: defaults)
+        settings.setDisplaySeerrDiscoverTab(true)
+
+        PlinxSettingsSanitizer.disableUnsupportedExternalDiscovery(settings, seerrKidRequests: true)
+
+        XCTAssertTrue(settings.interface.displaySeerrDiscoverTab)
+    }
+
     func test_disableUnsupportedExternalDiscovery_keepsDisabledSetting() {
         let settings = SettingsManager(userDefaults: defaults)
         settings.setDisplaySeerrDiscoverTab(false)
 
-        PlinxSettingsSanitizer.disableUnsupportedExternalDiscovery(settings)
+        PlinxSettingsSanitizer.disableUnsupportedExternalDiscovery(settings, seerrKidRequests: false)
 
         XCTAssertFalse(settings.interface.displaySeerrDiscoverTab)
     }

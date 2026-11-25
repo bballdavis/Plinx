@@ -40,10 +40,28 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   gate's Seerr judgment (`ContentSafetyGate+Seerr.swift`),
   `SafeSeerrCatalogService`, `SeerrServices`, the reviewed requirements and
   the `SafeMediaServicesTests` additions.
+- **Step 4, parent settings: built.** Settings › Requests › Seerr
+  (`Views/Settings/Seerr/`, `SeerrSettingsModel`, `SeerrParentChecks.swift`):
+  the server address (the first caller of `SeerrStore.setBaseURL`), Seerr's
+  version (3.4.0 or later) and media server from its public settings, plain
+  notes for image caching off, password sign-in off, new Plex sign-in off and
+  an unsupported version or media server (`SeerrServerNotice`), each
+  profile's link with the Seerr user it resolves to
+  (`SeerrProfileLinkStatus`), the permission review with **Allow anyway** and
+  **Stop allowing**, request limits with a suggested limit, a Seerr local user
+  per profile, the parent-only **Approve Requests in Seerr** link (Seerr's
+  `/requests`; Apple TV shows the address), and Remove with a confirmation.
 - **Seerr stays off for kids** until the owner tests the flow on a live Seerr
-  3.4 or later server: no screen starts a Seerr session or builds
-  `SeerrServices`, and `PlinxSettingsSanitizer` keeps the Seerr tab off.
-- Steps 4 to 8 are not built here.
+  3.4 or later server: `PlinxFeatureFlags.seerrKidRequests` is a compile-time
+  `false` in Release. In Debug builds it follows the parent-gated **Seerr
+  requests (preview)** switch in Settings › Requests, off by default, or
+  `PLINX_SEERR_KID_REQUESTS=1` with `--ui-testing` (the UI-test fixture and
+  live test). While it is off, `PlinxSettingsSanitizer` keeps the Seerr tab
+  off and Discover refuses Seerr routes. Even with it on, a profile sees Seerr
+  only with a working link: its own identity or a parent's local user, Seerr
+  3.4.0 or later, and a permission review that passed (`SeerrKidAccess`). No
+  kid screen starts a Seerr session or builds `SeerrServices` yet.
+- Steps 5 to 8 are not built here.
 
 Choices the implementation made where this page left room:
 
@@ -54,6 +72,21 @@ Choices the implementation made where this page left room:
 - **Leaving Discover closes its pages.** Discover is mounted only while its tab
   is on screen, so `RootTabView` pops its stack when the child leaves it, as
   the Explore links did. A change of Youtarr server pops it too.
+- **Checks are sessions of their own.** Parent settings check each profile by
+  signing in as it in a session that is never the active profile's
+  (`SeerrSessions.checkSession`), one profile at a time, reading the user, its
+  permissions and quota, then logging out. Profiles with no sign-in Seerr
+  accepts (no identity, or only a local user while password sign-in is off)
+  are not signed in.
+- **A server change forgets the old server.** Besides the cached
+  certifications, a different server (not the same one written differently)
+  logs every profile out and deletes the Seerr local users and allowances, so
+  a local password is never sent to another server and an allowance never
+  matches another server's user. Removing the server does the same.
+- **Release lists no Seerr settings.** Following decision 10A of the
+  [settings structure](settings-structure.md), Release builds list Seerr in
+  Requests only once its kid flow ships there; Debug builds list it with the
+  preview switch. The sample library never lists it.
 - **The copy says Discover.** The tab, the tvOS header and the page title read
   Discover; Youtarr's setting reads **Show Videos in Discover**. The code keeps
   the Youtarr Explore type names.

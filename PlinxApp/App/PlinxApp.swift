@@ -153,7 +153,7 @@ struct PlinxApp: App {
         _sessionManager = State(initialValue: session)
         _settingsManager = State(initialValue: settings)
         _libraryStore = State(initialValue: LibraryStore(sessionManager: session, settingsManager: settings))
-        _seerrStore = State(initialValue: SeerrStore())
+        _seerrStore = State(initialValue: SeerrStore(sessions: session.seerr))
         _sharePlayCoordinator = State(initialValue: SharePlayCoordinator(sessionManager: session))
         _mainCoordinator = StateObject(wrappedValue: MainCoordinator(settingsManager: settings))
 

@@ -133,7 +133,8 @@ struct MainCoordinatorTests {
         #expect(coordinator.homePath.isEmpty)
     }
 
-    @Test func `opens no Seerr page while Seerr's kid flow is off`() {
+    @Test(.enabled(if: !PlinxFeatureFlags.seerrKidRequests))
+    func `opens no Seerr page while Seerr's kid flow is off`() {
         let coordinator = coordinator(startupScreen: .home)
         coordinator.tab = .discover
 

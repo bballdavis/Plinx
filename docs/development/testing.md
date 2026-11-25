@@ -234,6 +234,26 @@ switching a session logs it out and leaves held services sending nothing.
 Home admin, and a kid with no Home token of their own (or one equal to the
 account token) get no Seerr identity.
 
+Seerr's parent settings and feature flag are covered by
+`SeerrParentSettingsTests`: `PlinxFeatureFlags.seerrKidRequests` is false in
+Release whatever the preview switch or environment say, off by default in
+Debug, and on in Debug only with the preview or `PLINX_SEERR_KID_REQUESTS=1`
+plus `--ui-testing`; Seerr routes and `SeerrKidAccess` follow it; a parent's
+address is normalized and a public `http` address refused; changing or
+removing the Seerr server logs the active session out and forgets the local
+users, allowances and the old server's certifications, while the same server
+written differently keeps them; public settings map to the right notices
+(the owner's setup, Seerr 3.5.2 on Plex with image caching and password
+sign-in off, gives exactly those two) and every notice has parent copy; and
+`SeerrSettingsModel` against an `HTTPStub` Seerr shows each profile's Seerr
+user (linked, blocked by auto-approve, the owner blocked outright, no
+identity, a local user while password sign-in is off), signs in only
+profiles with a usable sign-in, logs every check out, never touches the
+active session, and applies and withdraws Allow anyway (never for an
+administrator). `SettingsManagerPlaybackTests` checks that the sanitizer
+turns the Seerr tab off only while the flag is off, and `SettingsSectionTests`
+that Release lists no Seerr in Requests.
+
 The Discover tab pushes typed routes. `MainCoordinatorTests` checks that
 Youtarr pages (`DiscoverRoute.youtarrChannel`, `.asks`) go on Discover's own
 stack and only while Discover is on screen, that a library title opened from
@@ -532,6 +552,9 @@ Critical user path and rendering checks such as:
   on iPhone and the sidebar on iPad); and Youtarr's Remove
   and the per-download delete in Manage Downloads ask first, with Cancel
   keeping the connection or the download
+- Settings › Requests in Debug lists Seerr with its preview switch off, and
+  the Seerr page refuses a public `http` address without contacting any
+  server; the sample library lists no Seerr (`SettingsNavigationUITests`)
 - the Discover tab in the sample library (`DiscoverTabUITests`): the tab is
   named Discover, a Youtarr channel opens as a page on Discover's own stack,
   and leaving the tab closes it; the synthetic Youtarr gate

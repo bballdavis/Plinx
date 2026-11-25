@@ -1,0 +1,84 @@
+import Foundation
+
+/// Features that are built but not yet shipped to children.
+enum PlinxFeatureFlags {
+    /// The build a flag is judged for.
+    enum BuildConfiguration: Equatable {
+        case debug
+        case release
+
+        static var current: BuildConfiguration {
+            #if DEBUG
+            .debug
+            #else
+            .release
+            #endif
+        }
+    }
+
+    // MARK: - Seerr requests for kids
+
+    /// Whether Release builds show Seerr to children. It stays `false` until the owner has tested the Seerr flow on a
+    /// live Seerr 3.4 or later server; turning it on is this one constant
+    /// (docs/maintenance/strimr-hard-fork-plan.md, "Turning Seerr on").
+    static let seerrKidRequestsInRelease = false
+
+    /// The Debug-only parent switch, Settings › Requests › "Seerr requests (preview)". Off unless a parent turns it on.
+    static let seerrPreviewKey = "plinx.debug.seerrKidRequestsPreview"
+    /// Turns the preview on for one launch, together with `--ui-testing`: the Seerr UI-test fixture and the live Seerr
+    /// test set it. Debug builds only.
+    static let seerrEnvironmentKey = "PLINX_SEERR_KID_REQUESTS"
+
+    /// Kid-facing Seerr is on. In Release it is the compile-time `seerrKidRequestsInRelease`, so no shipped build can
+    /// show Seerr to a child before it is turned on there.
+    ///
+    /// Even when it is on, a profile sees Seerr only with a working Seerr link: its own identity or a parent's local
+    /// user, a Seerr server of 3.4.0 or later, and a permission review that passed (`SeerrKidAccess`).
+    static var seerrKidRequests: Bool {
+        #if DEBUG
+        seerrKidRequests(
+            in: .debug,
+            previewEnabled: UserDefaults.standard.bool(forKey: seerrPreviewKey),
+            arguments: ProcessInfo.processInfo.arguments,
+            environment: ProcessInfo.processInfo.environment
+        )
+        #else
+        seerrKidRequestsInRelease
+        #endif
+    }
+
+    /// The decision behind `seerrKidRequests`, for a given build.
+    static func seerrKidRequests(
+        in build: BuildConfiguration,
+        previewEnabled: Bool,
+        arguments: [String] = [],
+        environment: [String: String] = [:]
+    ) -> Bool {
+        if seerrKidRequestsInRelease {
+            return true
+        }
+        switch build {
+        case .release:
+            return false
+        case .debug:
+            return previewEnabled
+                || (arguments.contains("--ui-testing") && environment[seerrEnvironmentKey] == "1")
+        }
+    }
+
+    /// Settings › Requests lists Seerr where its kid flow can run: every Debug build (behind the preview switch) and
+    /// Release once kid requests ship there. Until then Seerr is not listed in Release (settings structure,
+    /// decision 10A).
+    static var seerrParentSettings: Bool {
+        seerrParentSettings(in: .current)
+    }
+
+    static func seerrParentSettings(in build: BuildConfiguration) -> Bool {
+        build == .debug || seerrKidRequestsInRelease
+    }
+
+    /// The preview switch is shown only in Debug builds, and only while Release does not ship Seerr to kids.
+    static func showsSeerrPreviewSwitch(in build: BuildConfiguration = .current) -> Bool {
+        build == .debug && !seerrKidRequestsInRelease
+    }
+}

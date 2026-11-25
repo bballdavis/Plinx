@@ -49,10 +49,14 @@ final class SettingsSectionTests: XCTestCase {
         )
     }
 
-    func test_seerrIsAbsentFromRequestsUntilItsKidFlowShips() {
-        XCTAssertFalse(RequestsSettingsGroup.isSeerrKidFlowAvailable)
-        XCTAssertEqual(RequestsSettingsGroup.visible(), [.youtarr])
-        XCTAssertEqual(RequestsSettingsGroup.visible(seerrKidFlowAvailable: true), [.youtarr, .seerr])
+    /// Release builds list no Seerr until its kid flow ships there (decision 10A); Debug builds list it with the
+    /// preview switch.
+    func test_seerrIsAbsentFromReleaseRequestsUntilItsKidFlowShips() {
+        XCTAssertFalse(PlinxFeatureFlags.seerrParentSettings(in: .release))
+        XCTAssertTrue(PlinxFeatureFlags.seerrParentSettings(in: .debug))
+        XCTAssertEqual(RequestsSettingsGroup.visible(seerrListed: false), [.youtarr])
+        XCTAssertEqual(RequestsSettingsGroup.visible(seerrListed: true), [.youtarr, .seerr])
+        XCTAssertFalse(PlinxFeatureFlags.showsSeerrPreviewSwitch(in: .release))
     }
 
     func test_aboutAddressesDropTheirScheme() {

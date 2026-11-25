@@ -20,11 +20,16 @@ enum PlinxSettingsSanitizer {
         resetHiddenSettings(settingsManager)
     }
 
-    /// Seerr discovery/request flows stay off until the Seerr kid model
-    /// (per-kid Seerr user, certification filtering) lands; they do not yet
-    /// pass through Plinx's parental authorization.
-    static func disableUnsupportedExternalDiscovery(_ settingsManager: SettingsManager) {
-        guard settingsManager.interface.displaySeerrDiscoverTab else { return }
+    /// Kid Seerr stays off whenever `PlinxFeatureFlags.seerrKidRequests` is
+    /// off: always in Release until Seerr ships there, and in Debug unless a
+    /// parent turned on the "Seerr requests (preview)" switch. With the flag
+    /// on, a profile still sees Seerr only through a working link
+    /// (`SeerrKidAccess`).
+    static func disableUnsupportedExternalDiscovery(
+        _ settingsManager: SettingsManager,
+        seerrKidRequests: Bool = PlinxFeatureFlags.seerrKidRequests
+    ) {
+        guard !seerrKidRequests, settingsManager.interface.displaySeerrDiscoverTab else { return }
         settingsManager.setDisplaySeerrDiscoverTab(false)
     }
 

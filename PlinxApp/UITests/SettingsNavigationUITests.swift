@@ -182,6 +182,50 @@ final class SettingsNavigationUITests: XCTestCase {
         )
     }
 
+    /// Debug builds list Seerr under Requests with its kid preview switch off (seerr-discover.md, step 4). The Seerr
+    /// page refuses an address App Transport Security could not reach, without contacting any server.
+    func test_requestsListsSeerrWithThePreviewOff() {
+        let app = launchSettingsRoute()
+        select("Requests", section: "requests", in: app)
+
+        let seerr = app.buttons["settings.seerr"]
+        XCTAssertTrue(seerr.waitForExistence(timeout: 10), "Debug builds list Seerr under Requests")
+        let preview = app.switches["settings.seerr.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5), "Debug builds show the Seerr preview switch")
+        XCTAssertEqual(preview.value as? String, "0", "Kid Seerr stays off until a parent turns the preview on")
+        capture(app, "settings-requests-seerr")
+
+        seerr.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.seerr.screen"].firstMatch.waitForExistence(timeout: 10),
+            "The Seerr page opens inside Settings"
+        )
+        let address = app.textFields["seerr.settings.address"]
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        let current = address.value as? String
+        guard current == nil || current == "" || current == address.placeholderValue else {
+            // A saved address belongs to whoever set up this simulator; leave it alone.
+            return
+        }
+        address.tap()
+        address.typeText("http://requests.example.com")
+        app.buttons["seerr.settings.save"].tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["seerr.settings.address.invalid"].firstMatch.waitForExistence(timeout: 5),
+            "Plain http outside the home network is refused"
+        )
+        capture(app, "settings-seerr-invalid-address")
+    }
+
+    /// The sample library never lists Seerr: its settings would be the family's.
+    func test_demoRequestsListNoSeerr() {
+        let app = launchDemoSettings()
+        select("Requests", section: "requests", in: app)
+        XCTAssertTrue(app.buttons["settings.youtarr"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["settings.seerr"].exists)
+        XCTAssertFalse(app.switches["settings.seerr.preview"].exists)
+    }
+
     /// Deleting one download from Manage Downloads asks first; Cancel keeps it.
     func test_manageDownloadsDelete_asksForConfirmation() throws {
         let app = launchDemoSettings()
