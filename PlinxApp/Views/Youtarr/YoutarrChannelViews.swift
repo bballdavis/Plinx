@@ -8,6 +8,11 @@ struct YoutarrChannelView: View {
     @State private var actionTask: Task<Void, Never>?
     @State private var requestTasks: [String: Task<Void, Never>] = [:]
     @State private var selectedVideo: YoutarrVideo?
+    #if !os(tvOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #else
+    private let sizeClass: UserInterfaceSizeClass? = nil
+    #endif
 
     init(
         channel: YoutarrChannel,
@@ -109,24 +114,22 @@ struct YoutarrChannelView: View {
                     )
                     .frame(minHeight: 320)
                 } else {
+                    let width = YoutarrCardMetrics.videoWidth(featured: false, sizeClass: sizeClass)
                     LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 230, maximum: 420), spacing: 16)],
-                        spacing: 20
+                        columns: [GridItem(.adaptive(minimum: width, maximum: width), spacing: YoutarrCardMetrics.spacing)],
+                        spacing: YoutarrCardMetrics.spacing + PlinxCardMetrics.focusHalo
                     ) {
                         ForEach(viewModel.videos) { video in
                             YoutarrVideoCard(
                                 video: video,
                                 configuration: viewModel.configuration,
-                                layout: .grid,
+                                width: width,
                                 requestState: viewModel.requestState(for: video),
                                 selectionAction: {
                                     selectedVideo = video
                                 },
                                 longPressAction: {
                                     selectedVideo = video
-                                },
-                                requestAction: {
-                                    startRequest(video)
                                 }
                             )
                             .task {

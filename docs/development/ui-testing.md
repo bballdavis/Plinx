@@ -89,6 +89,16 @@ the capture scripts already use. In a Release build these hooks do nothing:
   trash, unmatch, delete) with success without changing its catalog. Without
   it, as in the App Review demo, the sample server is not owned and Manage
   only explains itself;
+- `PLINX_UI_TEST_SEERR=fixture`, the Seerr fixture (`SeerrUITestFixture`):
+  with `--ui-testing` and the sample library, the sample server also answers
+  Seerr 3.5.2's API and image proxy, and the demo profile gets the fixture's
+  Seerr local user, so Discover runs the real Seerr sign-in and
+  `SafeSeerrCatalogService`. Its catalog has allowed titles next to an R
+  movie, an NR-only movie, an adult-flagged G movie and a TV-MA show, and one
+  pending request of another family member. Seerr shows to kids only with
+  `PLINX_SEERR_KID_REQUESTS=1` too (`PlinxFeatureFlags.seerrKidRequests`);
+  `SeerrDiscoverUITests` passes `-plinx.debug.seerrKidRequestsPreview NO` so
+  a preview switch saved by an earlier run can't turn it on;
 - the live Plex sign-in used by live smoke tests;
 - screenshot capture mode, its network mutation blocker, and the screenshot
   orientation override.

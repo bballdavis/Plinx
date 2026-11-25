@@ -55,6 +55,61 @@
 "discover.title" = "Discover";
 "tabs.settings" = "Settings";
 
+/* Discover: the page, its chips and Seerr titles (docs/product/seerr-discover.md) */
+"discover.search" = "Search";
+"discover.chip.all" = "All";
+"discover.chip.movies" = "Movies";
+"discover.chip.shows" = "Shows";
+"discover.chip.videos" = "Videos";
+"discover.seeAll" = "See all";
+"discover.row.popularMovies" = "Popular movies";
+"discover.row.popularShows" = "Popular shows";
+"discover.row.trending" = "Trending";
+"discover.row.trendingMovies" = "Trending movies";
+"discover.row.trendingShows" = "Trending shows";
+"discover.row.comingSoonMovies" = "Coming soon";
+"discover.row.comingSoonShows" = "Coming soon";
+"discover.seerr.loading" = "Loading movies and shows";
+"discover.seerr.error" = "Movies and Shows Couldn’t Load";
+"discover.seerr.error.help" = "Plinx couldn’t reach your family’s request server. Try again in a little while.";
+"discover.seerr.empty" = "Nothing Here Yet";
+"discover.seerr.empty.help" = "There’s nothing to ask for right now. Check back later.";
+"discover.card.status.watch" = "Watch";
+"discover.card.status.ask" = "Ask";
+"discover.card.status.asked" = "Asked";
+"discover.card.status.onItsWay" = "On its way";
+"discover.card.status.video" = "Video";
+"discover.title.loading" = "Loading";
+"discover.title.error" = "This Couldn’t Load";
+"discover.title.watch" = "Watch";
+"discover.title.ask" = "Ask a grown-up";
+"discover.title.waiting" = "Waiting for a grown-up";
+"discover.title.neverMind" = "Never mind";
+"discover.title.othersAsked" = "A grown-up is already checking";
+"discover.title.onItsWay" = "On its way";
+"discover.title.quotaReached" = "You’ve asked for a lot. Ask a grown-up later.";
+"discover.title.moreLikeThis" = "More like this";
+"discover.title.cast %@" = "With %@";
+"discover.title.seasons %lld" = "Seasons: %lld";
+"discover.ask.confirm.title" = "Ask a grown-up?";
+"discover.ask.confirm.message %@" = "We’ll ask if you can watch %@.";
+"discover.ask.confirm.yes" = "Yes, ask";
+"discover.ask.confirm.notNow" = "Not now";
+"discover.ask.thanks" = "We asked! A grown-up will check.";
+"discover.ask.failed" = "That didn’t work. Try again later.";
+
+/* My asks: a child's requests, Seerr and Youtarr alike */
+"requests.myAsks.title" = "My asks";
+"requests.myAsks.loading" = "Loading your asks";
+"requests.myAsks.error" = "Your Asks Couldn’t Load";
+"requests.myAsks.empty" = "Nothing Asked Yet";
+"requests.myAsks.empty.help" = "Things you ask a grown-up for show up here.";
+"requests.status.ready" = "Ready to watch";
+"requests.status.onItsWay" = "On its way";
+"requests.status.waiting" = "Waiting for a grown-up";
+"requests.status.notThisTime" = "Not this time";
+"requests.status.somethingWentWrong" = "Something went wrong. A grown-up will check.";
+
 /* Search */
 "search.live.minimum %lld" = "Type %lld more letter(s) to start live search.";
 
@@ -227,18 +282,7 @@
 "youtarr.request.retry" = "Try Request Again";
 "youtarr.request.failed" = "The request couldn’t be completed.";
 "youtarr.requests.title" = "My Requests";
-"youtarr.requests.loading" = "Loading Requests";
-"youtarr.requests.error" = "Requests Couldn’t Load";
-"youtarr.requests.empty" = "No Requests Yet";
-"youtarr.requests.empty.help" = "Videos you request from Discover will appear here.";
 "youtarr.requests.video" = "Video request";
-"youtarr.requests.search" = "Search requests";
-"youtarr.requests.filter.recent" = "Recent";
-"youtarr.requests.filter.outstanding" = "Outstanding";
-"youtarr.requests.filter.all" = "All";
-"youtarr.requests.noMatches" = "No Matching Requests";
-"youtarr.requests.noMatches.help" = "Try another search or request filter.";
-"youtarr.requests.requested" = "Requested";
 "youtarr.requests.status.pending" = "Waiting for approval";
 "youtarr.requests.status.approved" = "Approved";
 "youtarr.requests.status.processing" = "Preparing";

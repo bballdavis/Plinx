@@ -15,6 +15,7 @@ struct RootTabView: View {
     @Environment(ServerRegistry.self) var registry
     @Environment(SettingsManager.self) var settingsManager
     @Environment(LibraryStore.self) var libraryStore
+    @Environment(SeerrStore.self) var seerrStore
     #if !os(tvOS)
     @Environment(DownloadManager.self) var downloadManager
     @Environment(OfflineCoordinator.self) var offlineCoordinator
@@ -40,6 +41,8 @@ struct RootTabView: View {
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     #endif
     @State var youtarrExploreConfiguration: YoutarrConfiguration?
+    /// The profile's Seerr for Discover: empty unless the kid flow is on and the profile has a working Seerr link.
+    @State var discoverSeerr = DiscoverSeerr()
     @State var isYoutarrConfigured = false
     @State var selectedQuickActionMedia: MediaDisplayItem?
     @State var quickActionShowsPrimary = true
@@ -76,16 +79,31 @@ struct RootTabView: View {
         PlinxChromeButtonSizePreference(rawValue: chromeButtonSizeRaw) ?? .medium
     }
 
-    /// Discover shows while Youtarr is set up and enabled for it. Seerr joins it with its kid screens
-    /// (docs/product/seerr-discover.md, step 5).
+    /// Discover shows while Youtarr is set up and enabled for it, or while the profile may see Seerr: the kid flow is
+    /// on (`PlinxFeatureFlags.seerrKidRequests`) and the profile has a working Seerr link (`DiscoverSeerr`).
     var showsDiscover: Bool {
         if YoutarrLiveTestBootstrap.mainTabConfiguration() != nil {
             return true
         }
-        return YoutarrExploreVisibility.shouldShow(
+        return showsSeerrInDiscover || YoutarrExploreVisibility.shouldShow(
             isEnabled: isYoutarrExploreEnabled,
             isConfigured: isYoutarrConfigured
         )
+    }
+
+    var showsSeerrInDiscover: Bool {
+        DiscoverRoute.allowsSeerr && discoverSeerr.isAvailable
+    }
+
+    /// The family's Seerr server for the kid flow. Debug UI tests of the sample library use the Seerr fixture
+    /// (`SeerrUITestFixture`) instead.
+    var seerrBaseURL: URL? {
+        #if DEBUG
+        if SeerrUITestFixture.isActive, DemoFixtureBootstrap.isDemoSession(sessionManager) {
+            return SeerrUITestFixture.baseURL
+        }
+        #endif
+        return seerrStore.baseURL
     }
 
     /// The final playback check for an item of `services`' server.
@@ -270,6 +288,12 @@ struct RootTabView: View {
         .onChange(of: youtarrStoredBaseURL) { _, _ in
             refreshYoutarrConfigurationState()
         }
+        .task(id: seerrBaseURL) {
+            await refreshSeerrAccess()
+        }
+        .onChange(of: showsSeerrInDiscover) { _, _ in
+            leaveDiscoverIfHidden()
+        }
         .onChange(of: isYoutarrExploreEnabled) { _, _ in
             refreshYoutarrConfigurationState()
         }
@@ -289,6 +313,8 @@ struct RootTabView: View {
             } else {
                 parentalAccessCoordinator.lock()
                 refreshYoutarrConfigurationState()
+                // The parent may have changed the Seerr preview switch or the server.
+                Task { await refreshSeerrAccess() }
                 #if os(tvOS)
                 let restoration = tvFocusCoordinator.endModal()
                 if let destination = settingsExitDestination {

@@ -41,28 +41,34 @@ kid-facing interface.
 Discover keeps its current catalog visible while refreshing. Leaving the tab or
 starting a newer refresh cancels obsolete requests silently; only a genuine
 first-load connection failure replaces the catalog with the retry screen.
-Leaving the tab also closes a channel or My Requests page opened from it, so
+Leaving the tab also closes a channel or My asks page opened from it, so
 Discover always opens on its first page.
+
+When the family's Seerr server is also available to the profile (a test build
+feature for now; see the [parent guide](parent-guide.md)), Discover becomes one
+page with filter chips: **All** mixes the videos with movies and shows,
+**Movies** and **Shows** narrow to Seerr titles, and **Videos** shows the
+Youtarr videos with their search.
 
 ## Requests and video details
 
-Each video card has a small download control beside its channel and rating.
-Selecting the rest of the card opens Video Details with larger landscape
-artwork, a full-width request control, duration and rating, and the additional
-description and technical information available from Youtarr. This detail
-view stays inside Plinx and does not provide links to YouTube or other external
-sites.
+Each video card shows one state line under the artwork: **Ask** while the
+video can be asked for, **Asked** once it was, **On its way** while Youtarr is
+downloading it, and **Video** once it is downloaded. Selecting the card opens
+Video Details with larger landscape artwork, a full-width request control,
+duration and rating, and the additional description and technical information
+available from Youtarr. This detail view stays inside Plinx and does not
+provide links to YouTube or other external sites.
 
 Press and hold a video card to choose More Info or its available request action
 without opening the detail screen first. Discover loads more catalog pages only
 as the child reaches the end of the rendered video feed; it does not download
 the full catalog up front.
 
-My Requests shows each requested video's thumbnail and details alongside its
-status and request time. It is sorted newest first. The default Recent filter
-keeps outstanding requests and status changes from the last seven days in
-view; Outstanding and All filters plus search make older histories easy to
-find.
+My asks lists requested videos, and the profile's Seerr asks when Seerr is on,
+grouped by one shared status: Ready to watch, On its way, Waiting for a
+grown-up, Not this time and Something went wrong. Each video shows its
+thumbnail and channel. A cancelled request is not listed.
 
 ## Privacy and credentials
 

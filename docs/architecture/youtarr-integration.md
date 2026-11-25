@@ -69,18 +69,28 @@ Discover (`MainCoordinator.Tab.discover`) has its own root navigation stack and
 participates in the same main navigation as Home, Library, Search, and
 Downloads. It is not presented as a sheet or compact modal. Its stack pushes
 typed `DiscoverRoute`s, one per source: a Youtarr channel is
-`.youtarrChannel(channel, capabilities)` and My Requests is `.asks`, resolved by
+`.youtarrChannel(channel, capabilities)` and My asks is `.asks`, resolved by
 `DiscoverTabContent`; Seerr pages have their own `.seerrTitle` and `.seerrRow`
 routes, which `MainCoordinator.showDiscover(_:)` refuses while Seerr's kid flow
 is off. Discover is mounted only while its tab is on screen, so leaving the tab
-closes its pages, and a change of Youtarr server pops it.
+closes its pages, and a change of Youtarr server pops it. When the profile may
+also see Seerr (`DiscoverSeerr`), `YoutarrExploreView` hosts the whole Discover
+page with chips and places Seerr rails between its sections
+([Seerr in Discover](../product/seerr-discover.md)).
+
+Video and channel cards are adapters over PlinxUI's `PlinxMediaCard`
+(`YoutarrVideoCard`, `YoutarrChannelCard`, `YoutarrCardArtwork`): a 16:9 or
+square card whose state line follows the shared request status
+(`KidRequestStatus`, `YoutarrVideoActionState.cardStatus`): Ask, Asked, On its
+way, or Video once downloaded. Requests are made from Video Details or the
+long-press quick actions.
 
 Youtarr does not go through `MediaServices`, so the
 [content boundary](strimr-integration.md#outside-the-boundary) lists it with
 its own control, `YoutarrExploreSafetyPolicy`.
 
-Keys with the `requests` feature and `requests:read` scope receive a My
-Requests surface. Video request buttons additionally require the
+Keys with the `requests` feature and `requests:read` scope receive the My
+asks button. Video request buttons additionally require the
 `video:request` scope. Current YouTarr feature and scope grants are
 authoritative; Plinx does not duplicate legacy role-name checks. Plinx sends
 `POST /external-api/v1/requests/videos` with the video's YouTube ID, the
@@ -88,17 +98,19 @@ numeric Youtarr channel database ID from the video response, and a
 fresh UUID idempotency key. It updates catalog state only after Youtarr returns
 `created`, `duplicate`, or `already_downloaded`.
 
-My Requests reads the paginated `GET /external-api/v1/requests` contract,
-sorts requests by creation time from newest to oldest, and enriches visible
-video rows through the existing curated `GET /external-api/v1/videos/:youtubeId`
-detail route. Rows show same-origin authenticated artwork, video and channel
-details, request time, and a right-aligned lifecycle chip. Search and Recent,
-Outstanding, and All filters keep a long request history manageable. Recent
-is the default and includes every active request plus terminal requests updated
-within the last seven days. While the screen is visible, it polls at a
-15-second interval only if a request is pending, approved, or processing.
-Polling stops when all visible requests are terminal or the view disappears.
-Paging is capped at 100 server pages.
+My asks (`MyAsksView`) is shared with Seerr. Its Youtarr part
+(`YoutarrRequestsViewModel`) reads the paginated `GET /external-api/v1/requests`
+contract, sorts requests by creation time from newest to oldest, and enriches
+visible video rows through the existing curated
+`GET /external-api/v1/videos/:youtubeId` detail route. Each request is grouped
+by the shared status (`KidRequestStatus.youtarr`): pending and unknown are
+Waiting for a grown-up, approved and processing On its way, completed Ready to
+watch, rejected Not this time and failed Something went wrong; a cancelled
+request is not listed. Rows show same-origin authenticated artwork and the
+video and channel titles. While the screen is visible, it polls at a 15-second
+interval only if a request is pending, approved, or processing. Polling stops
+when all visible requests are terminal or the view disappears. Paging is capped
+at 100 server pages.
 
 `YoutarrConfigurationStore` stores only the normalized server address in
 `UserDefaults`. Its API key is held by Plinx's own Keychain wrapper. An

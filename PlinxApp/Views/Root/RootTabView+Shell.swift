@@ -311,14 +311,18 @@ extension RootTabView {
             .accessibilityHidden(activeRootTab != .more)
 
         case .discover:
-            if let configuration = youtarrExploreConfiguration {
+            if youtarrExploreConfiguration != nil || showsSeerrInDiscover {
                 NavigationStack(
                     path: mainCoordinator.pathBinding(for: .discover)
                 ) {
                     DiscoverTabContent(
-                        youtarrConfiguration: configuration,
+                        youtarrConfiguration: youtarrExploreConfiguration,
                         safetyPolicy: safetyPolicy,
                         isActive: activeRootTab == .discover,
+                        seerr: discoverSeerr,
+                        onSearch: {
+                            handleTabSelection(.search)
+                        },
                         onRequestShellNavigationFocus: {
                             requestHeaderFocus()
                         },
@@ -578,14 +582,39 @@ extension RootTabView {
         }
         isYoutarrConfigured = configuration != nil
         youtarrExploreConfiguration = configuration
-        if !YoutarrExploreVisibility.shouldShow(
-            isEnabled: isYoutarrExploreEnabled,
-            isConfigured: isYoutarrConfigured
-        ) {
-            if activeRootTab == .discover {
-                mainCoordinator.resetToRoot(for: .discover)
-                mainCoordinator.tab = .home
-            }
+        leaveDiscoverIfHidden()
+    }
+
+    /// Discover hidden while it is on screen (no Youtarr, and no Seerr for this profile) sends the child Home.
+    func leaveDiscoverIfHidden() {
+        guard !showsDiscover, activeRootTab == .discover else { return }
+        mainCoordinator.resetToRoot(for: .discover)
+        mainCoordinator.tab = .home
+    }
+
+    /// Signs the profile in to the family's Seerr for Discover when the kid flow is on, and looks Seerr titles up in
+    /// the profile's own visible libraries for Watch.
+    func refreshSeerrAccess() async {
+        discoverSeerr.libraryLookup = { [sessionManager, registry, settingsManager] title in
+            let profileID = sessionManager.activeProfile?.id ?? ""
+            let hidden = settingsManager.libraryPreferences(profileID: profileID).hiddenLibraries
+            let hiddenByServer = Dictionary(grouping: hidden, by: \.server).mapValues { Set($0.map(\.libraryID)) }
+            return await SeerrLibraryMatcher(aggregation: sessionManager.aggregation).firstCopy(
+                of: title,
+                sessions: registry.sessions,
+                hiddenLibraryIDs: hiddenByServer
+            )
         }
+        let hadSeerr = showsSeerrInDiscover
+        await discoverSeerr.refresh(
+            featureEnabled: PlinxFeatureFlags.seerrKidRequests,
+            baseURL: seerrBaseURL,
+            sessionManager: sessionManager
+        )
+        if hadSeerr, !showsSeerrInDiscover {
+            // Seerr pages never stay on Discover's stack once Seerr is gone.
+            mainCoordinator.resetToRoot(for: .discover)
+        }
+        leaveDiscoverIfHidden()
     }
 }

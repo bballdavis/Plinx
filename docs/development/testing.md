@@ -261,6 +261,21 @@ Discover stays on that stack, that Seerr routes are refused while Seerr's kid
 flow is off, and that `resetAllToRoot()` pops Discover. `AppSettingsTests`
 checks that a saved upstream `discover` startup screen opens Home.
 
+The kid side of Seerr in Discover is covered by `KidDiscoverTests`
+(`PlinxApp/UnitTests/`): the shared `KidRequestStatus` mapping for Seerr
+(available titles are Ready only when the profile's own filtered library has
+them, otherwise hidden) and Youtarr (cancelled is hidden), the Youtarr card
+states, `SeerrKidTitleState` (Watch, Ask, Asked by the child or by someone
+else, On its way, the request limit, no request permission), the Seerr card
+model (title, year, rating chip, state, a title tile without image caching)
+and the proxy-only artwork loader; and `DiscoverSeerr` over the real
+`SafeSeerrCatalogService`: only allowed titles reach Discover (R, NR-only and
+adult-flagged titles never do), a row shows under All only with four titles,
+an available title shows Watch only once the library lookup finds it, asking
+records the child's own request and Never mind cancels it, a blocked title is
+never asked for, and a user without request permission sees titles without
+Ask.
+
 Jellyfin titles carry two ratings. `JellyfinMappingTests` covers how
 `JellyfinContentRating` picks the stricter of `OfficialRating` and
 `CustomRating`, and that every Jellyfin `Fields` list asks for `CustomRating`.
@@ -558,8 +573,16 @@ Critical user path and rendering checks such as:
 - the Discover tab in the sample library (`DiscoverTabUITests`): the tab is
   named Discover, a Youtarr channel opens as a page on Discover's own stack,
   and leaving the tab closes it; the synthetic Youtarr gate
-  (`YoutarrExploreOfflineUITests`) opens My Requests through the same typed
+  (`YoutarrExploreOfflineUITests`) opens My asks through the same typed
   route
+- Seerr in Discover against the Debug Seerr fixture (`SeerrDiscoverUITests`,
+  iPhone and iPad): with the kid flow off Discover shows no chips and nothing
+  from Seerr; with it on, only titles that pass the sample library's PG and
+  TV-PG ceilings show (the R, NR-only, adult-flagged and TV-MA titles never
+  do), another member's request reads Asked without naming who, the title
+  page has no link or trailer, **Ask a grown-up** sends one request as the
+  profile's fixture user, the card then reads Asked, and My asks lists it and
+  not the other member's
 
 ### `PlinxApp/UnitTestsTV/`
 

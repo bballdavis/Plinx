@@ -87,10 +87,14 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   type; Seerr routes are refused while the kid flow is off. Parent settings
   are built (step 4): Settings › Requests › Seerr sets the server, checks its
   version and public settings, shows each profile's Seerr user, permissions,
-  request limits and local user, and links to Seerr's approvals. Kid screens
-  and live verification remain. Seerr stays off for kids until the owner
-  tests the flow on a live Seerr 3.4 or later server; see
-  [Turning Seerr on](#turning-seerr-on).
+  request limits and local user, and links to Seerr's approvals. The kid
+  screens are built (step 5): one Discover page with chips, the Seerr title
+  page with Ask a grown-up, the proxy-only artwork, the Seerr card on
+  `PlinxMediaCard`, and My asks shared with Youtarr through one status model
+  (`KidRequestStatus`); a Debug Seerr fixture drives them in
+  `SeerrDiscoverUITests`. Unified search (step 6) and live verification
+  remain. Seerr stays off for kids until the owner tests the flow on a live
+  Seerr 3.4 or later server; see [Turning Seerr on](#turning-seerr-on).
 - **Jellyfin (P4).** End-to-end kid flow and live parity on a Jellyfin server.
   Seasons and episodes now must pass on their own rating and their series'
   rating, and one with no rating of its own is judged by its series
@@ -197,7 +201,8 @@ Kid-facing Seerr is behind `PlinxFeatureFlags.seerrKidRequests`
   and Settings › Requests lists no Seerr.
 - **Debug builds:** the parent-gated **Seerr requests (preview)** switch in
   Settings › Requests, off by default, or `PLINX_SEERR_KID_REQUESTS=1` with
-  `--ui-testing` for the UI-test fixture and the live test.
+  `--ui-testing` for the UI-test fixture (`SeerrUITestFixture`, with
+  `PLINX_UI_TEST_SEERR=fixture` in the sample library) and the live test.
 - **Either way,** a profile sees Seerr only with a working link: its own
   identity or a parent's local user, Seerr 3.4.0 or later, and a permission
   review that passed (`SeerrKidAccess`). Settings › Requests › Seerr shows
@@ -556,7 +561,7 @@ The durations are estimates, not commitments.
 | P2 | Safety boundary, rating normalization, Seerr protocol, launcher coverage | Conformance test passes; live parity tests pass on Plex | 1–2 weeks | Done, Seerr protocol included; parity runs pending |
 | P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; UI and focus test runs pending |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
-| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split and parent settings built; kid screens and live verification open. Seerr is off for kids (`PlinxFeatureFlags.seerrKidRequests`) |
+| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split, parent settings and kid Discover built; unified search and live verification open. Seerr is off for kids (`PlinxFeatureFlags.seerrKidRequests`) |
 | P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone and iPad UI tests pass; Apple TV Remote tests compiled but not run |
 | P7 | Shrink pass | Items above closed or ticketed | ~1 week, then ongoing | Partly; see Status |
 | P8 | Live TV allowlist, filtered Top Shelf, in-app approvals | Separate privacy and safety review | Later | Later |

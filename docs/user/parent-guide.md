@@ -179,6 +179,12 @@ locks then.
 No external links appear in kid-facing UI. Plinx also keeps parental settings
 separate from the browsing experience and fails closed when content metadata is
 missing or uncertain. Live TV and requests to a Seerr server are not offered.
+Test builds can preview Seerr requests: with the **Seerr requests (preview)**
+switch on and a working Seerr link for the profile, Discover adds movies and
+shows from your Seerr server that pass your rating limits, and a kid can only
+**Ask a grown-up**. The request waits for you in Seerr, under the kid's own
+Seerr user. Posters need Seerr's image caching; without it kids see plain
+title tiles.
 
 Some actions change the family's server or account, so Plinx shows them only
 while the parental gate is unlocked: adding to a playlist and renaming or

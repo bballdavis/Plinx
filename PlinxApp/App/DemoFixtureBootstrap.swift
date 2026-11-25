@@ -106,6 +106,9 @@ enum DemoFixtureBootstrap {
         DemoFixtureCatalog.resetPlaybackState()
         DemoYoutarrCatalog.reset()
         DemoPreferences.configureYoutarr(baseURL: serverURL)
+        #if DEBUG
+            SeerrUITestFixture.activate(baseURL: serverURL, sessionManager: sessionManager, profileID: profileID)
+        #endif
 
         activeSessionManager = sessionManager
         setActive(true)
@@ -151,6 +154,9 @@ enum DemoFixtureBootstrap {
         activeSessionManager = nil
         PlexCloudStandIn.unregister(token: serverToken)
         DemoMediaServer.shared.stop()
+        #if DEBUG
+            SeerrUITestFixture.deactivate()
+        #endif
         DemoPreferences.parentalAccess.lock()
         setActive(false)
     }
@@ -643,6 +649,10 @@ enum DemoFixtureCatalog {
 
         let path = url.path
         if path.hasPrefix("/external-api/v1/") { return DemoYoutarrCatalog.response(for: request) }
+        #if DEBUG
+            // Debug UI tests only: the Seerr fixture's API and image proxy (`SeerrUITestFixture`).
+            if let response = SeerrUITestFixture.response(for: request) { return response }
+        #endif
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let method = request.httpMethod?.uppercased() ?? "GET"
 
@@ -1071,4 +1081,6 @@ struct DemoFixtureResponse {
     let statusCode: Int
     let mimeType: String
     let data: Data
+    /// Extra response headers, such as the Seerr UI-test fixture's session cookie.
+    var headers: [String: String] = [:]
 }

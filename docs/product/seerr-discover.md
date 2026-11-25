@@ -59,9 +59,33 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   live test). While it is off, `PlinxSettingsSanitizer` keeps the Seerr tab
   off and Discover refuses Seerr routes. Even with it on, a profile sees Seerr
   only with a working link: its own identity or a parent's local user, Seerr
-  3.4.0 or later, and a permission review that passed (`SeerrKidAccess`). No
-  kid screen starts a Seerr session or builds `SeerrServices` yet.
-- Steps 5 to 8 are not built here.
+  3.4.0 or later, and a permission review that passed (`SeerrKidAccess`).
+- **Step 5, kid Discover: built.** `DiscoverSeerr` (`Views/Discover/`), owned
+  by `RootTabView` for each profile activation, signs the profile in through
+  `SessionManager.seerrSession(baseURL:)` only while the flag is on, keeps its
+  `SeerrServices` only when `SeerrKidAccess` allows, and reads Seerr only
+  through `SeerrServices.catalog` (the safe wrapper). Discover shows when
+  Youtarr is set up or Seerr is available. With Seerr it is one page with
+  chips (`DiscoverChip`: All, Movies, Shows, and Videos with Youtarr), hosted
+  by `YoutarrExploreView` with Youtarr or `SeerrDiscoverPage` without it:
+  rails of four titles or more under All (`SeerrRowSection`), Trending and
+  Coming soon plus a paged grid under Movies and Shows (`SeerrKindContent`),
+  and See all (`SeerrRowPage`). Seerr titles draw on `PlinxMediaCard` through
+  `SeerrTitleCard` with the rating chip and the state line (Watch, Ask, Asked,
+  On its way; `SeerrKidTitleState`), posters only through Seerr's image proxy
+  (`SeerrArtworkImage`, plain title tiles without image caching). A title
+  opens `SeerrTitleView`, or its library page when the profile's filtered
+  library has it (`SeerrLibraryMatcher`). The title page has no trailer and
+  no link; **Ask a grown-up** confirms once, sends `SeerrKidRequest` through
+  the safe catalog as the profile's own Seerr user, then thanks the child and
+  shows **Waiting for a grown-up** with **Never mind**. My asks
+  (`MyAsksView`, `Views/Requests/`) lists Seerr and Youtarr asks grouped by
+  `KidRequestStatus`, and the Youtarr cards moved onto `PlinxMediaCard` with
+  the same state line. Apple TV: Down from the shell header lands on the
+  selected chip (`DiscoverChipBar`), Up from the chips returns to the header,
+  rows and grids are focus sections, My asks is the chips' last stop, and the
+  title page focuses its action.
+- Steps 6 to 8 are not built here.
 
 Choices the implementation made where this page left room:
 
@@ -87,6 +111,27 @@ Choices the implementation made where this page left room:
   [settings structure](settings-structure.md), Release builds list Seerr in
   Requests only once its kid flow ships there; Debug builds list it with the
   preview switch. The sample library never lists it.
+- **Rows fill before they show.** Each Seerr row reads up to three pages to
+  reach ten titles; under All a row shows once it has four. Movies and Shows
+  show their paged grid whatever its size, so a strict policy still shows the
+  titles that pass.
+- **An available title waits for the library.** A title Seerr reports as
+  available stays hidden until `SeerrLibraryMatcher` finds it in the
+  profile's own filtered library (then it shows Watch) and stays hidden when
+  it doesn't. The match searches each server by title and compares TMDB IDs;
+  Seerr's own link to its media server is not used.
+- **Someone else's request reads Asked.** A card says **Asked** whoever asked;
+  the title page says **A grown-up is already checking** and never names who.
+- **Youtarr cards ask on their page.** A Youtarr card's state line reads Ask,
+  Asked, On its way, or Video once downloaded; the request itself is made on
+  Video Details or from the long-press quick actions, as the card no longer
+  carries its own request button.
+- **My asks has no filters.** The status groups replace Youtarr's Recent,
+  Outstanding and All filters and its search; a cancelled Youtarr request is
+  not listed.
+- **Videos keeps its search.** Until the unified Search tab (step 6), the
+  Videos chip keeps Youtarr's own video search; the Discover header's search
+  button opens the Search tab.
 - **The copy says Discover.** The tab, the tvOS header and the page title read
   Discover; Youtarr's setting reads **Show Videos in Discover**. The code keeps
   the Youtarr Explore type names.

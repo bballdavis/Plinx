@@ -26,8 +26,7 @@ enum DiscoverRoute: Hashable {
     }
 
     /// Seerr pages open only while Seerr's kid flow is on (`PlinxFeatureFlags.seerrKidRequests`, always off in
-    /// Release until it ships). Nothing pushes them before the kid Discover screens exist
-    /// (docs/product/seerr-discover.md, step 5).
+    /// Release until it ships). Their destinations also need the profile's working Seerr link (`DiscoverSeerr`).
     static var allowsSeerr: Bool {
         PlinxFeatureFlags.seerrKidRequests
     }

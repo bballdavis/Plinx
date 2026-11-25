@@ -149,6 +149,13 @@ final class DiscoverSeerr {
         }
     }
 
+    /// Pull to refresh: reads every row shown so far again. The asks made here are then in Seerr's own answers.
+    func reload() async {
+        let shown = Array(rows.keys)
+        resetContent()
+        await loadRows(shown)
+    }
+
     /// Reads pages until the row has `rowTarget` titles to show, Seerr has no more, or `maximumPagesPerRow` pages
     /// were read.
     private func fill(_ row: SeerrDiscoverRow) async {

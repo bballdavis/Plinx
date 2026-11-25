@@ -41,10 +41,10 @@ final class YoutarrLiveSmokeUITests: XCTestCase {
         XCTAssertTrue(video.waitForExistence(timeout: 30), "Expected a requestable live video.")
         attachScreenshot(name: "youtarr-explore-live")
 
-        let requests = app.buttons["My Requests"]
+        let requests = app.buttons["youtarr.explore.myRequests"]
         XCTAssertTrue(requests.waitForExistence(timeout: 10))
         requests.tap()
-        XCTAssertTrue(app.otherElements["youtarr.requests.screen"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.otherElements["asks.screen"].waitForExistence(timeout: 20))
         attachScreenshot(name: "youtarr-requests-live")
     }
 

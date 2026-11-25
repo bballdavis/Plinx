@@ -154,11 +154,14 @@ Every title a family sees passes one boundary in `Core/Safety`.
   of `MediaServices` rather than a field on it: `SeerrServices.init` applies
   the wrapper, so no unwrapped Seerr catalog exists. It judges titles with the
   same gate (`ContentSafetyGate+Seerr.swift`) under a stricter rule, described
-  below. Only a signed-in `SeerrProfileSession` builds `SeerrServices`. Kids
-  can't reach it yet: no kid screen starts a Seerr session,
-  `PlinxFeatureFlags.seerrKidRequests` is `false` in Release (and off by
-  default in Debug), and `PlinxSettingsSanitizer` keeps the Seerr tab off
-  while it is. Parent settings start check sessions
+  below. Only a signed-in `SeerrProfileSession` builds `SeerrServices`. The
+  kid screens (`Views/Discover/`: the Discover page, the Seerr title page,
+  See all and My asks) read Seerr only through the active profile's
+  `SeerrServices`, held by `DiscoverSeerr`, never through a repository. They
+  show Seerr only while `PlinxFeatureFlags.seerrKidRequests` is on (`false`
+  in Release, off by default in Debug) and the profile has a working Seerr
+  link (`SeerrKidAccess`); otherwise `DiscoverSeerr` starts no session and
+  holds nothing. Parent settings start check sessions
   (`SeerrSessions.checkSession`) to show each profile's link, and end them at
   once.
 - **The conformance test, `SafeMediaServicesTests`,** checks that a blocked
@@ -488,7 +491,7 @@ into a screen without that work and a privacy and safety review.
 | Area | Where | Why it is inert | Kept for |
 |---|---|---|---|
 | Upstream Seerr screens | `Core/Features/Seerr`, `Core/Views/Seerr`, `Platform/*/Seerr`, `SeerrStore` | Seerr view models build their own repositories and don't go through `SafeSeerrCatalogService`. `PlinxSettingsSanitizer` turns off the discover tab and the Home hero, and the Seerr settings are hidden, so no kid screen opens them | Reference until the kid Discover page, title page and My asks replace them ([Seerr in Discover](../product/seerr-discover.md), implementation step 5), which deletes them |
-| Seerr sign-in and catalog boundary | `SeerrProfileSession`, `SeerrSessions`, `SeerrConnection`, `SeerrCatalogService`, `SeerrCatalogRepository`, `SafeSeerrCatalogService`, `SeerrServices`, `SeerrCertificationStore` | Built and covered by `SafeMediaServicesTests` and `SeerrProfileSessionTests`, but no screen calls `SessionManager.seerrSession(baseURL:)` yet, so nothing signs in to Seerr | The kid Discover flow and parent Seerr settings; Seerr stays off for kids until the owner tests it on a live Seerr 3.4 or later server |
+| Seerr kid flow | `SeerrProfileSession`, `SeerrSessions`, `SeerrConnection`, `SeerrCatalogService`, `SeerrCatalogRepository`, `SafeSeerrCatalogService`, `SeerrServices`, `SeerrCertificationStore`, `DiscoverSeerr` and the kid screens in `Views/Discover/` and `Views/Requests/` | Built and covered by `SafeMediaServicesTests`, `SeerrProfileSessionTests`, `KidDiscoverTests` and `SeerrDiscoverUITests`. `DiscoverSeerr` calls `SessionManager.seerrSession(baseURL:)` only while `PlinxFeatureFlags.seerrKidRequests` is on, which Release builds never are | Turning Seerr on in Release once the owner tests it on a live Seerr 3.4 or later server ([fork plan](../maintenance/strimr-hard-fork-plan.md), "Turning Seerr on") |
 | Live TV and DVR | `Core/Features/LiveTV` and each provider's Live TV service | `SafeMediaServices` replaces every provider's `liveTV` with `DisabledLiveTVService`, which is never available, so these screens can't load a channel. The player presentation also closes a Live TV presentation | A parent-approved channel allowlist. Program and channel models carry no rating, so per-item filtering can't fail closed |
 
 ### Sample library and screenshots

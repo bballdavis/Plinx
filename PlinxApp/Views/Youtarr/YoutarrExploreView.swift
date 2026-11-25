@@ -2,8 +2,19 @@ import SwiftUI
 import PlinxCore
 import PlinxUI
 
+/// Discover with Youtarr: the family's videos, and, when the profile may see Seerr (`DiscoverSeerr`), the whole
+/// Discover page with its chips, Seerr rails between the Youtarr sections (`DiscoverAllContent`). Without Seerr it is
+/// the Youtarr page alone, with its own search.
 struct YoutarrExploreView: View {
     @StateObject private var viewModel: YoutarrExploreViewModel
+    @State private var chip: DiscoverChip = .all
+    #if !os(tvOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #else
+    private let sizeClass: UserInterfaceSizeClass? = nil
+    #endif
+    private let seerr: DiscoverSeerr?
+    private let onSearch: () -> Void
     @State private var actionTask: Task<Void, Never>?
     @State private var requestTasks: [String: Task<Void, Never>] = [:]
     @State private var selectedVideo: YoutarrVideo?
@@ -21,6 +32,8 @@ struct YoutarrExploreView: View {
         configuration: YoutarrConfiguration,
         safetyPolicy: SafetyPolicy,
         client: YoutarrClient? = nil,
+        seerr: DiscoverSeerr? = nil,
+        onSearch: @escaping () -> Void = {},
         onRequestShellNavigationFocus: @escaping () -> Void = {},
         contentFocusRequest: Int = 0
     ) {
@@ -31,6 +44,8 @@ struct YoutarrExploreView: View {
                 client: client
             )
         )
+        self.seerr = seerr
+        self.onSearch = onSearch
         self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
         self.contentFocusRequest = contentFocusRequest
     }
@@ -41,37 +56,18 @@ struct YoutarrExploreView: View {
                 .accessibilityIdentifier("youtarr.explore.screen")
 
             VStack(spacing: 0) {
-                exploreHeader
-
-                Group {
-                    switch viewModel.phase {
-                    case .idle, .loading:
-                        PlinxLoadingStateView(
-                            role: .content,
-                            label: LocalizedStringResource("youtarr.explore.loading", table: "Plinx"),
-                            accessibilityIdentifier: "youtarr.loading"
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    case .unavailable:
-                        // The key has no catalog access: nothing to show, and the help says who can fix it.
-                        PlinxStateView(
-                            .empty,
-                            title: LocalizedStringResource("youtarr.explore.unavailable", table: "Plinx"),
-                            message: LocalizedStringResource("youtarr.explore.unavailable.help", table: "Plinx"),
-                            titleIdentifier: "youtarr.explore.unavailable"
-                        )
-                    case .failed(let message):
-                        PlinxStateView(
-                            .error,
-                            title: LocalizedStringResource("youtarr.explore.error", table: "Plinx"),
-                            verbatimMessage: message,
-                            titleIdentifier: "youtarr.explore.error",
-                            actionIdentifier: "youtarr.explore.retry",
-                            onRetry: startReload
-                        )
-                    case .ready:
-                        exploreContent
-                    }
+                if let seerr {
+                    DiscoverPageTop(
+                        chips: DiscoverChip.available(hasSeerr: true, hasYoutarr: true),
+                        chip: $chip,
+                        onSearch: onSearch,
+                        onRequestShellNavigationFocus: onRequestShellNavigationFocus,
+                        contentFocusRequest: contentFocusRequest
+                    )
+                    discoverContent(seerr)
+                } else {
+                    exploreHeader
+                    youtarrContent
                 }
             }
         }
@@ -122,6 +118,8 @@ struct YoutarrExploreView: View {
         }
         #if os(tvOS)
         .onChange(of: contentFocusRequest) { _, _ in
+            // With Seerr, the chips take the focus (`DiscoverChipBar`).
+            guard seerr == nil || chip == .videos else { return }
             contentFocusGeneration &+= 1
             let generation = contentFocusGeneration
             isSearchFocused = false
@@ -138,7 +136,8 @@ struct YoutarrExploreView: View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
                 Text("discover.title", tableName: "Plinx")
-                    .font(.title2.bold())
+                    .font(.tileTitle)
+                    .foregroundStyle(.textPrimary)
 
                 Spacer(minLength: 0)
 
@@ -151,63 +150,13 @@ struct YoutarrExploreView: View {
                         )
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("youtarr.requests.title", tableName: "Plinx"))
+                    .accessibilityLabel(Text("requests.myAsks.title", tableName: "Plinx"))
                     .accessibilityHint(Text("accessibility.chromeButton.hint", tableName: "Plinx"))
                     .accessibilityIdentifier("youtarr.explore.myRequests")
                 }
             }
 
-            HStack(spacing: 12) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
-
-                TextField(
-                    text: $viewModel.searchText,
-                    prompt: Text("youtarr.explore.searchVideos", tableName: "Plinx")
-                ) {
-                    EmptyView()
-                }
-                .submitLabel(.search)
-                .onSubmit(startReload)
-                #if os(tvOS)
-                .focused($isSearchFocused)
-                #endif
-
-                if !viewModel.searchText.isEmpty {
-                    Button {
-                        viewModel.searchText = ""
-                        startReload()
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("common.actions.clear", tableName: "Plinx"))
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color.accentColor.opacity(0.24), lineWidth: 1)
-            }
-            #if os(tvOS)
-            .plinxFocusSurface(
-                isSelected: false,
-                isFocused: isSearchFocused,
-                style: PlinxFocusSurfaceStyle(cornerRadius: 14)
-            )
-            .onMoveCommand { direction in
-                guard direction == .up else { return }
-                contentFocusGeneration &+= 1
-                onRequestShellNavigationFocus()
-            }
-            #endif
+            searchField
         }
         .padding(.horizontal, 16)
         #if os(tvOS)
@@ -218,75 +167,246 @@ struct YoutarrExploreView: View {
         .padding(.bottom, 8)
     }
 
+    /// Searches the Youtarr videos. With Seerr it shows under the Videos chip until the unified Search tab takes it
+    /// over (docs/product/seerr-discover.md, step 6).
+    private var searchField: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+
+            TextField(
+                text: $viewModel.searchText,
+                prompt: Text("youtarr.explore.searchVideos", tableName: "Plinx")
+            ) {
+                EmptyView()
+            }
+            .submitLabel(.search)
+            .onSubmit(startReload)
+            #if os(tvOS)
+            .focused($isSearchFocused)
+            #endif
+
+            if !viewModel.searchText.isEmpty {
+                Button {
+                    viewModel.searchText = ""
+                    startReload()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.textSecondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("common.actions.clear", tableName: "Plinx"))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .plinxGlass(.chrome(), in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
+        #if os(tvOS)
+        .plinxFocusSurface(
+            isSelected: false,
+            isFocused: isSearchFocused,
+            style: PlinxFocusSurfaceStyle(cornerRadius: Radius.compact)
+        )
+        .onMoveCommand { direction in
+            // With Seerr, Up reaches the chips above on its own.
+            guard direction == .up, seerr == nil else { return }
+            contentFocusGeneration &+= 1
+            onRequestShellNavigationFocus()
+        }
+        #endif
+    }
+
     private var chromeButtonSize: PlinxChromeButtonSizePreference {
         PlinxChromeButtonSizePreference(rawValue: chromeButtonSizeRaw) ?? .defaultValue
+    }
+
+    /// The Youtarr page alone: loading, unavailable and error states, or its sections.
+    @ViewBuilder
+    private var youtarrContent: some View {
+        switch viewModel.phase {
+        case .idle, .loading:
+            PlinxLoadingStateView(
+                role: .content,
+                label: LocalizedStringResource("youtarr.explore.loading", table: "Plinx"),
+                accessibilityIdentifier: "youtarr.loading"
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .unavailable:
+            // The key has no catalog access: nothing to show, and the help says who can fix it.
+            PlinxStateView(
+                .empty,
+                title: LocalizedStringResource("youtarr.explore.unavailable", table: "Plinx"),
+                message: LocalizedStringResource("youtarr.explore.unavailable.help", table: "Plinx"),
+                titleIdentifier: "youtarr.explore.unavailable"
+            )
+        case .failed(let message):
+            PlinxStateView(
+                .error,
+                title: LocalizedStringResource("youtarr.explore.error", table: "Plinx"),
+                verbatimMessage: message,
+                titleIdentifier: "youtarr.explore.error",
+                actionIdentifier: "youtarr.explore.retry",
+                onRetry: startReload
+            )
+        case .ready:
+            exploreContent
+        }
     }
 
     private var exploreContent: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
-                if !featuredVideos.isEmpty {
-                    sectionTitle("youtarr.explore.newToExplore")
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(alignment: .top, spacing: 16) {
-                            ForEach(featuredVideos) { video in
-                                videoCard(video, layout: .featured)
-                                    .frame(width: 300)
-                                    .task {
-                                        await viewModel.loadMoreVideosIfNeeded(after: video)
-                                    }
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                    }
-                } else {
+                if featuredVideos.isEmpty {
                     catalogState
+                } else {
+                    newVideosSection
                 }
+                channelsSection
+                allVideosSection
+                loadingMoreSection
+            }
+            .padding(.vertical, 16)
+        }
+        .plinxRefreshable {
+            await viewModel.reload()
+        }
+    }
 
-                if !viewModel.channels.isEmpty {
-                    sectionTitle("youtarr.explore.browseChannels")
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(alignment: .top, spacing: 16) {
-                            ForEach(viewModel.channels) { channel in
-                                channelLink(channel)
-                                    .frame(width: 150)
-                            }
+    /// The Discover page with Seerr: the chip's content.
+    @ViewBuilder
+    private func discoverContent(_ seerr: DiscoverSeerr) -> some View {
+        switch chip {
+        case .all:
+            ScrollView {
+                DiscoverAllContent(
+                    seerr: seerr,
+                    newVideos: { if isYoutarrReady { newVideosSection } },
+                    channels: { if isYoutarrReady { channelsSection } },
+                    allVideos: {
+                        if isYoutarrReady {
+                            allVideosSection
+                            loadingMoreSection
                         }
-                        .padding(.horizontal, 16)
                     }
-                } else if let message = viewModel.channelsErrorMessage {
-                    sectionError(message, retry: startReload)
-                }
+                )
+                .padding(.vertical, 16)
+            }
+            .plinxRefreshable {
+                async let videos: Void = viewModel.reload()
+                async let titles: Void = seerr.reload()
+                _ = await (videos, titles)
+            }
+        case .movies, .shows:
+            ScrollView {
+                SeerrKindContent(seerr: seerr, kind: chip.seerrKind ?? .movie)
+                    .padding(.vertical, 16)
+            }
+            .plinxRefreshable {
+                await seerr.reload()
+            }
+        case .videos:
+            VStack(spacing: 8) {
+                searchField
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                youtarrContent
+            }
+        }
+    }
 
-                if !remainingVideos.isEmpty {
-                    sectionTitle("youtarr.explore.allVideos")
-                    LazyVGrid(
-                        columns: [
-                            GridItem(.adaptive(minimum: 170, maximum: 360), spacing: 16)
-                        ],
-                        spacing: 24
-                    ) {
-                        ForEach(remainingVideos) { video in
-                            videoCard(video, layout: .grid)
+    private var isYoutarrReady: Bool {
+        viewModel.phase == .ready
+    }
+
+    @ViewBuilder
+    private var newVideosSection: some View {
+        if !featuredVideos.isEmpty {
+            let width = YoutarrCardMetrics.videoWidth(featured: true, sizeClass: sizeClass)
+            VStack(alignment: .leading, spacing: 12) {
+                sectionTitle("youtarr.explore.newToExplore")
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: YoutarrCardMetrics.spacing) {
+                        ForEach(featuredVideos) { video in
+                            videoCard(video, width: width)
                                 .task {
                                     await viewModel.loadMoreVideosIfNeeded(after: video)
                                 }
                         }
                     }
                     .padding(.horizontal, 16)
+                    .padding(.vertical, PlinxCardMetrics.focusHalo)
                 }
-
-                if viewModel.isLoadingMoreVideos {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .accessibilityLabel(Text("youtarr.explore.loadingMore", tableName: "Plinx"))
-                }
+                .scrollClipDisabled()
+                #if os(tvOS)
+                .focusSection()
+                #endif
             }
-            .padding(.vertical, 16)
         }
-        .plinxRefreshable {
-            await viewModel.reload()
+    }
+
+    @ViewBuilder
+    private var channelsSection: some View {
+        if !viewModel.channels.isEmpty {
+            let width = YoutarrCardMetrics.channelWidth(sizeClass: sizeClass)
+            VStack(alignment: .leading, spacing: 12) {
+                sectionTitle("youtarr.explore.browseChannels")
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: YoutarrCardMetrics.spacing) {
+                        ForEach(viewModel.channels) { channel in
+                            channelLink(channel, width: width)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, PlinxCardMetrics.focusHalo)
+                }
+                .scrollClipDisabled()
+                #if os(tvOS)
+                .focusSection()
+                #endif
+            }
+        } else if let message = viewModel.channelsErrorMessage {
+            sectionError(message, retry: startReload)
+        }
+    }
+
+    @ViewBuilder
+    private var allVideosSection: some View {
+        if !remainingVideos.isEmpty {
+            let width = YoutarrCardMetrics.videoWidth(featured: false, sizeClass: sizeClass)
+            VStack(alignment: .leading, spacing: 12) {
+                sectionTitle("youtarr.explore.allVideos")
+                LazyVGrid(
+                    columns: [
+                        GridItem(.adaptive(minimum: width, maximum: width), spacing: YoutarrCardMetrics.spacing)
+                    ],
+                    alignment: .leading,
+                    spacing: YoutarrCardMetrics.spacing + PlinxCardMetrics.focusHalo
+                ) {
+                    ForEach(remainingVideos) { video in
+                        videoCard(video, width: width)
+                            .task {
+                                await viewModel.loadMoreVideosIfNeeded(after: video)
+                            }
+                    }
+                }
+                .padding(.horizontal, 16)
+                #if os(tvOS)
+                .focusSection()
+                #endif
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var loadingMoreSection: some View {
+        if viewModel.isLoadingMoreVideos {
+            PlinxLoadingStateView(
+                role: .inline,
+                accessibilityLabel: LocalizedStringResource("youtarr.explore.loadingMore", table: "Plinx")
+            )
+            .frame(maxWidth: .infinity)
+            .padding()
         }
     }
 
@@ -334,9 +454,13 @@ struct YoutarrExploreView: View {
     private func sectionError(_ message: String, retry: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(message, systemImage: "wifi.exclamationmark")
-                .foregroundStyle(.secondary)
-            Button("Try Again", action: retry)
-                .buttonStyle(.bordered)
+                .font(.facts)
+                .foregroundStyle(.textSecondary)
+            Button(action: retry) {
+                Text("youtarr.explore.retry", tableName: "Plinx")
+            }
+            .buttonStyle(.plinx(.secondary, width: .fit))
+            .controlSize(.small)
         }
         .padding(.horizontal, 16)
     }
@@ -351,40 +475,40 @@ struct YoutarrExploreView: View {
 
     private func sectionTitle(_ key: String) -> some View {
         Text(LocalizedStringKey(key), tableName: "Plinx")
-            .font(.title2.bold())
+            .font(.sectionTitle)
+            .foregroundStyle(.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// A channel opens as a typed Discover page (`DiscoverRoute.youtarrChannel`), once Youtarr's permissions are read.
-    private func channelLink(_ channel: YoutarrChannel) -> some View {
+    private func channelLink(_ channel: YoutarrChannel, width: CGFloat) -> some View {
         NavigationLink(value: viewModel.capabilities.map { DiscoverRoute.youtarrChannel(channel, $0) }) {
             YoutarrChannelCard(
                 channel: channel,
-                configuration: viewModel.configuration
+                configuration: viewModel.configuration,
+                width: width
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlinkButtonStyle())
+        #if os(tvOS)
+        .focusEffectDisabled()
+        #endif
         .accessibilityIdentifier("youtarr.explore.channel.\(channel.id)")
     }
 
-    private func videoCard(
-        _ video: YoutarrVideo,
-        layout: YoutarrVideoCard.Layout
-    ) -> some View {
+    private func videoCard(_ video: YoutarrVideo, width: CGFloat) -> some View {
         YoutarrVideoCard(
             video: video,
             configuration: viewModel.configuration,
-            layout: layout,
+            width: width,
             requestState: viewModel.requestState(for: video),
             selectionAction: {
                 selectedVideo = video
             },
             longPressAction: {
                 quickActionVideo = video
-            },
-            requestAction: {
-                startRequest(video)
             }
         )
     }

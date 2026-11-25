@@ -148,8 +148,14 @@ enum DemoHTTPResponse {
                 }
             }
         }
+        for (name, value) in response.headers {
+            headers[name] = value
+        }
         headers["Content-Length"] = String(body.count)
-        let reason = [200: "OK", 206: "Partial Content", 400: "Bad Request", 404: "Not Found", 416: "Range Not Satisfiable"][status] ?? "Error"
+        let reason = [
+            200: "OK", 201: "Created", 206: "Partial Content", 400: "Bad Request", 401: "Unauthorized",
+            403: "Forbidden", 404: "Not Found", 416: "Range Not Satisfiable",
+        ][status] ?? "Error"
         let head = "HTTP/1.1 \(status) \(reason)\r\n" + headers.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)\r\n" }.joined() + "\r\n"
         var result = Data(head.utf8)
         if request.httpMethod != "HEAD" { result.append(body) }

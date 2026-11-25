@@ -9,7 +9,7 @@ scripts/tests/youtarr_synthetic_ui_tests.sh
 
 It starts Youtarr's real external API router on loopback over the canonical
 sanitized contract dataset. Plinx then uses its production `URLSession` client
-and production Explore, detail, artwork, request, and My Requests views. The
+and production Discover, detail, artwork, request, and My asks views. The
 gate covers successful rendering and request writes plus empty, locally
 filtered, unauthorized, malformed, delayed/cancelled, and server-error states.
 The server uses the fixed local port `39087`; an existing listener is a failure.

@@ -19,7 +19,11 @@ child.
 | Download and offline playback | No | Yes |
 
 Youtarr remains optional and parent-configured. Apple TV never opens external
-YouTube links from a kid-facing surface.
+YouTube links from a kid-facing surface. When Discover also shows Seerr titles
+(a test build preview), press Down from the header to reach the filter chips
+(All, Movies, Shows, Videos) and My asks, and Down again for the rows; Up from
+the chips returns to the header. A Seerr title page opens with **Ask a
+grown-up** focused.
 
 ## Use the Siri Remote
 
