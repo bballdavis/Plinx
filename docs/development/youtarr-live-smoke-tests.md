@@ -57,8 +57,8 @@ scripts/tests/youtarr_live_smoke_tests.sh
 ```
 
 That second opt-in supplies an in-memory test-only Youtarr override to
-`RootTabView`, selects `main.tab.explore`, and verifies that activating the
-full Explore tab refreshes and renders a requestable video. It never writes
+`RootTabView`, selects `main.tab.discover`, and verifies that activating the
+full Discover tab refreshes and renders a requestable video. It never writes
 the simulator's saved configuration or Keychain and never affects normal
 launches or physical-device storage.
 

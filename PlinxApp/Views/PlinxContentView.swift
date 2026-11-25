@@ -587,9 +587,10 @@ extension PlinxContentView {
         case YoutarrLiveTestBootstrap.screenName:
             if let configuration = YoutarrLiveTestBootstrap.configuration() {
                 NavigationStack {
-                    YoutarrExploreView(
-                        configuration: configuration,
-                        safetyPolicy: YoutarrLiveTestBootstrap.safetyPolicy()
+                    DiscoverTabContent(
+                        youtarrConfiguration: configuration,
+                        safetyPolicy: YoutarrLiveTestBootstrap.safetyPolicy(),
+                        isActive: true
                     )
                 }
             } else {
@@ -924,8 +925,8 @@ private struct ParentalGateUITestHarness: View {
                     shellFocusHistory.append("search")
                 case .more, .downloads:
                     shellFocusHistory.append("more")
-                case .seerrDiscover:
-                    shellFocusHistory.append("explore")
+                case .discover:
+                    shellFocusHistory.append("discover")
                 case .favorites, .liveTV:
                     shellFocusHistory.append("other")
                 }

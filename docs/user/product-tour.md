@@ -49,9 +49,9 @@ playback controls hide. Audio and subtitle choices live under the player's
 
 ![iPad production player showing the bundled sample video and transport controls](../assets/screenshots/ipad-player.png)
 
-## Optional Youtarr Explore
+## Optional Youtarr videos in Discover
 
-When a parent configures Youtarr, Explore can show eligible videos and request
+When a parent configures Youtarr, the Discover tab can show eligible videos and request
 status inside Plinx. Plinx applies its active content policy again on-device.
 The integration is optional, disabled until configured, and does not place
 external YouTube links in kid-facing screens.
@@ -62,7 +62,7 @@ external YouTube links in kid-facing screens.
 |---|---:|---:|---:|
 | Browse, search, and stream approved media | Yes | Yes | Yes |
 | Parent-managed settings and parental gate | Yes | Yes | Yes |
-| Optional Youtarr Explore | Yes | Yes | Yes |
+| Optional Youtarr videos in Discover | Yes | Yes | Yes |
 | Download for offline playback | Yes | Yes | No |
 
 Use the [downloads guide](downloads-and-offline.md) for offline playback or

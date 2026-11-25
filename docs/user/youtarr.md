@@ -5,8 +5,8 @@ sidebar_position: 6
 # Optional Youtarr integration
 
 Youtarr is an optional, parent-configured local service. It is disabled by
-default and its full-screen Explore tab only appears in the main navigation
-after a parent saves a connection and explicitly enables Explore.
+default, and its videos appear in the **Discover** tab only after a parent
+saves a connection and explicitly turns on **Show Videos in Discover**.
 
 ## Safety and access
 
@@ -16,31 +16,33 @@ and the current Plinx rating policy. Unknown media types and unknown ratings
 stay hidden unless both policies clearly permit them.
 
 When Youtarr has requestable videos but every result is above the current
-profile's rating limit, Explore says that nothing matches the profile instead
+profile's rating limit, Discover says that nothing matches the profile instead
 of describing the server catalog as empty. A parent can then review the
 channel ratings in Youtarr or the profile rating ceiling in Plinx.
 
 An API key must also be granted access to at least one channel in Youtarr.
-Changing the Plinx profile rating does not grant channel access. If Explore
+Changing the Plinx profile rating does not grant channel access. If Discover
 reports that no videos are available to the connection, a parent should check
 both the key's channel grants and its rating rules in Youtarr.
 
-## Explore
+## Discover
 
-Explore combines eligible videos from all indexed channels into one discovery
+Discover combines eligible videos from all indexed channels into one discovery
 feed. It shows newest videos in a landscape rail, then a separate channel
 browser, and then the remaining landscape video grid. The feed is specifically
 limited to videos that are not already downloaded and do not already have an
-active request. Sending a request removes that video from Explore after
+active request. Sending a request removes that video from Discover after
 Youtarr confirms the result.
 
 Video artwork is loaded through the configured Youtarr service. Plinx does not
 contact a public thumbnail host directly or expose thumbnail links in the
 kid-facing interface.
 
-Explore keeps its current catalog visible while refreshing. Leaving the tab or
+Discover keeps its current catalog visible while refreshing. Leaving the tab or
 starting a newer refresh cancels obsolete requests silently; only a genuine
 first-load connection failure replaces the catalog with the retry screen.
+Leaving the tab also closes a channel or My Requests page opened from it, so
+Discover always opens on its first page.
 
 ## Requests and video details
 
@@ -52,7 +54,7 @@ view stays inside Plinx and does not provide links to YouTube or other external
 sites.
 
 Press and hold a video card to choose More Info or its available request action
-without opening the detail screen first. Explore loads more catalog pages only
+without opening the detail screen first. Discover loads more catalog pages only
 as the child reaches the end of the rendered video feed; it does not download
 the full catalog up front.
 

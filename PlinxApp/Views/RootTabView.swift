@@ -3,7 +3,7 @@ import PlinxUI
 import SwiftUI
 
 /// The kid-facing tab shell of a ready session: Home, Library, Search,
-/// Downloads (iOS) and Explore (Youtarr), with protected Settings behind the
+/// Downloads (iOS) and Discover (Youtarr), with protected Settings behind the
 /// parental gate. Every screen reads its server's services from
 /// `ServerRegistry`; content was already filtered by the safety boundary, and
 /// `PlaybackLauncher` re-checks every playback.
@@ -50,7 +50,7 @@ struct RootTabView: View {
     @State var libraryDetailContentFocusRequest = 0
     @State var detailContentFocusRequest = 0
     @State var settingsContentFocusRequest = 0
-    @State var exploreContentFocusRequest = 0
+    @State var discoverContentFocusRequest = 0
     #if os(tvOS)
     @State var mediaFocusModel = MediaFocusModel()
     @StateObject var tvFocusCoordinator = PlinxTVFocusCoordinator()
@@ -76,7 +76,9 @@ struct RootTabView: View {
         PlinxChromeButtonSizePreference(rawValue: chromeButtonSizeRaw) ?? .medium
     }
 
-    var showsYoutarrExplore: Bool {
+    /// Discover shows while Youtarr is set up and enabled for it. Seerr joins it with its kid screens
+    /// (docs/product/seerr-discover.md, step 5).
+    var showsDiscover: Bool {
         if YoutarrLiveTestBootstrap.mainTabConfiguration() != nil {
             return true
         }
@@ -130,11 +132,11 @@ struct RootTabView: View {
     /// Apple TV has no downloads: when every server of the profile is
     /// unreachable, or an account link found no servers at all (not while
     /// anything is still connecting), the content tabs show the connection
-    /// recovery card instead of empty rows (`PlinxSessionRecovery`). Explore
+    /// recovery card instead of empty rows (`PlinxSessionRecovery`). Discover
     /// (Youtarr, its own server) and Settings stay available.
     var showsServerRecoveryCard: Bool {
         #if os(tvOS)
-        return activeRootTab != .seerrDiscover
+        return activeRootTab != .discover
             && PlinxSessionRecovery.showsServerRecovery(for: registry)
         #else
         false
@@ -162,7 +164,7 @@ struct RootTabView: View {
         return KidsMainTabPicker.TabItem.mainTabs(
             includeDownloads: includeDownloads,
             showSearchInMainNavigation: showsSearch,
-            includeExplore: showsYoutarrExplore,
+            includeDiscover: showsDiscover,
             includeSettings: includesSettings
         )
     }
@@ -207,6 +209,12 @@ struct RootTabView: View {
                 // library) is not a Plinx tab: navigate within the Plinx one.
                 if tab != activeRootTab {
                     mainCoordinator.tab = activeRootTab
+                }
+            }
+            .onChange(of: activeRootTab) { oldTab, _ in
+                // Discover is mounted only while it is on screen (`DiscoverTabContent`), so its pages close with it.
+                if oldTab == .discover {
+                    mainCoordinator.resetToRoot(for: .discover)
                 }
             }
             .onChange(of: playbackLaunchCoordinator.lastResult) { _, result in

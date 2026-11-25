@@ -27,13 +27,14 @@ final class KidsMainTabPickerTests: XCTestCase {
         XCTAssertTrue(tabs.contains(where: { $0.id == "downloads" }))
     }
 
-    func test_mainTabs_includesExploreWhenRequested() {
-        let tabs = KidsMainTabPicker.TabItem.mainTabs(includeExplore: true)
+    func test_mainTabs_includesDiscoverWhenRequested() {
+        let tabs = KidsMainTabPicker.TabItem.mainTabs(includeDiscover: true)
 
         XCTAssertEqual(
-            tabs.first(where: { $0.id == "explore" })?.tab,
-            .seerrDiscover
+            tabs.first(where: { $0.id == "discover" })?.tab,
+            .discover
         )
+        XCTAssertFalse(KidsMainTabPicker.TabItem.mainTabs().contains(where: { $0.tab == .discover }))
     }
 
     func test_mainTabs_includesSettingsWhenRequested() {
@@ -133,7 +134,7 @@ final class HeaderFocusOrderTests: XCTestCase {
         .favorites,
         .liveTV,
         .more,
-        .seerrDiscover,
+        .discover,
         .libraryDetail(LibraryIdentity(server: ServerIdentity(provider: .plex, id: "server"), libraryID: "1")),
     ]
 
@@ -158,7 +159,7 @@ final class HeaderFocusOrderTests: XCTestCase {
             .home,
             .home,
             .more,
-            .seerrDiscover,
+            .discover,
             .library,
         ]
         XCTAssertEqual(
@@ -178,7 +179,7 @@ final class HeaderFocusOrderTests: XCTestCase {
             (.search, .search),
             (.library, .library),
             (.libraryDetail(library), .library),
-            (.seerrDiscover, .seerrDiscover),
+            (.discover, .discover),
             (.more, .more),
         ] {
             var memory = OfflineRootTabMemory()

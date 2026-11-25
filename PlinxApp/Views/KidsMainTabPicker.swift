@@ -288,7 +288,7 @@ extension KidsMainTabPicker {
         static func mainTabs(
             includeDownloads: Bool = false,
             showSearchInMainNavigation: Bool = PlinxNavigationPreference.defaultShowSearchInMainNavigation,
-            includeExplore: Bool = false,
+            includeDiscover: Bool = false,
             includeSettings: Bool = false
         ) -> [TabItem] {
             var tabs: [TabItem] = [
@@ -308,17 +308,14 @@ extension KidsMainTabPicker {
                 ),
             ]
 
-            if includeExplore {
+            if includeDiscover {
                 tabs.append(
                     TabItem(
-                        id: "explore",
-                        tab: .seerrDiscover,
+                        id: "discover",
+                        tab: .discover,
                         action: nil,
                         iconName: "sparkles",
-                        title: LocalizedStringResource(
-                            "youtarr.explore.title",
-                            table: "Plinx"
-                        )
+                        title: LocalizedStringResource("discover.title", table: "Plinx")
                     )
                 )
             }

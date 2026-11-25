@@ -4,14 +4,16 @@ import UIKit
 import PlinxUI
 
 struct SeerrMediaDetailView: View {
-    @EnvironmentObject private var coordinator: MainCoordinator
     @Environment(\.openURL) private var openURL
     @State var viewModel: SeerrMediaDetailViewModel
     @State private var requestSheet: SeerrMediaRequestSheetState?
     @State private var manageRequestsSheet: SeerrManageRequestsSheetState?
 
-    init(viewModel: SeerrMediaDetailViewModel) {
+    let onSelectMedia: (SeerrMedia) -> Void
+
+    init(viewModel: SeerrMediaDetailViewModel, onSelectMedia: @escaping (SeerrMedia) -> Void = { _ in }) {
         _viewModel = State(initialValue: viewModel)
+        self.onSelectMedia = onSelectMedia
     }
 
     var body: some View {
@@ -47,19 +49,19 @@ struct SeerrMediaDetailView: View {
 
                         SeerrCollectionSection(
                             viewModel: bindableViewModel,
-                            onSelectMedia: coordinator.showSeerrMediaDetail,
+                            onSelectMedia: onSelectMedia,
                         )
 
                         SeerrRelatedSection(
                             viewModel: bindableViewModel,
                             section: .recommendations,
-                            onSelectMedia: coordinator.showSeerrMediaDetail,
+                            onSelectMedia: onSelectMedia,
                         )
 
                         SeerrRelatedSection(
                             viewModel: bindableViewModel,
                             section: .similar,
-                            onSelectMedia: coordinator.showSeerrMediaDetail,
+                            onSelectMedia: onSelectMedia,
                         )
                     }
                     .padding(.bottom, 32)

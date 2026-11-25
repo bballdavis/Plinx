@@ -59,16 +59,16 @@ final class YoutarrLiveSmokeUITests: XCTestCase {
 
         app.launch()
 
-        let exploreTab = app.buttons["main.tab.explore"]
+        let exploreTab = app.buttons["main.tab.discover"]
         XCTAssertTrue(
             exploreTab.waitForExistence(timeout: 30),
-            "Expected Explore in the configured main tab bar."
+            "Expected Discover in the configured main tab bar."
         )
         exploreTab.tap()
 
         XCTAssertTrue(
             app.otherElements["youtarr.explore.screen"].waitForExistence(timeout: 10),
-            "Expected the full Explore tab."
+            "Expected the full Discover tab."
         )
         let video = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "youtarr.explore.video."))

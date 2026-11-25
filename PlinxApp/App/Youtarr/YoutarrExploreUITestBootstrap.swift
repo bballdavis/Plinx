@@ -35,20 +35,20 @@ enum YoutarrExploreUITestBootstrap {
 struct YoutarrExploreUITestHarness: View {
     let configuration: YoutarrConfiguration
 
-    @State private var isExploreActive = false
+    @State private var isDiscoverActive = false
 
     var body: some View {
         NavigationStack {
-            YoutarrExploreTabContent(
-                configuration: configuration,
+            DiscoverTabContent(
+                youtarrConfiguration: configuration,
                 safetyPolicy: YoutarrExploreUITestBootstrap.safetyPolicy,
-                isActive: isExploreActive
+                isActive: isDiscoverActive
             )
         }
         .safeAreaInset(edge: .bottom) {
             HStack(spacing: 20) {
                 Button {
-                    isExploreActive = false
+                    isDiscoverActive = false
                 } label: {
                     Label("Home", systemImage: "house")
                         .frame(minWidth: 120, minHeight: 48)
@@ -56,12 +56,12 @@ struct YoutarrExploreUITestHarness: View {
                 .accessibilityIdentifier("main.tab.home.fixture")
 
                 Button {
-                    isExploreActive = true
+                    isDiscoverActive = true
                 } label: {
-                    Label("Explore", systemImage: "sparkles")
+                    Label("Discover", systemImage: "sparkles")
                         .frame(minWidth: 120, minHeight: 48)
                 }
-                .accessibilityIdentifier("main.tab.explore.fixture")
+                .accessibilityIdentifier("main.tab.discover.fixture")
             }
         }
     }

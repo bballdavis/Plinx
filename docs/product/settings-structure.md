@@ -247,7 +247,8 @@ column.
 
 ### 7. Requests
 
-- **Youtarr**: connection, additional header, Save, Test, Explore toggle,
+- **Youtarr**: connection, additional header, Save, Test, Show Videos in
+  Discover toggle,
   Remove (adds a confirmation)
 - **Seerr**: not listed until the Seerr kid flow ships (see
   [decision 10](#10-seerr-before-the-kid-flow)). When it ships, this group
@@ -381,7 +382,7 @@ Menu open:
 
 ```text
 +------------------------------------------------------------------------+
-|  Plinx    Home   Library   Search   Explore                  [Settings]|
+|  Plinx    Home   Library   Search   Discover                 [Settings]|
 +------------------------------------------------------------------------+
 | Settings                     |  Kids and content                       |
 |                              |                                         |

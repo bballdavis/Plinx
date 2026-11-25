@@ -88,5 +88,3 @@ struct SeerrRequestQuery: Hashable {
         self == SeerrRequestQuery()
     }
 }
-
-struct SeerrRequestsRoute: Hashable {}

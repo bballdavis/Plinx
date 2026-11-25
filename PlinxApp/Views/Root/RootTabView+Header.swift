@@ -68,8 +68,8 @@ enum RootTabSelectionPolicy {
 
     /// The tab the shell shows for the coordinator's stored tab.
     ///
-    /// Plinx shows Home, Search, Library, Downloads (`more`) and Explore
-    /// (`seerrDiscover`, Youtarr); other tabs fall back to the nearest Plinx
+    /// Plinx shows Home, Search, Library, Downloads (`more`) and Discover;
+    /// other tabs fall back to the nearest Plinx
     /// destination. While the offline Downloads root shows (iPhone and iPad,
     /// never Apple TV), Downloads is the only mounted tab, so it is shown
     /// whatever tab is stored or selected: a stale or newly selected tab can
@@ -88,8 +88,8 @@ enum RootTabSelectionPolicy {
             return .library
         case .more, .downloads:
             return .more
-        case .seerrDiscover:
-            return .seerrDiscover
+        case .discover:
+            return .discover
         case .home, .favorites, .liveTV:
             return .home
         }
@@ -148,8 +148,8 @@ enum PlinxTVShellLeadingIdentity: Equatable {
             return .title("tabs.search".plinxLocalized)
         case .more, .downloads:
             return .title("tabs.downloads".plinxLocalized)
-        case .seerrDiscover:
-            return .title("youtarr.explore.title".plinxLocalized)
+        case .discover:
+            return .title("discover.title".plinxLocalized)
         }
     }
 }

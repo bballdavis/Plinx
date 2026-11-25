@@ -9,6 +9,18 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
 
 ## Implementation Status
 
+- **Step 1, split navigation: built.** The tab is `MainCoordinator.Tab.discover`,
+  shown as **Discover** (`main.tab.discover`, sparkles), on its own
+  `discoverPath`. Its stack pushes typed `DiscoverRoute`s
+  (`Core/Features/DiscoverRoute.swift`): `.seerrTitle`, `.seerrRow`,
+  `.youtarrChannel` and `.asks`, resolved by `DiscoverTabContent`
+  (`Views/Discover/`), plus `MainCoordinator.Route` for a library title.
+  `MainCoordinator.showDiscover(_:)` pushes only while Discover is on screen and
+  refuses Seerr routes while the kid flow is off (`DiscoverRoute.allowsSeerr`).
+  Youtarr's channel and My Requests links push the typed routes. Upstream's
+  `showSeerrMediaDetail(_:)`, `showSeerrRequests()`, `SeerrRequestsRoute` and the
+  `.discover` startup screen are deleted; a saved `discover` startup value opens
+  Home. `resetAllToRoot()` pops Discover.
 - **Step 2, per-profile session: built.** `SeerrProfileSession` on its own
   `SeerrConnection` (ephemeral `URLSession`, in-memory cookies, cross-origin
   redirects refused), held by `SessionManager.seerr` (`SeerrSessions`) and
@@ -31,9 +43,20 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
 - **Seerr stays off for kids** until the owner tests the flow on a live Seerr
   3.4 or later server: no screen starts a Seerr session or builds
   `SeerrServices`, and `PlinxSettingsSanitizer` keeps the Seerr tab off.
-- Steps 1 and 4 to 8 are not built here.
+- Steps 4 to 8 are not built here.
 
 Choices the implementation made where this page left room:
+
+- **A channel route carries the channel.** `.youtarrChannel` holds the
+  `YoutarrChannel` and the Youtarr permissions read when Discover loaded, rather
+  than the channel's ID, so the page needs no lookup in a catalog that may have
+  reloaded. It is what the channel link captured before.
+- **Leaving Discover closes its pages.** Discover is mounted only while its tab
+  is on screen, so `RootTabView` pops its stack when the child leaves it, as
+  the Explore links did. A change of Youtarr server pops it too.
+- **The copy says Discover.** The tab, the tvOS header and the page title read
+  Discover; Youtarr's setting reads **Show Videos in Discover**. The code keeps
+  the Youtarr Explore type names.
 
 - **Local user as fallback.** The profile's own identity is tried first; the
   parent's local user is used when the profile has none for the server's kind
@@ -82,8 +105,8 @@ Choices the implementation made where this page left room:
 
 ## What Exists Today
 
-Evidence from the fork working tree when this page was written. Steps 2 and 3
-have since replaced the shared cookies, the launch-time store, the
+Evidence from the fork working tree when this page was written. Steps 1 to 3
+have since replaced the shared navigation path, the shared cookies, the launch-time store, the
 owner-token fallback, the Jellyfin password sign-in and the missing
 certification and protocol (see [Implementation status](#implementation-status)).
 

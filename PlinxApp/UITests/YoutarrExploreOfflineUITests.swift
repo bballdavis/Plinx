@@ -132,17 +132,17 @@ final class YoutarrExploreOfflineUITests: XCTestCase {
         try await selectScenario("normal", delayMs: 1_500)
         let app = makeApp()
         app.launch()
-        let explore = app.buttons["main.tab.explore.fixture"]
+        let explore = app.buttons["main.tab.discover.fixture"]
         XCTAssertTrue(explore.waitForExistence(timeout: 10))
         explore.tap()
         app.buttons["main.tab.home.fixture"].tap()
-        XCTAssertFalse(app.staticTexts["Explore Couldn’t Load"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Videos Couldn’t Load"].waitForExistence(timeout: 3))
     }
 
     private func launchExplore() -> XCUIApplication {
         let app = makeApp()
         app.launch()
-        let explore = app.buttons["main.tab.explore.fixture"]
+        let explore = app.buttons["main.tab.discover.fixture"]
         XCTAssertTrue(explore.waitForExistence(timeout: 10))
         explore.tap()
         let screen = app.otherElements["youtarr.explore.screen"]

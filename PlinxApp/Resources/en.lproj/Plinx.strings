@@ -52,6 +52,7 @@
 "tabs.library" = "Library";
 "tabs.search" = "Search";
 "tabs.downloads" = "Downloads";
+"discover.title" = "Discover";
 "tabs.settings" = "Settings";
 
 /* Search */
@@ -174,23 +175,21 @@
 "youtarr.role.unknown" = "Custom";
 "youtarr.availability.available" = "Available";
 "youtarr.availability.unavailable" = "Unavailable";
-"youtarr.settings.explore.section" = "Explore";
-"youtarr.settings.explore.enabled" = "Show Explore";
-"youtarr.settings.explore.help" = "Shows Explore on the Home screen. Plinx still checks Youtarr permissions and content ratings before showing anything.";
-"youtarr.settings.explore.configureFirst" = "Save a Youtarr connection before enabling Explore.";
-"youtarr.explore.title" = "Explore";
-"youtarr.explore.close" = "Close Explore";
-"youtarr.explore.loading" = "Loading Explore";
+"youtarr.settings.explore.section" = "Discover";
+"youtarr.settings.explore.enabled" = "Show Videos in Discover";
+"youtarr.settings.explore.help" = "Adds a Discover tab with Youtarr videos. Plinx still checks Youtarr permissions and content ratings before showing anything.";
+"youtarr.settings.explore.configureFirst" = "Save a Youtarr connection before showing videos in Discover.";
+"youtarr.explore.loading" = "Loading Discover";
 "youtarr.explore.loadingVideos" = "Loading Videos";
 "youtarr.explore.loadingMore" = "Loading more";
 "youtarr.explore.searchChannels" = "Search channels";
 "youtarr.explore.searchVideos" = "Search videos";
-"youtarr.explore.newToExplore" = "New to Explore";
+"youtarr.explore.newToExplore" = "New Videos";
 "youtarr.explore.browseChannels" = "Browse Channels";
 "youtarr.explore.allVideos" = "All Videos";
-"youtarr.explore.unavailable" = "Explore Isn’t Available";
+"youtarr.explore.unavailable" = "Videos Aren’t Available";
 "youtarr.explore.unavailable.help" = "This Youtarr key does not have catalog access. A parent can review the connection settings.";
-"youtarr.explore.error" = "Explore Couldn’t Load";
+"youtarr.explore.error" = "Videos Couldn’t Load";
 "youtarr.explore.retry" = "Try Again";
 "youtarr.explore.emptyChannels" = "No Channels Found";
 "youtarr.explore.emptyChannels.help" = "Try another search or ask a parent to approve channels in Youtarr.";
@@ -231,7 +230,7 @@
 "youtarr.requests.loading" = "Loading Requests";
 "youtarr.requests.error" = "Requests Couldn’t Load";
 "youtarr.requests.empty" = "No Requests Yet";
-"youtarr.requests.empty.help" = "Videos you request from Explore will appear here.";
+"youtarr.requests.empty.help" = "Videos you request from Discover will appear here.";
 "youtarr.requests.video" = "Video request";
 "youtarr.requests.search" = "Search requests";
 "youtarr.requests.filter.recent" = "Recent";
@@ -436,7 +435,7 @@
 "settings.kids.home.section" = "Home";
 "settings.kids.navigation.section" = "Navigation";
 "settings.playback.limits.section" = "Limits";
-"settings.requests.youtarr.footer" = "Connect a Youtarr server to show its videos in Explore. Plinx checks Youtarr permissions and content ratings before showing anything.";
+"settings.requests.youtarr.footer" = "Connect a Youtarr server to show its videos in Discover. Plinx checks Youtarr permissions and content ratings before showing anything.";
 "settings.parental.pin.footer" = "Without a PIN, Settings asks a grown-up math question instead.";
 "settings.kids.ratings.section" = "Ratings";
 "settings.kids.ratings.footer" = "Adult-only ratings are never shown. Episodes follow their show's rating.";
@@ -461,7 +460,7 @@
 "settings.actions.increase" = "Increase";
 "settings.appearance.banners.section" = "Library Artwork";
 "youtarr.settings.remove.confirm.title" = "Remove Youtarr?";
-"youtarr.settings.remove.confirm.message" = "Plinx forgets the server address and API key on this device and turns off Explore. Videos already on the Youtarr server are not touched.";
+"youtarr.settings.remove.confirm.message" = "Plinx forgets the server address and API key on this device and stops showing its videos in Discover. Videos already on the Youtarr server are not touched.";
 "youtarr.settings.remove.confirm.action" = "Remove";
 "downloads.manage.delete.confirm.message" = "This deletes the download from this device. You can download it again while connected to its server.";
 "downloads.manage.delete.confirm.action" = "Delete Download";

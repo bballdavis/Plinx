@@ -28,7 +28,7 @@ extension MainCoordinator {
     /// another profile is activated, whose screens must not inherit the
     /// previous profile's pushed pages.
     func resetAllToRoot() {
-        for tab in [Tab.home, .search, .library, .more, .seerrDiscover] {
+        for tab in [Tab.home, .search, .library, .more, .discover] {
             resetToRoot(for: tab)
         }
     }

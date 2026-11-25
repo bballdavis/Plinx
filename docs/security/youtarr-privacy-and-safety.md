@@ -2,7 +2,8 @@
 
 Youtarr connection configuration is a parent-only action behind Plinx's
 existing parental gate. The configuration screen has no external links.
-Explore is disabled by default, and removing the connection also disables it.
+Youtarr videos in Discover are off by default, and removing the connection
+also turns them off.
 The kid-facing entry is hidden unless both a connection and the parent setting
 are present.
 
@@ -18,7 +19,7 @@ credentials tell the parent to replace or reconfigure the key; transport,
 unsupported-version, malformed-response, and server-unavailable states remain
 distinct.
 
-Explore checks capabilities before loading the catalog. Video records are
+Discover checks Youtarr capabilities before loading the catalog. Video records are
 filtered again on-device against the Youtarr key policy and Plinx's current
 rating policy. Media types are limited to `video`, `short`, and `livestream`
 and must also be allowed by the key. Unknown rating values and unknown media

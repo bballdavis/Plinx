@@ -1,13 +1,15 @@
-# Youtarr integration and Explore
+# Youtarr integration and Discover
 
 Plinx treats Youtarr as an optional, parent-configured local service. The app
 first calls `GET /external-api/v1/capabilities` with an `x-api-key` header to
 establish the server's API version, role, permissions, policy, and supported
-features. Explore remains off by default. Its full-screen root tab appears in
-the main navigation only after a parent both saves a connection and enables
-Explore.
+features. Youtarr videos stay off by default. The full-screen **Discover** root
+tab appears in the main navigation only after a parent both saves a connection
+and turns on **Show Videos in Discover**. (The code keeps the Youtarr Explore
+names: `YoutarrExploreView`, `YoutarrExploreViewModel`,
+`YoutarrExploreSafetyPolicy`.)
 
-Opening Explore performs a fresh capabilities check and requires both the
+Opening Discover performs a fresh capabilities check and requires both the
 `catalog` feature and `catalog:read` scope. It loads the channel directory with
 `GET /external-api/v1/channels`, then obtains the discovery feed from:
 
@@ -40,8 +42,8 @@ no more than two adjacent cards come from the same channel when another
 eligible channel is already present. This preserves server recency as much as
 possible without allowing one large channel to occupy the whole initial view.
 
-Explore uses a mixed landscape presentation: a prominent 16:9 "New to
-Explore" rail, a separate channel rail, and an adaptive 16:9 "All Videos"
+Discover uses a mixed landscape presentation: a prominent 16:9 "New Videos"
+rail, a separate channel rail, and an adaptive 16:9 "All Videos"
 grid. The channel rail remains navigation rather than the source of the
 cross-channel discovery list. Card title and metadata regions have fixed
 heights so rows stay aligned even when titles wrap. Each eligible card exposes
@@ -62,13 +64,16 @@ below the 16:9 artwork. Slow or unavailable detail enrichment does not hide
 the already-safe catalog information, and retry remains available. The
 kid-facing sheet does not render `webpageUrl` or any other external link.
 
-The Explore presentation and navigation stack are entirely Plinx-owned.
-Explore has its own persistent root navigation stack and participates in the
-same main navigation as Home, Library, Search, and Downloads. It is not
-presented as a sheet or compact modal. Explore uses the main coordinator's
-discovery navigation path, which nothing else uses while Seerr is off for
-kids. Give Seerr and Explore separate paths before Seerr is enabled, because
-Seerr routes would otherwise land on the Explore stack.
+The Discover presentation and navigation stack are entirely Plinx-owned.
+Discover (`MainCoordinator.Tab.discover`) has its own root navigation stack and
+participates in the same main navigation as Home, Library, Search, and
+Downloads. It is not presented as a sheet or compact modal. Its stack pushes
+typed `DiscoverRoute`s, one per source: a Youtarr channel is
+`.youtarrChannel(channel, capabilities)` and My Requests is `.asks`, resolved by
+`DiscoverTabContent`; Seerr pages have their own `.seerrTitle` and `.seerrRow`
+routes, which `MainCoordinator.showDiscover(_:)` refuses while Seerr's kid flow
+is off. Discover is mounted only while its tab is on screen, so leaving the tab
+closes its pages, and a change of Youtarr server pops it.
 
 Youtarr does not go through `MediaServices`, so the
 [content boundary](strimr-integration.md#outside-the-boundary) lists it with

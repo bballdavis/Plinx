@@ -78,9 +78,10 @@ enum HomeHeroSource: String, Codable, CaseIterable, Hashable {
     }
 }
 
+/// The tab Plinx opens on. Upstream's Seerr `discover` value is gone: a persisted `discover` no longer decodes, so it
+/// falls back to Home (`InterfaceSettings.init(from:)`).
 enum StartupScreen: String, Codable, CaseIterable, Hashable {
     case home
-    case discover
     case search
     case downloads
     case libraries
@@ -99,8 +100,6 @@ enum StartupScreen: String, Codable, CaseIterable, Hashable {
         switch self {
         case .home:
             String(localized: "tabs.home")
-        case .discover:
-            String(localized: "tabs.discover")
         case .search:
             String(localized: "tabs.search")
         case .downloads:

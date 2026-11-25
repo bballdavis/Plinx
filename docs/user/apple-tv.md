@@ -15,7 +15,7 @@ child.
 | Browse, search, and play approved Plex or Jellyfin media | Yes | Yes |
 | Parent gate, rating limits, and library visibility | Yes | Yes |
 | Parent server management (Settings > Manage) | Yes, without Edit Metadata | Yes |
-| Optional parent-configured Youtarr Explore | Yes | Yes |
+| Optional parent-configured Youtarr videos in Discover | Yes | Yes |
 | Download and offline playback | No | Yes |
 
 Youtarr remains optional and parent-configured. Apple TV never opens external
@@ -73,7 +73,7 @@ network, the card asks you to connect first.
 
 The card does not appear while Plinx is still connecting. Once shown, it
 stays while **Try Again** runs, and the button keeps its focus, so you can
-press it again when the retry ends. The Plinx header, Settings, and Explore
+press it again when the retry ends. The Plinx header, Settings, and Discover
 (when a parent set up Youtarr) stay available while it is shown.
 
 ## Troubleshooting

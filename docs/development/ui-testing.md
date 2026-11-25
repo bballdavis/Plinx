@@ -206,7 +206,7 @@ capture when the simulator is otherwise ready.
 ### tvOS focus rules
 
 - one persistent shell owns the Plinx lockup, Home, Search, Library, optional
-  Explore, and Settings; child screens must not add a second root picker
+  Discover, and Settings; child screens must not add a second root picker
 - the tvOS shell is a top-layer overlay, not a layout row or full-width material
   band; each screen keeps its background full-bleed and gives only foreground
   controls enough initial top clearance
@@ -225,7 +225,7 @@ capture when the simulator is otherwise ready.
   and Download is never exposed in the tvOS sheet
 - keep retry and refresh affordances focusable when they are part of the recovery path
 - verify the default focus path for any screen that has a single primary action
-- on Home, Search, Library, and Explore, pressing up from the first local region
+- on Home, Search, Library, and Discover, pressing up from the first local region
   returns focus to that screen's selected header item instead of always jumping
   to Home
 - moving left or right in the header changes live focus only; it does not change
@@ -254,7 +254,7 @@ capture when the simulator is otherwise ready.
   Menu in the sidebar closes and immediately relocks Settings
 - Settings has no tvOS X control. Moving up from the first sidebar row
   reaches the selected Settings header action; moving down returns to the
-  selected sidebar row. Selecting Home, Library, Search, or Explore closes
+  selected sidebar row. Selecting Home, Library, Search, or Discover closes
   and relocks Settings and restores that destination's saved stack/focus
   without resetting it
 - a Settings control joins the detail column's focus through
@@ -292,7 +292,7 @@ its actions and Empty Trash's PIN digit pad (`ManageTVUITests`), Youtarr dark
 single-surface entry focus reached through Requests, the rating chooser page, playback preparation, profile/PIN focus surfaces, player controls,
 Plex-card long-press quick actions, and localized library loading copy. Search keyboard/results beyond the field
 handoff, Settings reordering,
-optional Explore states, and playback buffering/failure/exit remain required
+optional Discover states, and playback buffering/failure/exit remain required
 parts of the manual release-candidate navigation matrix until deterministic
 fixtures are added for those flows.
 

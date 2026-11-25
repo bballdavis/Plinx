@@ -3,20 +3,22 @@ import PlinxUI
 
 @MainActor
 struct SeerrDiscoverView: View {
-    @EnvironmentObject private var coordinator: MainCoordinator
     @Environment(\.scenePhase) private var scenePhase
     @Environment(SettingsManager.self) private var settingsManager
     @Environment(SeerrFocusModel.self) private var focusModel
     @Environment(SeerrStore.self) private var seerrStore
     @State var viewModel: SeerrDiscoverViewModel
     let onSelectMedia: (SeerrMedia) -> Void
+    let onShowRequests: () -> Void
 
     init(
         viewModel: SeerrDiscoverViewModel,
         onSelectMedia: @escaping (SeerrMedia) -> Void = { _ in },
+        onShowRequests: @escaping () -> Void = {},
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onSelectMedia = onSelectMedia
+        self.onShowRequests = onShowRequests
     }
 
     var body: some View {
@@ -74,7 +76,7 @@ struct SeerrDiscoverView: View {
             .buttonStyle(.plinx(.primary, width: .fit))
 
             Button {
-                coordinator.showSeerrRequests()
+                onShowRequests()
             } label: {
                 Label(
                     viewModel.requestsBadgeCount > 0

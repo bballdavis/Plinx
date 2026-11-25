@@ -29,7 +29,7 @@ struct MainCoordinatorTests {
         let coordinator = coordinator(startupScreen: .liveTV)
         #expect(coordinator.tab == .home)
 
-        coordinator.openPendingStartupTab(.seerrDiscover)
+        coordinator.openPendingStartupTab(.discover)
         #expect(coordinator.tab == .home)
 
         coordinator.openPendingStartupTab(.liveTV)
@@ -37,21 +37,21 @@ struct MainCoordinatorTests {
     }
 
     @Test func `does not switch tabs once the user has picked one`() {
-        let coordinator = coordinator(startupScreen: .discover)
+        let coordinator = coordinator(startupScreen: .liveTV)
 
         coordinator.tab = .search
         coordinator.tab = .home
-        coordinator.openPendingStartupTab(.seerrDiscover)
+        coordinator.openPendingStartupTab(.liveTV)
 
         #expect(coordinator.tab == .home)
     }
 
     @Test func `does not switch tabs once the user has browsed Home`() {
-        let coordinator = coordinator(startupScreen: .discover)
+        let coordinator = coordinator(startupScreen: .liveTV)
 
         coordinator.homePath.append("detail")
         coordinator.homePath = NavigationPath()
-        coordinator.openPendingStartupTab(.seerrDiscover)
+        coordinator.openPendingStartupTab(.liveTV)
 
         #expect(coordinator.tab == .home)
     }
@@ -74,14 +74,108 @@ struct MainCoordinatorTests {
         #expect(coordinator.tab == .home)
     }
 
+    // MARK: Discover
+
+    private let youtarrChannel = YoutarrChannel(
+        id: 4,
+        channelId: "UC-builders",
+        title: "Curious Builders",
+        descriptionSummary: nil,
+        thumbnailUrl: nil,
+        subfolder: nil,
+        videoCount: 3,
+        downloadedCount: 1,
+        lastFetchedAt: nil,
+    )
+
+    private var youtarrCapabilities: YoutarrCapabilities {
+        YoutarrCapabilities(
+            apiVersion: "1",
+            serverVersion: nil,
+            role: .request,
+            scopes: [.catalogRead],
+            policy: .init(
+                autoApproveVideoRequests: false,
+                autoApproveChannelRequests: false,
+                autoApproveDeleteRequests: false,
+                maxRatingLevel: nil,
+                allowUnrated: false,
+                allowedMediaTypes: [],
+            ),
+            features: .init(
+                catalog: true,
+                requests: true,
+                channelRequests: false,
+                deleteRequests: false,
+                recommendations: false,
+                authenticatedAssets: false,
+            ),
+        )
+    }
+
+    @Test func `pushes Youtarr pages on Discover's own stack`() {
+        let coordinator = coordinator(startupScreen: .home)
+        coordinator.tab = .discover
+
+        coordinator.showDiscover(.youtarrChannel(youtarrChannel, youtarrCapabilities))
+        coordinator.showDiscover(.asks)
+
+        #expect(coordinator.discoverPath.count == 2)
+        #expect(coordinator.homePath.isEmpty)
+    }
+
+    @Test func `pushes no Discover page from another tab`() {
+        let coordinator = coordinator(startupScreen: .home)
+
+        coordinator.showDiscover(.asks)
+
+        #expect(coordinator.discoverPath.isEmpty)
+        #expect(coordinator.homePath.isEmpty)
+    }
+
+    @Test func `opens no Seerr page while Seerr's kid flow is off`() {
+        let coordinator = coordinator(startupScreen: .home)
+        coordinator.tab = .discover
+
+        coordinator.showDiscover(.seerrTitle(.movie(42)))
+        coordinator.showDiscover(.seerrRow(.popularMovies))
+
+        #expect(!DiscoverRoute.allowsSeerr)
+        #expect(coordinator.discoverPath.isEmpty)
+        #expect(DiscoverRoute.seerrTitle(.movie(42)).isSeerr)
+        #expect(!DiscoverRoute.youtarrChannel(youtarrChannel, youtarrCapabilities).isSeerr)
+    }
+
+    @Test func `opens a library title from Discover on Discover's stack`() throws {
+        let coordinator = coordinator(startupScreen: .home)
+        coordinator.tab = .discover
+        let server = ServerIdentity(provider: .plex, id: "server-1")
+        let media = try #require(PlayableMediaItem(mediaItem: MediaItem.make(id: "1", server: server, type: .movie)))
+
+        coordinator.showMediaDetail(media)
+
+        #expect(coordinator.discoverPath.count == 1)
+        #expect(coordinator.homePath.isEmpty)
+    }
+
+    @Test func `pops Discover with every other tab`() {
+        let coordinator = coordinator(startupScreen: .home)
+        coordinator.tab = .discover
+        coordinator.showDiscover(.asks)
+
+        coordinator.resetAllToRoot()
+
+        #expect(coordinator.discoverPath.isEmpty)
+    }
+
     // MARK: More tab
 
     private let compactLayout = MainTabLayout(
-        tabs: [.home, .seerrDiscover, .downloads, .library, .liveTV],
+        tabs: [.home, .discover, .downloads, .library, .liveTV],
         isCompact: true,
     )
     private let regularLayout = MainTabLayout(
-        tabs: [.home, .seerrDiscover, .downloads, .library, .liveTV],
+        tabs: [.home, .discover, .downloads, .library, .liveTV],
         isCompact: false,
     )
     private let library = Library(
@@ -189,7 +283,7 @@ struct MainCoordinatorTests {
     @Test func `closes a tab removed from More`() {
         let coordinator = coordinator(startupScreen: .home)
         coordinator.updateTabLayout(MainTabLayout(
-            tabs: [.home, .seerrDiscover, .downloads, .library, .liveTV, .favorites],
+            tabs: [.home, .discover, .downloads, .library, .liveTV, .favorites],
             isCompact: true,
         ))
         coordinator.tab = .favorites

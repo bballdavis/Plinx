@@ -10,7 +10,6 @@ struct YoutarrExploreView: View {
     @State private var quickActionVideo: YoutarrVideo?
     @AppStorage(PlinxChromeButtonSizePreference.storageKey)
     private var chromeButtonSizeRaw = PlinxChromeButtonSizePreference.defaultValue.rawValue
-    private let safetyPolicy: SafetyPolicy
     private let onRequestShellNavigationFocus: () -> Void
     private let contentFocusRequest: Int
     #if os(tvOS)
@@ -32,7 +31,6 @@ struct YoutarrExploreView: View {
                 client: client
             )
         )
-        self.safetyPolicy = safetyPolicy
         self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
         self.contentFocusRequest = contentFocusRequest
     }
@@ -139,16 +137,14 @@ struct YoutarrExploreView: View {
     private var exploreHeader: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                Text("youtarr.explore.title", tableName: "Plinx")
+                Text("discover.title", tableName: "Plinx")
                     .font(.title2.bold())
 
                 Spacer(minLength: 0)
 
                 if let capabilities = viewModel.capabilities,
                    YoutarrRequestCapabilityPolicy.canRead(capabilities) {
-                    NavigationLink {
-                        YoutarrRequestsView(configuration: viewModel.configuration)
-                    } label: {
+                    NavigationLink(value: DiscoverRoute.asks) {
                         PlinxChromeIconLabel(
                             systemImage: "tray.full",
                             sizePreference: chromeButtonSize
@@ -360,17 +356,9 @@ struct YoutarrExploreView: View {
             .padding(.horizontal, 16)
     }
 
+    /// A channel opens as a typed Discover page (`DiscoverRoute.youtarrChannel`), once Youtarr's permissions are read.
     private func channelLink(_ channel: YoutarrChannel) -> some View {
-        NavigationLink {
-            if let capabilities = viewModel.capabilities {
-                YoutarrChannelView(
-                    channel: channel,
-                    configuration: viewModel.configuration,
-                    capabilities: capabilities,
-                    safetyPolicy: safetyPolicy
-                )
-            }
-        } label: {
+        NavigationLink(value: viewModel.capabilities.map { DiscoverRoute.youtarrChannel(channel, $0) }) {
             YoutarrChannelCard(
                 channel: channel,
                 configuration: viewModel.configuration
@@ -428,36 +416,6 @@ struct YoutarrExploreView: View {
         case .unavailable:
             Button("Request Unavailable") {}
                 .disabled(true)
-        }
-    }
-}
-
-/// Owns the root-tab mounting boundary for Explore.
-///
-/// Keeping an inactive Explore view alive behind `opacity(0)` makes SwiftUI's
-/// task cancellation and the app's tab activation lifecycle compete. Mounting
-/// the screen only while its tab is active gives every selection one
-/// deterministic load task and tears it down when the user leaves.
-struct YoutarrExploreTabContent: View {
-    let configuration: YoutarrConfiguration
-    let safetyPolicy: SafetyPolicy
-    let isActive: Bool
-    var client: YoutarrClient?
-    var onRequestShellNavigationFocus: () -> Void = {}
-    var contentFocusRequest: Int = 0
-
-    @ViewBuilder
-    var body: some View {
-        if isActive {
-            YoutarrExploreView(
-                configuration: configuration,
-                safetyPolicy: safetyPolicy,
-                client: client,
-                onRequestShellNavigationFocus: onRequestShellNavigationFocus,
-                contentFocusRequest: contentFocusRequest
-            )
-        } else {
-            Color.clear
         }
     }
 }

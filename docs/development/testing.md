@@ -234,6 +234,13 @@ switching a session logs it out and leaves held services sending nothing.
 Home admin, and a kid with no Home token of their own (or one equal to the
 account token) get no Seerr identity.
 
+The Discover tab pushes typed routes. `MainCoordinatorTests` checks that
+Youtarr pages (`DiscoverRoute.youtarrChannel`, `.asks`) go on Discover's own
+stack and only while Discover is on screen, that a library title opened from
+Discover stays on that stack, that Seerr routes are refused while Seerr's kid
+flow is off, and that `resetAllToRoot()` pops Discover. `AppSettingsTests`
+checks that a saved upstream `discover` startup screen opens Home.
+
 Jellyfin titles carry two ratings. `JellyfinMappingTests` covers how
 `JellyfinContentRating` picks the stricter of `OfficialRating` and
 `CustomRating`, and that every Jellyfin `Fields` list asks for `CustomRating`.
@@ -344,7 +351,8 @@ throwaway fixtures. Run it after changing any of those scripts.
 ./scripts/ui_tests.sh --live
 ```
 
-The Youtarr Explore tab has a required synthetic HTTP integration gate:
+The Discover tab's Youtarr videos have a required synthetic HTTP integration
+gate:
 
 ```bash
 ./scripts/tests/youtarr_synthetic_ui_tests.sh
@@ -524,6 +532,11 @@ Critical user path and rendering checks such as:
   on iPhone and the sidebar on iPad); and Youtarr's Remove
   and the per-download delete in Manage Downloads ask first, with Cancel
   keeping the connection or the download
+- the Discover tab in the sample library (`DiscoverTabUITests`): the tab is
+  named Discover, a Youtarr channel opens as a page on Discover's own stack,
+  and leaving the tab closes it; the synthetic Youtarr gate
+  (`YoutarrExploreOfflineUITests`) opens My Requests through the same typed
+  route
 
 ### `PlinxApp/UnitTestsTV/`
 
@@ -638,7 +651,7 @@ unaffected.
 For iPhone Duo layout changes, check both Closed and Open in Device Hub, then
 open and close the device during playback. Confirm the video resizes without
 restarting, the timeline and Back/Settings controls remain visible, and exiting
-playback restores the browse navigation. Check Home, Library, and Explore for
+playback restores the browse navigation. Check Home, Library, and Discover for
 continuous ambient backgrounds underneath the side status area. Repeat the
 player check on a conventional iPhone in portrait and landscape and on iPad.
 

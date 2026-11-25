@@ -16,7 +16,9 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
         case favorites
         case liveTV
         case more
-        case seerrDiscover
+        /// Plinx's Discover tab: Youtarr videos today, Seerr titles once its kid flow ships. Its stack pushes
+        /// `DiscoverRoute`s, and `Route`s for library titles.
+        case discover
         case libraryDetail(LibraryIdentity)
     }
 
@@ -69,11 +71,11 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
     @Published var favoritesPath = NavigationPath()
     @Published var liveTVPath = NavigationPath()
     @Published var morePath = NavigationPath()
-    @Published var seerrDiscoverPath = NavigationPath()
+    @Published var discoverPath = NavigationPath()
     @Published private var libraryDetailPaths: [LibraryIdentity: NavigationPath] = [:]
     private var mediaRouteEntries: [Tab: [MediaRouteEntry]] = [:]
-    /// Discover and Live TV only appear once Seerr and the servers have answered, so they are opened when they show
-    /// up, unless the user has picked another tab meanwhile.
+    /// Live TV only appears once the servers have answered, so it is opened when it shows up, unless the user has
+    /// picked another tab meanwhile.
     private var pendingStartupTab: Tab?
     private var overflowTabs: [Tab] = []
     /// The overflow tab at the bottom of `morePath`, since a `NavigationPath` cannot be read back.
@@ -101,10 +103,6 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
                     tab = .downloads
                 }
             #endif
-        case .discover:
-            if interface.displaySeerrDiscoverTab {
-                pendingStartupTab = .seerrDiscover
-            }
         case .liveTV:
             if interface.displayLiveTVTab {
                 pendingStartupTab = .liveTV
@@ -189,8 +187,8 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
                     self.liveTVPath
                 case .more:
                     self.morePath
-                case .seerrDiscover:
-                    self.seerrDiscoverPath
+                case .discover:
+                    self.discoverPath
                 case let .libraryDetail(libraryId):
                     self.libraryDetailPaths[libraryId] ?? NavigationPath()
                 }
@@ -211,8 +209,8 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
                     self.liveTVPath = newValue
                 case .more:
                     self.morePath = newValue
-                case .seerrDiscover:
-                    self.seerrDiscoverPath = newValue
+                case .discover:
+                    self.discoverPath = newValue
                 case let .libraryDetail(libraryId):
                     self.libraryDetailPaths[libraryId] = newValue
                 }
@@ -245,8 +243,9 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
         case .more:
             morePath.append(route)
             recordMediaRoute(media, depth: morePath.count, tab: tab)
-        case .seerrDiscover:
-            break
+        case .discover:
+            discoverPath.append(route)
+            recordMediaRoute(media, depth: discoverPath.count, tab: tab)
         case let .libraryDetail(libraryId):
             var path = libraryDetailPaths[libraryId] ?? NavigationPath()
             path.append(route)
@@ -279,8 +278,8 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
             pop(path: &liveTVPath, to: destinationDepth, tab: tab)
         case .more:
             pop(path: &morePath, to: destinationDepth, tab: tab)
-        case .seerrDiscover:
-            break
+        case .discover:
+            pop(path: &discoverPath, to: destinationDepth, tab: tab)
         case let .libraryDetail(libraryId):
             var path = libraryDetailPaths[libraryId] ?? NavigationPath()
             pop(path: &path, to: destinationDepth, tab: tab)
@@ -341,8 +340,8 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
             liveTVPath.append(route)
         case .more:
             morePath.append(route)
-        case .seerrDiscover:
-            break
+        case .discover:
+            discoverPath.append(route)
         case let .libraryDetail(libraryId):
             var path = libraryDetailPaths[libraryId] ?? NavigationPath()
             path.append(route)
@@ -368,8 +367,8 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
             liveTVPath.append(route)
         case .more:
             morePath.append(route)
-        case .seerrDiscover:
-            break
+        case .discover:
+            discoverPath.append(route)
         case let .libraryDetail(libraryId):
             var path = libraryDetailPaths[libraryId] ?? NavigationPath()
             path.append(route)
@@ -395,8 +394,8 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
             liveTVPath.append(route)
         case .more:
             morePath.append(route)
-        case .seerrDiscover:
-            break
+        case .discover:
+            discoverPath.append(route)
         case let .libraryDetail(libraryId):
             var path = libraryDetailPaths[libraryId] ?? NavigationPath()
             path.append(route)
@@ -416,7 +415,9 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
             libraryPath.append(route)
         case .more:
             morePath.append(route)
-        case .favorites, .liveTV, .seerrDiscover, .downloads:
+        case .discover:
+            discoverPath.append(route)
+        case .favorites, .liveTV, .downloads:
             break
         case let .libraryDetail(libraryId):
             var path = libraryDetailPaths[libraryId] ?? NavigationPath()
@@ -425,20 +426,12 @@ final class MainCoordinator: ObservableObject, PlaybackPresenting {
         }
     }
 
-    func showSeerrRequests() {
-        guard tab == .seerrDiscover else { return }
-        seerrDiscoverPath.append(SeerrRequestsRoute())
-    }
-
-    func showSeerrMediaDetail(_ media: SeerrMedia) {
-        switch tab {
-        case .seerrDiscover:
-            seerrDiscoverPath.append(media)
-        case .home, .search, .downloads, .library, .favorites, .liveTV, .more:
-            break
-        case .libraryDetail:
-            break
-        }
+    /// Pushes a Discover page, only while Discover is the tab on screen. A Seerr route is refused while Seerr's kid
+    /// flow is off (`DiscoverRoute.allowsSeerr`), so no Seerr page can open for a child.
+    func showDiscover(_ route: DiscoverRoute) {
+        guard tab == .discover else { return }
+        guard !route.isSeerr || DiscoverRoute.allowsSeerr else { return }
+        discoverPath.append(route)
     }
 
     func showPlayer(

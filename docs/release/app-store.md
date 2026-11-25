@@ -117,7 +117,7 @@ exists and is removed, token included, when the reviewer leaves it or at the
 next launch. plex.tv requests carrying that token are answered on the device
 and never leave it.
 
-Explore uses a bundled fictional Youtarr catalog and an in-memory request
+The Discover tab uses a bundled fictional Youtarr catalog and an in-memory request
 queue. Sending a sample request records it as pending in the demo; it never
 requests or downloads an external video. The sample queue resets on demo
 entry. Profile switching is unavailable for the synthetic profile; normal Plex
@@ -154,7 +154,7 @@ connection is required:
 5. Download a movie or episode while the app is open. Open Downloads and play
    it. You can disconnect Internet access; the demo needs no external service.
    Delete the sample through Downloads when finished.
-6. Explore contains a fictional Youtarr catalog. Submit a sample video request
+6. Discover contains a fictional Youtarr catalog. Submit a sample video request
    and inspect its pending state in request history. No external media is fetched.
 7. Sign out through Settings to leave the demo. Re-entering resets demo settings
    and PIN; existing demo downloads remain accessible after re-entry.

@@ -65,7 +65,7 @@ On Apple TV, choose Plex, then select **Explore the Demo Library** on the
 sign-in screen. The sample library is offered only while no account is set
 up.
 The sample library includes movies, episodes, collections, playlists, and a
-sample Explore catalog. Its original 90-second videos support playback,
+sample Youtarr catalog in Discover. Its original 90-second videos support playback,
 seeking, audio tracks, captions, and downloads without an external server.
 Sample requests stay in the demo and do not request external videos.
 

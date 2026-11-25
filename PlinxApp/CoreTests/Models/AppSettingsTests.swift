@@ -85,6 +85,8 @@ struct AppSettingsTests {
         #expect(try decode(#"{"interface":{}}"#).interface.startupScreen == .home)
         #expect(try decode(#"{"interface":{"startupScreen":"x"}}"#).interface.startupScreen == .home)
         #expect(try decode(#"{"interface":{"startupScreen":"liveTV"}}"#).interface.startupScreen == .liveTV)
+        // Upstream's Seerr startup screen is gone: a saved `discover` opens Home.
+        #expect(try decode(#"{"interface":{"startupScreen":"discover"}}"#).interface.startupScreen == .home)
     }
 
     @Test func `corrupt library browse preferences keep other settings`() throws {

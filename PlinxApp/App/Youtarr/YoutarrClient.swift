@@ -1,6 +1,6 @@
 import Foundation
 
-enum YoutarrRole: Equatable {
+enum YoutarrRole: Hashable {
     case view
     case request
     case delete
@@ -33,7 +33,7 @@ extension YoutarrRole: Codable {
     }
 }
 
-enum YoutarrScope: Equatable {
+enum YoutarrScope: Hashable {
     case catalogRead
     case requestsRead
     case videoRequest
@@ -73,7 +73,7 @@ extension YoutarrScope: Codable {
     }
 }
 
-struct YoutarrCapabilities: Codable, Equatable {
+struct YoutarrCapabilities: Codable, Hashable {
     let apiVersion: String
     let serverVersion: String?
     let role: YoutarrRole
@@ -81,7 +81,7 @@ struct YoutarrCapabilities: Codable, Equatable {
     let policy: Policy
     let features: Features
 
-    struct Policy: Codable, Equatable {
+    struct Policy: Codable, Hashable {
         let autoApproveVideoRequests: Bool
         let autoApproveChannelRequests: Bool
         let autoApproveDeleteRequests: Bool
@@ -90,7 +90,7 @@ struct YoutarrCapabilities: Codable, Equatable {
         let allowedMediaTypes: [String]
     }
 
-    struct Features: Codable, Equatable {
+    struct Features: Codable, Hashable {
         let catalog: Bool
         let requests: Bool
         let channelRequests: Bool
@@ -132,7 +132,7 @@ struct YoutarrErrorEnvelope: Codable, Equatable, Sendable {
     let error: Payload
 }
 
-struct YoutarrChannel: Codable, Equatable, Identifiable, Sendable {
+struct YoutarrChannel: Codable, Hashable, Identifiable, Sendable {
     let id: Int
     let channelId: String
     let title: String

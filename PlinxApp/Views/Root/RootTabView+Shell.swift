@@ -66,7 +66,7 @@ extension RootTabView {
             tabStack(for: .more)
             if !showsOfflineDownloadsRoot {
                 tabStack(for: .library)
-                tabStack(for: .seerrDiscover)
+                tabStack(for: .discover)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -310,26 +310,30 @@ extension RootTabView {
             .allowsHitTesting(activeRootTab == .more)
             .accessibilityHidden(activeRootTab != .more)
 
-        case .seerrDiscover:
+        case .discover:
             if let configuration = youtarrExploreConfiguration {
                 NavigationStack(
-                    path: mainCoordinator.pathBinding(for: .seerrDiscover)
+                    path: mainCoordinator.pathBinding(for: .discover)
                 ) {
-                    YoutarrExploreTabContent(
-                        configuration: configuration,
+                    DiscoverTabContent(
+                        youtarrConfiguration: configuration,
                         safetyPolicy: safetyPolicy,
-                        isActive: activeRootTab == .seerrDiscover,
+                        isActive: activeRootTab == .discover,
                         onRequestShellNavigationFocus: {
                             requestHeaderFocus()
                         },
-                        contentFocusRequest: exploreContentFocusRequest
+                        contentFocusRequest: discoverContentFocusRequest
                     )
                     .background(PlinxAmbientBackground(intensity: .restrained))
+                    // A library title reached from Discover (Watch) opens its library page.
+                    .navigationDestination(for: MainCoordinator.Route.self) { route in
+                        destination(for: route)
+                    }
                 }
                 .id(youtarrStoredBaseURL)
-                .opacity(activeRootTab == .seerrDiscover ? 1 : 0)
-                .allowsHitTesting(activeRootTab == .seerrDiscover)
-                .accessibilityHidden(activeRootTab != .seerrDiscover)
+                .opacity(activeRootTab == .discover ? 1 : 0)
+                .allowsHitTesting(activeRootTab == .discover)
+                .accessibilityHidden(activeRootTab != .discover)
             }
 
         case .libraryDetail, .downloads, .favorites, .liveTV:
@@ -412,7 +416,7 @@ extension RootTabView {
             .search
         case .library, .libraryDetail:
             .library
-        case .more, .seerrDiscover, .downloads, .favorites, .liveTV:
+        case .more, .discover, .downloads, .favorites, .liveTV:
             .other
         }
     }
@@ -453,7 +457,7 @@ extension RootTabView {
         case .settings:
             settingsContentFocusRequest &+= 1
         case .other:
-            exploreContentFocusRequest &+= 1
+            discoverContentFocusRequest &+= 1
         }
         #endif
     }
@@ -568,14 +572,18 @@ extension RootTabView {
         }
         let store = DemoFixtureBootstrap.isActive ? DemoPreferences.youtarrStore : YoutarrConfigurationStore()
         let configuration = try? store.load()
+        // Pages pushed for another Youtarr server never stay on Discover's stack.
+        if configuration?.baseURL != youtarrExploreConfiguration?.baseURL {
+            mainCoordinator.resetToRoot(for: .discover)
+        }
         isYoutarrConfigured = configuration != nil
         youtarrExploreConfiguration = configuration
         if !YoutarrExploreVisibility.shouldShow(
             isEnabled: isYoutarrExploreEnabled,
             isConfigured: isYoutarrConfigured
         ) {
-            if activeRootTab == .seerrDiscover {
-                mainCoordinator.resetToRoot(for: .seerrDiscover)
+            if activeRootTab == .discover {
+                mainCoordinator.resetToRoot(for: .discover)
                 mainCoordinator.tab = .home
             }
         }

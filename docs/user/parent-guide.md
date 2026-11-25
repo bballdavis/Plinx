@@ -68,7 +68,7 @@ which servers it uses), or to the device (the parent PIN).
   this profile uses, adding an account, switching and managing profiles, and
   Log Out.
 - **Requests**: the Youtarr connection. Removing it asks you to confirm
-  first, and turns off Explore.
+  first, and stops showing its videos in Discover.
 - **Manage**: server administration for parents who own or administer a
   server. See [Manage](#manage).
 - **Parental controls**: the parent PIN and, on iPhone and iPad, touch lock.

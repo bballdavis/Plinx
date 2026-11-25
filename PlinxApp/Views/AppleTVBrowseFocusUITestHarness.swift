@@ -308,7 +308,7 @@ struct AppleTVBrowseFocusUITestHarness: View {
             .library
         case .search:
             .search
-        case .more, .seerrDiscover, .downloads, .favorites, .liveTV:
+        case .more, .discover, .downloads, .favorites, .liveTV:
             .other
         }
     }
@@ -444,7 +444,7 @@ private extension MainCoordinator.Tab {
         case .library, .libraryDetail: "library"
         case .search: "search"
         case .more: "more"
-        case .seerrDiscover: "explore"
+        case .discover: "discover"
         case .downloads: "downloads"
         case .favorites: "favorites"
         case .liveTV: "liveTV"
