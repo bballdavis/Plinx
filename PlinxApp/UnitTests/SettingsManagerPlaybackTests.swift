@@ -185,7 +185,9 @@ final class SettingsManagerPlaybackTests: XCTestCase {
         XCTAssertEqual(SettingsManager(userDefaults: defaults).playback.maxVolumePercent, 35)
     }
 
-    func test_disableUnsupportedExternalDiscovery_turnsOffPersistedSeerrTab() {
+    /// Seerr has no app-wide switch: an earlier build's Seerr tab setting is read past, kept nowhere and dropped on the
+    /// next save. Whether a child sees Seerr is decided per profile (`SeerrKidAccess`).
+    func test_earlierSeerrTabSettingIsIgnoredAndDroppedOnSave() throws {
         let stored = """
         {
           "playback": {
@@ -195,41 +197,25 @@ final class SettingsManagerPlaybackTests: XCTestCase {
             "maxVolumePercent": 65
           },
           "interface": {
-            "displaySeerrDiscoverTab": true
+            "displaySeerrDiscoverTab": true,
+            "displayCollections": true
           },
           "downloads": {}
         }
         """
         defaults.set(Data(stored.utf8), forKey: "strimr.settings")
         let settings = SettingsManager(userDefaults: defaults)
+        XCTAssertTrue(settings.interface.displayCollections, "The rest of the stored settings still load")
 
-        XCTAssertTrue(settings.interface.displaySeerrDiscoverTab)
+        PlinxSettingsSanitizer.applyPlinxDefaults(settings, userDefaults: defaults)
+        PlinxSettingsSanitizer.disableUnsupportedFeatures(settings)
+        settings.setDisplayCollections(false)
 
-        PlinxSettingsSanitizer.disableUnsupportedExternalDiscovery(settings, seerrKidRequests: false)
-
-        XCTAssertFalse(settings.interface.displaySeerrDiscoverTab)
-        let reloaded = SettingsManager(userDefaults: defaults)
-        XCTAssertFalse(reloaded.interface.displaySeerrDiscoverTab)
-    }
-
-    /// With the Seerr flag on (the Debug preview), the sanitizer leaves the stored value; a profile still needs a
-    /// working Seerr link (`SeerrKidAccess`).
-    func test_disableUnsupportedExternalDiscovery_leavesSeerrToTheLinkWhileTheFlagIsOn() {
-        let settings = SettingsManager(userDefaults: defaults)
-        settings.setDisplaySeerrDiscoverTab(true)
-
-        PlinxSettingsSanitizer.disableUnsupportedExternalDiscovery(settings, seerrKidRequests: true)
-
-        XCTAssertTrue(settings.interface.displaySeerrDiscoverTab)
-    }
-
-    func test_disableUnsupportedExternalDiscovery_keepsDisabledSetting() {
-        let settings = SettingsManager(userDefaults: defaults)
-        settings.setDisplaySeerrDiscoverTab(false)
-
-        PlinxSettingsSanitizer.disableUnsupportedExternalDiscovery(settings, seerrKidRequests: false)
-
-        XCTAssertFalse(settings.interface.displaySeerrDiscoverTab)
+        let saved = try XCTUnwrap(defaults.data(forKey: "strimr.settings"))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        let interface = try XCTUnwrap(object["interface"] as? [String: Any])
+        XCTAssertNil(interface["displaySeerrDiscoverTab"])
+        XCTAssertEqual(interface["displayCollections"] as? Bool, false)
     }
 
     func test_plinxDefaults_disableCollectionsWhenSettingIsMissing() {

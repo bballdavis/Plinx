@@ -628,7 +628,6 @@ struct InterfaceSettings: Codable, Equatable {
     var displayFavoritesTab = false
     var displayDownloadsTab = false
     var displayLiveTVTab = true
-    var displaySeerrDiscoverTab = true
     var multiServerSearchEnabled: Bool?
     var groupsSearchResults = true
     var spoilerProtection = SpoilerProtectionLevel.off
@@ -676,7 +675,6 @@ struct InterfaceSettings: Codable, Equatable {
         displayFavoritesTab = try container.decodeIfPresent(Bool.self, forKey: .displayFavoritesTab) ?? false
         displayDownloadsTab = try container.decodeIfPresent(Bool.self, forKey: .displayDownloadsTab) ?? false
         displayLiveTVTab = try container.decodeIfPresent(Bool.self, forKey: .displayLiveTVTab) ?? true
-        displaySeerrDiscoverTab = try container.decodeIfPresent(Bool.self, forKey: .displaySeerrDiscoverTab) ?? true
         multiServerSearchEnabled = try container.decodeIfPresent(Bool.self, forKey: .multiServerSearchEnabled)
         groupsSearchResults = try container.decodeIfPresent(Bool.self, forKey: .groupsSearchResults) ?? true
         spoilerProtection = (try? container.decode(SpoilerProtectionLevel.self, forKey: .spoilerProtection)) ?? .off

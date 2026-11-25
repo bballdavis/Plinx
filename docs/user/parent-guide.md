@@ -68,7 +68,8 @@ which servers it uses), or to the device (the parent PIN).
   this profile uses, adding an account, switching and managing profiles, and
   Log Out.
 - **Requests**: the Youtarr connection. Removing it asks you to confirm
-  first, and stops showing its videos in Discover.
+  first, and stops showing its videos in Discover. Test builds also list
+  **Seerr** here; see [Seerr requests](#seerr-requests-test-builds).
 - **Manage**: server administration for parents who own or administer a
   server. See [Manage](#manage).
 - **Parental controls**: the parent PIN and, on iPhone and iPad, touch lock.
@@ -174,17 +175,62 @@ Plinx shows the parental gate when you come back and you start the sign-in
 over. If the sign-in finishes or is cancelled while you are away, the gate
 locks then.
 
+## Seerr requests (test builds)
+
+Released versions of Plinx don't show Seerr to kids yet. Test builds can
+preview it: turn on **Seerr requests (preview)** in Settings › Requests. Kids
+then see movies and shows from your Seerr server in Discover and in Search's
+**Ask a grown-up** section, and can only **Ask a grown-up**. Every request
+waits for you in Seerr, made by the kid's own Seerr user.
+
+Seerr is decided for each profile on its own. A profile sees Seerr only when
+it has a working Seerr link; a kid without one sees nothing from Seerr, even
+when a sibling does. Settings › Requests › Seerr shows each profile's link
+and what its Seerr user may do.
+
+To set Seerr up for kids:
+
+1. **Use Seerr 3.4.0 or later.** Plinx doesn't sign in to older servers.
+2. **Give each kid their own Seerr user.** Plinx signs in to Seerr as the kid,
+   never as you: a kid's own Plex Home user (not an admin), or their own
+   Jellyfin user, approved through Seerr's Quick Connect. If Seerr doesn't
+   know a Plex Home kid yet, turn on new Plex sign-in in Seerr's user
+   settings, or import the user in Seerr.
+3. **Or add a Seerr local user for a kid.** For a kid who can't sign in with
+   their own Plex or Jellyfin user, create a Seerr user for them in Seerr,
+   then enter its email and password under that profile in Settings ›
+   Requests › Seerr. A local user only works after you turn on local
+   (password) sign-in in Seerr's user settings; until then Plinx shows the
+   profile as not signed in.
+4. **Allow only Request.** Give each kid's Seerr user the Request permission
+   (or Request Movies and Request Series) and nothing else. Plinx refuses an
+   Admin user outright, and holds back a user with Manage Requests, Manage
+   Users, Manage Settings, any Auto-Approve or any Auto-Request until you tap
+   **Allow Anyway** for that profile, because their requests could skip you.
+   With Request only, every request waits for your approval.
+5. **Set a request limit** on each kid's Seerr user, for example three movies
+   and one show a week. When a kid reaches it, Plinx tells them to ask again
+   later.
+6. **Turn on image caching** in Seerr's general settings to show posters.
+   Plinx loads posters only through your Seerr server, never from the
+   internet; with image caching off, kids see plain title tiles instead.
+7. **Approve requests in Seerr.** **Approve Requests in Seerr** in Settings ›
+   Requests › Seerr opens Seerr (on Apple TV it shows the address). Kids never
+   see a link to Seerr.
+
+Kids see only titles with a known US rating within your rating limits; Seerr
+titles without a rating never show, even when you allow unrated library
+content. A title your libraries already have shows as **Watch** and opens in
+the library. Seerr keeps each kid's Plex token or Jellyfin session on your own
+Seerr server.
+
 ## Safety boundaries
 
 No external links appear in kid-facing UI. Plinx also keeps parental settings
 separate from the browsing experience and fails closed when content metadata is
-missing or uncertain. Live TV and requests to a Seerr server are not offered.
-Test builds can preview Seerr requests: with the **Seerr requests (preview)**
-switch on and a working Seerr link for the profile, Discover adds movies and
-shows from your Seerr server that pass your rating limits, and a kid can only
-**Ask a grown-up**. The request waits for you in Seerr, under the kid's own
-Seerr user. Posters need Seerr's image caching; without it kids see plain
-title tiles.
+missing or uncertain. Live TV is not offered. Released versions of Plinx don't
+show Seerr to kids yet; test builds can preview it (see
+[Seerr requests](#seerr-requests-test-builds)).
 
 Some actions change the family's server or account, so Plinx shows them only
 while the parental gate is unlocked: adding to a playlist and renaming or

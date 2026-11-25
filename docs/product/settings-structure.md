@@ -528,7 +528,7 @@ lists them so nobody restores them by accident.
 | Skip commercials | Hidden | Only applies to DVR and Live TV |
 | Automatic subtitle search | Hidden, pinned off (`PlinxSettingsSanitizer.swift:46-49`) | Server write; parent-only |
 | Home hero, trending in hero | Hidden, pinned off (`PlinxSettingsSanitizer.swift:43-45`) | Not a Plinx Home element |
-| Seerr Discover tab | Hidden, pinned off while `PlinxFeatureFlags.seerrKidRequests` is off (`PlinxSettingsSanitizer`) | Until the Seerr kid flow ships |
+| Seerr Discover tab | Removed: no setting. Seerr shows per profile, only while `PlinxFeatureFlags.seerrKidRequests` is on and the profile has a working Seerr link (`SeerrKidAccess`) | Until the Seerr kid flow ships |
 | Upstream interface settings (poster size, tab bar placement, startup screen, title logo, card labels, watch badges, continue watching action, merge Next Up, spoiler protection, episode artwork, default library layout, Playlists, Favorites and Downloads tabs, multi-server search, grouped results, upstream Home rows and navigation libraries) | Stored, no UI (`AppSettings.swift:616-655`) | Plinx owns Home, Library and navigation; these do not drive Plinx screens |
 | Center click action, clock, info when paused, generate missing scrub thumbnails | Stored, no UI (`AppSettings.swift:410-447`) | Plinx player chrome decides these |
 | Account language preferences (audio language, subtitle language and mode) | `AccountPreferencesViewModel` with no view | Per-account server write; see [decision 9](#9-account-language-preferences) |

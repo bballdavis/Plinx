@@ -163,7 +163,9 @@ Every title a family sees passes one boundary in `Core/Safety`.
   show Seerr only while `PlinxFeatureFlags.seerrKidRequests` is on (`false`
   in Release, off by default in Debug) and the profile has a working Seerr
   link (`SeerrKidAccess`); otherwise `DiscoverSeerr` starts no session and
-  holds nothing. Upstream's Seerr discover, search, detail, request-sheet and
+  holds nothing. That is the whole gate: `PlinxSettingsSanitizer` has no Seerr
+  switch, and the upstream "Seerr discover tab" setting is gone, so each
+  profile is judged on its own link when it becomes active. Upstream's Seerr discover, search, detail, request-sheet and
   request-management screens, their view models, the repositories built on
   a bare `URLSession`, and the direct TMDB image service are deleted; every
   Seerr client is built on a `SeerrConnection`. Parent settings start check sessions
@@ -495,7 +497,7 @@ into a screen without that work and a privacy and safety review.
 
 | Area | Where | Why it is inert | Kept for |
 |---|---|---|---|
-| Seerr kid flow | `SeerrProfileSession`, `SeerrSessions`, `SeerrConnection`, `SeerrCatalogService`, `SeerrCatalogRepository`, `SafeSeerrCatalogService`, `SeerrServices`, `SeerrCertificationStore`, `DiscoverSeerr` and the kid screens in `Views/Discover/` and `Views/Requests/` | Built and covered by `SafeMediaServicesTests`, `SeerrProfileSessionTests`, `KidDiscoverTests` and `SeerrDiscoverUITests`. `DiscoverSeerr` calls `SessionManager.seerrSession(baseURL:)` only while `PlinxFeatureFlags.seerrKidRequests` is on, which Release builds never are | Turning Seerr on in Release once the owner tests it on a live Seerr 3.4 or later server ([fork plan](../maintenance/strimr-hard-fork-plan.md), "Turning Seerr on") |
+| Seerr kid flow | `SeerrProfileSession`, `SeerrSessions`, `SeerrConnection`, `SeerrCatalogService`, `SeerrCatalogRepository`, `SafeSeerrCatalogService`, `SeerrServices`, `SeerrCertificationStore`, `DiscoverSeerr` and the kid screens in `Views/Discover/` and `Views/Requests/` | Built and covered by `SafeMediaServicesTests`, `SeerrProfileSessionTests`, `KidDiscoverTests`, `UnifiedSearchTests`, `SeerrDiscoverUITests` and `UnifiedSearchUITests`. `DiscoverSeerr` calls `SessionManager.seerrSession(baseURL:)` only while `PlinxFeatureFlags.seerrKidRequests` is on, which Release builds never are, and keeps the profile's services only with a working link of its own (`SeerrKidAccess`) | Turning Seerr on in Release once the owner tests it on a live Seerr 3.4 or later server ([fork plan](../maintenance/strimr-hard-fork-plan.md), "Turning Seerr on") |
 | Live TV and DVR | `Core/Features/LiveTV` and each provider's Live TV service | `SafeMediaServices` replaces every provider's `liveTV` with `DisabledLiveTVService`, which is never available, so these screens can't load a channel. The player presentation also closes a Live TV presentation | A parent-approved channel allowlist. Program and channel models carry no rating, so per-item filtering can't fail closed |
 
 ### Sample library and screenshots

@@ -250,9 +250,11 @@ user (linked, blocked by auto-approve, the owner blocked outright, no
 identity, a local user while password sign-in is off), signs in only
 profiles with a usable sign-in, logs every check out, never touches the
 active session, and applies and withdraws Allow anyway (never for an
-administrator). `SettingsManagerPlaybackTests` checks that the sanitizer
-turns the Seerr tab off only while the flag is off, and `SettingsSectionTests`
-that Release lists no Seerr in Requests.
+administrator). `SeerrParentSettingsTests` also checks that kid access is
+decided per profile, on that profile's own link; `SettingsManagerPlaybackTests`
+that an earlier build's Seerr tab setting is ignored and dropped on the next
+save (the sanitizer has no Seerr switch); and `SettingsSectionTests` that
+Release lists no Seerr in Requests.
 
 The Discover tab pushes typed routes. `MainCoordinatorTests` checks that
 Youtarr pages (`DiscoverRoute.youtarrChannel`, `.asks`) go on Discover's own

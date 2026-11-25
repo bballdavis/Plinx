@@ -7,15 +7,15 @@ import SwiftUI
 // The family's Seerr address, what Seerr's settings mean for kids, each
 // profile's link and permissions, request limits, Seerr local users, and the
 // one link to Seerr's request approvals. Nothing here is kid-facing: kids reach
-// Seerr only through Discover, and only while `PlinxFeatureFlags.seerrKidRequests`
-// is on and their profile has a working link.
+// Seerr only through Discover and Search, and only while
+// `PlinxFeatureFlags.seerrKidRequests` is on and their own profile has a
+// working link (`SeerrKidAccess`): the gate is per profile.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// The Seerr group of Settings › Requests: the link to the Seerr page and, in Debug builds, the preview switch.
 struct SeerrRequestsSettingsSection: View {
     @Environment(SeerrStore.self) private var seerrStore
     @Environment(SessionManager.self) private var sessionManager
-    @Environment(SettingsManager.self) private var settingsManager
     @AppStorage(PlinxFeatureFlags.seerrPreviewKey, store: .standard) private var isPreviewOn = false
 
     var body: some View {
@@ -43,8 +43,8 @@ struct SeerrRequestsSettingsSection: View {
         }
         .onChange(of: isPreviewOn) { _, isOn in
             guard !isOn else { return }
-            // Kid Seerr is off again: the sanitizer turns the stored switch off and the active profile's session ends.
-            PlinxSettingsSanitizer.disableUnsupportedExternalDiscovery(settingsManager)
+            // Kid Seerr is off again: the active profile's session ends now; Discover and Search drop Seerr when
+            // Settings closes.
             sessionManager.seerr.endCurrent()
         }
     }

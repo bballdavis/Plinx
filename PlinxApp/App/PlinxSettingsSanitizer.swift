@@ -12,25 +12,18 @@ enum PlinxSettingsSanitizer {
         settingsManager.setDisplayCollections(false)
     }
 
-    /// Everything Plinx does not ship to kids yet: Seerr discovery, Live TV,
-    /// and the absorbed settings Plinx hides from its settings screens.
+    /// Everything Plinx does not ship to kids: Live TV and the absorbed
+    /// settings Plinx hides from its settings screens.
+    ///
+    /// Seerr has no switch here. Whether a child sees Seerr is decided per
+    /// profile when it becomes active (`DiscoverSeerr`, `SeerrKidAccess`): only
+    /// while `PlinxFeatureFlags.seerrKidRequests` is on (a compile-time `false`
+    /// in Release until Seerr ships there) and the profile has a working Seerr
+    /// link of its own, Seerr 3.4.0 or later and a permission review that
+    /// passed.
     static func disableUnsupportedFeatures(_ settingsManager: SettingsManager) {
-        disableUnsupportedExternalDiscovery(settingsManager)
         disableLiveTV(settingsManager)
         resetHiddenSettings(settingsManager)
-    }
-
-    /// Kid Seerr stays off whenever `PlinxFeatureFlags.seerrKidRequests` is
-    /// off: always in Release until Seerr ships there, and in Debug unless a
-    /// parent turned on the "Seerr requests (preview)" switch. With the flag
-    /// on, a profile still sees Seerr only through a working link
-    /// (`SeerrKidAccess`).
-    static func disableUnsupportedExternalDiscovery(
-        _ settingsManager: SettingsManager,
-        seerrKidRequests: Bool = PlinxFeatureFlags.seerrKidRequests
-    ) {
-        guard !seerrKidRequests, settingsManager.interface.displaySeerrDiscoverTab else { return }
-        settingsManager.setDisplaySeerrDiscoverTab(false)
     }
 
     /// Live TV programs and channels carry no rating, so per-item filtering

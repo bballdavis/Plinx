@@ -96,8 +96,10 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   the clients built on a bare `URLSession` are deleted, and the Home hero's
   trending reads the safe catalog. Unified search is built (step 6): the
   Search tab shows Watch now, Ask a grown-up and Videos, and a title the
-  library has shows under Watch now only (`UnifiedSearchUITests`). Live
-  verification remains. Seerr stays off for kids until the owner tests the flow on a live
+  library has shows under Watch now only (`UnifiedSearchUITests`). Per-profile
+  gating is built (step 7): the sanitizer's Seerr switch and the upstream
+  Seerr tab setting are gone, and each profile is judged on its own link
+  (`SeerrKidAccess`). Live verification remains (step 8). Seerr stays off for kids until the owner tests the flow on a live
   Seerr 3.4 or later server; see [Turning Seerr on](#turning-seerr-on).
 - **Jellyfin (P4).** End-to-end kid flow and live parity on a Jellyfin server.
   Seasons and episodes now must pass on their own rating and their series'
@@ -566,7 +568,7 @@ The durations are estimates, not commitments.
 | P2 | Safety boundary, rating normalization, Seerr protocol, launcher coverage | Conformance test passes; live parity tests pass on Plex | 1–2 weeks | Done, Seerr protocol included; parity runs pending |
 | P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; UI and focus test runs pending |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
-| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split, parent settings, kid Discover and unified search built; live verification open. Seerr is off for kids (`PlinxFeatureFlags.seerrKidRequests`) |
+| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split, parent settings, kid Discover, unified search and per-profile gating built; live verification open. Seerr is off for kids (`PlinxFeatureFlags.seerrKidRequests`) |
 | P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone and iPad UI tests pass; Apple TV Remote tests compiled but not run |
 | P7 | Shrink pass | Items above closed or ticketed | ~1 week, then ongoing | Partly; see Status |
 | P8 | Live TV allowlist, filtered Top Shelf, in-app approvals | Separate privacy and safety review | Later | Later |

@@ -56,10 +56,10 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   `false` in Release. In Debug builds it follows the parent-gated **Seerr
   requests (preview)** switch in Settings › Requests, off by default, or
   `PLINX_SEERR_KID_REQUESTS=1` with `--ui-testing` (the UI-test fixture and
-  live test). While it is off, `PlinxSettingsSanitizer` keeps the Seerr tab
-  off and Discover refuses Seerr routes. Even with it on, a profile sees Seerr
-  only with a working link: its own identity or a parent's local user, Seerr
-  3.4.0 or later, and a permission review that passed (`SeerrKidAccess`).
+  live test). While it is off, Discover and Search start no Seerr session and
+  refuse Seerr routes. Even with it on, a profile sees Seerr only with a
+  working link: its own identity or a parent's local user, Seerr 3.4.0 or
+  later, and a permission review that passed (`SeerrKidAccess`).
 - **Step 5, kid Discover: built.** `DiscoverSeerr` (`Views/Discover/`), owned
   by `RootTabView` for each profile activation, signs the profile in through
   `SessionManager.seerrSession(baseURL:)` only while the flag is on, keeps its
@@ -107,7 +107,16 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   (`UnifiedSearchSections`). A Seerr card opens its title page on the Search
   tab's own stack (`DiscoverRoute.opensFromSearch`); a video opens Video
   Details. With the library alone, Search is the one result list it was.
-- Steps 7 and 8 are not built here.
+- **Step 7, per-profile gating: built.** `PlinxSettingsSanitizer` has no
+  Seerr switch any more, and the upstream `displaySeerrDiscoverTab` setting
+  it pinned off is deleted (an earlier build's value is ignored and dropped on
+  the next save). Each profile is judged on its own link when it becomes
+  active (`DiscoverSeerr.refresh`, `SeerrKidAccess`), so one kid can have
+  Seerr while a sibling without a working link has none. The flag still
+  decides first: Release stays off until `seerrKidRequestsInRelease` is set
+  (fork plan, "Turning Seerr on"). The parent guide explains how to set Seerr
+  up for kids.
+- Step 8, live verification on the owner's server, is not done.
 
 Choices the implementation made where this page left room:
 

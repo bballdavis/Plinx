@@ -561,11 +561,6 @@ final class SettingsManager {
         persist()
     }
 
-    func setDisplaySeerrDiscoverTab(_ enabled: Bool) {
-        settings.interface.displaySeerrDiscoverTab = enabled
-        persist()
-    }
-
     func setMultiServerSearchEnabled(_ enabled: Bool) {
         settings.interface.multiServerSearchEnabled = enabled
         persist()

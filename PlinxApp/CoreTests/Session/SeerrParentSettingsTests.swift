@@ -178,6 +178,30 @@ struct SeerrParentSettingsTests {
         #expect(SeerrKidAccess.isAvailable(featureEnabled: true, session: .signedIn(user, .plexHome)))
     }
 
+    /// There is no app-wide Seerr switch: with the flag on, each profile is judged on its own link. A linked kid sees
+    /// Seerr while a sibling without a working link, an unsupported server, a blocked or refused user, or an ended
+    /// session does not.
+    @Test func `kid access is decided per profile by its own link`() {
+        let linked = SeerrUser(id: 7, permissions: SeerrPermission.request.rawValue, displayName: "Mia", avatar: nil)
+        let local = SeerrUser(id: 8, permissions: SeerrPermission.request.rawValue, displayName: "Leo", avatar: nil)
+        #expect(SeerrKidAccess.isAvailable(featureEnabled: true, session: .signedIn(linked, .plexHome)))
+        #expect(SeerrKidAccess.isAvailable(featureEnabled: true, session: .signedIn(local, .local)))
+        let unlinked: [SeerrProfileSession.State] = [
+            .failed(.noIdentity),
+            .failed(.refused),
+            .failed(.unsupportedServer(version: "3.3.1")),
+            .failed(.blockedPermissions(SeerrPermissionReview(permissions: SeerrPermission.admin.rawValue))),
+            .failed(.unreadablePermissions),
+            .failed(.jellyfinAdministrator),
+            .failed(.unavailable),
+            .signingIn,
+            .ended,
+        ]
+        for state in unlinked {
+            #expect(!SeerrKidAccess.isAvailable(featureEnabled: true, session: state), "\(state)")
+        }
+    }
+
     // MARK: - Server address
 
     @Test func `a parent's address is normalized to the server's root`() throws {
