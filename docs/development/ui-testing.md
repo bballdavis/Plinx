@@ -368,7 +368,9 @@ Every reference image is recorded at 3x on an iPhone simulator (the scripts
 use iPhone 17 Pro Max). A 2x simulator, such as an iPad, renders each image at
 two thirds of the reference size, so the snapshot suites inherit
 `PlinxSnapshotTestCase`, which skips them there with that reason. Run them on a
-3x iPhone simulator to compare.
+3x iPhone simulator to compare: any 3x iPhone matches, so no dedicated
+snapshot simulator is needed (the references pass on iPhone 18 Pro Max with
+iOS 27.2, the iPhone the local test runs use).
 
 ## Common Commands
 
