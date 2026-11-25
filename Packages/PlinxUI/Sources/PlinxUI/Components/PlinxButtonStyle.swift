@@ -169,7 +169,7 @@ struct PlinxButtonSurface<Label: View>: View {
                 .plinxFocusSurface(
                     isSelected: false,
                     isFocused: isFocused,
-                    style: PlinxFocusSurfaceStyle(cornerRadius: cornerRadius, focusedFillOpacity: 0.12)
+                    style: .tvButton(cornerRadius: cornerRadius)
                 )
                 .focusEffectDisabled()
                 .opacity(isEnabled ? (isPressed ? 0.85 : 1) : 0.5)
@@ -362,7 +362,7 @@ private struct PlinxChipModifier: ViewModifier {
             .plinxFocusSurface(
                 isSelected: false,
                 isFocused: isFocused,
-                style: PlinxFocusSurfaceStyle(cornerRadius: 100, focusedFillOpacity: 0.12)
+                style: .tvButton(cornerRadius: 100)
             )
             .focusEffectDisabled()
         #endif

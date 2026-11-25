@@ -37,6 +37,7 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
   rows and under the search bar; never a system `Divider` tinted over)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift` (glass roles and variants)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxVideoScrim.swift` (the dark gradients drawn straight on video)
+- `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxRowSurface.swift` (the plate of a selectable Apple TV list row)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxCardFocus.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Mascot/PlinxLoadingStateView.swift`
@@ -304,8 +305,14 @@ Two focus treatments exist, both in `Packages/PlinxUI/Sources/PlinxUI/Surfaces`:
 
 - `plinxFocusSurface(isSelected:isFocused:style:)` for buttons, rows and chips:
   the gradient ring, an optional accent fill and a restrained scale.
-  `PlinxFocusSurfaceStyle.calmPremium` is the default; `.tvSettings(cornerRadius:)`
+  `PlinxFocusSurfaceStyle.calmPremium` is the default; `.tvButton(cornerRadius:)`
+  adds a 12% accent fill for Apple TV buttons (every `PlinxButtonStyle` role and
+  chip, and controls that must draw their own button body); `.tvSettings(cornerRadius:)`
   is the Settings variant (no scale, accent fill 14%).
+- `plinxRowSurface(isSelected:cornerRadius:)` is the plate under a selectable
+  Apple TV list row, such as the player's panels: `surfaceSolid` with a
+  `strokeSubtle` hairline, or, while selected, a 14% accent fill with a 1.5-point
+  accent 50% outline. Focus goes on top with `.tvSettings`.
 - `plinxCardFocus(isFocused:cornerRadius:)` for media artwork, the only card
   focus on Apple TV: a 4-point accent ring just outside the artwork, an accent
   glow and a 1.08 scale, applied to the artwork only. Whole-card buttons use
@@ -1311,6 +1318,18 @@ draws with the PlinxUI tokens, surfaces and button roles. The Debug
 - **Prompts, feedback and badges.** Up Next and the sleep timer check-in are
   `.video` glass at `Radius.overlay` with a `.primary` and a `.secondary`
   button; seek and player feedback and the player badges are `.video` glass.
+- **Sync and zoom bars.** `.video` glass at `Radius.overlay` with white text;
+  Done is `.plinx(.primary)`. On Apple TV, reset is a compact `.secondary` and
+  the step buttons, which repeat while held, draw the same compact plate
+  themselves (`surfaceSolid` with `PlinxFocusSurfaceStyle.tvButton`). On iPhone
+  and iPad the step buttons are `.tile` surfaces (`surfaceRaised`, brighter
+  while held) and reset stays a bare glyph, because it also sits beside the
+  title of the Settings audio offset row.
+- **Apple TV panels.** The Settings menu and its submenus, the audio and
+  subtitle panels and subtitle appearance share one row: `plinxRowSurface` on
+  `Radius.row` with the `.tvSettings` focus, text in the text roles, a
+  checkmark in `selectionAccent` for the current choice and a `textTertiary`
+  chevron for a submenu. Focus never scales a row or turns it white.
 
 ## Content Cards And Media Tiles
 

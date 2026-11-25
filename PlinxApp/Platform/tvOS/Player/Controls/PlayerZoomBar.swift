@@ -22,11 +22,7 @@ struct PlayerZoomBar: View {
                     select(resetZoom)
                 }
                 .focused($focusedControl, equals: .reset)
-                Button(action: onDone) {
-                    Text("common.actions.done")
-                        .foregroundStyle(.foreground)
-                }
-                .fontWeight(.semibold)
+                PlayerBarDoneButton(action: onDone)
             }
             .focusSection()
 
@@ -41,6 +37,7 @@ struct PlayerZoomBar: View {
         .padding(.horizontal, 36)
         .padding(.vertical, 24)
         .plinxGlass(.video, in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
+        .foregroundStyle(.textPrimary)
         .environment(\.colorScheme, .dark)
         .onAppear {
             DispatchQueue.main.async { focusedControl = .fineIncrease }
@@ -65,7 +62,7 @@ struct PlayerZoomBar: View {
             // Fit and fill are named, so their scale goes underneath; kept when empty so the buttons do not jump.
             Text(zoom.persistedMode == nil ? " " : VideoZoom.percentText(scale: scale))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
                 .lineLimit(1)
         }
         .frame(minWidth: 200)

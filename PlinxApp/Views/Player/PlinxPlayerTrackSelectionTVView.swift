@@ -38,8 +38,8 @@ struct PlayerTrackSelectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text(titleKey)
-                .font(.system(size: 38, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+                .font(.tileTitle)
+                .foregroundStyle(.textPrimary)
                 .lineLimit(1)
 
             Color.clear
@@ -53,7 +53,7 @@ struct PlayerTrackSelectionView: View {
                         if tracks.isEmpty, !showOffOption {
                             Text("player.settings.audio.empty")
                                 .font(.title3)
-                                .foregroundStyle(.white.opacity(0.68))
+                                .foregroundStyle(.textSecondary)
                                 .padding(.vertical, 12)
                         }
 
@@ -61,7 +61,7 @@ struct PlayerTrackSelectionView: View {
                             if let sectionTitle = option.sectionTitle {
                                 Text(sectionTitle)
                                     .font(.headline.weight(.semibold))
-                                    .foregroundStyle(.white.opacity(0.62))
+                                    .foregroundStyle(.textSecondary)
                                     .padding(.top, 18)
                                     .padding(.horizontal, 8)
                             }
@@ -69,7 +69,7 @@ struct PlayerTrackSelectionView: View {
                                 .id(option.id)
                         }
                     }
-                    // Room for the focused row's lift inside the scroll view's clipping.
+                    // Room for the focused row's ring and glow inside the scroll view's clipping.
                     .padding(10)
                 }
                 .onAppear {
@@ -161,23 +161,19 @@ struct PlayerTrackSelectionView: View {
                 if let systemImage = option.systemImage, !option.isSelected {
                     Image(systemName: systemImage)
                         .font(.title3.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(.textSupporting)
                         .frame(width: 34)
                 }
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(option.title)
                         .font(.title3.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.textPrimary)
 
                     if let subtitle = option.subtitle, !subtitle.isEmpty {
                         Text(subtitle)
                             .font(.callout.weight(option.highlightsSubtitle ? .semibold : .regular))
-                            .foregroundStyle(
-                                option.highlightsSubtitle
-                                    ? Color.accentColor
-                                    : .white.opacity(0.62)
-                            )
+                            .foregroundStyle(option.highlightsSubtitle ? Color.selectionAccent : Color.textSecondary)
                     }
                 }
 
@@ -186,42 +182,19 @@ struct PlayerTrackSelectionView: View {
                 if option.isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.title2.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(.selectionAccent)
                 } else if option.opensSubmenu {
                     Image(systemName: "chevron.right")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundStyle(.textTertiary)
                 }
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(
-                        option.isSelected
-                            ? Color.accentColor.opacity(0.14)
-                            : PlinxBrand.surface.opacity(0.92)
-                    )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(
-                        option.isSelected ? Color.accentColor.opacity(0.5) : Color.white.opacity(0.1),
-                        lineWidth: option.isSelected ? 1.5 : 1
-                    )
-            )
+            .plinxRowSurface(isSelected: option.isSelected)
         }
         .focused($focusedOptionID, equals: option.id)
-        .plinxTVFocusButton(
-            isSelected: option.isSelected,
-            style: PlinxFocusSurfaceStyle(
-                selectionOpacity: 0.62,
-                focusedScale: 1,
-                focusedShadowRadius: 16,
-                cornerRadius: 20,
-                focusedFillOpacity: 0.1
-            )
-        )
+        .plinxTVFocusButton(isSelected: option.isSelected, style: .playerPanelRow)
         .disabled(option.isDisabled)
         .opacity(option.isDisabled ? 0.45 : 1)
         .accessibilityAddTraits(option.isSelected ? .isSelected : [])

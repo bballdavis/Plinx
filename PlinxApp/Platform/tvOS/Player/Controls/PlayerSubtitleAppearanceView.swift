@@ -9,7 +9,6 @@ struct PlayerSubtitleAppearanceView: View {
     let availability: SubtitleAppearanceAvailability
 
     @Environment(SettingsManager.self) private var settingsManager
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedRow: String?
 
     private var viewModel: SettingsViewModel {
@@ -102,7 +101,7 @@ struct PlayerSubtitleAppearanceView: View {
 
                     resetRow(viewModel)
                 }
-                // Room for the focused row's scale inside the scroll view's clipping.
+                // Room for the focused row's ring and glow inside the scroll view's clipping.
                 .padding(8)
             }
         }
@@ -123,7 +122,6 @@ struct PlayerSubtitleAppearanceView: View {
         @ViewBuilder value: @escaping (Value) -> Text,
     ) -> some View {
         let isFocused = focusedRow == titleKey
-        let foreground: Color = isFocused ? .black : .white
 
         return Button {
             step(selection, options: options, by: 1, wraps: true)
@@ -132,19 +130,22 @@ struct PlayerSubtitleAppearanceView: View {
                 Text(LocalizedStringKey(titleKey))
                     .font(.bodyText.weight(.semibold))
                 Spacer(minLength: 16)
+                // The arrows show only on the focused row, where left and right change the value.
                 Image(systemName: "chevron.left")
-                    .foregroundStyle(foreground.opacity(isFocused ? 0.5 : 0))
+                    .foregroundStyle(.textTertiary)
+                    .opacity(isFocused ? 1 : 0)
                     .accessibilityHidden(true)
                 value(selection.wrappedValue)
                     .font(.bodyText)
                     .monospacedDigit()
                 Image(systemName: "chevron.right")
-                    .foregroundStyle(foreground.opacity(isFocused ? 0.5 : 0))
+                    .foregroundStyle(.textTertiary)
+                    .opacity(isFocused ? 1 : 0)
                     .accessibilityHidden(true)
             }
-            .rowStyle(isFocused: isFocused, foreground: foreground, reduceMotion: reduceMotion)
+            .rowStyle(isFocused: isFocused)
         }
-        .buttonStyle(PlayerAppearanceRowButtonStyle())
+        .buttonStyle(PlayerPanelButtonStyle())
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.45)
         .focused($focusedRow, equals: titleKey)
@@ -160,7 +161,6 @@ struct PlayerSubtitleAppearanceView: View {
     private func resetRow(_ viewModel: SettingsViewModel) -> some View {
         let id = "reset"
         let isFocused = focusedRow == id
-        let foreground: Color = isFocused ? .black : .white
 
         return Button {
             viewModel.resetSubtitleAppearance()
@@ -171,9 +171,9 @@ struct PlayerSubtitleAppearanceView: View {
                     .font(.bodyText.weight(.semibold))
                 Spacer(minLength: 0)
             }
-            .rowStyle(isFocused: isFocused, foreground: foreground, reduceMotion: reduceMotion)
+            .rowStyle(isFocused: isFocused)
         }
-        .buttonStyle(PlayerAppearanceRowButtonStyle())
+        .buttonStyle(PlayerPanelButtonStyle())
         .focused($focusedRow, equals: id)
     }
 
@@ -194,23 +194,10 @@ struct PlayerSubtitleAppearanceView: View {
 }
 
 private extension View {
-    func rowStyle(isFocused: Bool, foreground: Color, reduceMotion: Bool) -> some View {
-        foregroundStyle(foreground)
+    func rowStyle(isFocused: Bool) -> some View {
+        foregroundStyle(.textPrimary)
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                isFocused ? Color.white : .surfaceSubtle,
-                in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous),
-            )
-            .animation(Motion.focus, value: isFocused)
-            .scaleEffect(isFocused && !reduceMotion ? 1.02 : 1)
-            .animation(Motion.animation(Motion.focusScale, reduceMotion: reduceMotion), value: isFocused)
-    }
-}
-
-/// A custom style avoids tvOS's additional native button focus background/scale.
-private struct PlayerAppearanceRowButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+            .playerPanelRow(isSelected: false, isFocused: isFocused)
     }
 }

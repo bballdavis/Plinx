@@ -168,12 +168,8 @@ struct PlaybackOffsetBar: View {
         content
             .padding(.horizontal, horizontalPadding)
             .padding(.vertical, verticalPadding)
-            .plinxGlass(.video, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        #if !os(tvOS)
-            // On tvOS the dark scheme already makes text white, and a forced white would stay white on
-            // the light focused button background.
-            .foregroundStyle(.white)
-        #endif
+            .plinxGlass(.video, in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
+            .foregroundStyle(.textPrimary)
             .environment(\.colorScheme, .dark)
     }
 
@@ -241,14 +237,7 @@ struct PlaybackOffsetBar: View {
     }
 
     private var doneButton: some View {
-        Button(action: onDone) {
-            Text("common.actions.done")
-                .foregroundStyle(.foreground)
-        }
-        .fontWeight(.semibold)
-        #if !os(tvOS)
-            .buttonStyle(.plinx(.primary, width: .fit))
-        #endif
+        PlayerBarDoneButton(action: onDone)
     }
 
     private var caption: String? {
@@ -300,13 +289,15 @@ struct PlaybackOffsetBar: View {
             10
         #endif
     }
+}
 
-    private var cornerRadius: CGFloat {
-        #if os(tvOS)
-            28
-        #else
-            18
-        #endif
+/// Done of the sync and zoom bars over the video: the bar's one main action.
+struct PlayerBarDoneButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button("common.actions.done", action: action)
+            .buttonStyle(.plinx(.primary, width: .fit))
     }
 }
 
@@ -357,13 +348,13 @@ struct PlaybackOffsetStepper: View {
             Text(formattedValue)
                 .font(valueFont)
                 .monospacedDigit()
-                .foregroundStyle(milliseconds == 0 ? .secondary : .primary)
+                .foregroundStyle(milliseconds == 0 ? Color.textSecondary : Color.textPrimary)
                 .lineLimit(1)
                 .fixedSize()
             // Kept in the layout when empty so the buttons do not jump.
             Text(caption ?? " ")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -437,6 +428,8 @@ struct PlaybackOffsetStepper: View {
     }
 }
 
+/// Resets an offset or the zoom. On Apple TV a compact secondary button; on iPhone and iPad a bare glyph, since it
+/// also sits beside the title of the Settings audio offset row, whose layout this button must not change.
 struct PlaybackOffsetResetButton: View {
     let isEnabled: Bool
     let action: () -> Void
@@ -444,17 +437,20 @@ struct PlaybackOffsetResetButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "arrow.counterclockwise")
+            #if !os(tvOS)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.foreground)
-            #if !os(tvOS)
                 .frame(width: 36, height: 36)
             #endif
         }
-        #if !os(tvOS)
+        #if os(tvOS)
+        .buttonStyle(.plinx(.secondary, width: .fit))
+        .controlSize(.small)
+        #else
         .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.35)
         #endif
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.35)
         .accessibilityLabel(Text("player.settings.sync.reset"))
     }
 }
@@ -541,7 +537,8 @@ enum PlaybackOffsetControl: String, Hashable {
         }
     }
 
-    /// The native style hides `isPressed`, so this one redraws the tvOS focus look itself.
+    /// `PlinxButtonStyle` hides `isPressed`, so this style draws the same compact Apple TV button itself: a
+    /// `surfaceSolid` plate with the Plinx focus surface and no native focus plate.
     private struct PlaybackOffsetRepeatButtonStyle: ButtonStyle {
         let onPressChanged: (Bool) -> Void
 
@@ -559,18 +556,17 @@ enum PlaybackOffsetControl: String, Hashable {
 
         var body: some View {
             configuration.label
-                .foregroundStyle(isFocused ? Color.black : Color.primary)
+                .foregroundStyle(.textPrimary)
                 .padding(.horizontal, 32)
                 .padding(.vertical, 20)
-                .background(
-                    isFocused ? Color.white : Color.primary.opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous),
+                .background(.surfaceSolid, in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
+                .plinxFocusSurface(
+                    isSelected: false,
+                    isFocused: isFocused,
+                    style: .tvButton(cornerRadius: Radius.compact),
                 )
-                .scaleEffect(isFocused && !configuration.isPressed ? 1.1 : 1)
-                .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: 14, y: 8)
-                .opacity(isEnabled ? 1 : 0.35)
-                .animation(Motion.focus, value: isFocused)
-                .animation(Motion.focus, value: configuration.isPressed)
+                .focusEffectDisabled()
+                .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.5)
                 .onChange(of: configuration.isPressed) { _, pressed in
                     onPressChanged(pressed)
                 }
@@ -595,12 +591,13 @@ enum PlaybackOffsetControl: String, Hashable {
                 .fixedSize()
                 .padding(.horizontal, 8)
                 .frame(minWidth: minSize, minHeight: minSize)
+                // The `.tile` surfaces: raised at rest, brighter while held.
                 .background(
-                    Color.primary.opacity(repeatTask == nil ? 0.12 : 0.28),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous),
+                    repeatTask == nil ? Color.surfaceRaised : .strokeSubtle,
+                    in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous),
                 )
                 .opacity(isEnabled ? 1 : 0.35)
-                .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { _ in startIfNeeded() }

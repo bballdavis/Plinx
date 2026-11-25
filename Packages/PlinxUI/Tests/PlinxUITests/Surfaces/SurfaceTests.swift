@@ -87,6 +87,24 @@ struct GlassRoleTests {
         #expect(style.focusedFillOpacity == 0.14)
         #expect(style.resolvedScale(isFocused: true, reduceMotion: false) == 1)
     }
+
+    @Test func buttonFocusStyleIsTheCalmDefaultWithALightFill() {
+        let style = PlinxFocusSurfaceStyle.tvButton(cornerRadius: 12)
+        #expect(style.focusedScale == PlinxFocusSurfaceStyle.calmPremium.focusedScale)
+        #expect(style.focusedShadowRadius == PlinxFocusSurfaceStyle.calmPremium.focusedShadowRadius)
+        #expect(style.cornerRadius == 12)
+        #expect(style.focusedFillOpacity == 0.12)
+    }
+}
+
+struct RowSurfaceTests {
+    /// The Apple TV player's track panel drew these values before the row surface took them over.
+    @Test func selectedRowKeepsTheTrackPanelAccent() {
+        #expect(PlinxRowSurfaceMetrics.selectedFillOpacity == 0.14)
+        #expect(PlinxRowSurfaceMetrics.selectedStrokeOpacity == 0.5)
+        #expect(PlinxRowSurfaceMetrics.selectedStrokeWidth == 1.5)
+        #expect(PlinxRowSurfaceMetrics.strokeWidth == 1)
+    }
 }
 
 struct VideoScrimTests {
