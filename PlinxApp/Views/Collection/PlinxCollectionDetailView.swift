@@ -160,29 +160,13 @@ struct PlinxCollectionDetailView: View {
 
     #if os(tvOS)
     private var contextRow: some View {
-        HStack(spacing: 24) {
+        PlinxTVPageContextRow(title: viewModel.collection.title) {
             Button {
                 dismiss()
             } label: {
-                Label {
-                    Text("common.actions.back", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "chevron.left")
-                }
-                .font(.system(size: 28, weight: .semibold, design: .rounded))
-                .padding(.horizontal, 24)
-                .frame(minHeight: 70)
-                .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.white.opacity(0.08))
-                )
-                .plinxFocusSurface(
-                    isSelected: false,
-                    isFocused: focusedTarget == .back,
-                    style: PlinxFocusSurfaceStyle(cornerRadius: 18)
-                )
+                PlinxTVBackButtonLabel()
             }
-            .buttonStyle(PlinkButtonStyle())
+            .buttonStyle(.plinx(.secondary, width: .fit))
             .focusEffectDisabled()
             .focused($focusedTarget, equals: .back)
             .onMoveCommand { direction in
@@ -196,18 +180,7 @@ struct PlinxCollectionDetailView: View {
                     break
                 }
             }
-
-            Text(viewModel.collection.title)
-                .font(.system(size: 38, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 42)
-        .padding(.top, PlinxTVShellMetrics.contentClearance + 16)
-        .padding(.bottom, 16)
-        .background(Color.black.opacity(0.18))
     }
 
     private var usesLandscapeCollectionGrid: Bool {

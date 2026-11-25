@@ -6,9 +6,9 @@ Status: proposal, 2026-11-25, written against `feat/strimr-hard-fork` at
 values, radius tokens, `PlinxTheme` and `Background.colorset` retired) and
 step 4 (`plinxGlass` roles, `plinxCardFocus`, the focus surface in PlinxUI)
 and step 5 (one `PlinxButtonStyle`), step 6 (one `PlinxMediaCard` through
-`MediaItemCard`) and step 7 (one `PlinxStateView`) have landed; steps 8 and
-later are still to do. Until a step below lands, the code wins over this
-page. Each step updates [branding](branding.md) in the
+`MediaItemCard`), step 7 (one `PlinxStateView`) and step 9 have landed. Of
+step 8, areas 1 to 3 have landed (see the notes under step 8); areas 4 and 5
+are still to do. Until a step below lands, the code wins over this page. Each step updates [branding](branding.md) in the
 same change, and branding stays the canonical description of the Plinx look.
 
 This page audits where the app still looks like Strimr, or like several apps
@@ -851,6 +851,22 @@ and system styles, one area per change:
 
 - **Tests:** the area's UI tests and screenshots, plus the frozen-surface
   comparison in every change.
+
+**Area 3 landed (2026-11-25):** the iOS playlist entry row and header take
+the shared list-row metrics (`MediaListRowMetrics`: the compact thumbnail
+radius, the card's hairline, badge and line spacing) and show the content
+beacon while entries load. Hub and person pages share `PosterGridMetrics`
+instead of their own spacing and padding, and show Plinx loading beacons. The
+Apple TV playlist and collection pages share one context row
+(`PlinxTVPageContextRow`) whose Back button is `PlinxButtonStyle(.secondary)`
+and whose title is `tileTitle`; the playlist's Play and Shuffle moved from a
+hand-drawn focus button to `PlinxButtonStyle(.primary)` and `.secondary`.
+Left as they are: spacing and padding that are layout, not a token; the
+list-row highlight's own focus treatment, which no Apple TV screen shows (the
+Apple TV playlist is a card grid). The Apple TV changes are compile-checked
+only. `DesignAreaCaptureUITests` captures the hub and person pages on iPhone;
+no screen of the sample library links to a playlist, so the playlist page has
+no capture.
 
 ### Step 9: Delete leftovers and update the docs
 

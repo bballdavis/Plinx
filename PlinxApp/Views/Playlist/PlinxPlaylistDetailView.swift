@@ -162,21 +162,21 @@ struct PlinxPlaylistDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 34) {
                 HStack(spacing: 18) {
-                    playlistActionButton(
-                        title: String(localized: "common.actions.play"),
-                        systemImage: "play.fill",
-                        accessibilityID: "playlist.play"
-                    ) {
+                    Button {
                         play(shuffled: false)
+                    } label: {
+                        Label(String(localized: "common.actions.play"), systemImage: "play.fill")
                     }
+                    .buttonStyle(.plinx(.primary, width: .fit))
+                    .accessibilityIdentifier("playlist.play")
 
-                    playlistActionButton(
-                        title: String(localized: "common.actions.shuffle"),
-                        systemImage: "shuffle",
-                        accessibilityID: "playlist.shuffle"
-                    ) {
+                    Button {
                         play(shuffled: true)
+                    } label: {
+                        Label(String(localized: "common.actions.shuffle"), systemImage: "shuffle")
                     }
+                    .buttonStyle(.plinx(.secondary, width: .fit))
+                    .accessibilityIdentifier("playlist.shuffle")
                 }
 
                 LazyVGrid(
@@ -201,51 +201,14 @@ struct PlinxPlaylistDetailView: View {
         }
     }
 
-    private func playlistActionButton(
-        title: String,
-        systemImage: String,
-        accessibilityID: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.system(size: 27, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 28)
-                .frame(minHeight: 70)
-                .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(PlinxBrand.surface.opacity(0.96))
-                )
-        }
-        .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: 18))
-        .accessibilityIdentifier(accessibilityID)
-    }
-
     private var contextRow: some View {
-        HStack(spacing: 24) {
+        PlinxTVPageContextRow(title: viewModel.playlist.title) {
             Button {
                 dismiss()
             } label: {
-                Label {
-                    Text("common.actions.back", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "chevron.left")
-                }
-                .font(.system(size: 28, weight: .semibold, design: .rounded))
-                .padding(.horizontal, 24)
-                .frame(minHeight: 70)
-                .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color.white.opacity(0.08))
-                )
-                .plinxFocusSurface(
-                    isSelected: false,
-                    isFocused: isBackFocused,
-                    style: PlinxFocusSurfaceStyle(cornerRadius: 18)
-                )
+                PlinxTVBackButtonLabel()
             }
-            .buttonStyle(PlinkButtonStyle())
+            .buttonStyle(.plinx(.secondary, width: .fit))
             .focusEffectDisabled()
             .focused($isBackFocused)
             .onMoveCommand { direction in
@@ -253,18 +216,7 @@ struct PlinxPlaylistDetailView: View {
                 contentFocusGeneration &+= 1
                 onRequestShellNavigationFocus()
             }
-
-            Text(viewModel.playlist.title)
-                .font(.system(size: 38, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 42)
-        .padding(.top, PlinxTVShellMetrics.contentClearance + 16)
-        .padding(.bottom, 16)
-        .background(Color.black.opacity(0.18))
     }
     #endif
 }

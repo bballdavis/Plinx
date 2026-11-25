@@ -6,22 +6,14 @@ struct PersonDetailView: View {
     @State var viewModel: PersonDetailViewModel
     let onSelectMedia: (MediaDisplayItem) -> Void
 
-    private var columnSpacing: CGFloat {
-        #if os(tvOS)
-            32
-        #else
-            12
-        #endif
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: contentSpacing) {
                 header
                 mediaContent
             }
-            .padding(.horizontal, horizontalPadding)
-            .padding(.vertical, verticalPadding)
+            .padding(.horizontal, PosterGridMetrics.horizontalPadding)
+            .padding(.vertical, PosterGridMetrics.verticalPadding)
         }
         .navigationTitle(viewModel.person.name)
         #if os(iOS)
@@ -47,7 +39,7 @@ struct PersonDetailView: View {
     @ViewBuilder
     private var mediaContent: some View {
         if viewModel.isLoading, viewModel.items.isEmpty {
-            ProgressView("person.detail.loading")
+            PlinxLoadingStateView(role: .content, label: LocalizedStringResource("person.detail.loading"))
                 .frame(maxWidth: .infinity, minHeight: 180)
         } else if viewModel.mediaErrorMessage != nil, viewModel.items.isEmpty {
             PlinxStateView(.error)
@@ -56,7 +48,7 @@ struct PersonDetailView: View {
             PlinxStateView(.empty)
                 .frame(maxWidth: .infinity, minHeight: 240)
         } else {
-            PosterGrid(spacing: columnSpacing, rowSpacing: gridSpacing) { cardWidth in
+            PosterGrid { cardWidth in
                 ForEach(viewModel.items, id: \.id) { item in
                     MediaItemCard(media: item, shape: .poster, width: cardWidth) {
                         onSelectMedia(item)
@@ -95,8 +87,6 @@ struct PersonDetailView: View {
     private var portraitSize: CGFloat {
         #if os(tvOS)
             180
-        #elseif os(macOS)
-            140
         #else
             112
         #endif
@@ -115,30 +105,6 @@ struct PersonDetailView: View {
             48
         #else
             24
-        #endif
-    }
-
-    private var gridSpacing: CGFloat {
-        #if os(tvOS)
-            32
-        #else
-            16
-        #endif
-    }
-
-    private var horizontalPadding: CGFloat {
-        #if os(tvOS)
-            48
-        #else
-            LayoutMetrics.pageMargin
-        #endif
-    }
-
-    private var verticalPadding: CGFloat {
-        #if os(tvOS)
-            48
-        #else
-            16
         #endif
     }
 }

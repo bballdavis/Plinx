@@ -78,7 +78,7 @@ struct PlaylistEntryRow: View {
             kind: .art,
             media: media,
         )
-        .frame(width: metrics.wideSize.width, height: metrics.wideSize.height)
+        .frame(width: metrics.thumbnailSize.width, height: metrics.thumbnailSize.height)
         .mediaArtworkStyle(.compact)
         .overlay(alignment: .topTrailing) {
             MediaWatchBadge(media: media)
@@ -86,14 +86,14 @@ struct PlaylistEntryRow: View {
         .overlay(alignment: .bottom) {
             if let progress = media.viewProgressPercentage.map({ $0 / 100 }) {
                 PlinxCardProgress(value: progress)
-                    .padding(.horizontal, 6)
-                    .padding(.bottom, 6)
+                    .padding(.horizontal, MediaListRowMetrics.progressInset)
+                    .padding(.bottom, MediaListRowMetrics.progressInset)
             }
         }
     }
 
     private var details: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MediaListRowMetrics.lineSpacing) {
             Text(media.displayTitle(spoilerProtection: settingsManager.interface.spoilerProtection))
                 .font(.rowTitle)
                 .foregroundStyle(.textPrimary)

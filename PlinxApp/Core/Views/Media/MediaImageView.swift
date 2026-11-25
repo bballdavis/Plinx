@@ -5,13 +5,13 @@ enum MediaArtworkMetrics {
     static let compactCornerRadius: CGFloat = Radius.compact
     /// The card radius: 14, or 18 on Apple TV.
     static var cornerRadius: CGFloat { Radius.card }
-    static let largeDetailCornerRadius: CGFloat = 24
 }
 
 enum MediaArtworkStyle {
+    /// Thumbnails smaller than a card, such as list rows.
     case compact
+    /// The card's radius.
     case standard
-    case largeDetail
 
     fileprivate var cornerRadius: CGFloat {
         switch self {
@@ -19,8 +19,6 @@ enum MediaArtworkStyle {
             MediaArtworkMetrics.compactCornerRadius
         case .standard:
             MediaArtworkMetrics.cornerRadius
-        case .largeDetail:
-            MediaArtworkMetrics.largeDetailCornerRadius
         }
     }
 }
@@ -46,7 +44,8 @@ private struct MediaArtworkStyleModifier: ViewModifier {
 extension View {
     func mediaArtworkStyle(
         _ style: MediaArtworkStyle = .standard,
-        borderColor: Color = Color.primary.opacity(0.08),
+        // The card's hairline.
+        borderColor: Color = Color.white.opacity(PlinxCardMetrics.hairlineOpacity),
     ) -> some View {
         modifier(MediaArtworkStyleModifier(style: style, borderColor: borderColor))
     }

@@ -597,6 +597,10 @@ Critical user path and rendering checks such as:
 - library browsing
 - the one-row library header, the Other Videos recommendation rows, and their
   "see all" page, through the sample library (`LibraryDetailHeaderUITests`)
+- before-and-after captures for step 8 of the design-system consolidation
+  (`DesignAreaCaptureUITests`, one test per area, attachments named
+  `<area>-<screen>`): it only checks that each screen opened, and records a
+  note instead of failing when the sample library cannot reach a screen
 - quick actions
 - live rendering
 - the offline Downloads root: the connection banner above the Downloads

@@ -1340,6 +1340,25 @@ own inset. Library rails and grids keep their 28 to 32-point gutters.
 
 That distinction is part of the experience and should not be blurred casually.
 
+## List rows, hub and person pages
+
+- A playlist entry on iPhone and iPad is a list row (`MediaListRowMetrics`):
+  the position number in `facts` and `textTertiary`, a 16:9 thumbnail with
+  `Radius.compact`, the card's white 8% hairline, the card's badge and a
+  progress capsule 6 points in, then the title (`rowTitle`, `textPrimary`),
+  the subtitle (`facts`, `textSecondary`) and the metadata (`cardMetadata`,
+  `textTertiary`), spaced like card labels. The playlist header shows the kind
+  as an eyebrow, the title in `tileTitle` and the facts and summary in
+  `textSecondary`; while entries load it shows the content beacon.
+- Hub and person pages lay their cards out with `PosterGridMetrics` (the page
+  margin on iPhone and iPad, 48 points on Apple TV) and show the content beacon
+  while a person's titles load and the inline beacon while a grid loads more.
+- An Apple TV page opened from a card (a collection or a playlist) starts with
+  one context row, `PlinxTVPageContextRow`: a Back button in
+  `PlinxButtonStyle(.secondary)`, the title in `tileTitle`, on a `heroShade`
+  band under the shell header. The Apple TV playlist's Play is
+  `PlinxButtonStyle(.primary)` and Shuffle `.secondary`.
+
 ## Buttons And Controls
 
 ## Button roles

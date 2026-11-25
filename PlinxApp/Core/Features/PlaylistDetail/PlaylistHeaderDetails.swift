@@ -65,7 +65,10 @@ struct PlaylistEntriesPlaceholder: View {
     var body: some View {
         Group {
             if viewModel.isLoading {
-                ProgressView("library.browse.loading")
+                PlinxLoadingStateView(
+                    role: .content,
+                    label: LocalizedStringResource("library.browse.loading", table: "Plinx")
+                )
             } else if viewModel.errorMessage != nil {
                 PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
             } else {

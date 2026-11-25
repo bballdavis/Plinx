@@ -59,7 +59,7 @@ struct PlinxHubDetailView: View {
                     }
 
                     if viewModel.isLoadingMore {
-                        ProgressView()
+                        PlinxLoadingStateView(role: .inline)
                             .frame(maxWidth: .infinity)
                     }
                 }

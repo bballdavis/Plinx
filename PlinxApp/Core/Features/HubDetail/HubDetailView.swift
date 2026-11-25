@@ -5,17 +5,9 @@ struct HubDetailView: View {
     @State var viewModel: HubDetailViewModel
     let onSelectMedia: (MediaDisplayItem) -> Void
 
-    private var columnSpacing: CGFloat {
-        #if os(tvOS)
-            32
-        #else
-            12
-        #endif
-    }
-
     var body: some View {
         ScrollView {
-            PosterGrid(spacing: columnSpacing, rowSpacing: gridSpacing) { cardWidth in
+            PosterGrid { cardWidth in
                 if viewModel.isLoading, viewModel.items.isEmpty {
                     PosterSkeletonCards(width: cardWidth)
                 }
@@ -29,12 +21,12 @@ struct HubDetailView: View {
                 }
 
                 if viewModel.isLoadingMore {
-                    ProgressView()
+                    PlinxLoadingStateView(role: .inline)
                         .frame(width: cardWidth)
                 }
             }
-            .padding(.horizontal, horizontalPadding)
-            .padding(.vertical, verticalPadding)
+            .padding(.horizontal, PosterGridMetrics.horizontalPadding)
+            .padding(.vertical, PosterGridMetrics.verticalPadding)
         }
         .navigationTitle(viewModel.hub.title)
         #if os(iOS)
@@ -52,29 +44,5 @@ struct HubDetailView: View {
             .task {
                 await viewModel.load()
             }
-    }
-
-    private var gridSpacing: CGFloat {
-        #if os(tvOS)
-            32
-        #else
-            16
-        #endif
-    }
-
-    private var horizontalPadding: CGFloat {
-        #if os(tvOS)
-            48
-        #else
-            16
-        #endif
-    }
-
-    private var verticalPadding: CGFloat {
-        #if os(tvOS)
-            48
-        #else
-            16
-        #endif
     }
 }
