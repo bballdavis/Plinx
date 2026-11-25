@@ -28,6 +28,6 @@ extension View {
             .foregroundStyle(.textPrimary)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .videoOverlayGlass()
+            .plinxGlass(.video, in: Capsule(style: .continuous))
     }
 }

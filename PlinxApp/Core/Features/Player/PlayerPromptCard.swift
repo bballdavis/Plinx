@@ -40,9 +40,7 @@ struct PlayerPromptCard<Artwork: View, Details: View, PrimaryAction: View, Secon
             content
                 .padding(Self.cardPadding)
                 .frame(maxWidth: maxWidth)
-                .videoOverlayGlass(
-                    in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous),
-                )
+                .plinxGlass(.video, in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
                 .padding(Self.screenInsets)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Self.placement)
             #if os(tvOS)

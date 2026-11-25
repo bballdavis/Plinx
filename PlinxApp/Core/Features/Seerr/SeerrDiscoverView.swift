@@ -130,7 +130,7 @@ struct SeerrDiscoverView: View {
                     .foregroundStyle(.tertiary)
             }
             .padding(14)
-            .glassSurface(in: RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous))
+            .plinxGlass(.control(), in: RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous))
         }
         .buttonStyle(.plain)
     }

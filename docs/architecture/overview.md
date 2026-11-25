@@ -97,7 +97,7 @@ Plinx domain logic with no app dependencies:
 The Plinx design system:
 
 - design tokens in `Tokens/` with Plinx values: color roles, text roles, corner radii, motion and generic layout metrics
-- shared glass and focus primitives
+- surfaces in `Surfaces/`: the `plinxGlass` roles, the focus surface and the Apple TV card focus
 - reusable kid-facing components
 - loading, lock, and interaction affordances
 

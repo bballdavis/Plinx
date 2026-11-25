@@ -50,9 +50,7 @@ struct SeekFeedbackView: View {
         .foregroundStyle(.textPrimary)
         .padding(.horizontal, 28)
         .padding(.vertical, 14)
-        .videoOverlayGlass(
-            in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous),
-        )
+        .plinxGlass(.video, in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(feedback.accessibilityText)
     }

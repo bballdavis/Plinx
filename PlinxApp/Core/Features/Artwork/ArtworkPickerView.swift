@@ -278,7 +278,7 @@ private struct ArtworkOptionTile: View {
                 }
         }
         // The system card style clips the label to its own shape, which cut the selection border on tvOS.
-        .buttonStyle(.cardLift)
+        .buttonStyle(.plinxCard(cornerRadius: LayoutMetrics.cardCornerRadius))
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(option.isSelected ? .isSelected : [])
     }

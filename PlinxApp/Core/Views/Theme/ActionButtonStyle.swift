@@ -58,9 +58,6 @@ extension View {
                 .background(background, in: Capsule(style: .continuous))
                 .contentShape(Capsule(style: .continuous))
                 .opacity(configuration.isPressed ? 0.7 : 1)
-            #if os(macOS)
-                .hoverLift(scale: 1.03)
-            #endif
         }
 
         private var isSmall: Bool {

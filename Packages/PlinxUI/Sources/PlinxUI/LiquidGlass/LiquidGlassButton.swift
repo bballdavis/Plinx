@@ -88,7 +88,9 @@ public struct LiquidGlassButton: View {
             // White on dark glass: the shell-colored label of the retired theme was nearly unreadable here.
             label
                 .foregroundStyle(.textPrimary)
-                .liquidGlassStyle(variant: glassStyle)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+                .plinxGlass(glassStyle)
         case .brand:
             label
                 .foregroundStyle(PlinxBrand.shell)

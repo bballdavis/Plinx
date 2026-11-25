@@ -191,7 +191,7 @@ struct SpoilerProtectionIndicator: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(.primary)
             .padding(7)
-            .glassSurface(in: Circle())
+            .plinxGlass(.control(.compact), in: Circle())
             .accessibilityLabel("media.spoilerProtection.artworkHidden")
     }
 }

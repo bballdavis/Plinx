@@ -112,7 +112,7 @@ struct CastCard: View {
         VStack(spacing: LayoutMetrics.cardLabelSpacing) {
             avatar
             #if os(tvOS) || os(macOS)
-                .cardFocusStyle(isFocused: isFocused)
+                .plinxCardFocus(isFocused: isFocused, cornerRadius: LayoutMetrics.castAvatarSize / 2)
             #endif
 
             labels
@@ -171,7 +171,7 @@ struct CastCard: View {
         .multilineTextAlignment(.center)
         #if os(tvOS) || os(macOS)
             // Follows the bottom edge of the focused avatar so the lifted photo does not cover its caption.
-            .offset(y: isFocused && !reduceMotion ? avatarSize * (CardFocusStyle.focusedScale - 1) / 2 : 0)
+            .offset(y: isFocused && !reduceMotion ? avatarSize * (PlinxCardFocus.focusedScale - 1) / 2 : 0)
             .animation(Motion.animation(Motion.focusScale, reduceMotion: reduceMotion), value: isFocused)
         #endif
     }

@@ -24,14 +24,11 @@ import PlinxUI
                     if isFilled {
                         label.background(.white, in: Circle())
                     } else {
-                        label.videoOverlayGlass(in: Circle())
+                        label.plinxGlass(.video, in: Circle())
                     }
                 }
                 .contentShape(Circle())
                 .opacity(configuration.isPressed ? 0.7 : 1)
-                #if os(macOS)
-                    .hoverLift()
-                #endif
             }
 
             private var label: some View {

@@ -60,7 +60,7 @@ struct FolderCard: View {
             }
             .frame(width: resolvedWidth, height: resolvedHeight)
             #if os(tvOS) || os(macOS)
-                .cardFocusStyle(isFocused: isFocused)
+                .plinxCardFocus(isFocused: isFocused, cornerRadius: LayoutMetrics.cardCornerRadius)
             #endif
 
             if showsLabels {
@@ -72,7 +72,7 @@ struct FolderCard: View {
                     // Follows the bottom edge of the focused artwork, as on media cards.
                     .offset(
                         y: isFocused && !reduceMotion
-                            ? resolvedHeight * (CardFocusStyle.focusedScale - 1) / 2
+                            ? resolvedHeight * (PlinxCardFocus.focusedScale - 1) / 2
                             : 0,
                     )
                     .animation(Motion.animation(Motion.focusScale, reduceMotion: reduceMotion), value: isFocused)

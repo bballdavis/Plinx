@@ -46,7 +46,7 @@ struct SeerrMediaCard: View {
         VStack(alignment: .leading, spacing: LayoutMetrics.cardLabelSpacing) {
             SeerrMediaArtworkView(media: media, width: size.width, height: size.height)
             #if os(tvOS) || os(macOS)
-                .cardFocusStyle(isFocused: isFocused)
+                .plinxCardFocus(isFocused: isFocused, cornerRadius: LayoutMetrics.cardCornerRadius)
             #endif
 
             if showsLabels {
@@ -84,7 +84,7 @@ struct SeerrMediaCard: View {
         }
         #if os(tvOS) || os(macOS)
         // Follows the bottom edge of the focused artwork so the lifted card does not cover its caption.
-        .offset(y: isFocused && !reduceMotion ? size.height * (CardFocusStyle.focusedScale - 1) / 2 : 0)
+        .offset(y: isFocused && !reduceMotion ? size.height * (PlinxCardFocus.focusedScale - 1) / 2 : 0)
         .animation(Motion.animation(Motion.focusScale, reduceMotion: reduceMotion), value: isFocused)
         #endif
     }

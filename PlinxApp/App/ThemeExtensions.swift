@@ -228,13 +228,9 @@ struct PlinxChromeIconLabel: View {
             .rotationEffect(.degrees(rotation))
             .offset(x: offset.width, y: offset.height)
             .frame(width: sizePreference.sideLength, height: sizePreference.sideLength)
-            .background(
-                RoundedRectangle(cornerRadius: sizePreference.cornerRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: sizePreference.cornerRadius, style: .continuous)
-                    .stroke(Color.accentColor.opacity(0.35), lineWidth: 1)
+            .plinxGlass(
+                .chrome(),
+                in: RoundedRectangle(cornerRadius: sizePreference.cornerRadius, style: .continuous)
             )
     }
 }
@@ -271,58 +267,5 @@ struct PlinxChromeActionButton: View {
         }
         .buttonStyle(PlinkButtonStyle())
         .accessibilityHint(Text("accessibility.chromeButton.hint", tableName: "Plinx"))
-    }
-}
-
-/// Keeps the tvOS focus ring attached to the scaled artwork edge.
-///
-/// The ring is expanded by half its width before the combined artwork/ring is
-/// scaled. That leaves the full thumbnail unobscured and prevents the inset
-/// border that appears when a ring is applied after `scaleEffect`.
-struct PlinxTVCardFocusArtworkModifier: ViewModifier {
-    let isFocused: Bool
-    let cornerRadius: CGFloat
-    let focusedScale: CGFloat
-    let lineWidth: CGFloat
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-
-        content
-            .overlay {
-                shape
-                    .stroke(isFocused ? Color.accentColor : .clear, lineWidth: lineWidth)
-                    .padding(-(lineWidth / 2))
-            }
-            .shadow(
-                color: isFocused ? Color.accentColor.opacity(0.58) : .clear,
-                radius: isFocused ? 10 : 0
-            )
-            .shadow(
-                color: isFocused ? Color.accentColor.opacity(0.22) : .clear,
-                radius: isFocused ? 18 : 0
-            )
-            .scaleEffect(isFocused && !reduceMotion ? focusedScale : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isFocused)
-    }
-}
-
-extension View {
-    func plinxTVCardFocusArtwork(
-        isFocused: Bool,
-        cornerRadius: CGFloat,
-        focusedScale: CGFloat = 1.08,
-        lineWidth: CGFloat = 4
-    ) -> some View {
-        modifier(
-            PlinxTVCardFocusArtworkModifier(
-                isFocused: isFocused,
-                cornerRadius: cornerRadius,
-                focusedScale: focusedScale,
-                lineWidth: lineWidth
-            )
-        )
     }
 }

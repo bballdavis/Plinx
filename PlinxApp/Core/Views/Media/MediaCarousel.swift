@@ -137,7 +137,7 @@ struct MediaCarousel: View {
         .background(.surfaceSubtle)
         .mediaArtworkStyle(borderColor: .strokeSubtle)
         #if os(tvOS) || os(macOS)
-            .cardFocusStyle(isFocused: isViewAllFocused)
+            .plinxCardFocus(isFocused: isViewAllFocused, cornerRadius: LayoutMetrics.cardCornerRadius)
         #endif
     }
 

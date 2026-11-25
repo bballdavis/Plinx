@@ -28,6 +28,19 @@ public struct PlinxFocusSurfaceStyle: Sendable, Equatable {
     /// The calm premium default: persistent selection, with a brighter live-focus cue.
     public static let calmPremium = Self()
 
+    /// The stable Settings focus treatment: no scale, a quieter glow and an accent fill, so tvOS never applies its
+    /// own bright focus plate while each control keeps its native geometry.
+    public static func tvSettings(cornerRadius: CGFloat) -> Self {
+        Self(
+            selectionOpacity: 0.72,
+            focusRingOpacity: 0.98,
+            focusedScale: 1,
+            focusedShadowRadius: 10,
+            cornerRadius: cornerRadius,
+            focusedFillOpacity: 0.14
+        )
+    }
+
     /// Resolves motion without changing the focused fill or ring cue.
     public func resolvedScale(isFocused: Bool, reduceMotion: Bool) -> CGFloat {
         isFocused && !reduceMotion ? focusedScale : 1

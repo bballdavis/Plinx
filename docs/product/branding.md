@@ -24,8 +24,9 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Radius.swift` (corner radii)
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Motion.swift` and `Tokens/Metrics.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassButton.swift`
-- `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassModifiers.swift` (glass variants)
-- `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/PlinxFocusSurface.swift`
+- `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift` (glass roles and variants)
+- `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxFocusSurface.swift`
+- `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxCardFocus.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Mascot/PlinxLoadingStateView.swift`
 - `PlinxApp/App/ThemeExtensions.swift` (accent palette, preferences and chrome buttons)
 - `PlinxApp/App/AppearanceSetup.swift`
@@ -236,6 +237,19 @@ tvOS. Accent fill plus icon/text color and the shared ring provide the selected
 cue. On tvOS, the ring, fill, content, shadow, and optional scale form one focus
 surface so the ring always follows the scaled outer shape. Reduce Motion keeps
 the fill and ring while resolving the scale to 1.0.
+
+Two focus treatments exist, both in `Packages/PlinxUI/Sources/PlinxUI/Surfaces`:
+
+- `plinxFocusSurface(isSelected:isFocused:style:)` for buttons, rows and chips:
+  the gradient ring, an optional accent fill and a restrained scale.
+  `PlinxFocusSurfaceStyle.calmPremium` is the default; `.tvSettings(cornerRadius:)`
+  is the Settings variant (no scale, accent fill 14%).
+- `plinxCardFocus(isFocused:cornerRadius:)` for media artwork, the only card
+  focus on Apple TV: a 4-point accent ring just outside the artwork, an accent
+  glow and a 1.08 scale, applied to the artwork only. Whole-card buttons use
+  `.buttonStyle(.plinxCard(cornerRadius:))`. Labels are never dimmed, and
+  Reduce Motion drops the scale but keeps the ring. Upstream's lift-only card
+  focus is gone.
 
 ## Settings surfaces
 
@@ -507,16 +521,27 @@ Rules:
 
 ## Material system
 
-Plinx uses frosted glass and layered translucency, especially for controls and overlays:
+Plinx uses frosted glass and layered translucency, especially for controls and
+overlays. All glass goes through one modifier, `plinxGlass(_ role:in:)`
+(`Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift`). Plinx draws
+material glass on every supported OS version, not the system Liquid Glass
+effect, so every device gets one look; revisit when the minimum reaches 26.
 
-- `.thinMaterial`
-- `.ultraThinMaterial`
-- white highlight stroke
-- dark depth shadow
+| Role | Recipe | Use |
+|---|---|---|
+| `.chrome(isActive:)` | thin material, accent stroke 42% (85% when active), accent shadow 14% radius 10 y 6 | icon and header buttons (`PlinxChromeButton`); the frozen player header draws the same numbers itself |
+| `.control(variant)` | thin material, white hairline, specular highlight and depth shadow from the variant | glass controls, floating tab chrome |
+| `.panel` | black 50% base under thin material, white 12% hairline, black 35% shadow radius 30 y 8 | modals, task sheets, toasts, the quick-action sheet |
+| `.video` | `.panel` over playing video | player badges, prompts, feedback and panels over video |
 
-This is a signature behavior, not optional decoration.
+Every role draws an opaque surface under Reduce Transparency: `surfaceSolid`
+for chrome and controls, black 88% for panels and video. Video glass is also
+opaque black 88% on Apple TV HD and the first Apple TV 4K, which drop frames
+when glass samples video (`DeviceCapabilities.prefersOpaqueVideoOverlays`).
+Text drawn straight on video, with no surface behind it, uses
+`videoTextShadow()`.
 
-Use liquid glass for:
+Use glass for:
 
 - buttons
 - floating tab chrome
@@ -528,9 +553,9 @@ Do not cover every panel in glass just because the modifier exists. Content brow
 
 ## Liquid glass specifications
 
-From `PlinxGlassVariant.standard` (`LiquidGlassModifiers.swift`):
+`.control` variants are `PlinxGlassVariant` values. `PlinxGlassVariant.standard`:
 
-- corner radius: 22
+- corner radius: 22 (`Radius.glass`)
 - highlight opacity: 0.45
 - shadow opacity: 0.25
 - highlight offset: `(-4, -6)`
@@ -540,17 +565,17 @@ From `PlinxGlassVariant.standard` (`LiquidGlassModifiers.swift`):
 
 Compact variant (`PlinxGlassVariant.compact`):
 
-- corner radius: 12
+- corner radius: 12 (`Radius.compact`)
 - lighter/smaller highlight and shadow
 
 Hero variant (`PlinxGlassVariant.hero`):
 
-- corner radius: 28
+- corner radius: 28 (`Radius.hero`)
 - stronger highlight and shadow
 
 Rules:
 
-- Use the existing variants before inventing new ones.
+- Use the existing roles and variants before inventing new ones.
 - If a new variant is necessary, document why the existing three are insufficient.
 
 ## Motion And Interaction
@@ -1305,7 +1330,7 @@ Changes in these files usually imply a branding review:
 
 - `Packages/PlinxUI/Sources/PlinxUI/Brand/PlinxBrand.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassButton.swift`
-- `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassModifiers.swift`
+- `Packages/PlinxUI/Sources/PlinxUI/Surfaces/`
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/`
 - `PlinxApp/App/ThemeExtensions.swift`
 - `PlinxApp/App/AppearanceSetup.swift`

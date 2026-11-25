@@ -215,7 +215,7 @@ private struct PlinxLibraryMediaCard: View {
             }
         }
         #if os(tvOS)
-        .plinxTVCardFocusArtwork(isFocused: isFocused, cornerRadius: cornerRadius)
+        .plinxCardFocus(isFocused: isFocused, cornerRadius: cornerRadius)
         #endif
     }
 

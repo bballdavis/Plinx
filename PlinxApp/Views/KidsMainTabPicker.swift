@@ -164,10 +164,12 @@ struct KidsMainTabPicker: View {
     private func pickerSurface<Content: View>(_ content: Content) -> some View {
         switch surfaceAppearance {
         case .standard:
-            content.liquidGlassBackground()
+            content
+                .plinxGlass(.standard)
+                .clipShape(PlinxGlassVariant.standard.shape)
         case .onBrightBrandSurface:
             let shape = RoundedRectangle(
-                cornerRadius: PlinxGlassVariant.standard.cornerRadius,
+                cornerRadius: Radius.glass,
                 style: .continuous
             )
             content

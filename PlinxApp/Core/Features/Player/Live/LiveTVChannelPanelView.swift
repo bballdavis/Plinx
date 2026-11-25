@@ -72,7 +72,7 @@ struct LiveTVChannelPanelView: View {
                 .padding(panelPadding)
                 .frame(width: min(panelWidth, proxy.size.width * 0.9))
                 .frame(maxHeight: .infinity)
-                .overlayPanelSurface(in: shape)
+                .plinxGlass(.panel, in: shape)
                 .padding(.vertical, 24)
                 .padding(.trailing, 24)
             }

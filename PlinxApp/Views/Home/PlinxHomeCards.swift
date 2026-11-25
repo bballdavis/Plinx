@@ -166,7 +166,7 @@ struct HomeMediaCardBody: View {
                     }
             }
             .frame(width: cardWidth, height: thumbHeight)
-            .plinxTVCardFocusArtwork(
+            .plinxCardFocus(
                 isFocused: isFocused,
                 cornerRadius: artworkCornerRadius
             )

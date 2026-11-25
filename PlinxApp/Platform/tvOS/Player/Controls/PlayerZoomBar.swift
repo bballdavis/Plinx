@@ -40,7 +40,7 @@ struct PlayerZoomBar: View {
         .fixedSize()
         .padding(.horizontal, 36)
         .padding(.vertical, 24)
-        .videoOverlayGlass(in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .plinxGlass(.video, in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
         .environment(\.colorScheme, .dark)
         .onAppear {
             DispatchQueue.main.async { focusedControl = .fineIncrease }

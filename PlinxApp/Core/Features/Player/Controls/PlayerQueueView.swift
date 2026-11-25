@@ -111,7 +111,7 @@ struct PlayerQueueView: View {
         .padding(22)
         .frame(minWidth: 360, idealWidth: 420, maxWidth: 480, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(.textPrimary)
-        .videoOverlayGlass(in: Rectangle())
+        .plinxGlass(.video, in: Rectangle())
         .overlay(alignment: .leading) {
             Rectangle()
                 .fill(.strokeSubtle)
@@ -141,7 +141,7 @@ struct PlayerQueueView: View {
             }
             switch layout {
             case .carousel:
-                button.buttonStyle(.cardLift)
+                button.buttonStyle(.plinxCard(cornerRadius: LayoutMetrics.cardCornerRadius))
             case .drawer:
                 button.buttonStyle(.plain)
             }
@@ -277,7 +277,7 @@ struct PlayerQueueItemView: View {
         case .carousel:
             VStack(alignment: .leading, spacing: LayoutMetrics.cardLabelSpacing) {
                 artwork
-                    .cardFocusStyle(isFocused: isFocused)
+                    .plinxCardFocus(isFocused: isFocused, cornerRadius: LayoutMetrics.cardCornerRadius)
                 details
             }
             .frame(width: cardWidth, alignment: .leading)

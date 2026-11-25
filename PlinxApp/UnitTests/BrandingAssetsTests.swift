@@ -193,6 +193,13 @@ final class BrandingAssetsTests: XCTestCase {
         let bannedPatterns: [(pattern: String, reason: String)] = [
             ("Color(\"Background\")", "use .appBackground (step 3)"),
             ("UIColor(named: \"Background\")", "use UIColor(Color.appBackground) (step 3)"),
+            ("glassSurface(", "use plinxGlass(_:in:) (step 4)"),
+            ("videoOverlayGlass(", "use plinxGlass(.video, in:) (step 4)"),
+            ("overlayPanelSurface(", "use plinxGlass(.panel, in:) (step 4)"),
+            ("liquidGlassBackground(", "use plinxGlass(_:) (step 4)"),
+            ("cardFocusStyle(", "use plinxCardFocus(isFocused:cornerRadius:) (step 4)"),
+            (".buttonStyle(.cardLift)", "use .plinxCard(cornerRadius:) (step 4)"),
+            ("plinxTVCardFocusArtwork(", "use plinxCardFocus(isFocused:cornerRadius:) (step 4)"),
         ]
         let excludedFolders: Set<String> = ["UnitTests", "UnitTestsTV", "UITests", "UITestsTV", "CoreTests"]
         let root = Self.appSourceRoot

@@ -23,7 +23,7 @@ private struct ChipAppearance: ViewModifier {
             .foregroundStyle(isSelected ? Color.black : .textPrimary)
             .background(background, in: Capsule(style: .continuous))
             .contentShape(Capsule(style: .continuous))
-            .scaleEffect(isFocused && !reduceMotion ? CardFocusStyle.focusedScale : 1)
+            .scaleEffect(isFocused && !reduceMotion ? PlinxCardFocus.focusedScale : 1)
             .animation(Motion.animation(Motion.focus, reduceMotion: reduceMotion), value: isFocused)
             .animation(Motion.crossfade, value: isSelected)
     }
@@ -74,9 +74,6 @@ struct ChipButtonStyle: ButtonStyle {
             configuration.label
                 .chipAppearance(isSelected: isSelected, isFocused: isFocused)
                 .opacity(configuration.isPressed ? 0.7 : 1)
-            #if os(macOS)
-                .hoverLift(scale: 1.04)
-            #endif
         }
     }
 }

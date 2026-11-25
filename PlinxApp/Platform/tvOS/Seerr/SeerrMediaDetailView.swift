@@ -264,7 +264,7 @@ private struct SeerrEpisodeRailCard: View {
         .mediaArtworkStyle()
         .focusable()
         .focused($isFocused)
-        .cardFocusStyle(isFocused: isFocused)
+        .plinxCardFocus(isFocused: isFocused, cornerRadius: LayoutMetrics.cardCornerRadius)
     }
 
     private var caption: some View {
@@ -280,7 +280,7 @@ private struct SeerrEpisodeRailCard: View {
                 .lineLimit(1)
         }
         // Follows the bottom edge of the focused artwork so the lifted card does not cover its caption.
-        .offset(y: isFocused && !reduceMotion ? height * (CardFocusStyle.focusedScale - 1) / 2 : 0)
+        .offset(y: isFocused && !reduceMotion ? height * (PlinxCardFocus.focusedScale - 1) / 2 : 0)
         .animation(Motion.animation(Motion.focusScale, reduceMotion: reduceMotion), value: isFocused)
     }
 

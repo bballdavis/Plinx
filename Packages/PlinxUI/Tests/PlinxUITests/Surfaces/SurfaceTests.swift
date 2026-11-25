@@ -1,0 +1,89 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// SurfaceTests.swift — the glass roles and the Apple TV card focus
+// (docs/product/design-system-consolidation.md, step 4).
+// ─────────────────────────────────────────────────────────────────────────────
+
+#if canImport(Testing)
+import Testing
+import SwiftUI
+@testable import PlinxUI
+
+struct CardFocusTests {
+    @Test func focusedCardScalesUnlessReduceMotion() {
+        #expect(PlinxCardFocus.resolvedScale(isFocused: true, reduceMotion: false) == 1.08)
+        #expect(PlinxCardFocus.resolvedScale(isFocused: true, reduceMotion: true) == 1)
+        #expect(PlinxCardFocus.resolvedScale(isFocused: false, reduceMotion: false) == 1)
+    }
+
+    @Test func ringSitsOutsideTheArtworkBounds() {
+        let lineWidth = PlinxCardFocus.ringWidth
+        let outset = PlinxCardFocus.ringOutset(lineWidth: lineWidth)
+        // The ring is stroked centred on a path `outset` outside the artwork: its inner edge must not cross the
+        // artwork edge, and the whole ring lies outside the artwork.
+        let innerEdge = outset - lineWidth / 2
+        let outerEdge = outset + lineWidth / 2
+        #expect(lineWidth == 4)
+        #expect(innerEdge == 0)
+        #expect(outerEdge == lineWidth)
+    }
+
+    @Test func labelsStayClearOfTheScaledCard() {
+        #expect(abs(PlinxCardFocus.labelOffset(cardHeight: 200, isFocused: true, reduceMotion: false) - 8) < 0.0001)
+        #expect(PlinxCardFocus.labelOffset(cardHeight: 200, isFocused: true, reduceMotion: true) == 0)
+        #expect(PlinxCardFocus.labelOffset(cardHeight: 200, isFocused: false, reduceMotion: false) == 0)
+    }
+}
+
+struct GlassRoleTests {
+    private static let roles: [PlinxGlassRole] = [.chrome(), .chrome(isActive: true), .control(), .panel, .video]
+
+    @Test func everyRoleTurnsOpaqueUnderReduceTransparency() {
+        for role in Self.roles {
+            #expect(role.drawsOpaque(reduceTransparency: true, prefersOpaqueVideoOverlays: false))
+        }
+    }
+
+    @Test func onlyVideoGlassTurnsOpaqueOnOldAppleTVs() {
+        #expect(PlinxGlassRole.video.drawsOpaque(reduceTransparency: false, prefersOpaqueVideoOverlays: true))
+        for role in [PlinxGlassRole.chrome(), .control(), .panel] {
+            #expect(!role.drawsOpaque(reduceTransparency: false, prefersOpaqueVideoOverlays: true))
+        }
+    }
+
+    @Test func glassIsMaterialByDefault() {
+        for role in Self.roles {
+            #expect(!role.drawsOpaque(reduceTransparency: false, prefersOpaqueVideoOverlays: false))
+        }
+    }
+
+    @Test func chromeMatchesTheFrozenPlayerHeaderRecipe() {
+        #expect(PlinxGlassMetrics.chromeStrokeOpacity == 0.42)
+        #expect(PlinxGlassMetrics.chromeActiveStrokeOpacity == 0.85)
+        #expect(PlinxGlassMetrics.chromeShadowOpacity == 0.14)
+        #expect(PlinxGlassMetrics.chromeShadowRadius == 10)
+        #expect(PlinxGlassMetrics.chromeShadowY == 6)
+    }
+
+    @Test func panelKeepsUpstreamsLegibleBaseAndShadow() {
+        #expect(PlinxGlassMetrics.panelBaseOpacity == 0.5)
+        #expect(PlinxGlassMetrics.panelShadowOpacity == 0.35)
+        #expect(PlinxGlassMetrics.panelShadowRadius == 30)
+        #expect(PlinxGlassMetrics.panelShadowY == 8)
+        #expect(PlinxGlassMetrics.opaqueOverlayOpacity == 0.88)
+    }
+
+    @Test func controlVariantsUseTheRadiusTokens() {
+        #expect(PlinxGlassVariant.standard.cornerRadius == Radius.glass)
+        #expect(PlinxGlassVariant.compact.cornerRadius == Radius.compact)
+        #expect(PlinxGlassVariant.hero.cornerRadius == Radius.hero)
+    }
+
+    @Test func settingsFocusStyleDoesNotScale() {
+        let style = PlinxFocusSurfaceStyle.tvSettings(cornerRadius: 16)
+        #expect(style.focusedScale == 1)
+        #expect(style.cornerRadius == 16)
+        #expect(style.focusedFillOpacity == 0.14)
+        #expect(style.resolvedScale(isFocused: true, reduceMotion: false) == 1)
+    }
+}
+#endif

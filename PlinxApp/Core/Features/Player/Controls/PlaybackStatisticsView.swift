@@ -45,9 +45,7 @@ struct PlaybackStatisticsPanel: View {
         .font(.cardMetadata)
         .lineLimit(2)
         .padding(Metrics.padding)
-        .videoOverlayGlass(
-            in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous),
-        )
+        .plinxGlass(.video, in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 

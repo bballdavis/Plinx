@@ -121,10 +121,7 @@ private struct ToastView: View {
             content
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, verticalPadding)
-                .overlayPanelSurface(in: RoundedRectangle(
-                    cornerRadius: Radius.overlay,
-                    style: .continuous,
-                ))
+                .plinxGlass(.panel, in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
         }
         .accessibilityElement(children: .combine)
     }

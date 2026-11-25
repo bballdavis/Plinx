@@ -17,7 +17,7 @@ struct PlayerFeedbackView: View {
         .foregroundStyle(.textPrimary)
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
-        .videoOverlayGlass()
+        .plinxGlass(.video, in: Capsule(style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

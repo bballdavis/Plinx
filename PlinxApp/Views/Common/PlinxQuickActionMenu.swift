@@ -87,7 +87,7 @@ struct PlinxQuickActionMenu: View {
                 cancelButton
             }
             .padding(14)
-            .liquidGlassBackground(style: PlinxGlassVariant(cornerRadius: cornerRadius))
+            .plinxGlass(.panel, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
             #if os(tvOS)

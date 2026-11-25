@@ -26,6 +26,8 @@ Tests/PlinxUITests/
 ├── Fixtures/
 ├── Logic/
 ├── Snapshots/
+├── Surfaces/
+├── Tokens/
 ├── PlinxUITests.swift
 └── SnapshotHarnessTests.swift
 ```
@@ -38,11 +40,16 @@ Tests/PlinxUITests/
 - card width/layout rules
 - progress-bar visibility and clamping assumptions
 - fixture integrity before snapshot runs
+- design token values (`Tokens/TokenTests`)
+- glass role fallbacks and the Apple TV card focus geometry (`Surfaces/SurfaceTests`)
 
 ### Snapshot tests
 
 - movie, TV, clip, and continue-watching cards
 - section-row layouts
+- each `plinxGlass` role, normal and with Reduce Transparency
+  (`GlassRole_SnapshotTests`; layer snapshots do not render system materials,
+  so they pin the strokes, shadows, panel base and opaque fallbacks)
 - placeholder states
 - truncation behavior
 - device-specific regressions on compact and regular widths

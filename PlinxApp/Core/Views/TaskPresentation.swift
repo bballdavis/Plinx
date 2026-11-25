@@ -64,7 +64,7 @@ extension View {
                     .fixedSize(horizontal: false, vertical: fitsContent)
                     .padding(40)
                     .clipShape(shape)
-                    .overlayPanelSurface(in: shape)
+                    .plinxGlass(.panel, in: shape)
                     .padding(48)
             }
             .focusSection()
@@ -87,7 +87,7 @@ extension View {
                         .padding(32)
                         .frame(width: min(720, geometry.size.width * 0.44))
                         .frame(maxHeight: .infinity)
-                        .overlayPanelSurface(in: shape)
+                        .plinxGlass(.panel, in: shape)
                         .padding(.vertical, 40)
                         .padding(.trailing, 40)
                 }

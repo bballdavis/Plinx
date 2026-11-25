@@ -427,7 +427,7 @@ private struct AppleTVFocusFixtureButton: View {
             }
             .frame(width: 360, height: 150)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .plinxTVCardFocusArtwork(
+            .plinxCardFocus(
                 isFocused: isFocused,
                 cornerRadius: 18,
                 focusedScale: reduceMotion ? 1 : 1.08

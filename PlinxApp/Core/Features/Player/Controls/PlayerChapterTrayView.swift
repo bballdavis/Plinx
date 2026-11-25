@@ -71,7 +71,7 @@ struct PlayerChapterTrayView: View {
             } label: {
                 cardContent(chapter, isCurrent: isCurrent, isFocused: false)
             }
-            .buttonStyle(.cardLift)
+            .buttonStyle(.plinxCard(cornerRadius: LayoutMetrics.cardCornerRadius))
         #endif
     }
 
@@ -93,7 +93,7 @@ struct PlayerChapterTrayView: View {
                         .padding(Metrics.usesFocus ? 12 : 6)
                 }
             }
-            .cardFocusStyle(isFocused: isFocused)
+            .plinxCardFocus(isFocused: isFocused, cornerRadius: LayoutMetrics.cardCornerRadius)
 
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(chapter.displayTitle)
