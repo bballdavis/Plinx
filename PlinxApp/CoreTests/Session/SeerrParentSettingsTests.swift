@@ -417,6 +417,83 @@ struct SeerrParentSettingsTests {
         }
     }
 
+    /// "Stop allowing" takes Seerr away from the active kid at once: the kid's session, admitted only through "Allow
+    /// anyway", ends, and the next sign-in runs the permission review again and is blocked.
+    @Test func `stop allowing ends the active kid's Seerr session`() async throws {
+        let leoUser = user(
+            id: 8, name: "Leo",
+            permissions: SeerrPermission.request.rawValue | SeerrPermission.autoApprove.rawValue,
+        )
+        let family = FamilySeerr(users: ["leo-token": leoUser])
+        let stub = HTTPStub { family.response(for: $0) }
+        let sessions = makeSessions(stub)
+        let leoIdentity = SeerrProfileIdentity(profileID: "local.leo", plexHomeToken: "leo-token")
+        let directory = FakeDirectory(
+            profiles: [.local(LocalProfile(id: "local.leo", name: "Leo"))],
+            identities: ["local.leo": leoIdentity],
+            seerr: sessions,
+        )
+        let store = SeerrStore(userDefaults: TestDefaults.make(), certifications: SeerrCertificationStore(fileURL: nil))
+        store.setBaseURL(familySeerr.absoluteString)
+        let model = SeerrSettingsModel(store: store, directory: directory, probe: SeerrPublicProbe(session: stub.session))
+        await model.refresh()
+        await model.allowAnyway(profileID: "local.leo")
+
+        // Leo is the active profile, signed in through the parent's "Allow anyway".
+        let active = sessions.session(profileID: "local.leo", identity: leoIdentity, baseURL: familySeerr)
+        _ = try await active.signIn()
+        #expect(SeerrKidAccess.isAvailable(featureEnabled: true, session: active.state))
+        #expect(sessions.session(profileID: "local.leo", identity: leoIdentity, baseURL: familySeerr) === active)
+
+        await model.stopAllowing(profileID: "local.leo")
+
+        #expect(active.isEnded, "The kid's session ends as soon as the parent stops allowing it")
+        #expect(sessions.current == nil)
+        let next = sessions.session(profileID: "local.leo", identity: leoIdentity, baseURL: familySeerr)
+        #expect(next !== active)
+        await #expect(throws: SeerrSessionError.self) { try await next.signIn() }
+        #expect(!SeerrKidAccess.isAvailable(featureEnabled: true, session: next.state), "Discover drops Seerr")
+        await next.end().value
+    }
+
+    /// Defense in depth: a session admitted through "Allow anyway" is never reused once the override is gone, however
+    /// it went.
+    @Test func `a session admitted through Allow anyway is not reused once the override is gone`() async throws {
+        let leo = SeerrUser(
+            id: 8,
+            permissions: SeerrPermission.request.rawValue | SeerrPermission.autoApprove.rawValue,
+            displayName: "Leo",
+            avatar: nil,
+        )
+        let family = FamilySeerr(users: [
+            "leo-token": user(id: 8, name: "Leo", permissions: leo.permissions ?? 0),
+            "mia-token": user(id: 7, name: "Mia", permissions: SeerrPermission.request.rawValue),
+        ])
+        let stub = HTTPStub { family.response(for: $0) }
+        let sessions = makeSessions(stub)
+        overrides.allow(profileID: "local.leo", user: leo)
+        let leoIdentity = SeerrProfileIdentity(profileID: "local.leo", plexHomeToken: "leo-token")
+        let active = sessions.session(profileID: "local.leo", identity: leoIdentity, baseURL: familySeerr)
+        _ = try await active.signIn()
+        #expect(active.isStillAdmitted)
+
+        overrides.remove(profileIDs: ["local.leo"])
+
+        #expect(!active.isStillAdmitted)
+        let next = sessions.session(profileID: "local.leo", identity: leoIdentity, baseURL: familySeerr)
+        #expect(next !== active)
+        #expect(active.isEnded)
+        await next.end().value
+
+        // A user with no risky permissions needs no override and keeps its session.
+        let miaIdentity = SeerrProfileIdentity(profileID: "local.mia", plexHomeToken: "mia-token")
+        let mia = sessions.session(profileID: "local.mia", identity: miaIdentity, baseURL: familySeerr)
+        _ = try await mia.signIn()
+        #expect(mia.isStillAdmitted)
+        #expect(sessions.session(profileID: "local.mia", identity: miaIdentity, baseURL: familySeerr) === mia)
+        await mia.end().value
+    }
+
     @Test func `an unreachable server marks every profile`() async {
         let stub = HTTPStub { _ in .status(503) }
         let directory = FakeDirectory(

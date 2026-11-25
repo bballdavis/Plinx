@@ -147,6 +147,14 @@ final class SeerrProfileSession {
         state == .ended
     }
 
+    /// Whether the user this session signed in still passes the permission review. A user with risky permissions is
+    /// admitted only through a parent's "Allow anyway"; once the parent withdraws it, the session must not be reused.
+    var isStillAdmitted: Bool {
+        guard services != nil, let review = permissionReview, !review.risky.isEmpty else { return true }
+        guard !review.isAdministrator, let resolvedUser else { return false }
+        return permissionOverrides.allows(profileID: profileID, user: resolvedUser)
+    }
+
     // MARK: - Sign-in
 
     /// Signs in once and returns the profile's Seerr services. Callers waiting at the same time share one sign-in; a
@@ -352,10 +360,12 @@ final class SeerrSessions {
     }
 
     /// The profile's session on the Seerr server: the current one while it belongs to the same profile, server and
-    /// identity, otherwise a new one (the old one ends). Nothing is sent until `signIn()`.
+    /// identity and its user is still admitted, otherwise a new one (the old one ends). A user admitted only through
+    /// "Allow anyway" is not reused once a parent withdraws it: the new session runs the permission review again.
+    /// Nothing is sent until `signIn()`.
     func session(profileID: String, identity: SeerrProfileIdentity, baseURL: URL) -> SeerrProfileSession {
         if let current, !current.isEnded, current.profileID == profileID, current.baseURL == baseURL,
-           current.identity == identity
+           current.identity == identity, current.isStillAdmitted
         {
             return current
         }

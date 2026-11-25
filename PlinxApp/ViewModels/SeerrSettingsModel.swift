@@ -216,12 +216,15 @@ final class SeerrSettingsModel {
               !linked.review.isAdministrator
         else { return }
         directory.seerr.permissionOverrides.allow(profileID: profileID, user: linked.user)
+        endActiveSession(of: profileID)
         await recheck(profileID: profileID)
     }
 
-    /// Withdraws "Allow anyway": the profile's Seerr user is blocked again.
+    /// Withdraws "Allow anyway": the profile's Seerr user is blocked again, and its session (when it is the active
+    /// profile's) ends at once, so the kid loses Seerr now rather than at the next profile switch.
     func stopAllowing(profileID: String) async {
         directory.seerr.permissionOverrides.remove(profileIDs: [profileID])
+        endActiveSession(of: profileID)
         await recheck(profileID: profileID)
     }
 
@@ -248,8 +251,8 @@ final class SeerrSettingsModel {
         await recheck(profileID: profileID)
     }
 
-    /// The profile's identity changed, so its session (when it is the active profile's) ends; the next use signs in
-    /// again with the new identity.
+    /// The profile's identity or its "Allow anyway" changed, so its session (when it is the active profile's) ends;
+    /// the next use signs in again and runs the permission review again.
     private func endActiveSession(of profileID: String) {
         if directory.seerr.current?.profileID == profileID {
             directory.seerr.endCurrent()
