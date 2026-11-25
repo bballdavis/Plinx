@@ -4,9 +4,6 @@
    Localizable.xcstrings.
    ───────────────────────────────────────────────────────────────────── */
 
-/* App */
-"app.branding.name" = "Plinx";
-
 /* Common actions */
 "common.actions.back" = "Back";
 "common.status.loading" = "Loading";
@@ -42,10 +39,6 @@
 "media.unavailable.description" = "This title is blocked by the current parent-managed content controls.";
 "media.detail.play" = "▶  Play";
 "media.detail.playFromStart" = "Play from Start";
-"media.detail.seasons" = "Seasons";
-"media.detail.related" = "Related";
-"media.collection.empty" = "No items are available in this collection.";
-"media.playlist.noAllowedItems" = "No playlist items are available under the current content controls.";
 
 /* Tabs */
 "tabs.home" = "Home";
@@ -127,9 +120,7 @@
 "downloads.layout.grid" = "Show as Grid";
 "downloads.manage.open" = "Manage Downloads";
 "downloads.status.queued" = "Queued";
-"downloads.status.deciding" = "Checking download";
 "downloads.status.preparing %lld" = "Preparing %lld%%";
-"downloads.status.transcoding %lld" = "Transcoding %lld%%";
 "downloads.status.downloading %lld" = "Downloading %lld%%";
 "downloads.status.failed" = "Download failed";
 "downloads.failed.message" = "This download didn't finish. You can try it again or remove it.";
@@ -143,7 +134,6 @@
 "downloads.offline.unavailable.message" = "This download does not currently have a local file to play.";
 
 /* Home */
-"home.loading" = "Loading your shows…";
 "home.section.continueWatching" = "Continue Watching";
 "home.section.favorites" = "My Favorites";
 "home.section.moviesAndTV" = "Movies & TV";
@@ -176,11 +166,8 @@
 "search.section.videos" = "Videos";
 
 /* Settings — Content */
-"settings.content.section" = "Content";
-"settings.libraries.title" = "Visible Libraries";
 "settings.libraries.description" = "Only selected libraries appear in the Plinx home and library screens.";
 "settings.libraries.noneFound" = "No libraries found.";
-"settings.libraryViews.title" = "Library Views";
 "settings.libraryViews.collectionButton" = "Collection Button";
 "settings.libraryViews.empty" = "No recommend sections available.";
 "settings.libraryViews.description" = "Toggle sections on or off and drag to reorder.";
@@ -301,8 +288,6 @@
 "settings.actions.moveDown" = "Move Down";
 
 /* Settings — Appearance */
-"settings.appearance.section" = "Appearance";
-"settings.appearance.title" = "Appearance";
 "settings.appearance.description" = "Adjust colors and shared navigation button sizing across Plinx.";
 "settings.appearance.buttons.title" = "Button Size";
 "settings.appearance.buttons.description" = "Controls the shared chrome buttons used for back, close, settings, and downloads actions.";
@@ -311,12 +296,9 @@
 "settings.appearance.buttons.small" = "Small";
 "settings.appearance.buttons.medium" = "Medium";
 "settings.appearance.buttons.large" = "Large";
-"settings.appearance.buttons.adjust" = "Adjust button size";
 "settings.appearance.banners.refresh" = "Refresh library banners on every tab visit";
 "settings.appearance.banners.thumbnails" = "Library banner thumbnails";
-"settings.appearance.banners.adjust" = "Adjust banner thumbnails";
 "settings.appearance.banners.description" = "When refresh is off, banner art loads once per app launch. iPhone supports up to 3 thumbnails; iPad supports up to 5.";
-"settings.accent.section" = "Appearance";
 "settings.accent.title" = "Accent Color";
 "settings.accent.description" = "Choose the highlight color used throughout Plinx.";
 "settings.downloads.title" = "Downloads";
@@ -325,18 +307,8 @@
 "settings.downloads.wifiOnly" = "Download on Wi-Fi Only";
 "settings.downloads.wifiOnly.footer" = "When enabled, new downloads wait for a Wi-Fi connection.";
 "downloads.manage.quality" = "Requested: %@ • Result: %@";
-"downloads.manage.sourceSize" = "Source %@";
-"downloads.manage.estimatedSize" = "Estimated %@";
-"downloads.manage.finalSize" = "Final %@";
-"downloads.manage.savings" = "%lld%% saved";
-"downloads.manage.reason.originalSmaller" = "Original was smaller than the selected preset estimate.";
-"downloads.manage.reason.insufficientSavings" = "Original was used because the estimate saved less than 20%.";
-"downloads.manage.reason.serverRejected" = "Plex did not honor the requested reduced-quality profile.";
-"downloads.manage.reason.actualSavings" = "The prepared file saved less than 20%, so Original was used.";
 
 /* Settings — Playback */
-"settings.playback.section" = "Playback";
-"settings.playback.pauseWhenScreenTurnsOff.title" = "Pause playback when screen turns off";
 "settings.playback.plinx.bedtime.footer" = "The bedtime timer starts with every video and pauses playback when it runs out. Set Play next episode to Off to stop after each episode.";
 "settings.playback.plinx.outsideApp.footer" = "Picture in Picture and background audio are off until you turn them on. While both are off, leaving Plinx closes the player, and the video picks up where it left off when you come back.";
 "settings.player.plinx.footer" = "Videos always play in Plinx, at normal speed.";
@@ -346,16 +318,10 @@
 "safety.parentApprovalRequired" = "Ask a grown-up to unlock this.";
 
 /* Settings — Safety */
-"settings.safety.title" = "Content Safety";
-"settings.safety.rating.title" = "Maximum Rating";
-"settings.safety.rating.description" = "Content rated above this level won't appear anywhere in Plinx.";
-"settings.safety.rating.dual.description" = "Content rated above these levels won't appear anywhere in Plinx.";
 "settings.safety.movie.rating.title" = "Max Movie Rating";
 "settings.safety.tv.rating.title" = "Max TV Rating";
-"settings.safety.audio.section" = "Audio Safety";
 "settings.safety.maxVolume.title" = "Maximum Playback Level";
 "settings.safety.maxVolume.description" = "Limits Plinx player output only. It does not limit device, headphone, AirPlay, receiver, or television volume. The default is 70%.";
-"settings.safety.maxVolume.adjust" = "Adjust playback level";
 "settings.safety.maxVolume.decrease" = "Decrease maximum playback level";
 "settings.safety.maxVolume.increase" = "Increase maximum playback level";
 "settings.safety.touchlock.title" = "Baby Lock";
@@ -394,7 +360,6 @@
 "media.labels.seasonsCount %lld" = "%lld Seasons";
 
 /* Settings — Account */
-"settings.profile.section" = "Account";
 "settings.profile.switch" = "Switch Profile";
 "settings.accounts.plinx.footer" = "Add a Plex account or a Jellyfin server and choose which servers this profile uses. Every server follows the same content ratings.";
 
@@ -407,7 +372,6 @@
 "settings.about.description" = "Plinx and Strimr are licensed under GPL-3.0. Source code and license text are available at the links above. This software is provided without any warranty.";
 
 /* Player */
-"player.vlc.missing" = "VLC Player Engine not installed in this build.";
 "player.status.loading" = "Loading video…";
 "player.status.buffering" = "Buffering video";
 "playback.blockedByContentControls" = "Playback was blocked by the current parent-managed content controls.";

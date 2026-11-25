@@ -24,7 +24,12 @@ See the [hard-fork plan](strimr-hard-fork-plan.md) for the decision.
 | `StrimrTests/` | `PlinxApp/CoreTests/` (compiled into `Plinx-iOS-UnitTests`) |
 
 When Plinx already had its own version of a screen or helper, the upstream copy
-was deleted, so each concept has one implementation. Upstream's macOS app, Top
+was deleted, so each concept has one implementation. The strings those deleted
+screens used were pruned from `Localizable.xcstrings` and `Plinx.strings` on
+2026-11-25 (among them upstream's Seerr setup, quota and discover screens, the
+interface settings Plinx replaced, and the home hero): a key no Swift source
+names, exactly or through an interpolated or concatenated literal, is removed.
+A port that brings such a screen back brings its keys back with it. Upstream's macOS app, Top
 Shelf extension, Trakt and Simkl sync, release tooling, and Sentry reporting
 were not carried over.
 
