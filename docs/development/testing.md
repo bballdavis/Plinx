@@ -824,7 +824,13 @@ captures both modes for visual inspection, and opens Settings
 (`player.settings`). `BrandingUITests/test_playerChrome_headerOrderAndSizeUnchanged`
 guards the frozen header on the same route in landscape: Back, Tracks,
 Fit/Fill, More Actions and Settings in that order, each at least 63 points,
-and the lock above the timeline. Player layout unit tests
+and the lock above the timeline. `PlayerOverlayCaptureUITests` captures every
+player overlay and panel on the `playerOverlays` route, in portrait and
+landscape (`player-overlay-<name>-<orientation>`), so a restyle of the
+overlays can be compared screen by screen while the chrome tests above guard
+the header. `PlayerTimelineUITests/test_fullPlayerOverlayLandscape` rotates the
+simulator as well as passing `--app-store-landscape`, because only an iPhone
+locks to landscape from the launch argument. Player layout unit tests
 exercise native and sample-buffer video layers, late layer attachment, a
 renderer replacement, source gravity resets, and observer teardown. The Plinx
 adapter identifies Aether's public render view and updates AVFoundation video

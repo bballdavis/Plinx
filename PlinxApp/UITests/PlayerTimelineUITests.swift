@@ -121,7 +121,13 @@ final class PlayerTimelineUITests: XCTestCase {
     private func launch(position: Int, unavailable: Bool = false, fullOverlay: Bool = false, landscape: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["--ui-testing", "--disable-animations"]
-        if landscape { app.launchArguments += ["--app-store-landscape"] }
+        if landscape {
+            app.launchArguments += ["--app-store-landscape"]
+            #if !os(tvOS)
+            // The launch argument locks an iPhone to landscape; an iPad follows the device, so rotate it too.
+            XCUIDevice.shared.orientation = .landscapeLeft
+            #endif
+        }
         app.launchEnvironment["PLINX_UI_TEST_SCREEN"] = "playerTimeline"
         app.launchEnvironment["PLINX_TIMELINE_POSITION"] = String(position)
         app.launchEnvironment["PLINX_TIMELINE_UNAVAILABLE"] = unavailable ? "1" : "0"

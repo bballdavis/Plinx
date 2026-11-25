@@ -621,6 +621,8 @@ extension PlinxContentView {
             demoPlayerPreview
         case "playerTracks":
             PlayerTracksMenuUITestHarness()
+        case "playerOverlays":
+            PlayerOverlayGalleryUITestHarness()
         #endif
         default:
             sessionContent
