@@ -33,6 +33,9 @@ Recommended reading order for most work:
 | Read-only Xcode Cloud monitoring | `docs/development/xcode-cloud-monitoring.md` |
 | Calendar versioning, release promotion, and release tags | `docs/development/versioning-and-releases.md` |
 | Brand assets, theme rules, and UI branding expectations | `docs/product/branding.md` |
+| One design system: PlinxUI tokens, shared components, and the restyle steps | `docs/product/design-system-consolidation.md` |
+| Settings layout, the parent gate, and the parent Manage area | `docs/product/settings-structure.md` |
+| Seerr requests in Discover and unified Search, and their build status | `docs/product/seerr-discover.md` |
 | Privacy, safety, secrets, and release validation rules | `docs/security/privacy-and-safety.md` |
 | App Store submission copy | `docs/release/app-store.md` |
 | Corresponding source and license obligations | `docs/release/open-source-compliance.md` |

@@ -53,7 +53,7 @@ export default function Home() {
             <p className={styles.eyebrow}>Optional Youtarr integration</p>
             <h2>Parent-approved video discovery, inside Plinx.</h2>
             <p>
-              Connect a parent-managed Youtarr service to add an Explore tab,
+              Connect a parent-managed Youtarr service to add a Discover tab,
               browse eligible channels, review video details, send requests,
               and follow request status. Plinx applies the active rating policy
               again on-device and keeps external links out of kid-facing screens.

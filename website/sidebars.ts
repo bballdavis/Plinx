@@ -58,7 +58,9 @@ const sidebars: SidebarsConfig = {
       label: 'Product & Safety',
       items: [
         'product/branding',
+        'product/design-system-consolidation',
         'product/settings-structure',
+        'product/seerr-discover',
         'security/privacy-and-safety',
         'security/youtarr-privacy-and-safety',
       ],

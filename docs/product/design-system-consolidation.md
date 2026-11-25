@@ -873,7 +873,7 @@ and system styles, one area per change:
 - **Tests:** the full app and package suites; the website documentation tests,
   type-check and production build.
 
-**Landed (2026-11-25), except the website:** `Core/Views/Theme` is gone (the
+**Landed (2026-11-25):** `Core/Views/Theme` is gone (the
 rail metrics that need `MediaCarousel.Layout` moved next to the rail, and
 screens read `Radius.card`; the `LayoutMetrics.cardCornerRadius` alias went
 when the upstream Seerr screens were deleted). A build confirmed and removed
@@ -886,7 +886,10 @@ in the defect list were wrong and stay: `PINEntryPad` draws `PINPrompt`, and
 `plinxDesignSemantic(_:)`, the `designGallery` route and its two UI tests
 exist, and the player settings test drives the real Tracks menu (defect 7).
 The lock and loading-indicator snapshot references were re-recorded; see
-`docs/development/ui-testing.md` ("Re-Recording Snapshots").
+`docs/development/ui-testing.md` ("Re-Recording Snapshots"). The
+documentation site lists this page under Product & Safety, next to
+[Settings structure](settings-structure.md) and
+[Seerr in Discover](seerr-discover.md).
 
 **Merged with the Seerr kid flow (2026-11-25):** after the design branch was
 merged into the hard fork, the Seerr, Discover, Search, My asks and Youtarr
