@@ -69,6 +69,11 @@ public extension ShapeStyle where Self == Color {
         .black.opacity(0.6)
     }
 
+    /// Light dim over hero artwork, so the title and actions read on bright art.
+    static var heroShade: Color {
+        .black.opacity(0.2)
+    }
+
     /// Dark pill behind status badges laid over artwork, so they stay legible on any image.
     static var badgeBackground: Color {
         .black.opacity(0.65)

@@ -60,22 +60,22 @@ struct MediaDetailHeaderSection: View {
 
                 if let errorMessage = viewModel.errorMessage {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.destructive)
                 }
 
                 if let watchActionErrorMessage = viewModel.watchActionErrorMessage {
                     Label(watchActionErrorMessage, systemImage: "exclamationmark.octagon.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.destructive)
                 }
 
                 if let favoriteActionErrorMessage = viewModel.favoriteActionErrorMessage {
                     Label(favoriteActionErrorMessage, systemImage: "exclamationmark.octagon.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.destructive)
                 }
 
                 if let trackSelectionErrorMessage = viewModel.trackSelectionErrorMessage {
                     Label(trackSelectionErrorMessage, systemImage: "exclamationmark.octagon.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.destructive)
                 }
 
                 if viewModel.isLoading {

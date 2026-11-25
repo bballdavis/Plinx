@@ -338,6 +338,7 @@ missing, add it there and document it here. `PlinxUI` `TokenTests` and
 | `strokeSubtle` | white 18% | hairlines |
 | `strokeAccent` | accent 42% | resting stroke of chrome and glass controls |
 | `overlayScrim` | black 60% | dims what sits behind a modal or panel |
+| `heroShade` | black 20% | light dim over hero artwork on media detail, so the title and actions read |
 | `badgeBackground` | black 65% | status badges over artwork |
 | `progressTrack` | white 30% | watch-progress track |
 | `progressBuffered` | white 55% | buffered part of a timeline |

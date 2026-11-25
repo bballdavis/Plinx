@@ -29,7 +29,7 @@ struct DetailActionsRow: View {
             } else {
                 Label("offline.detail.notAvailable", systemImage: "wifi.slash")
                     .font(.facts)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
             }
         }
         if [.show, .season].contains(viewModel.media.type) {
