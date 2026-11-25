@@ -1,0 +1,179 @@
+import XCTest
+
+/// Baseline captures of the frozen and key iPhone surfaces for the design-system consolidation
+/// (`docs/product/design-system-consolidation.md`, step 1). Every capture is an XCTest attachment, exported from the
+/// result bundle with `xcrun xcresulttool export attachments`, so the same run yields the before/after comparison set.
+/// Debug-only: the UI test target builds only into test builds, and the routes used here exist only under
+/// `--ui-testing`.
+final class DesignBaselineUITests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// Demo library on the phone: Home, Library, Downloads (when the tab exists) and the media detail page.
+    func test_baseline_demoBrowseSurfaces() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        app.launch()
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["home.hub.moviesAndTV"].waitForExistence(timeout: 30),
+            "Demo mode should open Home"
+        )
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capture("baseline-home-demo")
+
+        let library = app.buttons["main.tab.library"]
+        if library.waitForExistence(timeout: 5) {
+            library.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+            capture("baseline-library-demo")
+        } else {
+            XCTFail("Library tab is missing in demo mode")
+        }
+
+        let downloads = app.buttons["main.tab.downloads"]
+        if downloads.waitForExistence(timeout: 3) {
+            downloads.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+            capture("baseline-downloads-demo")
+        } else {
+            let note = XCTAttachment(string: "main.tab.downloads is not reachable in demo mode on this build.")
+            note.name = "baseline-downloads-unreachable"
+            note.lifetime = .keepAlways
+            add(note)
+        }
+
+        app.buttons["main.tab.home"].tap()
+        let card = app.buttons.matching(identifier: "home.card.moviesAndTV.0")
+            .matching(NSPredicate(format: "label == %@", "Moonbound")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "Demo Home should expose the sample movie card")
+        card.press(forDuration: 0.8)
+        let details = app.buttons["quickAction.option.go-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 10), "The card's quick actions should open")
+        details.tap()
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)["media.detail.screen"].firstMatch.waitForExistence(timeout: 20),
+            "The sample movie should open its detail page"
+        )
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        capture("baseline-media-detail-demo")
+    }
+
+    /// Player chrome in portrait, through the timeline harness with the full player overlay, and in landscape.
+    func test_baseline_playerChromePortraitAndLandscape() {
+        let portrait = launchTimelineHarness(landscape: false)
+        let timeline = portrait.descendants(matching: .any)["player.timeline"].firstMatch
+        XCTAssertTrue(timeline.waitForExistence(timeout: 15), "The timeline harness should render")
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capture("baseline-player-chrome-portrait")
+        portrait.terminate()
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let landscape = launchTimelineHarness(landscape: true)
+        let landscapeTimeline = landscape.descendants(matching: .any)["player.timeline"].firstMatch
+        XCTAssertTrue(landscapeTimeline.waitForExistence(timeout: 15), "The landscape timeline harness should render")
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capture("baseline-player-chrome-landscape")
+        landscape.terminate()
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// The production player with its controls shown, in landscape, as the App Store capture launches it.
+    func test_baseline_demoPlayerLandscape() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations", "--app-store-landscape"]
+        app.launchEnvironment["PLINX_UI_TEST_SCREEN"] = "demoPlayer"
+        app.launch()
+        let videoFit = app.buttons["player.videoFit"]
+        XCTAssertTrue(videoFit.waitForExistence(timeout: 20), "The demo player should show its controls")
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capture("baseline-demo-player-landscape")
+        app.terminate()
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// The Downloads grid, through the fixture route the visual audit uses (the Downloads tab does not appear in demo
+    /// mode).
+    func test_baseline_downloadsGrid() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_SEED"] = "17"
+        app.launchEnvironment["PLINX_UI_TEST_SCREEN"] = "downloadsGrid"
+        app.launch()
+        XCTAssertTrue(
+            app.otherElements["downloads.thumbnail.movie-0"].waitForExistence(timeout: 15),
+            "The Downloads grid fixture should render"
+        )
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capture("baseline-downloads-grid")
+    }
+
+    /// Settings root and the Playback subpage, the frozen settings layout on iPhone.
+    func test_baseline_settingsRootAndSubpage() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_SCREEN"] = "settings"
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 15), "Settings root should render")
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capture("baseline-settings-root")
+
+        let playback = app.descendants(matching: .any)["settings.playback"].firstMatch
+        var scrolls = 0
+        while !playback.exists && scrolls < 4 {
+            app.swipeUp()
+            scrolls += 1
+        }
+        if !playback.exists {
+            let hierarchy = XCTAttachment(string: app.debugDescription)
+            hierarchy.name = "baseline-settings-hierarchy"
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
+        }
+        XCTAssertTrue(playback.waitForExistence(timeout: 10), "The Playback row should be in Settings")
+        playback.tap()
+        let playbackScreen = app.descendants(matching: .any)["settings.playback.screen"].firstMatch
+        let playbackTitle = app.navigationBars["Playback"].firstMatch
+        XCTAssertTrue(
+            waitForEither(playbackScreen, playbackTitle, timeout: 10),
+            "The Playback subpage should open"
+        )
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capture("baseline-settings-playback")
+    }
+
+    private func launchTimelineHarness(landscape: Bool) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        if landscape { app.launchArguments += ["--app-store-landscape"] }
+        app.launchEnvironment["PLINX_UI_TEST_SCREEN"] = "playerTimeline"
+        app.launchEnvironment["PLINX_TIMELINE_POSITION"] = "50"
+        app.launchEnvironment["PLINX_TIMELINE_UNAVAILABLE"] = "0"
+        app.launchEnvironment["PLINX_TIMELINE_OVERLAY"] = "1"
+        app.launch()
+        return app
+    }
+
+    private func waitForEither(_ first: XCUIElement, _ second: XCUIElement, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if first.exists || second.exists { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        }
+        return false
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

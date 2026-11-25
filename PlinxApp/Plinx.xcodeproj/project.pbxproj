@@ -383,6 +383,7 @@
 		3F579D7AD56D6EA635CF3C39 /* LiveTVGuideSwiftUIGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11D2C56E739E4CBB09D5862 /* LiveTVGuideSwiftUIGrid.swift */; };
 		3F935619D0626D001DFEC35E /* PlinxHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 421496E526AFBE2D15E81327 /* PlinxHomeView.swift */; };
 		40175FDBE3F96E9713C1BF88 /* MediaFileVersion+Labels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0628859B6930CBB4A3CD6 /* MediaFileVersion+Labels.swift */; };
+		401C009E2DE962291C9DF344 /* DesignBaselineUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 151A75BAAA6BE58EF9A7DF1F /* DesignBaselineUITests.swift */; };
 		40612C577A5DFCEB7BE87563 /* SeerrRequestPayloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E065F3D4865B41B23378AEC /* SeerrRequestPayloads.swift */; };
 		40E3D7A7F39652AD9EB19777 /* jellyfin-continue-watching.json in Resources */ = {isa = PBXBuildFile; fileRef = 16EFC4725E91EEFCD1746B51 /* jellyfin-continue-watching.json */; };
 		415663E9C32E4BC266A6E68E /* VideoZoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CEA66FD162F1E46E0CAA87C /* VideoZoomTests.swift */; };
@@ -1501,6 +1502,7 @@
 		1450580390C32DFFD3E2FA72 /* MetadataRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetadataRepository.swift; sourceTree = "<group>"; };
 		1481C06BD0BBE82DC58B2CE6 /* License-harfbuzz.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "License-harfbuzz.txt"; sourceTree = "<group>"; };
 		150D50403696C43B8234AE20 /* PlinxSettingsControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlinxSettingsControls.swift; sourceTree = "<group>"; };
+		151A75BAAA6BE58EF9A7DF1F /* DesignBaselineUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignBaselineUITests.swift; sourceTree = "<group>"; };
 		1548DE90763BB221AF1ADD6E /* LiveTVRecordingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTVRecordingsView.swift; sourceTree = "<group>"; };
 		15A1ED2564A008A2346BBDE2 /* PlayerInfoPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerInfoPanelView.swift; sourceTree = "<group>"; };
 		160E816B3E0C911E55A43846 /* PlinxTVUnitTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PlinxTVUnitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -3753,6 +3755,7 @@
 			isa = PBXGroup;
 			children = (
 				68F85CFDEE02EBAE648E647A /* BrandingUITests.swift */,
+				151A75BAAA6BE58EF9A7DF1F /* DesignBaselineUITests.swift */,
 				237EE1F0C96DC1A32DCBDEC8 /* DownloadThumbnailLayoutUITests.swift */,
 				CFE13691DE5202BB6AE13D8E /* HomeScreenSectionUITests.swift */,
 				FFC8933767CB93A3A2049F4E /* LaunchSmokeUITests.swift */,
@@ -4934,6 +4937,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5354A4368C5716F5E2FE857C /* BrandingUITests.swift in Sources */,
+				401C009E2DE962291C9DF344 /* DesignBaselineUITests.swift in Sources */,
 				ACE1B45C27760B6D8F7F5313 /* DownloadThumbnailLayoutUITests.swift in Sources */,
 				81310A5F26A62E1531E3B232 /* HomeScreenSectionUITests.swift in Sources */,
 				2D70F0AA9B149AB55FF48FB8 /* LaunchSmokeUITests.swift in Sources */,
