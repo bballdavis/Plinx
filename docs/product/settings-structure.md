@@ -984,8 +984,8 @@ Status:
   register with the Apple TV settings focus system; search results and
   children use `PlinxSettingsCustomLink`. The Debug-only Manage fixture
   (`PLINX_UI_TEST_MANAGE=admin`) makes the sample account own its server for
-  `ManageUITests` and `ManageTVUITests`. The iPhone tests pass; the Apple TV
-  ones compile but have not run.
+  `ManageUITests` and `ManageTVUITests`. `ManageUITests` passes on iPhone and
+  iPad; the Apple TV tests compile but have not run.
 - **Step 7 landed.** The parent guide has a Manage section with the fresh-PIN
   rule; using-plinx, the Apple TV guide, downloads-and-offline, privacy and
   safety ("Manage and the fresh-PIN rule"), the integration doc, the testing

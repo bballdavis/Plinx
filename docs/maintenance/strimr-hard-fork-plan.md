@@ -105,7 +105,7 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   - `ParentPINApprovalTests`, `ParentManageViewModelTests`, the additions to
     `MediaQuickActionsTests` and `LibraryManageActionsTests`, two new
     `SafeMediaServicesTests`, and the three existing gate tests pass, as do
-    `ManageUITests` on iPhone through a Debug-only admin fixture
+    `ManageUITests` on iPhone and iPad through a Debug-only admin fixture
     (`PLINX_UI_TEST_MANAGE=admin`).
   - Still open: `ManageTVUITests` and the rest of the Apple TV Settings split
     have only been compiled. Run them on an Apple TV runtime, with a Remote
@@ -515,7 +515,7 @@ The durations are estimates, not commitments.
 | P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; UI and focus test runs pending |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
 | P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Not started; Seerr is off for kids |
-| P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone UI tests pass; Apple TV Remote tests compiled but not run |
+| P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone and iPad UI tests pass; Apple TV Remote tests compiled but not run |
 | P7 | Shrink pass | Items above closed or ticketed | ~1 week, then ongoing | Partly; see Status |
 | P8 | Live TV allowlist, filtered Top Shelf, in-app approvals | Separate privacy and safety review | Later | Later |
 
