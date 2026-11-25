@@ -167,7 +167,7 @@ struct KidsMainTabPicker: View {
             content.liquidGlassBackground()
         case .onBrightBrandSurface:
             let shape = RoundedRectangle(
-                cornerRadius: PlinxTheme.Glass.default.cornerRadius,
+                cornerRadius: PlinxGlassVariant.standard.cornerRadius,
                 style: .continuous
             )
             content

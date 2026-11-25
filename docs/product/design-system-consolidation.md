@@ -1,10 +1,11 @@
 # Design System Consolidation
 
 Status: proposal, 2026-11-25, written against `feat/strimr-hard-fork` at
-`21904d7`. Build steps land in order. Step 1 (baseline captures) and step 2
-(tokens moved into `PlinxUI/Tokens`, no visual change) have landed; steps 3
-and later are still to do. Until a step below lands, the code wins over this
-page. Each step updates [branding](branding.md) in the
+`21904d7`. Build steps land in order. Step 1 (baseline captures), step 2
+(tokens moved into `PlinxUI/Tokens`, no visual change) and step 3 (Plinx token
+values, radius tokens, `PlinxTheme` and `Background.colorset` retired) have
+landed; steps 4 and later are still to do. Until a step below lands, the code
+wins over this page. Each step updates [branding](branding.md) in the
 same change, and branding stays the canonical description of the Plinx look.
 
 This page audits where the app still looks like Strimr, or like several apps

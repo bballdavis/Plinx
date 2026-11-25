@@ -6,7 +6,8 @@ import PackageDescription
 // ─────────────────────────────────────────────────────────────────────────────
 //
 // PlinxUI is the presentation layer for Plinx. It owns:
-//   • PlinxTheme + Liquid Glass modifiers — refractive depth visual language
+//   • Tokens — color, type, radius, metric and motion roles every screen uses
+//   • Liquid Glass modifiers — refractive depth visual language
 //   • LiquidGlassButton — tactile "Plink" feedback button
 //   • BabyLockOverlay — touch-absorbing parental protection
 //   • PlinxieLoadingView — mascot loading animation

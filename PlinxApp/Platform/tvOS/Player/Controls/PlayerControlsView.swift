@@ -15,8 +15,10 @@ struct PlayerControlsView: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
                     if let title = state.media?.primaryLabel {
+                        // Frozen player chrome: the title keeps its pre-token size when `sectionTitle` takes the
+                        // Plinx value (docs/product/design-system-consolidation.md, "The player chrome is frozen").
                         Text(title)
-                            .font(.sectionTitle)
+                            .font(.system(size: 36, weight: .semibold))
                             .foregroundStyle(.textPrimary)
                             .lineLimit(2)
                     }

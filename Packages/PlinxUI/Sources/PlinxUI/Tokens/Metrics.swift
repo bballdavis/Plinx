@@ -1,10 +1,10 @@
 import SwiftUI
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Metrics — the generic layout metrics shared by every screen. Values are
-// unchanged from the former Core/Views/Theme/Metrics.swift. Card sizes that
+// Metrics — the generic layout metrics shared by every screen. Card sizes that
 // depend on the app's carousel layouts stay in the app (see
-// Core/Views/Theme/Metrics.swift); Live TV metrics live with Live TV.
+// Core/Views/Theme/Metrics.swift); Live TV metrics live with Live TV. Corner
+// radii are `Radius` tokens.
 // ─────────────────────────────────────────────────────────────────────────────
 
 public enum LayoutMetrics {
@@ -57,17 +57,6 @@ public enum LayoutMetrics {
     public static func detailHeroHeight(for containerSize: CGSize) -> CGFloat {
         max(320, min(containerSize.width * 9 / 16, containerSize.height * 0.55))
     }
-
-    /// Corner radius of cards floating over playing video, such as the Up Next prompt.
-    public static var overlayCornerRadius: CGFloat {
-        #if os(tvOS)
-            28
-        #else
-            24
-        #endif
-    }
-
-    public static let tileCornerRadius: CGFloat = 18
 
     /// Height of capsule action buttons drawn by the action button style.
     public static var actionButtonHeight: CGFloat {

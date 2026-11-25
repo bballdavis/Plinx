@@ -33,28 +33,25 @@ public enum LiquidGlassButtonTreatment: Sendable {
 public struct LiquidGlassButton: View {
     private let title: LocalizedStringResource
     private let icon: String?
-    private let glassStyle: PlinxTheme.Glass
+    private let glassStyle: PlinxGlassVariant
     private let treatment: LiquidGlassButtonTreatment
     private let action: () -> Void
     private let haptics: HapticManaging
-    private let theme: PlinxTheme
 
     @State private var isPressed = false
 
     public init(
         _ title: LocalizedStringResource,
         icon: String? = nil,
-        style: PlinxTheme.Glass? = nil,
+        style: PlinxGlassVariant = .standard,
         treatment: LiquidGlassButtonTreatment = .glass,
-        theme: PlinxTheme = PlinxTheme(),
         haptics: HapticManaging = HapticManager(),
         action: @escaping () -> Void
     ) {
         self.title = title
         self.icon = icon
-        self.glassStyle = style ?? theme.glass
+        self.glassStyle = style
         self.treatment = treatment
-        self.theme = theme
         self.haptics = haptics
         self.action = action
     }
@@ -66,7 +63,7 @@ public struct LiquidGlassButton: View {
         }) {
             styledLabel
         }
-        .buttonStyle(PlinkButtonStyle(springs: theme.springs))
+        .buttonStyle(PlinkButtonStyle())
     }
 
     private var label: some View {
@@ -75,8 +72,12 @@ public struct LiquidGlassButton: View {
                 Image(systemName: icon)
                     .font(.system(size: 16, weight: .medium))
             }
+            // The retired PlinxTheme button type (16 medium, rounded), kept until the parental gate moves to
+            // PlinxButtonStyle(.brand).
             Text(title)
-                .plinxStyle(theme.typography.button)
+                .font(.system(size: 16, weight: .medium, design: .rounded))
+                .tracking(0.32)
+                .lineSpacing(3.2)
         }
     }
 
@@ -84,12 +85,13 @@ public struct LiquidGlassButton: View {
     private var styledLabel: some View {
         switch treatment {
         case .glass:
+            // White on dark glass: the shell-colored label of the retired theme was nearly unreadable here.
             label
-                .foregroundStyle(theme.palette.onPrimary)
+                .foregroundStyle(.textPrimary)
                 .liquidGlassStyle(variant: glassStyle)
         case .brand:
             label
-                .foregroundStyle(theme.palette.background)
+                .foregroundStyle(PlinxBrand.shell)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
                 .background(brandSurface)
@@ -131,16 +133,12 @@ public struct LiquidGlassButton: View {
 /// Custom button style that adds the spring-scale animation on press.
 /// Separated from LiquidGlassButton so it can be reused on other elements.
 public struct PlinkButtonStyle: ButtonStyle {
-    private let springs: PlinxTheme.Springs
-
-    public init(springs: PlinxTheme.Springs = .default) {
-        self.springs = springs
-    }
+    public init() {}
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.92 : 1.0)
             .opacity(configuration.isPressed ? 0.85 : 1.0)
-            .animation(springs.interactive, value: configuration.isPressed)
+            .animation(Motion.interactive, value: configuration.isPressed)
     }
 }

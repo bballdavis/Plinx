@@ -46,7 +46,7 @@ struct PlaybackStatisticsPanel: View {
         .lineLimit(2)
         .padding(Metrics.padding)
         .videoOverlayGlass(
-            in: RoundedRectangle(cornerRadius: LayoutMetrics.overlayCornerRadius, style: .continuous),
+            in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous),
         )
         .accessibilityElement(children: .contain)
     }

@@ -4,7 +4,7 @@ import PlinxUI
 /// Avatar of a local profile: its initials on a gradient.
 struct ProfileInitialsAvatar: View {
     let initials: String
-    var tint: Color = .brandPrimary
+    var tint: Color = .selectionAccent
 
     var body: some View {
         LinearGradient(

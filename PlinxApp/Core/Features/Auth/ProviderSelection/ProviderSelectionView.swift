@@ -88,7 +88,7 @@ struct ProviderSelectionView: View {
 
                             Text(Self.subtitle)
                                 .font(.system(isExpanded ? .title2 : .title3, design: .rounded, weight: .semibold))
-                                .foregroundStyle(Color.brandSecondary)
+                                .foregroundStyle(Color.textSupporting)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
@@ -167,7 +167,7 @@ struct ProviderSelectionView: View {
                 if demoLaunchFailed {
                     Text("signIn.demo.failed", tableName: "Plinx")
                         .font(.callout)
-                        .foregroundStyle(Color.brandSecondary)
+                        .foregroundStyle(Color.textSupporting)
                         .accessibilityIdentifier("signIn.demoError")
                 }
             }

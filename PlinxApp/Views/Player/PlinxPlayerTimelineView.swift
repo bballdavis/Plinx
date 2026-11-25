@@ -374,7 +374,7 @@ struct PlayerScrubPreviewCard: View {
                 .padding(8)
         }
         .clipShape(shape)
-        .overlay(shape.stroke(Color.brandPrimary.opacity(0.52), lineWidth: 1.5))
+        .overlay(shape.stroke(Color.selectionAccent.opacity(0.52), lineWidth: 1.5))
         .shadow(color: .black.opacity(0.45), radius: 12, x: 0, y: 7)
         .animation(Motion.crossfade, value: ObjectIdentifier(image))
     }
@@ -465,7 +465,7 @@ private struct PlayerRaisedHumpTrack: View {
                     // as tinted spans; once played they turn white like the rest.
                     if !segmentSpans.isEmpty {
                         curve(geometry: geometry, handleX: handleX)
-                            .stroke(Color.brandPrimary.opacity(0.85), style: timelineStrokeStyle)
+                            .stroke(Color.selectionAccent.opacity(0.85), style: timelineStrokeStyle)
                             .mask(alignment: .topLeading) {
                                 spansMask(segmentSpans, height: proxy.size.height)
                             }

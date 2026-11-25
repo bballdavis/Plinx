@@ -46,7 +46,6 @@ struct ProfileSwitcherView: View {
     @Environment(SessionManager.self) private var sessionManager
     @Environment(DownloadManager.self) private var downloadManager
     @Environment(ParentalAccessCoordinator.self) private var parentalAccess
-    @Environment(\.plinxTheme) private var theme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: ProfileSwitcherViewModel
     @State private var pinPromptChoice: ProfileChoice?
@@ -145,7 +144,7 @@ struct ProfileSwitcherView: View {
         .sheet(item: $pinPromptChoice, onDismiss: resetPinPrompt) { choice in
             pinPromptContent(for: choice)
                 .presentationDetents([.medium, .large])
-                .presentationBackground(theme.palette.background)
+                .presentationBackground(Color.appBackground)
         }
         .sheet(item: $managementSheet, onDismiss: managementDidClose) { sheet in
             // Re-gated like Settings: the gate relocks when the app leaves the
@@ -242,7 +241,7 @@ struct ProfileSwitcherView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(isChoosingHomeUser ? Self.homeUserSubtitle : Self.pickerSubtitle)
                 .font(.system(isExpanded ? .title3 : .body, design: .rounded, weight: .semibold))
-                .foregroundStyle(Color.brandSecondary)
+                .foregroundStyle(Color.textSupporting)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -274,7 +273,7 @@ struct ProfileSwitcherView: View {
             .frame(maxWidth: .infinity)
         } else {
             Text("auth.profile.empty")
-                .foregroundStyle(Color.brandSecondary)
+                .foregroundStyle(Color.textSupporting)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
         }
@@ -316,9 +315,9 @@ struct ProfileSwitcherView: View {
                 profileStatusBadge(isSelected: isSelected, isProtected: choice.requiresPIN)
             }
             .contentShape(RoundedRectangle(cornerRadius: profileCardCornerRadius, style: .continuous))
-            .animation(theme.springs.interactive, value: isSelected)
+            .animation(Motion.interactive, value: isSelected)
         }
-        .buttonStyle(PlinkButtonStyle(springs: theme.springs))
+        .buttonStyle(PlinkButtonStyle())
         .disabled(viewModel.switchingID != nil)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint(
@@ -386,7 +385,7 @@ struct ProfileSwitcherView: View {
         if isProtected {
             Image(systemName: "lock.fill")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(Color.brandSecondary)
+                .foregroundStyle(Color.textSupporting)
                 .frame(width: 26, height: 26)
                 .background(Circle().fill(Color.black.opacity(0.4)))
                 .padding(10)
@@ -454,7 +453,7 @@ struct ProfileSwitcherView: View {
         .padding(.top, 24)
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(theme.palette.background.ignoresSafeArea())
+        .background(Color.appBackground.ignoresSafeArea())
         .tint(.accentColor)
         .accessibilityElement(children: .contain)
         .onAppear { isPinFieldFocused = true }
@@ -471,7 +470,7 @@ struct ProfileSwitcherView: View {
                     .fontWeight(.semibold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
-                    .background(theme.palette.primary)
+                    .background(PlinxBrand.lime)
                     .foregroundStyle(.white)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             }

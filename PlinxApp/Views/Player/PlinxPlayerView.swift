@@ -191,12 +191,12 @@ struct PlinxPlayerExitButton: View {
                 .background(chrome.fill(.ultraThinMaterial))
                 .overlay(
                     chrome.stroke(
-                        Color.brandPrimary.opacity(0.52),
+                        Color.selectionAccent.opacity(0.52),
                         lineWidth: max(2, buttonSize / 40)
                     )
                 )
                 .shadow(
-                    color: Color.brandPrimary.opacity(0.18),
+                    color: Color.selectionAccent.opacity(0.18),
                     radius: buttonSize * 0.18,
                     x: 0,
                     y: buttonSize * 0.09

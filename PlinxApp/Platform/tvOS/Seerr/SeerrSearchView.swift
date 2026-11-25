@@ -1,3 +1,4 @@
+import PlinxUI
 import SwiftUI
 
 @MainActor
@@ -17,7 +18,7 @@ struct SeerrSearchView: View {
         @Bindable var bindableViewModel = viewModel
 
         ZStack {
-            Color("Background").ignoresSafeArea()
+            Color.appBackground.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {

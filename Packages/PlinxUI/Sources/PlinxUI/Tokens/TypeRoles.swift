@@ -2,7 +2,10 @@ import SwiftUI
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TypeRoles — the text roles shared by every screen. iOS follows Dynamic Type;
-// tvOS has no text size preference, so its sizes are fixed.
+// tvOS has no text size preference, so its sizes are fixed. Everything renders
+// SF Rounded through the app's root `.fontDesign(.rounded)`. Brand moments that
+// are really layout (the sign-in headline, the home lockup) stay in the app's
+// PlinxBrandLayoutMetrics.
 // ─────────────────────────────────────────────────────────────────────────────
 
 public extension Font {
@@ -14,11 +17,12 @@ public extension Font {
         #endif
     }
 
+    /// Title of a rail or section, such as Home's rows.
     static var sectionTitle: Font {
         #if os(tvOS)
-            .system(size: 36, weight: .semibold)
+            .system(size: 30, weight: .bold)
         #else
-            .title3.weight(.semibold)
+            .title3.bold()
         #endif
     }
 
@@ -41,7 +45,7 @@ public extension Font {
 
     static var cardTitle: Font {
         #if os(tvOS)
-            .system(size: 24, weight: .medium)
+            .system(size: 24, weight: .semibold)
         #else
             .subheadline.weight(.semibold)
         #endif
@@ -84,6 +88,24 @@ public extension Font {
             .system(size: 18, weight: .bold)
         #else
             .caption2.weight(.bold)
+        #endif
+    }
+
+    /// Label of a primary button, the one main action of a screen.
+    static var buttonLabel: Font {
+        #if os(tvOS)
+            .system(size: 28, weight: .bold)
+        #else
+            .title3.bold()
+        #endif
+    }
+
+    /// Label of a secondary or destructive button.
+    static var secondaryButtonLabel: Font {
+        #if os(tvOS)
+            .system(size: 24, weight: .bold)
+        #else
+            .headline
         #endif
     }
 }

@@ -18,15 +18,15 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 
 ### Canonical code sources
 
-- `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/PlinxTheme.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Brand/PlinxBrand.swift`
+- `Packages/PlinxUI/Sources/PlinxUI/Tokens/ColorRoles.swift` (color roles)
+- `Packages/PlinxUI/Sources/PlinxUI/Tokens/TypeRoles.swift` (text roles)
+- `Packages/PlinxUI/Sources/PlinxUI/Tokens/Radius.swift` (corner radii)
+- `Packages/PlinxUI/Sources/PlinxUI/Tokens/Motion.swift` and `Tokens/Metrics.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassButton.swift`
-- `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassModifiers.swift`
+- `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassModifiers.swift` (glass variants)
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Mascot/PlinxLoadingStateView.swift`
-- `Packages/PlinxUI/Sources/PlinxUI/Tokens/ColorRoles.swift` (color roles and brand colors)
-- `Packages/PlinxUI/Sources/PlinxUI/Tokens/TypeRoles.swift` (text roles)
-- `Packages/PlinxUI/Sources/PlinxUI/Tokens/Motion.swift` and `Tokens/Metrics.swift`
 - `PlinxApp/App/ThemeExtensions.swift` (accent palette, preferences and chrome buttons)
 - `PlinxApp/App/AppearanceSetup.swift`
 - `PlinxApp/Views/Common/PlinxBrandLogoView.swift`
@@ -261,46 +261,46 @@ controls, or cards sit tightly against the identity.
 
 ## Color System
 
-## Core theme palette
+## Design tokens
 
-From `PlinxTheme.Palette.default`:
+The color roles live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/ColorRoles.swift`.
+Their names follow upstream Strimr's design system, so hand-ports stay cheap;
+their values are Plinx's. A screen does not declare its own colors: if a role is
+missing, add it there and document it here. `PlinxUI` `TokenTests` and
+`BrandingAssetsTests` pin these values and their contrast on the shell.
 
-| Token | Current value | Role |
+| Token | Value | Role |
 |---|---|---|
-| `primary` | `PlinxBrand.lime` / `#9EEE73` | primary identity color |
-| `secondary` | `PlinxBrand.teal` / `#399E91` | secondary identity color |
-| `accent` | `PlinxBrand.teal` | package default before the user tint override |
-| `background` | `PlinxBrand.shell` / `#0B120E` | global dark shell |
-| `surface` | `PlinxBrand.surface` / `#18211D` | elevated dark surface |
-| `onPrimary` | `PlinxBrand.shell` | text/icons on lime surfaces |
-| `success` | `PlinxBrand.teal` | positive states |
-| `warning` | `.yellow` | caution/error-supportive states |
+| `appBackground` | `PlinxBrand.shell` / `#0B120E` | default screen background; no asset-catalog color duplicates it |
+| `textPrimary` | white | titles and body copy |
+| `textSupporting` | `Color(white: 0.82)` | onboarding and supporting copy, section supporting text |
+| `textSecondary` | white 65% | metadata |
+| `textTertiary` | white 55% (6.2:1 on the shell) | the quietest text; never lower on kid screens |
+| `selectionAccent` | `.accentColor` | selected states and accent stripes |
+| `surfaceSubtle` | white 8% | quiet fills, rows |
+| `surfaceRaised` | white 14% | raised fills, resting chips |
+| `surfaceSolid` | `PlinxBrand.surface` / `#18211D` | opaque surface on Apple TV and behind focus |
+| `strokeSubtle` | white 18% | hairlines |
+| `strokeAccent` | accent 42% | resting stroke of chrome and glass controls |
+| `overlayScrim` | black 60% | dims what sits behind a modal or panel |
+| `badgeBackground` | black 65% | status badges over artwork |
+| `progressTrack` | white 30% | watch-progress track |
+| `progressBuffered` | white 55% | buffered part of a timeline |
+| `progressFill` | `.accentColor` | watch progress; progress is state. The player timeline draws its own colors |
+| `destructive` | `Color.red` | log out, delete, remove |
+| `warning` | `.orange` | the one caution color |
 
-Important implementation note:
-
-The runtime brand expression is not driven only by `PlinxTheme.Palette.default`. The app also uses:
-
-- root `.tint()` from the selected `PlinxAccentColor`
-- `PlinxBrand.gradient` and `PlinxAmbientBackground`
-- `Color.brandPrimary`, `Color.brandSecondary`, and `Color.appBackground`
-
-That means branding decisions must consider theme tokens and app-level overrides together.
-
-## Canonical dark-shell tokens
-
-From `Packages/PlinxUI/Sources/PlinxUI/Tokens/ColorRoles.swift` (moved from the app's `ThemeExtensions.swift` in design-system step 2, values unchanged):
-
-| Token | Value | Usage |
-|---|---|---|
-| `Color.appBackground` | `PlinxBrand.shell` / `#0B120E` | default screen background |
-| `brandPrimary` | `.accentColor` | accent underline/highlight stripe |
-| `brandSecondary` | `Color(white: 0.82)` | section headers, supporting light-neutral text |
+Identity colors stay in `PlinxBrand`: lime `#9EEE73`, teal `#399E91`, shell
+`#0B120E` and surface `#18211D`. The accent is always the root `.tint()` from
+the selected `PlinxAccentColor`; nothing reads a fixed teal "accent". Live TV's
+indicator and guide colors live next to Live TV
+(`PlinxApp/Core/Features/LiveTV/LiveTVStyle.swift`); they are not shared roles.
 
 Rules:
 
 - Use `appBackground` for dark-shell screen roots.
 - Use white for dominant titles on dark surfaces.
-- Use `brandSecondary` for supporting titles and metadata where a neutral light-gray is needed.
+- Use `textSupporting` for supporting titles and copy where a neutral light-gray is needed.
 - Do not introduce purple-tinted neutrals for section titles or dark-shell chrome.
 
 ## Identity gradient
@@ -430,62 +430,44 @@ Rules for accent behavior:
 
 ## Canonical scale
 
-From `PlinxTheme.Typography.default`:
+Text roles live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/TypeRoles.swift`.
+iPhone and iPad follow Dynamic Type; Apple TV has no text-size preference, so
+its sizes are fixed.
 
-| Style | Size | Weight | Tracking | Line height |
-|---|---:|---|---:|---:|
-| `display` | 36 | semibold | 0.0 | 1.3 |
-| `title` | 24 | medium | 0.01 | 1.3 |
-| `heading` | 18 | medium | 0.01 | 1.3 |
-| `body` | 15 | regular | 0.015 | 1.45 |
-| `caption` | 12 | regular | 0.03 | 1.4 |
-| `button` | 16 | medium | 0.02 | 1.2 |
+| Role | iPhone and iPad | Apple TV | Use |
+|---|---|---|---|
+| `heroTitle` | `.largeTitle.bold()` | 56 bold | hero brand moments, detail titles |
+| `sectionTitle` | `.title3.bold()` | 30 bold | rail and section titles, such as Home's rows |
+| `tileTitle` | `.title2.bold()` | 38 bold | prompt and panel titles |
+| `rowTitle` | `.headline` | 30 semibold | list and settings rows |
+| `cardTitle` | `.subheadline.weight(.semibold)` | 24 semibold | media card titles |
+| `cardMetadata` | `.caption` | 20 | card support text |
+| `bodyText` | `.body` | 26 | explanatory copy |
+| `facts` | `.subheadline` | 24 | metadata lines |
+| `eyebrow` | `.caption2.weight(.semibold)`, uppercase | 18 semibold | the small label above a title |
+| `badge` | `.caption2.bold()` | 18 bold | badges |
+| `buttonLabel` | `.title3.bold()` | 28 bold | primary button labels |
+| `secondaryButtonLabel` | `.headline` | 24 bold | secondary and destructive button labels |
 
 Implementation note:
 
 - Typography uses the SF Rounded system design throughout the app.
 - The app root applies `.fontDesign(.rounded)` so system text in the shared
   `Core` and `Platform` screens inherits the same friendly treatment.
+- Brand moments whose size is really layout, such as the 40 and 58-point
+  sign-in headline and the home lockup, stay in `PlinxBrandLayoutMetrics`.
 - Timers, PINs, and other numeric information may retain monospaced digits.
 - Do not swap in random font families or novelty typefaces.
 - The personality comes from weight, spacing, surface treatment, and color, not from decorative type.
 
 ## Usage rules
 
-Use `display` for:
-
-- major hero brand moments
-- splash-like screens
-- rare oversized emphasis
-
-Use `title` for:
-
-- sign-in headlines
-- major section/screen titles when the brand moment is large and spacious
-
-Use `heading` for:
-
-- section headers
-- secondary hero labels
-- grouped feature headings
-
-Use `body` for:
-
-- explanatory copy
-- subtitles
-- normal settings descriptions
-
-Use `caption` for:
-
-- metadata
-- card support text
-- auxiliary labels
-
-Use `button` for:
-
-- LiquidGlass buttons
-- primary interactive labels
-- affordance copy that should read crisply at a glance
+- Pick the role, never a size: a screen that needs a size no role has adds a
+  role here first.
+- Card labels stay on one line, and onboarding keeps its Dynamic Type cap
+  (`.dynamicTypeSize(...accessibility1)`).
+- The frozen tvOS player title keeps its pre-token 36-point semibold size
+  (`PlinxApp/Platform/tvOS/Player/Controls/PlayerControlsView.swift`).
 
 ## Typography behavior rules
 
@@ -499,22 +481,28 @@ Use `button` for:
 
 ## Corner-radius system
 
-Current canonical radii from the design system and shell:
+Radii live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/Radius.swift`:
 
-| Context | Current value |
-|---|---:|
-| default glass surfaces | 22 |
-| compact glass | 12 |
-| hero glass | 28 |
-| many action cards/buttons in app shell | 14-18 |
-| auth hero container | 34 |
+| Token | Value | Use |
+|---|---:|---|
+| `Radius.badge` | 6 | small status marks |
+| `Radius.compact` | 12 | compact glass, small controls, search fields |
+| `Radius.card` | 14 (18 on Apple TV) | media artwork |
+| `Radius.control` | 16 | secondary buttons, tvOS header controls, settings action buttons |
+| `Radius.row` | 18 | tvOS settings rows, list rows, touch-remote tiles, the focus surface default |
+| `Radius.controlLarge` | 20 | primary buttons, tvOS onboarding actions |
+| `Radius.glass` | 22 | default glass |
+| `Radius.overlay` | 24 (28 on Apple TV) | panels and prompts over video or a page, toasts |
+| `Radius.hero` | 28 | hero glass |
+
+The frozen player header keeps its own radius
+(`PlinxPlayerControlLayout.headerCornerRadius`), and the auth hero container
+stays at 34.
 
 Rules:
 
 - Prefer continuous-corner rounded rectangles.
-- Small controls may go to 12.
-- Standard interactive surfaces should live roughly in the 14-22 range.
-- Hero or brand-first containers may go larger.
+- Use a token, never a literal; a missing radius is a new token here first.
 - Avoid sharp rectangles or tiny radii unless a native control makes it unavoidable.
 
 ## Material system
@@ -540,7 +528,7 @@ Do not cover every panel in glass just because the modifier exists. Content brow
 
 ## Liquid glass specifications
 
-From the default glass token:
+From `PlinxGlassVariant.standard` (`LiquidGlassModifiers.swift`):
 
 - corner radius: 22
 - highlight opacity: 0.45
@@ -550,12 +538,12 @@ From the default glass token:
 - highlight blur: `10`
 - shadow blur: `12`
 
-Compact variant:
+Compact variant (`PlinxGlassVariant.compact`):
 
 - corner radius: 12
 - lighter/smaller highlight and shadow
 
-Hero variant:
+Hero variant (`PlinxGlassVariant.hero`):
 
 - corner radius: 28
 - stronger highlight and shadow
@@ -577,14 +565,21 @@ Motion should feel:
 - slightly playful
 - never chaotic
 
-Current canonical springs:
+Motion roles live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/Motion.swift`.
+Under Reduce Motion, `Motion.animation(_:reduceMotion:)` keeps only the fades.
 
-| Token | Current value |
-|---|---|
-| `interactive` | `.spring(response: 0.3, dampingFraction: 0.7)` |
-| `bouncy` | `.spring(response: 0.5, dampingFraction: 0.5)` |
-| `gentle` | `.spring(response: 0.6, dampingFraction: 0.85)` |
-| `snappy` | `.spring(response: 0.25, dampingFraction: 0.8)` |
+| Token | Value | Use |
+|---|---|---|
+| `focus` | `.easeOut(duration: 0.18)` | focus and selection changes |
+| `focusScale` | `.spring(response: 0.35, dampingFraction: 0.85)` | focus scale |
+| `press` | `.spring(response: 0.25, dampingFraction: 0.8)` | a button or tile pressed and released |
+| `interactive` | `.spring(response: 0.3, dampingFraction: 0.7)` | selection that follows a tap; the `PlinkButtonStyle` press |
+| `crossfade` | `.easeInOut(duration: 0.2)` | outgoing content fades (survives Reduce Motion) |
+| `hero` | `.easeInOut(duration: 0.24)` | hero changes (survives Reduce Motion) |
+| `ambient` | `.easeInOut(duration: 1.2)` | backdrops changing on their own (survives Reduce Motion) |
+| `controls` | `.easeInOut(duration: 0.35)` | player controls fading (survives Reduce Motion) |
+| `panel` | `.smooth(duration: 0.3)` | panels sliding over video |
+| `showcase` | `.smooth(duration: 0.45)` | the home hero moving to the rows |
 
 ## Interaction rules
 
@@ -684,7 +679,7 @@ Rules:
 Section headers in content areas should use:
 
 - large white or near-white main label
-- `brandSecondary` for supporting metadata
+- `textSupporting` for supporting metadata
 - accent underline or accent-led emphasis sparingly
 
 Do not turn every section header into a full gradient or decorated banner.
@@ -1285,7 +1280,7 @@ Plinx copy should be:
 - replace the canonical green gradient with arbitrary alternatives
 - use sharp-cornered panels for core branded surfaces
 - flood content-heavy screens with giant brand gradients
-- hard-code random colors when `.accentColor`, `appBackground`, `brandPrimary`, or the brand gradient already cover the case
+- hard-code random colors when `.accentColor`, the color tokens, or the brand gradient already cover the case
 - create visually unrelated feature islands with their own style system
 
 ## Implementation Rules For Future Work
@@ -1308,7 +1303,6 @@ When changing branding:
 
 Changes in these files usually imply a branding review:
 
-- `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/PlinxTheme.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Brand/PlinxBrand.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassButton.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/LiquidGlass/LiquidGlassModifiers.swift`

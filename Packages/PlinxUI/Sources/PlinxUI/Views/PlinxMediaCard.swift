@@ -12,8 +12,6 @@ public struct PlinxMediaCard: View {
     public let progress: Double?
     public let aspectRatio: CGFloat
 
-    @Environment(\.plinxTheme) private var theme
-
     public init(
         title: String,
         subtitle: String? = nil,
@@ -50,7 +48,7 @@ public struct PlinxMediaCard: View {
                 if let progress, progress > 0 {
                     GeometryReader { geo in
                         Rectangle()
-                            .fill(theme.palette.accent)
+                            .fill(.progressFill)
                             .frame(width: geo.size.width * CGFloat(min(progress, 1.0)), height: 3)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                     }
@@ -62,18 +60,13 @@ public struct PlinxMediaCard: View {
             // Labels
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .plinxStyle(theme.typography.caption)
-                    .bold() // Keep title bold? User said captions are Regular.
-                    // Actually, if it's the title of the card, maybe use 'body' or 'heading'?
-                    // User said: Large titles (display), Section headers (title), Body text (body), Buttons (button), Captions (caption).
-                    // Media card titles are usually like body or heading if small.
-                    // Let's use 'caption' as it was before, but now with Plinx styling.
-                    .foregroundStyle(.primary)
+                    .font(.cardTitle)
+                    .foregroundStyle(.textPrimary)
                     .lineLimit(2)
                 if let subtitle {
                     Text(subtitle)
-                        .plinxStyle(theme.typography.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.cardMetadata)
+                        .foregroundStyle(.textSecondary)
                         .lineLimit(1)
                 }
             }

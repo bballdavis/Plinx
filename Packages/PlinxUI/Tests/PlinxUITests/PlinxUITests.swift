@@ -17,37 +17,31 @@ import AppKit
 #endif
 @testable import PlinxUI
 
-// MARK: - PlinxTheme
+// MARK: - Brand and glass
 
 @MainActor
-struct PlinxThemeTests {
+struct PlinxBrandAndGlassTests {
 
-    @Test func defaultGlassCornerRadiusIsPositive() {
-        #expect(PlinxTheme().glass.cornerRadius > 0)
+    @Test func standardGlassCornerRadiusIsTheGlassToken() {
+        #expect(PlinxGlassVariant.standard.cornerRadius == Radius.glass)
+        #expect(PlinxGlassVariant.compact.cornerRadius == Radius.compact)
+        #expect(PlinxGlassVariant.hero.cornerRadius == Radius.hero)
     }
 
-    @Test func defaultGlassOpacitiesAreInRange() {
-        let glass = PlinxTheme().glass
+    @Test func standardGlassOpacitiesAreInRange() {
+        let glass = PlinxGlassVariant.standard
         #expect(glass.highlightOpacity >= 0 && glass.highlightOpacity <= 1)
         #expect(glass.shadowOpacity >= 0 && glass.shadowOpacity <= 1)
     }
 
-    @Test func defaultGlassOffsetsCreateDepth() {
+    @Test func standardGlassOffsetsCreateDepth() {
         // Highlight and shadow must be offset in opposite-ish directions to
         // create the Liquid Glass depth illusion.
-        let glass = PlinxTheme().glass
+        let glass = PlinxGlassVariant.standard
         let highlightMag = abs(glass.highlightOffset.width) + abs(glass.highlightOffset.height)
         let shadowMag    = abs(glass.shadowOffset.width)    + abs(glass.shadowOffset.height)
         #expect(highlightMag > 0)
         #expect(shadowMag > 0)
-    }
-
-    @Test func defaultPaletteUsesCanonicalBrandColors() {
-        let palette = PlinxTheme().palette
-        #expect(palette.primary == PlinxBrand.lime)
-        #expect(palette.secondary == PlinxBrand.teal)
-        #expect(palette.background == PlinxBrand.shell)
-        #expect(palette.surface == PlinxBrand.surface)
     }
 
     #if canImport(AppKit)
@@ -67,14 +61,6 @@ struct PlinxThemeTests {
         #expect(abs(shell.blueComponent - 14.0 / 255.0) < 0.0001)
     }
     #endif
-
-    @Test func defaultTypographyUsesRoundedSystemDesign() {
-        let typography = PlinxTheme().typography
-        #expect(typography.display.design == .rounded)
-        #expect(typography.title.design == .rounded)
-        #expect(typography.body.design == .rounded)
-        #expect(typography.button.design == .rounded)
-    }
 
     @Test func ambientBrandTokensStayWithinRestrainedOpacityBudget() {
         #expect(PlinxBrand.Ambient.restrainedLimeOpacity == 0.04)

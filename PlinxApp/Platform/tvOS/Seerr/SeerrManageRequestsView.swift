@@ -55,7 +55,7 @@ struct SeerrManageRequestsView: View {
     }
 
     private var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: LayoutMetrics.overlayCornerRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
     }
 
     private func requestHeader(for request: SeerrRequest) -> some View {

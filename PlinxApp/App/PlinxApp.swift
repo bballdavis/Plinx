@@ -62,7 +62,6 @@ struct PlinxApp: App {
     @State private var watchStatusStore = PlinxWatchStatusStore()
     @StateObject private var playbackLaunchCoordinator = PlaybackLaunchCoordinator()
     @StateObject private var playbackCoordinator = PlaybackCoordinator()
-    @State private var theme = PlinxTheme()
 
     // ── Safety preferences ──────────────────────────────────────────────
     @AppStorage(PlinxSafetyPreferences.maxMovieRatingKey)
@@ -191,7 +190,6 @@ struct PlinxApp: App {
                 .environmentObject(playbackLaunchCoordinator)
                 .environmentObject(playbackCoordinator)
                 .environment(\.sharePlayPresentationPolicy, .hidden)
-                .environment(\.plinxTheme, theme)
                 .environment(\.safetyPolicy, safetyPolicy)
                 .modifier(ContentSafetyBoundarySync(
                     boundary: safetyBoundary,
@@ -205,10 +203,10 @@ struct PlinxApp: App {
                 .tint(accentColor)
                 .progressViewStyle(PlinxProgressViewStyle())
                 .onAppear {
-                    AppearanceSetup.apply(theme, accentColor: UIColor(accentColor))
+                    AppearanceSetup.apply(accentColor: UIColor(accentColor))
                 }
                 .onChange(of: accentColorName) { _, _ in
-                    AppearanceSetup.apply(theme, accentColor: UIColor(accentColor))
+                    AppearanceSetup.apply(accentColor: UIColor(accentColor))
                 }
                 .onChange(of: scenePhase) { _, newPhase in
                     // Protected UI never survives leaving the foreground; an

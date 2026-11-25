@@ -12,7 +12,7 @@ struct LiveTVChannelPanelView: View {
     @State private var favoritesOnly = false
     @FocusState private var focusedIndex: Int?
 
-    private let shape = RoundedRectangle(cornerRadius: LayoutMetrics.overlayCornerRadius, style: .continuous)
+    private let shape = RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
 
     private var entries: [(index: Int, channel: LiveTVChannel)] {
         channels.enumerated()

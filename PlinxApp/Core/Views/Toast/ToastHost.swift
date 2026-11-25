@@ -122,7 +122,7 @@ private struct ToastView: View {
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, verticalPadding)
                 .overlayPanelSurface(in: RoundedRectangle(
-                    cornerRadius: LayoutMetrics.overlayCornerRadius,
+                    cornerRadius: Radius.overlay,
                     style: .continuous,
                 ))
         }

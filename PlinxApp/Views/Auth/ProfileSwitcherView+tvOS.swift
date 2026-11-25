@@ -36,7 +36,6 @@ struct ProfileSwitcherView: View {
 
     @Environment(SessionManager.self) private var sessionManager
     @Environment(ParentalAccessCoordinator.self) private var parentalAccess
-    @Environment(\.plinxTheme) private var theme
     @State private var viewModel: ProfileSwitcherViewModel
     @State private var parentalRequest: PlinxParentalRequest?
     @State private var managementSheet: ManagementSheet?
@@ -389,7 +388,7 @@ struct ProfileSwitcherView: View {
 
             if viewModel.switchingID == choice.id || viewModel.enteringID == choice.id {
                 Color.black.opacity(0.45)
-                ProgressView().tint(theme.palette.primary)
+                ProgressView().tint(PlinxBrand.lime)
             }
 
             VStack {
@@ -398,7 +397,7 @@ struct ProfileSwitcherView: View {
                     if choice.requiresPIN {
                         profileBadge(systemImage: "lock.fill", fill: Color.black.opacity(0.58))
                     } else if choice.isActive {
-                        profileBadge(systemImage: "checkmark", fill: theme.palette.success)
+                        profileBadge(systemImage: "checkmark", fill: PlinxBrand.teal)
                     }
                 }
                 Spacer()
@@ -409,7 +408,7 @@ struct ProfileSwitcherView: View {
 
     private func placeholderAvatar(for choice: ProfileChoice) -> some View {
         LinearGradient(
-            colors: [choice.tint.opacity(0.88), theme.palette.accent.opacity(0.58)],
+            colors: [choice.tint.opacity(0.88), Color.accentColor.opacity(0.58)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )

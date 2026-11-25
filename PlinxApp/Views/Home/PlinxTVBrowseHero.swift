@@ -368,7 +368,7 @@ private struct TvHeroMetadataPanel: View {
                 Text(summary)
                     .font(.caption)
                     .lineSpacing(1.2)
-                    .foregroundStyle(.brandSecondary)
+                    .foregroundStyle(.textSupporting)
                     .lineLimit(TvBrowseHeroMetrics.summaryLineLimit)
                     .frame(
                         maxWidth: .infinity,
@@ -396,7 +396,7 @@ private struct TvHeroMetadataPanel: View {
                     ForEach(metadataItems, id: \.self) { item in
                         Text(item)
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.brandSecondary)
+                            .foregroundStyle(.textSupporting)
                     }
 
                     ForEach(externalRatings) { rating in
@@ -409,7 +409,7 @@ private struct TvHeroMetadataPanel: View {
                             Text(String(format: "%.1f", score))
                                 .font(.caption2.weight(.semibold))
                         }
-                        .foregroundStyle(.brandSecondary)
+                        .foregroundStyle(.textSupporting)
                     }
                 }
             }

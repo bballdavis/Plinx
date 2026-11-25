@@ -104,7 +104,7 @@ struct SelectServerView: View {
                 .accessibilityAddTraits(.isHeader)
             Text("serverSelection.multiple.subtitle")
                 .font(.system(isExpanded ? .title3 : .body, design: .rounded, weight: .semibold))
-                .foregroundStyle(Color.brandSecondary)
+                .foregroundStyle(Color.textSupporting)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -159,7 +159,7 @@ struct SelectServerView: View {
                 .font(.system(.title3, design: .rounded, weight: .bold))
                 .foregroundStyle(.white)
             Text("serverSelection.empty.description")
-                .foregroundStyle(Color.brandSecondary)
+                .foregroundStyle(Color.textSupporting)
                 .multilineTextAlignment(.center)
             PlinxOnboardingActionButton {
                 Task { await viewModel.load() }

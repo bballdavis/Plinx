@@ -218,7 +218,7 @@ struct LiveTVGuideGridActions {
                             .environment(services)
                             .padding(.trailing, LiveTVGuideMetrics.channelColumnGap)
                             // Programs scroll under the fixed column.
-                            .background(Color("Background"))
+                            .background(Color.appBackground)
                     }
                     .margins(.all, 0)
                 }
@@ -591,7 +591,7 @@ struct LiveTVGuideGridActions {
             super.apply(layoutAttributes)
             // The ruler and corner sit over the scrolling cells, so they carry the page background.
             let kind = layoutAttributes.representedElementKind
-            backgroundColor = kind == LiveTVGuideGridController.nowKind ? .clear : UIColor(named: "Background")
+            backgroundColor = kind == LiveTVGuideGridController.nowKind ? .clear : UIColor(Color.appBackground)
         }
     }
 #else

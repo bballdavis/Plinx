@@ -18,7 +18,6 @@ import UIKit
 
 struct SignInView: View {
     @State private var viewModel: SignInViewModel
-    @Environment(\.plinxTheme) private var theme
     @Environment(SessionManager.self) private var sessionManager
     #if !os(tvOS)
     /// True when pushed by account setup; shows the onboarding back control.
@@ -164,7 +163,7 @@ struct SignInView: View {
 
             Text("signIn.portal.subtitle", tableName: "Plinx")
                 .font(.system(layout == .compact ? .title3 : .title2, design: .rounded, weight: .semibold))
-                .foregroundStyle(Color.brandSecondary)
+                .foregroundStyle(Color.textSupporting)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -207,7 +206,7 @@ struct SignInView: View {
             if demoLaunchFailed {
                 Text("signIn.demo.failed", tableName: "Plinx")
                     .font(.callout)
-                    .foregroundStyle(Color.brandSecondary)
+                    .foregroundStyle(Color.textSupporting)
                     .accessibilityIdentifier("signIn.demoError")
             }
 
@@ -287,7 +286,7 @@ struct PlinxSignInInformationSheet: View {
                             .font(.title3.bold())
                             .accessibilityAddTraits(.isHeader)
                         Text("signIn.info.login.body", tableName: "Plinx")
-                            .foregroundStyle(Color.brandSecondary)
+                            .foregroundStyle(Color.textSupporting)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     VStack(alignment: .leading, spacing: 12) {
@@ -295,10 +294,10 @@ struct PlinxSignInInformationSheet: View {
                             .font(.title3.bold())
                             .accessibilityAddTraits(.isHeader)
                         Text("signIn.info.demo.body", tableName: "Plinx")
-                            .foregroundStyle(Color.brandSecondary)
+                            .foregroundStyle(Color.textSupporting)
                             .fixedSize(horizontal: false, vertical: true)
                         Text("signIn.info.demo.pin", tableName: "Plinx")
-                            .foregroundStyle(Color.brandSecondary)
+                            .foregroundStyle(Color.textSupporting)
                         Button(action: onExploreDemo) {
                             Label {
                                 Text("signIn.button.demo", tableName: "Plinx")

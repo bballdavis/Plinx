@@ -3,39 +3,65 @@ import SwiftUI
 // ─────────────────────────────────────────────────────────────────────────────
 // ColorRoles — the color roles every Plinx screen draws with.
 //
-// Values are unchanged from the app's former Core/Views/Theme/Colors.swift and
-// App/ThemeExtensions.swift. Design-system consolidation step 2 only moves them;
-// step 3 gives them the Plinx values (docs/product/design-system-consolidation.md).
+// Role names follow upstream Strimr's design system so hand-ports stay cheap;
+// the values are Plinx's (docs/product/branding.md, "Design tokens"). A screen
+// never declares its own color: if a role is missing, add it here and document
+// it in branding.
 // ─────────────────────────────────────────────────────────────────────────────
 
 public extension ShapeStyle where Self == Color {
+    // MARK: Text
+
+    /// Titles and body copy.
     static var textPrimary: Color {
         .white
     }
 
+    /// Onboarding and supporting copy under a title.
+    static var textSupporting: Color {
+        Color(white: 0.82)
+    }
+
+    /// Metadata: years, durations, ratings.
     static var textSecondary: Color {
         .white.opacity(0.65)
     }
 
+    /// The quietest text level; still at least 4.5:1 on the shell, so kid screens get no low-contrast copy.
     static var textTertiary: Color {
-        .white.opacity(0.45)
+        .white.opacity(0.55)
     }
 
-    /// The one color of selected states: a checkmark, the current option, the active category.
+    // MARK: Accent
+
+    /// The one color of selected states: a checkmark, the current option, the active category. Follows the
+    /// parent's accent choice through the root tint.
     static var selectionAccent: Color {
         .accentColor
     }
 
+    // MARK: Surfaces and strokes
+
     static var surfaceSubtle: Color {
-        .white.opacity(0.09)
+        .white.opacity(0.08)
     }
 
     static var surfaceRaised: Color {
         .white.opacity(0.14)
     }
 
+    /// Opaque surface: Apple TV buttons and anything that sits behind a focus ring.
+    static var surfaceSolid: Color {
+        PlinxBrand.surface
+    }
+
     static var strokeSubtle: Color {
         .white.opacity(0.18)
+    }
+
+    /// Resting stroke of chrome buttons and glass controls.
+    static var strokeAccent: Color {
+        .accentColor.opacity(0.42)
     }
 
     /// Dims the page or video behind a modal, prompt or panel.
@@ -48,8 +74,10 @@ public extension ShapeStyle where Self == Color {
         .black.opacity(0.65)
     }
 
+    // MARK: Progress
+
     static var progressTrack: Color {
-        .white.opacity(0.25)
+        .white.opacity(0.30)
     }
 
     /// Part of a playback timeline already loaded ahead of the playhead.
@@ -57,45 +85,24 @@ public extension ShapeStyle where Self == Color {
         .white.opacity(0.55)
     }
 
+    /// Watch progress is state, so it fills with the accent. The player timeline draws its own colors.
     static var progressFill: Color {
-        .white
-    }
-
-    /// Decorative accent stripe; follows the user-selected accent through the environment's tint.
-    static var brandPrimary: Color {
         .accentColor
     }
 
-    static var brandPrimaryForeground: Color {
-        .white
+    // MARK: Status
+
+    /// Log out, delete, remove.
+    static var destructive: Color {
+        .red
     }
 
-    /// Section title text: neutral light gray, never purple.
-    static var brandSecondary: Color {
-        Color(white: 0.82)
+    /// The one caution color.
+    static var warning: Color {
+        .orange
     }
 
-    static var brandSecondaryForeground: Color {
-        .white
-    }
-}
-
-public extension Color {
-    static var brandPrimary: Color {
-        .accentColor
-    }
-
-    static var brandPrimaryForeground: Color {
-        .white
-    }
-
-    static var brandSecondary: Color {
-        Color(white: 0.82)
-    }
-
-    static var brandSecondaryForeground: Color {
-        .white
-    }
+    // MARK: Background
 
     /// Screen background behind every Plinx page.
     static var appBackground: Color {

@@ -5,7 +5,6 @@ import PlinxUI
 /// the math-equation gate when the settings are opened.
 struct SetPinView: View {
     @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
-    @Environment(\.plinxTheme) private var theme
 
     private enum Step { case verifyCurrent, enter, confirm }
 

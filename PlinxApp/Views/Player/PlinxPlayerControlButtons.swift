@@ -102,7 +102,7 @@ struct PlinxPlayPauseButton: View {
                             Color.black.opacity(reduceTransparency ? 1 : 0.9)
                         )
                         chrome.fill(
-                            Color.brandPrimary.opacity(reduceTransparency ? 0.72 : 0.62)
+                            Color.selectionAccent.opacity(reduceTransparency ? 0.72 : 0.62)
                         )
                     }
                 }
@@ -146,10 +146,10 @@ struct SkipMarkerButton: View {
             .padding(.vertical, 12)
             .background(chrome.fill(.thinMaterial))
             .overlay(
-                chrome.stroke(Color.brandPrimary.opacity(0.42), lineWidth: 1)
+                chrome.stroke(Color.selectionAccent.opacity(0.42), lineWidth: 1)
             )
             .shadow(
-                color: Color.brandPrimary.opacity(0.12),
+                color: Color.selectionAccent.opacity(0.12),
                 radius: 8,
                 x: 0,
                 y: 6
@@ -178,9 +178,9 @@ struct PlayerHeaderButtonChrome: ViewModifier {
             )
             .background(chrome.fill(.thinMaterial))
             .overlay(
-                chrome.stroke(Color.brandPrimary.opacity(isActive ? 0.85 : 0.42), lineWidth: 1)
+                chrome.stroke(Color.selectionAccent.opacity(isActive ? 0.85 : 0.42), lineWidth: 1)
             )
-            .shadow(color: Color.brandPrimary.opacity(0.14), radius: 10, x: 0, y: 6)
+            .shadow(color: Color.selectionAccent.opacity(0.14), radius: 10, x: 0, y: 6)
     }
 }
 
@@ -291,13 +291,13 @@ struct ControlsLockButton: View {
                 .foregroundStyle(.white)
                 .frame(width: 42, height: 42)
                 .background(
-                    chrome.fill(Color.brandPrimary.opacity(isLocked ? 0.24 : 0.14))
+                    chrome.fill(Color.selectionAccent.opacity(isLocked ? 0.24 : 0.14))
                 )
                 .overlay(
-                    chrome.stroke(Color.brandPrimary.opacity(isLocked ? 0.7 : 0.42), lineWidth: 1)
+                    chrome.stroke(Color.selectionAccent.opacity(isLocked ? 0.7 : 0.42), lineWidth: 1)
                 )
                 .shadow(
-                    color: Color.brandPrimary.opacity(0.1),
+                    color: Color.selectionAccent.opacity(0.1),
                     radius: 8,
                     x: 0,
                     y: 5

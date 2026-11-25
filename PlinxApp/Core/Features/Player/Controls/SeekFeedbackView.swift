@@ -51,7 +51,7 @@ struct SeekFeedbackView: View {
         .padding(.horizontal, 28)
         .padding(.vertical, 14)
         .videoOverlayGlass(
-            in: RoundedRectangle(cornerRadius: LayoutMetrics.overlayCornerRadius, style: .continuous),
+            in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous),
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(feedback.accessibilityText)

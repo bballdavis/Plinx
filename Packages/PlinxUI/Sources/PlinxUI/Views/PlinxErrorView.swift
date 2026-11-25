@@ -16,8 +16,6 @@ public struct PlinxErrorView: View {
     public let message: String
     public let onRetry: (() -> Void)?
 
-    @Environment(\.plinxTheme) private var theme
-
     public init(message: String, onRetry: (() -> Void)? = nil) {
         self.message = message
         self.onRetry = onRetry
@@ -27,13 +25,13 @@ public struct PlinxErrorView: View {
         VStack(spacing: 20) {
             Image(systemName: "wifi.exclamationmark")
                 .font(.system(size: 44, weight: .bold))
-                .foregroundStyle(theme.palette.accent)
+                .foregroundStyle(Color.accentColor)
                 .modifier(BounceEffectModifier())
 
             Text(message)
-                .plinxStyle(theme.typography.body)
+                .font(.bodyText)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
                 .frame(maxWidth: 280)
 
             if let onRetry {

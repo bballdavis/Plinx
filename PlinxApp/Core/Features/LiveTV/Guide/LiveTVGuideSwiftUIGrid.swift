@@ -134,7 +134,7 @@ import PlinxUI
                 )
                 .frame(width: LiveTVGuideMetrics.channelColumnWidth, alignment: .leading)
                 // Programs scroll under the fixed column.
-                .background(Color("Background"))
+                .background(Color.appBackground)
                 .pinnedToLeadingEdge()
                 .contextMenu {
                     Button("livetv.watchLive", systemImage: "play.fill") { actions.tuneChannel(channel) }
@@ -167,12 +167,12 @@ import PlinxUI
                 }
                 LiveTVGuideCornerCell(date: visibleDay ?? model.start)
                     .frame(width: LiveTVGuideMetrics.channelColumnWidth, height: LiveTVGuideMetrics.rulerHeight)
-                    .background(Color("Background"))
+                    .background(Color.appBackground)
                     .pinnedToLeadingEdge()
                     .zIndex(1)
             }
             .frame(width: geometry.contentWidth, height: LiveTVGuideMetrics.rulerHeight, alignment: .topLeading)
-            .background(Color("Background"))
+            .background(Color.appBackground)
         }
 
         private var visibleSlots: [Date] {

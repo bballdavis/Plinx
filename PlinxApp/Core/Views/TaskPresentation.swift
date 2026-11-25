@@ -52,7 +52,7 @@ extension View {
         var fitsContent = false
         @ViewBuilder var content: () -> Content
 
-        private let shape = RoundedRectangle(cornerRadius: LayoutMetrics.overlayCornerRadius, style: .continuous)
+        private let shape = RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
 
         var body: some View {
             ZStack {
@@ -77,7 +77,7 @@ extension View {
     struct TVContextPanelView<Content: View>: View {
         @ViewBuilder var content: () -> Content
 
-        private let shape = RoundedRectangle(cornerRadius: LayoutMetrics.overlayCornerRadius, style: .continuous)
+        private let shape = RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
 
         var body: some View {
             GeometryReader { geometry in
@@ -131,7 +131,7 @@ extension View {
             case .fullScreen:
                 // No exit handler: Menu must pop the content's navigation stack before dismissing.
                 content()
-                    .background(Color("Background").ignoresSafeArea())
+                    .background(Color.appBackground.ignoresSafeArea())
             }
         }
     }

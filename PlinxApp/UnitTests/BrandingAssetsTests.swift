@@ -1,3 +1,5 @@
+import PlinxUI
+import SwiftUI
 import XCTest
 @testable import Plinx
 
@@ -120,5 +122,154 @@ final class BrandingAssetsTests: XCTestCase {
             21.067,
             accuracy: 0.01
         )
+    }
+
+    // MARK: - Design tokens (docs/product/design-system-consolidation.md, "BrandingAssetsTests")
+
+    func test_everyBrandAsset_resolvesInTheAppBundle() {
+        for asset in PlinxBrandAsset.allCases {
+            XCTAssertNotNil(
+                UIImage(named: asset.sourceAssetName),
+                "\(asset) should resolve \(asset.sourceAssetName) in the app's asset catalog"
+            )
+        }
+    }
+
+    /// Only Plinx brand art, the launch art and the third-party rating marks ship in the app catalog. Upstream art
+    /// or a stray color asset that bypasses the tokens (like the deleted `Background.colorset`) fails here.
+    func test_assetCatalog_shipsOnlyPlinxAndRatingAssets() throws {
+        let catalogURL = Self.appSourceRoot.appendingPathComponent("Resources/Assets.xcassets")
+        let entries = try FileManager.default.contentsOfDirectory(atPath: catalogURL.path)
+            .filter { $0 != "Contents.json" }
+        XCTAssertFalse(entries.isEmpty)
+        let allowedNames: Set<String> = ["AppIcon", "AppIconTV"]
+        let allowedPrefixes = ["Brand", "Launch", "rating."]
+        for entry in entries {
+            let name = (entry as NSString).deletingPathExtension
+            let allowed = allowedNames.contains(name) || allowedPrefixes.contains { name.hasPrefix($0) }
+            XCTAssertTrue(allowed, "Unexpected asset in the app catalog: \(entry)")
+        }
+    }
+
+    func test_colorTokens_matchBrandValues() {
+        XCTAssertTrue(TokenColor(.appBackground).isClose(to: TokenColor(PlinxBrand.shell)))
+        XCTAssertTrue(TokenColor(.textSupporting).isClose(to: TokenColor(Color(white: 0.82))))
+        XCTAssertTrue(TokenColor(.surfaceSolid).isClose(to: TokenColor(PlinxBrand.surface)))
+        XCTAssertTrue(TokenColor(.progressFill).isClose(to: TokenColor(.accentColor)))
+        XCTAssertTrue(TokenColor(.selectionAccent).isClose(to: TokenColor(.accentColor)))
+    }
+
+    func test_textTokens_meetContrastOnShell() {
+        let shell = TokenColor(PlinxBrand.shell)
+        for (name, token) in [("textPrimary", Color.textPrimary), ("textSupporting", .textSupporting),
+                              ("textSecondary", .textSecondary)] {
+            let ratio = TokenColor(token).contrastRatio(over: shell)
+            XCTAssertGreaterThanOrEqual(ratio, 7, "\(name) is \(ratio):1 on the shell")
+        }
+        let tertiary = TokenColor(.textTertiary).contrastRatio(over: shell)
+        XCTAssertGreaterThanOrEqual(tertiary, 4.5, "textTertiary is \(tertiary):1 on the shell")
+    }
+
+    func test_radiusTokens_matchBranding() {
+        XCTAssertEqual(Radius.badge, 6)
+        XCTAssertEqual(Radius.compact, 12)
+        XCTAssertEqual(Radius.control, 16)
+        XCTAssertEqual(Radius.row, 18)
+        XCTAssertEqual(Radius.controlLarge, 20)
+        XCTAssertEqual(Radius.glass, 22)
+        XCTAssertEqual(Radius.hero, 28)
+        #if os(tvOS)
+            XCTAssertEqual(Radius.card, 18)
+            XCTAssertEqual(Radius.overlay, 28)
+        #else
+            XCTAssertEqual(Radius.card, 14)
+            XCTAssertEqual(Radius.overlay, 24)
+        #endif
+    }
+
+    /// Screens draw with the PlinxUI tokens and components. Each pattern is turned on by the consolidation step that
+    /// removes its last use.
+    func test_sourcesUseOneDesignSystem() throws {
+        let bannedPatterns: [(pattern: String, reason: String)] = [
+            ("Color(\"Background\")", "use .appBackground (step 3)"),
+            ("UIColor(named: \"Background\")", "use UIColor(Color.appBackground) (step 3)"),
+        ]
+        let excludedFolders: Set<String> = ["UnitTests", "UnitTestsTV", "UITests", "UITestsTV", "CoreTests"]
+        let root = Self.appSourceRoot
+        let enumerator = try XCTUnwrap(FileManager.default.enumerator(
+            at: root,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ))
+        var scanned = 0
+        for case let url as URL in enumerator {
+            let relative = url.path.replacingOccurrences(of: root.path + "/", with: "")
+            if let first = relative.split(separator: "/").first,
+               excludedFolders.contains(String(first)) || first.hasSuffix(".xcodeproj") {
+                enumerator.skipDescendants()
+                continue
+            }
+            guard url.pathExtension == "swift" else { continue }
+            let source = try String(contentsOf: url, encoding: .utf8)
+            scanned += 1
+            for banned in bannedPatterns where source.contains(banned.pattern) {
+                XCTFail("\(relative) uses \(banned.pattern): \(banned.reason)")
+            }
+        }
+        XCTAssertGreaterThan(scanned, 100, "The scan should see the app sources")
+    }
+
+    /// `PlinxApp/`, found from this file's location in the source tree.
+    private static var appSourceRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+}
+
+/// A token resolved to sRGB components, for the value and contrast checks above.
+private struct TokenColor {
+    let red: Double
+    let green: Double
+    let blue: Double
+    let opacity: Double
+
+    init(_ color: Color) {
+        let resolved = color.resolve(in: EnvironmentValues())
+        red = Double(resolved.red)
+        green = Double(resolved.green)
+        blue = Double(resolved.blue)
+        opacity = Double(resolved.opacity)
+    }
+
+    private init(red: Double, green: Double, blue: Double) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+        opacity = 1
+    }
+
+    func isClose(to other: TokenColor, tolerance: Double = 0.004) -> Bool {
+        abs(red - other.red) <= tolerance && abs(green - other.green) <= tolerance
+            && abs(blue - other.blue) <= tolerance && abs(opacity - other.opacity) <= tolerance
+    }
+
+    /// WCAG contrast ratio of this color, composited over an opaque background.
+    func contrastRatio(over background: TokenColor) -> Double {
+        let composite = TokenColor(
+            red: red * opacity + background.red * (1 - opacity),
+            green: green * opacity + background.green * (1 - opacity),
+            blue: blue * opacity + background.blue * (1 - opacity)
+        )
+        let lighter = max(composite.luminance, background.luminance)
+        let darker = min(composite.luminance, background.luminance)
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    private var luminance: Double {
+        func linear(_ channel: Double) -> Double {
+            channel <= 0.04045 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
     }
 }

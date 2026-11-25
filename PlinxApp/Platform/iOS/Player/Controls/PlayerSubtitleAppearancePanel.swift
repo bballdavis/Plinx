@@ -31,7 +31,7 @@ struct PlayerSubtitleAppearancePanel: View, Equatable {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: LayoutMetrics.overlayCornerRadius))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.overlay))
         .environment(\.colorScheme, .dark)
     }
 }

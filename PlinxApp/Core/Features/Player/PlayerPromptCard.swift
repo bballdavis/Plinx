@@ -41,7 +41,7 @@ struct PlayerPromptCard<Artwork: View, Details: View, PrimaryAction: View, Secon
                 .padding(Self.cardPadding)
                 .frame(maxWidth: maxWidth)
                 .videoOverlayGlass(
-                    in: RoundedRectangle(cornerRadius: LayoutMetrics.overlayCornerRadius, style: .continuous),
+                    in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous),
                 )
                 .padding(Self.screenInsets)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Self.placement)

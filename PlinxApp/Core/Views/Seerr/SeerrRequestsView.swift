@@ -74,7 +74,7 @@ struct SeerrRequestsView: View {
     private var content: some View {
         ZStack {
             #if os(tvOS)
-                Color("Background").ignoresSafeArea()
+                Color.appBackground.ignoresSafeArea()
             #endif
 
             ScrollView {

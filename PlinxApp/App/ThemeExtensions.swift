@@ -4,20 +4,16 @@ import PlinxUI
 // ─────────────────────────────────────────────────────────────────────────────
 // ThemeExtensions
 //
-// Defines the Plinx brand color tokens used across the app, including the
-// shared screens in Core and Platform.
-//
-// brandPrimary    – the decorative underline stripe in section headers (accent)
-// brandSecondary  – section header title text (neutral light-gray)
-// appBackground   – screen background
+// The app-side pieces of the Plinx look: the stored accent palette, the chrome
+// size and animation preferences, and the chrome buttons. The color, type,
+// radius and motion roles are PlinxUI tokens (Packages/PlinxUI/.../Tokens).
 //
 // The user-selectable accent color is stored in AppStorage under
 // "plinx.accentColorName" and applied as a root `.tint()` in PlinxApp.swift.
 // This `.tint()` propagates to tab items, toggles, pickers, and buttons
-// app-wide without needing to pepper `.tint(...)` everywhere.
+// app-wide, and the `selectionAccent`, `progressFill` and `strokeAccent` tokens
+// follow it.
 // ─────────────────────────────────────────────────────────────────────────────
-
-// The brand color roles (brandPrimary, brandSecondary, appBackground) are PlinxUI tokens (Tokens/ColorRoles.swift).
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PlinxAccentColor — Stored accent color palette

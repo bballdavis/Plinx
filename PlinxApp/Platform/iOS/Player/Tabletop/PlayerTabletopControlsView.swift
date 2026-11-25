@@ -319,7 +319,7 @@ struct PlayerTabletopControlsView: View {
     }
 
     private var tileShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: LayoutMetrics.tileCornerRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
     }
 
     private func seekIconName(prefix: String, seconds: Int) -> String {

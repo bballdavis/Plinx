@@ -38,7 +38,7 @@ struct LiveTVZapBannerView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
         .frame(maxWidth: 560, alignment: .leading)
-        .videoOverlayGlass(in: RoundedRectangle(cornerRadius: LayoutMetrics.overlayCornerRadius, style: .continuous))
+        .videoOverlayGlass(in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 

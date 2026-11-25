@@ -66,7 +66,7 @@ struct JellyfinAuthenticationView: View {
 
                             subtitle
                                 .font(.system(isExpanded ? .title2 : .title3, design: .rounded, weight: .semibold))
-                                .foregroundStyle(Color.brandSecondary)
+                                .foregroundStyle(Color.textSupporting)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
@@ -276,7 +276,7 @@ struct JellyfinAuthenticationView: View {
             VStack(spacing: 12) {
                 Text("jellyfin.auth.quickConnect.instructions")
                     .font(.system(.callout, design: .rounded, weight: .medium))
-                    .foregroundStyle(Color.brandSecondary)
+                    .foregroundStyle(Color.textSupporting)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: code)
@@ -333,14 +333,14 @@ struct JellyfinAuthenticationView: View {
                                 .foregroundStyle(Color.white)
                             Text(server.url.absoluteString)
                                 .font(.system(.footnote, design: .rounded, weight: .medium))
-                                .foregroundStyle(Color.brandSecondary)
+                                .foregroundStyle(Color.textSupporting)
                                 .lineLimit(1)
                         }
 
                         Spacer(minLength: 0)
 
                         Image(systemName: "chevron.right")
-                            .foregroundStyle(Color.brandSecondary)
+                            .foregroundStyle(Color.textSupporting)
                             .accessibilityHidden(true)
                     }
                     .padding(Self.serverRowPadding)

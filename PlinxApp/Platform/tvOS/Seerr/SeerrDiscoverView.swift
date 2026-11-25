@@ -21,7 +21,7 @@ struct SeerrDiscoverView: View {
 
     var body: some View {
         ZStack {
-            Color("Background").ignoresSafeArea()
+            Color.appBackground.ignoresSafeArea()
 
             if let heroMedia {
                 GeometryReader { proxy in

@@ -19,7 +19,7 @@ import PlinxUI
             let isProminent: Bool
 
             private var shape: RoundedRectangle {
-                RoundedRectangle(cornerRadius: LayoutMetrics.tileCornerRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
             }
 
             var body: some View {

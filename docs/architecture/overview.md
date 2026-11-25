@@ -96,8 +96,8 @@ Plinx domain logic with no app dependencies:
 
 The Plinx design system:
 
-- design tokens in `Tokens/`: color roles and brand colors, text roles, motion and generic layout metrics
-- shared theme primitives
+- design tokens in `Tokens/` with Plinx values: color roles, text roles, corner radii, motion and generic layout metrics
+- shared glass and focus primitives
 - reusable kid-facing components
 - loading, lock, and interaction affordances
 

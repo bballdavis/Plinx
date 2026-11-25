@@ -1,9 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// TokenTests.swift — pins the shared design tokens to their step 2 values.
-//
-// Design-system consolidation step 2 moved these tokens into PlinxUI without
-// changing a value. These tests fail if a value drifts before step 3 gives the
-// tokens their Plinx values on purpose.
+// TokenTests.swift — pins the shared design tokens to their Plinx values
+// (docs/product/branding.md, "Design tokens"). A failing test here means a
+// value changed: update branding in the same change, or put the value back.
 //
 // Font roles are SwiftUI-opaque and are checked by the screenshot baselines,
 // not here.
@@ -54,16 +52,18 @@ private extension RGBA {
 }
 
 struct ColorTokenTests {
-    @Test func textRolesKeepTheirLevels() {
+    @Test func textRolesHaveFourLevels() {
         #expect(RGBA(.textPrimary).isClose(to: white(1)))
+        #expect(RGBA(.textSupporting).isClose(to: RGBA(red: 0.82, green: 0.82, blue: 0.82, opacity: 1)))
         #expect(RGBA(.textSecondary).isClose(to: white(0.65)))
-        #expect(RGBA(.textTertiary).isClose(to: white(0.45)))
+        #expect(RGBA(.textTertiary).isClose(to: white(0.55)))
     }
 
     @Test func surfacesAndStrokesKeepTheirOpacities() {
-        #expect(RGBA(.surfaceSubtle).isClose(to: white(0.09)))
+        #expect(RGBA(.surfaceSubtle).isClose(to: white(0.08)))
         #expect(RGBA(.surfaceRaised).isClose(to: white(0.14)))
         #expect(RGBA(.strokeSubtle).isClose(to: white(0.18)))
+        #expect(RGBA(.surfaceSolid).isClose(to: RGBA(PlinxBrand.surface)))
     }
 
     @Test func scrimAndBadgeKeepTheirOpacities() {
@@ -71,20 +71,46 @@ struct ColorTokenTests {
         #expect(RGBA(.badgeBackground).isClose(to: black(0.65)))
     }
 
-    @Test func progressRolesKeepTheirValues() {
-        #expect(RGBA(.progressTrack).isClose(to: white(0.25)))
+    @Test func progressRolesUseTheAccentFill() {
+        #expect(RGBA(.progressTrack).isClose(to: white(0.30)))
         #expect(RGBA(.progressBuffered).isClose(to: white(0.55)))
-        #expect(RGBA(.progressFill).isClose(to: white(1)))
+        #expect(RGBA(.progressFill).isClose(to: RGBA(.accentColor)))
     }
 
-    @Test func brandSecondaryIsNeutralLightGray() {
-        #expect(RGBA(.brandSecondary).isClose(to: RGBA(red: 0.82, green: 0.82, blue: 0.82, opacity: 1)))
-        #expect(RGBA(Color.brandSecondaryForeground).isClose(to: white(1)))
+    @Test func accentRolesFollowTheEnvironmentAccent() {
+        #expect(RGBA(.selectionAccent).isClose(to: RGBA(.accentColor)))
+        let accent = RGBA(.accentColor)
+        let stroke = RGBA(.strokeAccent)
+        #expect(stroke.isClose(to: RGBA(red: accent.red, green: accent.green, blue: accent.blue, opacity: 0.42)))
+    }
+
+    @Test func statusRolesAreRedAndOrange() {
+        #expect(RGBA(.destructive).isClose(to: RGBA(.red)))
+        #expect(RGBA(.warning).isClose(to: RGBA(.orange)))
     }
 
     @Test func appBackgroundIsThePlinxShell() {
         #expect(RGBA(Color.appBackground).isClose(to: RGBA(PlinxBrand.shell)))
         #expect(RGBA(PlinxBrand.shell).isClose(to: RGBA(red: 11 / 255, green: 18 / 255, blue: 14 / 255, opacity: 1)))
+    }
+}
+
+struct RadiusTokenTests {
+    @Test func radiiMatchBranding() {
+        #expect(Radius.badge == 6)
+        #expect(Radius.compact == 12)
+        #expect(Radius.control == 16)
+        #expect(Radius.row == 18)
+        #expect(Radius.controlLarge == 20)
+        #expect(Radius.glass == 22)
+        #expect(Radius.hero == 28)
+        #if os(tvOS)
+            #expect(Radius.card == 18)
+            #expect(Radius.overlay == 28)
+        #else
+            #expect(Radius.card == 14)
+            #expect(Radius.overlay == 24)
+        #endif
     }
 }
 
@@ -111,6 +137,17 @@ struct MotionTokenTests {
     @Test func heroFocusDelayIsOneHundredFiftyMilliseconds() {
         #expect(Motion.heroFocusDelay == .milliseconds(150))
     }
+
+    @Test func focusEasesOutOverEighteenHundredths() {
+        #expect(Motion.focus == .easeOut(duration: 0.18))
+    }
+
+    @Test func pressAndInteractiveAreShortSprings() {
+        #expect(Motion.press == .spring(response: 0.25, dampingFraction: 0.8))
+        #expect(Motion.interactive == .spring(response: 0.3, dampingFraction: 0.7))
+        #expect(Motion.animation(Motion.press, reduceMotion: true) == nil)
+        #expect(Motion.animation(Motion.interactive, reduceMotion: true) == nil)
+    }
 }
 
 struct LayoutMetricTokenTests {
@@ -127,15 +164,6 @@ struct LayoutMetricTokenTests {
     @Test func controlHeightsKeepTheirValues() {
         #expect(LayoutMetrics.actionButtonHeight == 50)
         #expect(LayoutMetrics.smallActionButtonHeight == 40)
-    }
-
-    @Test func cornerRadiiKeepTheirValues() {
-        #expect(LayoutMetrics.tileCornerRadius == 18)
-        #if os(tvOS)
-            #expect(LayoutMetrics.overlayCornerRadius == 28)
-        #else
-            #expect(LayoutMetrics.overlayCornerRadius == 24)
-        #endif
     }
 
     @Test func cardLabelAndChipSpacingKeepTheirValues() {

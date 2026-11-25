@@ -86,7 +86,7 @@ struct PlinxOnboardingStepIndicator: View {
         VStack(alignment: .trailing, spacing: 6) {
             Text("onboarding.step \(step.rawValue) \(total)", tableName: "Plinx")
                 .font(.system(isExpanded ? .subheadline : .caption, design: .rounded, weight: .bold))
-                .foregroundStyle(Color.brandSecondary)
+                .foregroundStyle(Color.textSupporting)
 
             HStack(spacing: 4) {
                 ForEach(PlinxOnboardingStep.allCases, id: \.rawValue) { candidate in
@@ -152,7 +152,7 @@ struct PlinxOnboardingNextStepsCard: View {
                 Text("onboarding.next.title", tableName: "Plinx")
                     .font(.system(.subheadline, design: .rounded, weight: .heavy))
                     .tracking(0.6)
-                    .foregroundStyle(Color.brandSecondary)
+                    .foregroundStyle(Color.textSupporting)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 PlinxSignInInformationButton(action: onInformation)
@@ -168,7 +168,7 @@ struct PlinxOnboardingNextStepsCard: View {
                             .foregroundStyle(Color.white)
                         Text(LocalizedStringKey(row.detailKey), tableName: "Plinx")
                             .font(.system(.callout, design: .rounded, weight: .medium))
-                            .foregroundStyle(Color.brandSecondary)
+                            .foregroundStyle(Color.textSupporting)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -194,7 +194,7 @@ struct PlinxOnboardingNextStepsCard: View {
         let isCurrent = step == currentStep
         Text(verbatim: "\(step.rawValue)")
             .font(.system(.headline, design: .rounded, weight: .heavy))
-            .foregroundStyle(isCurrent ? PlinxBrand.shell : Color.brandSecondary)
+            .foregroundStyle(isCurrent ? PlinxBrand.shell : Color.textSupporting)
             .frame(width: 36, height: 36)
             .background {
                 if isCurrent {
@@ -220,7 +220,7 @@ struct PlinxSignInInformationButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(Color.brandSecondary)
+        .foregroundStyle(Color.textSupporting)
         .accessibilityLabel(Text("signIn.info.title", tableName: "Plinx"))
         .accessibilityHint(Text("signIn.info.hint", tableName: "Plinx"))
         .accessibilityIdentifier("signIn.infoButton")

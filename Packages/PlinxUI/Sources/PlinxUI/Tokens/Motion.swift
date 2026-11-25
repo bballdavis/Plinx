@@ -1,12 +1,13 @@
 import SwiftUI
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Motion — the animation roles of the Plinx app. Durations are unchanged from
-// the former Core/Views/Theme/Motion.swift.
+// Motion — the animation roles of the Plinx app. Movement is calm: focus eases
+// out over 0.18 seconds, and presses use a short spring. Under Reduce Motion
+// only fades survive (`animation(_:reduceMotion:)`).
 // ─────────────────────────────────────────────────────────────────────────────
 
 public enum Motion {
-    public static let focus: Animation = .easeOut(duration: 0.12)
+    public static let focus: Animation = .easeOut(duration: 0.18)
     public static let focusScale: Animation = .spring(response: 0.35, dampingFraction: 0.85)
     /// Outgoing content fades rather than slides.
     public static let crossfade: Animation = .easeInOut(duration: 0.2)
@@ -20,6 +21,10 @@ public enum Motion {
     public static let heroFocusDelay: Duration = .milliseconds(150)
     /// The home hero moving between its showcase and the rows below it: a larger move than `hero`.
     public static let showcase: Animation = .smooth(duration: 0.45)
+    /// A button or tile pressed down and released.
+    public static let press: Animation = .spring(response: 0.25, dampingFraction: 0.8)
+    /// Selection that follows a tap, such as a profile or a tab picked from a row.
+    public static let interactive: Animation = .spring(response: 0.3, dampingFraction: 0.7)
 
     private static let fades: [Animation] = [crossfade, hero, ambient, controls]
 

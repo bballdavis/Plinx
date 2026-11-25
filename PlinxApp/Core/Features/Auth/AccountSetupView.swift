@@ -102,7 +102,7 @@ struct AddAnotherAccountView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(Self.subtitle)
                     .font(.system(.title3, design: .rounded, weight: .semibold))
-                    .foregroundStyle(Color.brandSecondary)
+                    .foregroundStyle(Color.textSupporting)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 560)
                 PlinxOnboardingActionButton(action: onContinue) {

@@ -98,6 +98,6 @@ struct PlinxLibraryHubSection<Content: View>: View {
             #else
             .font(.headline.weight(.semibold))
             #endif
-            .foregroundStyle(.brandSecondary)
+            .foregroundStyle(.textSupporting)
     }
 }
