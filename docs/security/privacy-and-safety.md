@@ -283,7 +283,9 @@ administration, on iPhone, iPad and Apple TV:
   `ParentalAccessCoordinator.unlock(withPIN:)` while the gate is unlocked.
   An approval is single-use, bound to its action and its title or library
   (server included), honored only by the approver that minted it, valid for
-  60 seconds, and void once the gate locks. The math challenge never
+  60 seconds, and void once the gate locks: each approval records the gate's
+  lock count (`ParentalAccessCoordinator.lockGeneration`), so unlocking again
+  within the minute does not revive it. The math challenge never
   approves. With no PIN, an unreadable Keychain, an active lockout, or no
   approver (every kid screen), the actions are refused and never reach the
   server; Manage lists them disabled and links to Set Parent PIN. Wrong PINs

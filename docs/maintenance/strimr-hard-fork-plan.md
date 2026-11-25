@@ -112,8 +112,9 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   - Delete, Unmatch and Empty Trash confirm, then ask for a fresh parent PIN.
     `ParentPINApprover` enforces it below the views: the actions consume a
     single-use, target-bound, 60-second approval minted only from
-    `ParentalAccessCoordinator.unlock(withPIN:)`, and fail closed with no PIN,
-    no approver, an unreadable Keychain or a lockout.
+    `ParentalAccessCoordinator.unlock(withPIN:)` and void once the gate
+    locks, and fail closed with no PIN, no approver, an unreadable Keychain
+    or a lockout.
   - `ParentPINApprovalTests`, `ParentManageViewModelTests`, the additions to
     `MediaQuickActionsTests` and `LibraryManageActionsTests`, two new
     `SafeMediaServicesTests`, and the three existing gate tests pass, as do

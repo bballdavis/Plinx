@@ -32,18 +32,22 @@ enum DestructiveManageAction: String, Hashable, Sendable {
 
 /// Proof that a parent typed the PIN for one destructive action on one target just now. Only `ParentPINApprover`
 /// creates one, and only that approver honors it: once, within `ParentPINApprover.lifetime`, for the same action
-/// and target, while the parental gate stays unlocked.
+/// and target, while the parental gate stays unlocked. Locking the gate voids it for good, even if the gate is
+/// unlocked again within the minute.
 struct ParentPINApproval: Equatable, Sendable {
     let action: DestructiveManageAction
     let targetID: String
     fileprivate let id: UUID
     fileprivate let issuedAt: Date
+    /// The gate's `lockGeneration` when the PIN was typed.
+    fileprivate let lockGeneration: Int
 
-    fileprivate init(action: DestructiveManageAction, targetID: String, issuedAt: Date) {
+    fileprivate init(action: DestructiveManageAction, targetID: String, issuedAt: Date, lockGeneration: Int) {
         self.action = action
         self.targetID = targetID
         id = UUID()
         self.issuedAt = issuedAt
+        self.lockGeneration = lockGeneration
     }
 }
 
@@ -86,7 +90,12 @@ final class ParentPINApprover {
         guard access.isUnlocked else { return .unavailable }
         switch access.unlock(withPIN: pin) {
         case .allowed:
-            let approval = ParentPINApproval(action: action, targetID: targetID, issuedAt: now())
+            let approval = ParentPINApproval(
+                action: action,
+                targetID: targetID,
+                issuedAt: now(),
+                lockGeneration: access.lockGeneration
+            )
             outstanding[approval.id] = approval
             return .approved(approval)
         case let .denied(remainingAttempts):
@@ -99,20 +108,24 @@ final class ParentPINApprover {
     }
 
     /// True once per approval this approver minted, within `lifetime`, for the same action and target, while the
-    /// gate is unlocked. Any use spends the approval, even a refused one.
+    /// gate is unlocked and has not locked since the approval was minted. Any use spends the approval, even a refused
+    /// one.
     func consume(_ approval: ParentPINApproval, for action: DestructiveManageAction, targetID: String) -> Bool {
+        discardExpired()
         guard let issued = outstanding.removeValue(forKey: approval.id), issued == approval else { return false }
         guard issued.action == action, issued.targetID == targetID else { return false }
         let age = now().timeIntervalSince(issued.issuedAt)
         guard age >= 0, age <= Self.lifetime else { return false }
-        return access.isUnlocked
+        return access.isUnlocked && issued.lockGeneration == access.lockGeneration
     }
 
+    /// Drops approvals past their lifetime and every approval minted before the gate last locked.
     private func discardExpired() {
         let current = now()
+        let generation = access.lockGeneration
         outstanding = outstanding.filter { _, approval in
             let age = current.timeIntervalSince(approval.issuedAt)
-            return age >= 0 && age <= Self.lifetime
+            return age >= 0 && age <= Self.lifetime && approval.lockGeneration == generation
         }
     }
 }

@@ -47,6 +47,9 @@ final class ParentalAccessCoordinator {
     }
 
     private(set) var isUnlocked = false
+    /// Counts `lock()` calls, so anything granted while unlocked can tell whether the gate locked since
+    /// (`ParentPINApprover`).
+    @ObservationIgnored private(set) var lockGeneration = 0
     private(set) var hasPIN = false
     private(set) var isPINStorageAvailable = true
     private(set) var failedAttempts = 0
@@ -176,6 +179,7 @@ final class ParentalAccessCoordinator {
 
     func lock() {
         isUnlocked = false
+        lockGeneration &+= 1
     }
 
     static func isValidPIN(_ pin: String) -> Bool {

@@ -106,6 +106,21 @@ final class ParentPINApprovalTests: XCTestCase {
         XCTAssertFalse(approver.consume(approval, for: .deleteMedia, targetID: movieTarget))
     }
 
+    /// The app goes to the background between the PIN and the action, and the gate is unlocked again within the
+    /// minute: the approval minted before the lock stays void.
+    func test_unlockingAgainDoesNotReviveAnApprovalFromBeforeTheLock() {
+        let (approver, access, _) = ParentPINTestSupport.makeApprover()
+
+        let approval = ParentPINTestSupport.approval(from: approver, for: .deleteMedia, targetID: movieTarget)
+        access.lock()
+        XCTAssertEqual(access.unlock(withPIN: "2468"), .allowed)
+        XCTAssertTrue(access.isUnlocked)
+        XCTAssertFalse(approver.consume(approval, for: .deleteMedia, targetID: movieTarget))
+
+        let fresh = ParentPINTestSupport.approval(from: approver, for: .deleteMedia, targetID: movieTarget)
+        XCTAssertTrue(approver.consume(fresh, for: .deleteMedia, targetID: movieTarget), "A PIN typed after the lock works")
+    }
+
     func test_targetsIncludeTheServer() {
         let library = Library(
             id: "1",
