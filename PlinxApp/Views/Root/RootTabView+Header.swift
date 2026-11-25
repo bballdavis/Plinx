@@ -96,6 +96,35 @@ enum RootTabSelectionPolicy {
     }
 }
 
+/// Where the shell returns when the offline Downloads root ends (iPhone and iPad).
+///
+/// While no server can be reached, Downloads is the whole app. When a server is reachable again, the full app comes
+/// back on its own, on the tab the child was on before the connection dropped. A Plinx that opened offline has no
+/// earlier tab, so the child stays on Downloads. Downloads gives way to Home when the profile has no downloads left.
+struct OfflineRootTabMemory: Equatable {
+    /// The Plinx tab on screen when the offline root took over.
+    private(set) var tabBeforeOffline: MainCoordinator.Tab?
+
+    /// Records the change of the offline root and returns the tab to select, if the shell should change tabs.
+    /// `storedTab` is the coordinator's tab at the moment of the change.
+    mutating func offlineRootChanged(
+        wasOffline: Bool,
+        isOffline: Bool,
+        storedTab: MainCoordinator.Tab,
+        hasDownloadActivity: Bool
+    ) -> MainCoordinator.Tab? {
+        if isOffline, !wasOffline {
+            // Read before the child can pick Downloads, the only tab while offline.
+            tabBeforeOffline = RootTabSelectionPolicy.visibleTab(stored: storedTab, showsOfflineDownloadsRoot: false)
+            return nil
+        }
+        guard wasOffline, !isOffline else { return nil }
+        let destination = tabBeforeOffline ?? .more
+        tabBeforeOffline = nil
+        return destination == .more && !hasDownloadActivity ? .home : destination
+    }
+}
+
 #if os(tvOS)
 enum PlinxTVShellLeadingIdentity: Equatable {
     case brand

@@ -32,6 +32,8 @@ struct RootTabView: View {
     /// the player can reload that server's home.
     @State var playedServer: ServerIdentity?
     @State var showSettings = false
+    /// The tab to return to when the offline Downloads root ends.
+    @State var offlineRootTabMemory = OfflineRootTabMemory()
     #if !os(tvOS)
     /// Fixed when Settings opens: a full-screen cover on iPad in regular width.
     @State var settingsUsesFullScreenCover = false
@@ -229,10 +231,17 @@ struct RootTabView: View {
         }
         #endif
         .onChange(of: showsOfflineDownloadsRoot) { wasOffline, isOffline in
-            // The connection coming back brings the other tabs back. It does
-            // not pull a child off the Downloads screen they are using.
-            guard wasOffline, !isOffline, hasDownloadActivity else { return }
-            mainCoordinator.tab = .more
+            // A server reachable again brings the full app back on its own, on
+            // the tab the child was on before the connection dropped
+            // (`OfflineRootTabMemory`). A playing video stays on screen.
+            if let destination = offlineRootTabMemory.offlineRootChanged(
+                wasOffline: wasOffline,
+                isOffline: isOffline,
+                storedTab: mainCoordinator.tab,
+                hasDownloadActivity: hasDownloadActivity
+            ) {
+                mainCoordinator.tab = destination
+            }
         }
         .onChange(of: hasDownloadActivity) { _, hasDownloads in
             guard !hasDownloads, activeRootTab == .more else { return }

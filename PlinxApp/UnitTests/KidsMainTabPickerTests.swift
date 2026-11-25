@@ -169,6 +169,62 @@ final class HeaderFocusOrderTests: XCTestCase {
         )
     }
 
+    // MARK: - Leaving the offline Downloads root
+
+    func test_offlineRoot_returnsToTheTabTheChildWasOnBeforeTheConnectionDropped() {
+        let library = LibraryIdentity(server: ServerIdentity(provider: .plex, id: "server"), libraryID: "1")
+        for (before, expected) in [
+            (MainCoordinator.Tab.home, MainCoordinator.Tab.home),
+            (.search, .search),
+            (.library, .library),
+            (.libraryDetail(library), .library),
+            (.seerrDiscover, .seerrDiscover),
+            (.more, .more),
+        ] {
+            var memory = OfflineRootTabMemory()
+            XCTAssertNil(memory.offlineRootChanged(
+                wasOffline: false, isOffline: true, storedTab: before, hasDownloadActivity: true
+            ), "Going offline changes no tab itself: the offline root shows Downloads")
+            XCTAssertEqual(memory.offlineRootChanged(
+                wasOffline: true, isOffline: false, storedTab: .more, hasDownloadActivity: true
+            ), expected, "\(before)")
+            XCTAssertNil(memory.tabBeforeOffline, "The memory is spent")
+        }
+    }
+
+    func test_offlineRoot_choosingDownloadsWhileOfflineDoesNotReplaceTheTabBefore() {
+        var memory = OfflineRootTabMemory()
+        _ = memory.offlineRootChanged(wasOffline: false, isOffline: true, storedTab: .library, hasDownloadActivity: true)
+        // The child taps Downloads, the only tab, which stores `.more`; the next change arrives with it.
+        XCTAssertEqual(
+            memory.offlineRootChanged(wasOffline: true, isOffline: false, storedTab: .more, hasDownloadActivity: true),
+            .library
+        )
+    }
+
+    func test_offlineRoot_openedOfflineStaysOnDownloadsAndFallsBackToHomeWithoutDownloads() {
+        var openedOffline = OfflineRootTabMemory()
+        XCTAssertEqual(
+            openedOffline.offlineRootChanged(wasOffline: true, isOffline: false, storedTab: .more, hasDownloadActivity: true),
+            .more
+        )
+
+        var downloadsGone = OfflineRootTabMemory()
+        _ = downloadsGone.offlineRootChanged(wasOffline: false, isOffline: true, storedTab: .more, hasDownloadActivity: true)
+        XCTAssertEqual(
+            downloadsGone.offlineRootChanged(wasOffline: true, isOffline: false, storedTab: .more, hasDownloadActivity: false),
+            .home,
+            "Downloads is not a tab without downloads"
+        )
+    }
+
+    func test_offlineRoot_otherChangesSelectNoTab() {
+        var memory = OfflineRootTabMemory()
+        XCTAssertNil(memory.offlineRootChanged(wasOffline: false, isOffline: false, storedTab: .home, hasDownloadActivity: true))
+        XCTAssertNil(memory.offlineRootChanged(wasOffline: true, isOffline: true, storedTab: .home, hasDownloadActivity: true))
+        XCTAssertNil(memory.tabBeforeOffline)
+    }
+
     func test_returnTarget_keepsTheCurrentVisibleTab() {
         let tabs = KidsMainTabPicker.TabItem.mainTabs(showSearchInMainNavigation: true, includeSettings: true)
 

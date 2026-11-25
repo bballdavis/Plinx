@@ -88,8 +88,10 @@ network, including when the network drops while Plinx is open. Downloads is
 then the whole app: a compact **Connection unavailable** banner with
 **Try Again** sits above the Downloads title and never covers the downloads.
 Downloads has no back button in this state, because the other tabs need a
-connection. They come back on their own with the connection, and a child who
-is using Downloads stays there. A video playing from Downloads keeps playing.
+connection. When a server can be reached again, the whole app comes back on
+its own, on the tab the child was on before the connection dropped. If Plinx
+opened without a connection, the child stays on Downloads, now with every tab
+back. A video playing from Downloads keeps playing.
 When the network comes back, Plinx retries on its own; **Try Again** shows
 progress while a retry runs, which VoiceOver reads as "Reconnecting".
 

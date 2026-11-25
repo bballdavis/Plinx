@@ -467,7 +467,9 @@ App integration logic such as:
   (`JellyfinServerDiscoveryAvailabilityTests`; see "Entitlements" in
   `docs/development/setup.md`)
 - the tab the shell shows, including Downloads whatever tab is stored while
-  the offline Downloads root shows (`HeaderFocusOrderTests`)
+  the offline Downloads root shows (`HeaderFocusOrderTests`), and the tab the
+  child was on before the connection dropped coming back when a server is
+  reachable again (`KidsMainTabPickerTests`, `OfflineRootTabMemory`)
 - when the session root repeats work after a locked or offline launch, and
   when Apple TV shows the connection recovery card
   (`PlinxSessionRecoveryTests`)
