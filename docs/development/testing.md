@@ -167,6 +167,30 @@ policy: unrated, adult-only and over-the-ceiling titles, unrated episodes
 judged against their series (and blocked when the series is unknown), hub
 filtering, and the playlist Play and Shuffle selection.
 
+Seerr titles go through the same table. `SafeMediaServicesTests` parses
+`SeerrCatalogService` with the provider protocols and the services
+`SeerrServices` stores (`test_everySeerrServiceIsReviewed`), and runs a probe
+for every filtered Seerr requirement against `FakeSeerrCatalog`, whose titles
+are named after what the boundary must do with them: an allowed PG movie and
+TV-Y show next to titles over the ceiling, with only `NR`, certified only
+abroad, adult-flagged, NC-17, a show with no US rating, a movie whose US
+certifications are PG and R, and one whose lookup fails. The `ask(_:)` probe
+returns what reached the fake server. The `test_seerr…` tests cover the rule
+itself: uncertified titles stay hidden when unrated content is allowed, the
+adult flag hides a title whatever its rating, a movie is judged on its
+strictest US certification, a failed lookup hides the title and is retried
+after 30 seconds, a policy change re-judges cached certifications without a
+lookup, stale certifications are looked up again, a request is judged on a
+certification no older than a day and a blocked one never reaches the server,
+a label policy hides every Seerr title, only the signed-in user's own
+requests are listed, and the kid request encodes only
+`mediaId`, `mediaType`, `is4k` (false) and `seasons`.
+`SeerrCatalogRepositoryTests` decodes Seerr's movie `release_dates` and show
+`content_ratings` (US only, every release type), the request bodies and the
+own-requests query through `HTTPStub`, and `SeerrCertificationStoreTests`
+covers the cache. Run them when you change anything under Seerr's models,
+repositories or `Core/Safety`.
+
 Jellyfin titles carry two ratings. `JellyfinMappingTests` covers how
 `JellyfinContentRating` picks the stricter of `OfficialRating` and
 `CustomRating`, and that every Jellyfin `Fields` list asks for `CustomRating`.
@@ -454,6 +478,7 @@ Apple TV-specific policy and live parity coverage.
 | Kid-facing flows, major UI behavior, or visible layout changes | Targeted UI tests and snapshot tests |
 | Real-data browse/render behavior, providers, or session code in `PlinxApp/Core` | Live UI smoke and/or live parity checks where applicable |
 | Provider protocols, providers, or the content-safety boundary | `SafeMediaServicesTests` plus `PlinxCore` tests |
+| Seerr models, repositories or catalog boundary | `SafeMediaServicesTests`, `SeerrCatalogRepositoryTests` and `SeerrCertificationStoreTests` |
 | `PlinxPlaybackLauncher`, playback queues, or a playback entry point | `PlaybackLauncherTests` plus `SafeMediaServicesTests` |
 | Release/archive/build pipeline changes | Archive validation and any touched script/workflow validation |
 

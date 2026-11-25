@@ -3,9 +3,22 @@
 Design for Seerr requests inside Plinx's Discover tab: phase P5 of the
 [hard-fork plan](../maintenance/strimr-hard-fork-plan.md) and the Seerr
 protocol it still owes under P2. Written 2026-11-25 against
-`feat/strimr-hard-fork` at `21904d7`. Nothing here is built yet. Where a choice
-belongs to the owner, the options and a recommendation are listed under
-[Decisions](#decisions); the rest of the page assumes the recommendation.
+`feat/strimr-hard-fork` at `21904d7`. The owner accepted every recommendation
+under [Decisions](#decisions), and the rest of the page assumes them. See
+[Implementation status](#implementation-status) for what is built.
+
+## Implementation Status
+
+- **Step 3, protocol and boundary: built.** `SeerrCatalogService`
+  (`Core/Services/Protocols`), `SeerrCatalogRepository`, the certification
+  fields on `SeerrMedia` and `SeerrSettings`, `SeerrCertificationStore`, the
+  gate's Seerr judgment (`ContentSafetyGate+Seerr.swift`),
+  `SafeSeerrCatalogService`, `SeerrServices`, the reviewed requirements and
+  the `SafeMediaServicesTests` additions.
+- **Seerr stays off for kids** until the owner tests the flow on a live Seerr
+  3.4 or later server: no kid screen builds `SeerrServices`, and
+  `PlinxSettingsSanitizer` keeps the Seerr tab off.
+- Steps 1 and 4 to 8 are not built here.
 
 ## Summary
 

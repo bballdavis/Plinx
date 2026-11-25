@@ -132,11 +132,20 @@ Every title a family sees passes one boundary in `Core/Safety`.
   - replaces Live TV with a service that is never available
   - has no external playback to refuse: no provider protocol builds a URL
     for another app's player
+- **`SafeSeerrCatalogService`** wraps the Seerr catalog
+  (`SeerrCatalogService`, implemented by `SeerrCatalogRepository`). Seerr is
+  one server per family with one Seerr user per profile, so it gets a sibling
+  of `MediaServices` rather than a field on it: `SeerrServices.init` applies
+  the wrapper, so no unwrapped Seerr catalog exists. It judges titles with the
+  same gate (`ContentSafetyGate+Seerr.swift`) under a stricter rule, described
+  below. Kids can't reach it yet: no kid screen builds `SeerrServices`, and
+  `PlinxSettingsSanitizer` keeps the Seerr tab off.
 - **The conformance test, `SafeMediaServicesTests`,** checks that a blocked
-  item never leaves the wrapper, including through the offline caches, and
-  that every parent-only requirement is refused while the gate is locked. It
-  also fails when a provider protocol, an offline cache protocol, or a
-  service `MediaServices` stores gains a requirement that
+  item never leaves the wrapper, including through the offline caches and
+  the Seerr catalog, and that every parent-only requirement is refused while
+  the gate is locked. It also fails when a provider protocol, an offline
+  cache protocol, the Seerr catalog protocol, or a service `MediaServices` or
+  `SeerrServices` stores gains a requirement that
   `SafeMediaServices.reviewedRequirements` does not classify.
 
 A few details of the rules matter when you work near them. Seasons and
@@ -169,12 +178,44 @@ its `OfficialRating` and the admin's `CustomRating`, resolved by
 `JellyfinCatalogService` carries it through `cardFields` or `queueFields`; a
 new item request must too.
 
+### Seerr titles
+
+Seerr titles are not in the family's library and no parent curated them, so
+the gate judges them more strictly (`ContentSafetyGate+Seerr.swift`). A title
+is shown only when its TMDB adult flag is not set, it has a US certification,
+none of its US certifications is adult-only, at least one is a rating
+`ContentRatingNormalizer` recognizes, and every recognized one is within the
+ceiling of its own scale. For a movie that means every US certification
+across all release types, so the strictest wins; for a show, its US content
+rating. `allowUnrated` does not apply: an uncertified Seerr title is never
+shown. A label policy hides every Seerr title, as Seerr titles carry no
+labels. Only US systems are read.
+
+Seerr listings carry no certification, so `SafeSeerrCatalogService` looks
+each title up on Seerr's detail endpoint, four at a time, and keeps the
+answer in `SeerrCertificationStore`: by Seerr server, media type and TMDB ID,
+the US certification text and the adult flag, never a title or a decision.
+A known certification is fetched again after seven days, a title with no US
+certification yet after a day, and a failed lookup after 30 seconds; a
+title whose lookup failed is hidden. Because the store keeps raw text, a
+policy change re-judges every cached title at once without a request. Movies
+a listing flags adult are dropped before any lookup. A request is judged
+again on a certification no older than a day and refused with
+`ContentSafetyError.blocked` before it reaches Seerr, since Seerr itself
+checks no rating on a request. A title page is judged on the certification
+its own detail carries. The kid request type, `SeerrKidRequest`, holds only
+a title; the repository sends `{ mediaId, mediaType, is4k: false, seasons }`
+and asks for a show whole. Requests list only the signed-in user's own.
+Artwork URLs point only at Seerr's same-origin image proxy, and are `nil`
+while Seerr's image caching is off.
+
 ### Reviewed requirements
 
 `SafeMediaServices.reviewedRequirements` lists every requirement of every
-protocol `MediaServices` is built from or stores (`accountPreferences`), and
-of the iOS offline caches the home and detail wrappers expose
-(`OfflineHomeCacheReading`, `OfflineDetailCacheReading`), by protocol and
+protocol `MediaServices` is built from or stores (`accountPreferences`), of
+the iOS offline caches the home and detail wrappers expose
+(`OfflineHomeCacheReading`, `OfflineDetailCacheReading`), and of the Seerr
+catalog `SeerrServices` stores (`SeerrCatalogService`), by protocol and
 selector, with one of these treatments:
 
 | Treatment | Meaning | Examples |
@@ -188,8 +229,11 @@ selector, with one of these treatments:
 When you add a protocol requirement, classify it here. A `filtered`
 requirement also needs a probe in `SafeMediaServicesTests` that returns an
 allowed and a blocked title, and a `gated` one a probe that the locked gate
-must refuse. A service stored on `MediaServices` must be declared as a
-reviewed protocol.
+must refuse. A service stored on `MediaServices` or `SeerrServices` must be
+declared as a reviewed protocol. The Seerr probes run against
+`FakeSeerrCatalog`, which returns an allowed PG movie and TV-Y show next to
+titles over the ceiling, uncertified, certified only abroad, adult-flagged,
+adult-only, and one whose lookup fails.
 
 Plex and Jellyfin titles are judged only by `ContentSafetyGate`. Code that
 must judge them against a policy other than the parent's current one builds a
@@ -225,7 +269,7 @@ control:
 |---|---|
 | Youtarr Explore | `YoutarrExploreSafetyPolicy`: a video must pass both the Youtarr key's server policy and the local policy. Unknown and adult-only labels are rejected, unrated videos need both policies to allow them, and the kid UI has no external links |
 | Downloaded files and the offline store | `DownloadAccessPolicy` checks stored and pinned metadata with the gate. The downloads screens list only the active profile's allowed downloads; other downloads appear only while the parental gate is unlocked and never play from that list. The "downloaded only" library listing checks every item it reads |
-| Seerr discovery and requests | Off for kids until the Seerr kid model ships (a Seerr user per kid, certification filtering). `PlinxSettingsSanitizer` disables the discover tab and the Home hero. Trending candidates are only library titles fetched through the boundary, and are checked again |
+| Upstream Seerr screens and Home trending | Off for kids. `PlinxSettingsSanitizer` disables the discover tab and the Home hero. The upstream Seerr screens build their own repositories and bypass `SafeSeerrCatalogService`; they are replaced, not wired up, when Discover ships. Trending candidates are only library titles fetched through the boundary, and are checked again |
 | Artwork | Passed through: it only draws paths the caller already has, and the boundary hands out no path that draws a blocked title. Collections and playlists lose their server composite, which shows every entry (blocked ones too), and draw a plain tile |
 | Plex account, Home user and server lists | Carry no titles |
 
@@ -391,7 +435,8 @@ into a screen without that work and a privacy and safety review.
 
 | Area | Where | Why it is inert | Kept for |
 |---|---|---|---|
-| Seerr discovery and requests | `Core/Features/Seerr`, `SeerrStore` | Seerr view models build their own repositories and don't go through `MediaServices`. `PlinxSettingsSanitizer` turns off the discover tab and the Home hero, and the Seerr settings are hidden, so no kid screen opens them | The Seerr-in-Discover work: a `SeerrCatalogService` protocol behind the safety boundary, a Seerr user per kid, and certification filtering |
+| Upstream Seerr screens | `Core/Features/Seerr`, `Core/Views/Seerr`, `Platform/*/Seerr`, `SeerrStore` | Seerr view models build their own repositories and don't go through `SafeSeerrCatalogService`. `PlinxSettingsSanitizer` turns off the discover tab and the Home hero, and the Seerr settings are hidden, so no kid screen opens them | Reference until the kid Discover page, title page and My asks replace them ([Seerr in Discover](../product/seerr-discover.md), implementation step 5), which deletes them |
+| Seerr catalog boundary | `SeerrCatalogService`, `SeerrCatalogRepository`, `SafeSeerrCatalogService`, `SeerrServices`, `SeerrCertificationStore` | Built and covered by `SafeMediaServicesTests`, but no screen builds `SeerrServices` yet | The kid Discover flow; Seerr stays off for kids until the owner tests it on a live Seerr 3.4 or later server |
 | Live TV and DVR | `Core/Features/LiveTV` and each provider's Live TV service | `SafeMediaServices` replaces every provider's `liveTV` with `DisabledLiveTVService`, which is never available, so these screens can't load a channel. The player presentation also closes a Live TV presentation | A parent-approved channel allowlist. Program and channel models carry no rating, so per-item filtering can't fail closed |
 
 ### Sample library and screenshots

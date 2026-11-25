@@ -777,6 +777,273 @@ final class SafeMediaServicesTests: XCTestCase {
         return MediaItem(jellyfinItem: item, server: ServerIdentity(provider: .jellyfin, id: "jellyfin-server"))
     }
 
+    // MARK: - Seerr
+
+    /// The `SeerrServices` twin of `test_everyServiceMediaServicesStoresIsReviewed`.
+    func test_everySeerrServiceIsReviewed() throws {
+        let source = try ProviderProtocolSources.read(ProviderProtocolSources.seerrServicesFile)
+        let stored = ProtocolRequirementParser.existentialProperties(of: "SeerrServices", in: source)
+        XCTAssertEqual(stored["catalog"], ["SeerrCatalogService"], "Parsed the stored services")
+
+        let reviewed = Set(SafeMediaServices.reviewedRequirements.keys)
+        for (property, protocols) in stored.sorted(by: { $0.key < $1.key }) {
+            for name in protocols {
+                XCTAssertTrue(
+                    reviewed.contains(name),
+                    "SeerrServices.\(property) is a \(name), which SafeMediaServices.reviewedRequirements does not review",
+                )
+            }
+        }
+    }
+
+    func test_seerrCatalogIsAlwaysTheSafeWrapper() {
+        let fixture = Fixture()
+        XCTAssertTrue(fixture.seerr.catalog is SafeSeerrCatalogService)
+        XCTAssertIdentical(fixture.seerr.contentGate, fixture.gate)
+    }
+
+    func test_seerrUncertifiedTitlesStayHiddenWhenUnratedIsAllowed() async throws {
+        let fixture = Fixture()
+        fixture.gate.policy = .ratingOnly(maxMovie: .r, maxTV: .tvMa, allowUnrated: true)
+        XCTAssertTrue(fixture.gate.isAllowed(FakeTitles.media("library-unrated", rating: nil)), "Library items may be")
+
+        let names = try await FakeSeerrTitles.names(of: fixture.seerr.catalog.discover(.trending, page: 1))
+        XCTAssertTrue(names.contains("allowed-pg-movie"))
+        XCTAssertTrue(names.contains("over-ceiling-r-movie"), "R is within this policy")
+        XCTAssertEqual(names.filter { $0.contains("unrated") }, [], "allowUnrated does not apply to Seerr")
+        for ratings in [[], ["NR"], ["Not Rated"], [" "], ["12A"], ["FSK 12"]] {
+            let certification = SeerrCertification(ref: .movie(50), isAdult: false, usCertifications: ratings)
+            XCTAssertEqual(fixture.gate.decision(for: certification), .rejected(reason: .missingRating), "\(ratings)")
+        }
+        do {
+            _ = try await fixture.seerr.catalog.ask(SeerrKidRequest(title: FakeSeerrTitles.notRatedMovie))
+            XCTFail("An uncertified title can't be asked for")
+        } catch ContentSafetyError.blocked {}
+        XCTAssertEqual(fixture.seerrCatalog.asked, [])
+    }
+
+    func test_seerrAdultFlagHidesATitleWhateverItsCertification() async throws {
+        let fixture = Fixture()
+        fixture.gate.policy = .ratingOnly(maxMovie: .r, maxTV: .tvMa, allowUnrated: true)
+
+        let names = try await FakeSeerrTitles.names(of: fixture.seerr.catalog.search(query: "g", page: 1))
+        XCTAssertFalse(names.contains("adult-flagged-g-movie"))
+        XCTAssertFalse(names.contains("adult-flagged-in-listing-movie"))
+        XCTAssertFalse(
+            fixture.seerrCatalog.certificationLookups.contains(FakeSeerrTitles.listingFlaggedMovie),
+            "A movie the listing flags adult is dropped before any lookup",
+        )
+        let flagged = SeerrCertification(ref: .movie(51), isAdult: true, usCertifications: ["G"])
+        XCTAssertEqual(fixture.gate.decision(for: flagged), .rejected(reason: .adultOnlyRating))
+        do {
+            _ = try await fixture.seerr.catalog.title(FakeSeerrTitles.adultFlaggedMovie)
+            XCTFail("An adult-flagged title page is refused")
+        } catch ContentSafetyError.blocked {}
+        do {
+            _ = try await fixture.seerr.catalog.title(FakeSeerrTitles.listingFlaggedMovie)
+            XCTFail("A title the listing flags adult is refused")
+        } catch ContentSafetyError.blocked {}
+    }
+
+    func test_seerrMovieIsJudgedOnItsStrictestUSCertification() {
+        let gate = ContentSafetyGate(policy: .ratingOnly(maxMovie: .pg, maxTV: .tvY7))
+        func certification(_ ratings: [String]) -> SeerrCertification {
+            SeerrCertification(ref: .movie(60), isAdult: false, usCertifications: ratings)
+        }
+        XCTAssertTrue(gate.isAllowed(certification(["PG"])))
+        XCTAssertTrue(gate.isAllowed(certification(["G", "PG", "NR"])), "A value it can't read doesn't count")
+        XCTAssertEqual(
+            gate.decision(for: certification(["PG", "R"])),
+            .rejected(reason: .ratingExceedsMax(itemRating: .r, maxAllowed: .pg)),
+            "Every release type counts: the strictest wins",
+        )
+        XCTAssertFalse(gate.isAllowed(certification(["G", "PG-13"])))
+        XCTAssertFalse(gate.isAllowed(certification(["G", "TV-PG"])), "A TV rating is judged on the TV ceiling")
+        XCTAssertEqual(gate.decision(for: certification(["PG", "NC-17"])), .rejected(reason: .adultOnlyRating))
+
+        gate.policy = .ratingOnly(maxMovie: .r, maxTV: .tvMa, allowUnrated: true)
+        XCTAssertTrue(gate.isAllowed(certification(["PG", "R"])))
+        XCTAssertFalse(gate.isAllowed(certification(["R", "NC-17"])), "Adult-only is above every ceiling")
+        XCTAssertFalse(gate.isAllowed(certification(["R", "18"])))
+        XCTAssertEqual(ContentSafetyGate.shownRating(of: certification(["G", "PG", "NR"])), .pg)
+    }
+
+    func test_seerrCertificationFailureHidesTheTitle() async throws {
+        let fixture = Fixture()
+        fixture.gate.policy = .ratingOnly(maxMovie: .r, maxTV: .tvMa, allowUnrated: true)
+
+        var names = try await FakeSeerrTitles.names(of: fixture.seerr.catalog.discover(.popularMovies, page: 1))
+        XCTAssertFalse(names.contains("unrated-lookup-fails-movie"))
+        XCTAssertTrue(names.contains("allowed-pg-movie"))
+        let lookups = fixture.seerrCatalog.certificationLookups.filter { $0 == FakeSeerrTitles.lookupFailsMovie }
+        XCTAssertEqual(lookups.count, 1)
+
+        names = try await FakeSeerrTitles.names(of: fixture.seerr.catalog.discover(.popularMovies, page: 2))
+        XCTAssertFalse(names.contains("unrated-lookup-fails-movie"))
+        XCTAssertEqual(
+            fixture.seerrCatalog.certificationLookups.filter { $0 == FakeSeerrTitles.lookupFailsMovie }.count,
+            1,
+            "A failed lookup is not repeated for every page",
+        )
+
+        fixture.seerrClock.now += SeerrCertificationStore.failureRetryInterval + 1
+        names = try await FakeSeerrTitles.names(of: fixture.seerr.catalog.discover(.popularMovies, page: 3))
+        XCTAssertFalse(names.contains("unrated-lookup-fails-movie"))
+        XCTAssertEqual(
+            fixture.seerrCatalog.certificationLookups.filter { $0 == FakeSeerrTitles.lookupFailsMovie }.count,
+            2,
+            "It is looked up again after 30 seconds",
+        )
+    }
+
+    func test_seerrPolicyChangeRejudgesCachedCertificationsWithoutFetching() async throws {
+        let fixture = Fixture()
+        fixture.gate.policy = .ratingOnly(maxMovie: .r, maxTV: .tvMa)
+        var names = try await FakeSeerrTitles.names(of: fixture.seerr.catalog.discover(.trending, page: 1))
+        XCTAssertTrue(names.contains("over-ceiling-r-movie"))
+        XCTAssertTrue(names.contains("over-ceiling-tv-ma-show"))
+        let lookups = fixture.seerrCatalog.certificationLookups.count
+        XCTAssertGreaterThan(lookups, 0)
+
+        fixture.gate.policy = .ratingOnly(maxMovie: .pg, maxTV: .tvY7)
+        names = try await FakeSeerrTitles.names(of: fixture.seerr.catalog.discover(.trending, page: 1))
+        XCTAssertEqual(names, ["allowed-pg-movie", "allowed-tv-y-show"])
+        XCTAssertEqual(fixture.seerrCatalog.certificationLookups.count, lookups, "Re-judged from the cache")
+        do {
+            _ = try await fixture.seerr.catalog.title(FakeSeerrTitles.overCeilingMovie)
+            XCTFail("A cached certification over the new ceiling refuses the title page")
+        } catch ContentSafetyError.blocked {}
+        XCTAssertFalse(
+            fixture.seerrCatalog.detailLookups.contains(FakeSeerrTitles.overCeilingMovie),
+            "Refused from the cache, without asking Seerr",
+        )
+
+        fixture.gate.policy = .ratingOnly(maxMovie: .r, maxTV: .tvMa)
+        names = try await FakeSeerrTitles.names(of: fixture.seerr.catalog.discover(.trending, page: 1))
+        XCTAssertTrue(names.contains("over-ceiling-r-movie"))
+        XCTAssertEqual(fixture.seerrCatalog.certificationLookups.count, lookups)
+    }
+
+    func test_seerrCertificationsAreLookedUpAgainWhenStale() async throws {
+        let fixture = Fixture()
+        _ = try await fixture.seerr.catalog.discover(.trending, page: 1)
+        let lookups = fixture.seerrCatalog.certificationLookups.filter { $0 == FakeSeerrTitles.allowedMovie }.count
+        XCTAssertEqual(lookups, 1)
+
+        fixture.seerrClock.now += SeerrCertificationStore.uncertifiedLifetime + 1
+        _ = try await fixture.seerr.catalog.discover(.trending, page: 1)
+        XCTAssertEqual(
+            fixture.seerrCatalog.certificationLookups.filter { $0 == FakeSeerrTitles.allowedMovie }.count,
+            1,
+            "A known certification is kept for a week",
+        )
+        XCTAssertEqual(
+            fixture.seerrCatalog.certificationLookups.filter { $0 == .tv(9) }.count,
+            2,
+            "A title with no US certification yet is looked up again after a day",
+        )
+
+        fixture.seerrClock.now += SeerrCertificationStore.knownLifetime
+        _ = try await fixture.seerr.catalog.discover(.trending, page: 1)
+        XCTAssertEqual(
+            fixture.seerrCatalog.certificationLookups.filter { $0 == FakeSeerrTitles.allowedMovie }.count,
+            2,
+        )
+    }
+
+    func test_seerrKidRequestCarriesNoAttributionOrAdvancedFields() throws {
+        let show = SeerrKidRequestPayload(mediaId: 2, mediaType: .tv, seasons: [1, 2])
+        let showJSON = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(show)) as? [String: Any],
+        )
+        XCTAssertEqual(Set(showJSON.keys), ["mediaId", "mediaType", "is4k", "seasons"])
+        XCTAssertEqual(showJSON["is4k"] as? Bool, false)
+        XCTAssertEqual(showJSON["mediaType"] as? String, "tv")
+        XCTAssertEqual(showJSON["seasons"] as? [Int], [1, 2])
+
+        let movie = SeerrKidRequestPayload(mediaId: 1, mediaType: .movie, seasons: nil)
+        let movieJSON = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(movie)) as? [String: Any],
+        )
+        XCTAssertEqual(Set(movieJSON.keys), ["mediaId", "mediaType", "is4k"])
+        XCTAssertEqual(movieJSON["is4k"] as? Bool, false)
+
+        // The kid's request type holds a title and nothing else.
+        let request = SeerrKidRequest(title: .movie(1))
+        XCTAssertEqual(Mirror(reflecting: request).children.map(\.label), ["title"])
+    }
+
+    func test_seerrRequestForABlockedTitleNeverReachesTheServer() async throws {
+        let fixture = Fixture()
+        for ref in [FakeSeerrTitles.overCeilingMovie, FakeSeerrTitles.strictestMovie, FakeSeerrTitles.lookupFailsMovie] {
+            do {
+                _ = try await fixture.seerr.catalog.ask(SeerrKidRequest(title: ref))
+                XCTFail("\(FakeSeerrTitles.name(of: ref)) was asked for")
+            } catch ContentSafetyError.blocked {}
+        }
+        XCTAssertEqual(fixture.seerrCatalog.asked, [])
+
+        _ = try await fixture.seerr.catalog.ask(SeerrKidRequest(title: FakeSeerrTitles.allowedMovie))
+        XCTAssertEqual(fixture.seerrCatalog.asked, [FakeSeerrTitles.allowedMovie])
+    }
+
+    /// Seerr checks no rating on a request, so the wrapper judges the title again on a certification no older than a
+    /// day, looking it up again when needed.
+    func test_seerrRequestIsJudgedOnACertificationNoOlderThanADay() async throws {
+        let fixture = Fixture()
+        let titles = try await FakeSeerrTitles.names(of: fixture.seerr.catalog.discover(.trending, page: 1))
+        XCTAssertTrue(titles.contains("allowed-pg-movie"))
+        let lookups = fixture.seerrCatalog.certificationLookups.count
+
+        _ = try await fixture.seerr.catalog.ask(SeerrKidRequest(title: FakeSeerrTitles.allowedMovie))
+        XCTAssertEqual(fixture.seerrCatalog.certificationLookups.count, lookups, "A fresh certification is used")
+
+        // Two days later the title was rerated on the server; the listing cache would still allow it for a week.
+        fixture.seerrClock.now += 2 * 24 * 60 * 60
+        let rerated = SeerrCertification(ref: FakeSeerrTitles.allowedMovie, isAdult: false, usCertifications: ["R"])
+        fixture.seerrCatalog.certificationOverrides[FakeSeerrTitles.allowedMovie] = rerated
+        do {
+            _ = try await fixture.seerr.catalog.ask(SeerrKidRequest(title: FakeSeerrTitles.allowedMovie))
+            XCTFail("A title rerated over the ceiling is not asked for")
+        } catch ContentSafetyError.blocked {}
+        XCTAssertEqual(fixture.seerrCatalog.asked, [FakeSeerrTitles.allowedMovie], "Only the first request was sent")
+    }
+
+    func test_seerrLabelPolicyHidesEverySeerrTitle() async throws {
+        let fixture = Fixture()
+        fixture.gate.policy = SafetyPolicy(
+            labelMatchMode: .required("Kids"),
+            maxMovieRating: .r,
+            maxTVRating: .tvMa,
+            allowUnrated: true,
+        )
+        let page = try await fixture.seerr.catalog.discover(.trending, page: 1)
+        XCTAssertEqual(page.titles, [])
+        let requests = try await fixture.seerr.catalog.myRequests(page: 1)
+        XCTAssertEqual(requests.asks, [])
+        do {
+            _ = try await fixture.seerr.catalog.ask(SeerrKidRequest(title: FakeSeerrTitles.allowedMovie))
+            XCTFail("A label policy refuses every request")
+        } catch ContentSafetyError.blocked {}
+        XCTAssertEqual(fixture.seerrCatalog.asked, [])
+    }
+
+    func test_seerrRequestsListOnlyTheSignedInUsersOwn() async throws {
+        let fixture = Fixture()
+        let page = try await fixture.seerr.catalog.myRequests(page: 1)
+        XCTAssertFalse(page.asks.contains { $0.id == 999 }, "Another user's request is dropped")
+        XCTAssertTrue(page.asks.allSatisfy(\.isMine))
+        XCTAssertEqual(page.asks.map { FakeSeerrTitles.name(of: $0.ref) }, ["allowed-pg-movie", "allowed-tv-y-show"])
+
+        fixture.gate.policy = .ratingOnly(maxMovie: .g, maxTV: .tvY)
+        let tighter = try await fixture.seerr.catalog.myRequests(page: 1)
+        XCTAssertEqual(
+            tighter.asks.map { FakeSeerrTitles.name(of: $0.ref) },
+            ["allowed-tv-y-show"],
+            "A tighter policy hides an old ask",
+        )
+    }
+
     // MARK: - Content probes
 
     private typealias Probe = @MainActor (Fixture) async throws -> [String]
@@ -1023,6 +1290,56 @@ final class SafeMediaServicesTests: XCTestCase {
                 + content.seasons.map(\.id)
                 + content.episodes.map(\.id)
                 + content.relatedHubs.flatMap { $0.items.map(\.id) }
+        }
+        // Seerr, through `SeerrServices`. The fake names each title after what the boundary must do with it.
+        probes["SeerrCatalogService.discover(_:page:)"] = { fixture in
+            var names: [String] = []
+            for row in SeerrDiscoverRow.allCases {
+                let page = try await fixture.seerr.catalog.discover(row, page: 1)
+                XCTAssertNil(page.totalResults, "The unfiltered count is not handed on")
+                names += FakeSeerrTitles.names(of: page)
+            }
+            return names
+        }
+        probes["SeerrCatalogService.search(query:page:)"] = { fixture in
+            try await FakeSeerrTitles.names(of: fixture.seerr.catalog.search(query: "robots", page: 1))
+        }
+        probes["SeerrCatalogService.related(to:kind:page:)"] = { fixture in
+            var names: [String] = []
+            for kind in [SeerrRelatedKind.recommendations, .similar] {
+                let page = try await fixture.seerr.catalog.related(to: FakeSeerrTitles.allowedMovie, kind: kind, page: 1)
+                names += FakeSeerrTitles.names(of: page)
+            }
+            return names
+        }
+        probes["SeerrCatalogService.title(_:)"] = { fixture in
+            var names: [String] = []
+            for entry in FakeSeerrTitles.all {
+                do {
+                    let detail = try await fixture.seerr.catalog.title(entry.ref)
+                    names.append(FakeSeerrTitles.name(of: detail.title.ref))
+                } catch ContentSafetyError.blocked {
+                    continue
+                } catch {
+                    XCTAssertNil(entry.certification, "\(entry.name) failed for another reason than its rating")
+                }
+            }
+            return names
+        }
+        probes["SeerrCatalogService.myRequests(page:)"] = { fixture in
+            let page = try await fixture.seerr.catalog.myRequests(page: 1)
+            return page.asks.map { FakeSeerrTitles.name(of: $0.ref) }
+        }
+        probes["SeerrCatalogService.ask(_:)"] = { fixture in
+            for entry in FakeSeerrTitles.all {
+                do {
+                    _ = try await fixture.seerr.catalog.ask(SeerrKidRequest(title: entry.ref))
+                } catch ContentSafetyError.blocked {
+                    continue
+                }
+            }
+            // What reached the server, not what the wrapper returned.
+            return fixture.seerrCatalog.asked.map(FakeSeerrTitles.name(of:))
         }
         return probes
     }
@@ -1361,8 +1678,22 @@ private struct Fixture {
     let plex: MediaServices
     let jellyfin: MediaServices
     let library = Library(id: "1", title: "Movies", type: .movie, sectionId: 1, server: FakeTitles.server)
+    let seerrCatalog = FakeSeerrCatalog()
+    /// Kept in memory, on a clock tests can move.
+    let seerrCertifications: SeerrCertificationStore
+    let seerrClock: FakeSeerrClock
+    let seerr: SeerrServices
 
     init() {
+        let clock = FakeSeerrClock()
+        seerrClock = clock
+        seerrCertifications = SeerrCertificationStore(fileURL: nil, now: { clock.now })
+        seerr = SeerrServices(
+            catalog: seerrCatalog,
+            baseURL: FakeSeerrTitles.baseURL,
+            contentGate: gate,
+            certificationStore: seerrCertifications,
+        )
         plex = Self.services(
             provider: provider,
             library: FakePlexLibrary(provider: provider),
@@ -2457,21 +2788,225 @@ private final class FakeBrowseLibrary: FakeLibrary, AdvancedLibraryBrowseService
     }
 }
 
+// MARK: - Fake Seerr catalog
+
+/// The Seerr titles `FakeSeerrCatalog` returns, each named after what the boundary must do with it under the fixture's
+/// policy (PG movies, TV-Y7 shows): `FakeTitles.isBlocked` reads the names.
+private enum FakeSeerrTitles {
+    struct Entry {
+        let ref: SeerrTitleRef
+        let name: String
+        /// The listing's own adult flag.
+        var listingAdult: Bool?
+        /// `nil` when looking the certification up fails.
+        var certification: SeerrCertification?
+    }
+
+    static let baseURL = URL(string: "http://seerr.test:5055")!
+
+    static let allowedMovie = SeerrTitleRef.movie(1)
+    static let allowedShow = SeerrTitleRef.tv(2)
+    static let overCeilingMovie = SeerrTitleRef.movie(3)
+    static let notRatedMovie = SeerrTitleRef.movie(5)
+    static let adultFlaggedMovie = SeerrTitleRef.movie(7)
+    static let lookupFailsMovie = SeerrTitleRef.movie(10)
+    static let listingFlaggedMovie = SeerrTitleRef.movie(11)
+    static let strictestMovie = SeerrTitleRef.movie(12)
+
+    static let all: [Entry] = [
+        entry(allowedMovie, "allowed-pg-movie", ["PG"]),
+        entry(allowedShow, "allowed-tv-y-show", ["TV-Y"]),
+        entry(overCeilingMovie, "over-ceiling-r-movie", ["R"]),
+        entry(.tv(4), "over-ceiling-tv-ma-show", ["TV-MA"]),
+        entry(notRatedMovie, "unrated-nr-only-movie", ["NR"]),
+        // Seerr gave only other countries' certifications, which the repository leaves out.
+        entry(.movie(6), "unrated-non-us-only-movie", []),
+        entry(adultFlaggedMovie, "adult-flagged-g-movie", ["G"], adult: true),
+        entry(.movie(8), "adult-only-nc-17-movie", ["NC-17"]),
+        entry(.tv(9), "unrated-show-without-us-rating", []),
+        Entry(ref: lookupFailsMovie, name: "unrated-lookup-fails-movie", listingAdult: nil, certification: nil),
+        // TMDB's flag, which listings and details both carry.
+        Entry(
+            ref: listingFlaggedMovie,
+            name: "adult-flagged-in-listing-movie",
+            listingAdult: true,
+            certification: SeerrCertification(ref: listingFlaggedMovie, isAdult: true, usCertifications: ["G"]),
+        ),
+        entry(strictestMovie, "over-ceiling-pg-and-r-movie", ["PG", "R"]),
+    ]
+
+    static func entry(_ ref: SeerrTitleRef, _ name: String, _ ratings: [String], adult: Bool = false) -> Entry {
+        Entry(
+            ref: ref,
+            name: name,
+            listingAdult: ref.kind == .movie ? false : nil,
+            certification: SeerrCertification(ref: ref, isAdult: adult, usCertifications: ratings),
+        )
+    }
+
+    static func name(of ref: SeerrTitleRef) -> String {
+        all.first { $0.ref == ref }?.name ?? "unknown-\(ref.kind.rawValue)-\(ref.tmdbID)"
+    }
+
+    static func names(of page: SeerrTitlePage) -> [String] {
+        page.titles.map { name(of: $0.ref) }
+    }
+
+    static func title(_ entry: Entry) -> SeerrTitle {
+        SeerrTitle(
+            ref: entry.ref,
+            name: entry.name,
+            overview: nil,
+            year: 2024,
+            posterPath: "/\(entry.name).jpg",
+            backdropPath: nil,
+            isAdult: entry.listingAdult,
+            availability: nil,
+            requests: [],
+        )
+    }
+}
+
+/// A clock the certification store reads, which tests move forward.
+private final class FakeSeerrClock {
+    var now = Date(timeIntervalSince1970: 1_800_000_000)
+}
+
+/// Returns every `FakeSeerrTitles` title from every listing, and records what reaches it.
+@MainActor
+private final class FakeSeerrCatalog: SeerrCatalogService {
+    static let userID = 7
+
+    /// Replaces what `certification(of:)` and `title(_:)` return for a title, as a server that rerated it would.
+    var certificationOverrides: [SeerrTitleRef: SeerrCertification] = [:]
+    /// Also lists a request of another Seerr user.
+    var listsAnotherUsersRequest = true
+    private(set) var certificationLookups: [SeerrTitleRef] = []
+    private(set) var detailLookups: [SeerrTitleRef] = []
+    private(set) var asked: [SeerrTitleRef] = []
+    private(set) var cancelled: [Int] = []
+
+    private var page: SeerrTitlePage {
+        SeerrTitlePage(
+            page: 1,
+            totalPages: 3,
+            totalResults: 60,
+            titles: FakeSeerrTitles.all.map(FakeSeerrTitles.title),
+        )
+    }
+
+    private func certificationOrFailure(_ ref: SeerrTitleRef) throws -> SeerrCertification {
+        if let override = certificationOverrides[ref] {
+            return override
+        }
+        guard let certification = FakeSeerrTitles.all.first(where: { $0.ref == ref })?.certification else {
+            throw FakeProviderError.notFound
+        }
+        return certification
+    }
+
+    func instance() async throws -> SeerrInstance {
+        SeerrInstance(
+            version: "3.5.0",
+            mediaServerType: .plex,
+            cacheImages: true,
+            localLogin: true,
+            newPlexLogin: true,
+            partialRequestsEnabled: true,
+            enableSpecialEpisodes: false,
+        )
+    }
+
+    func currentUser() async throws -> SeerrUser {
+        SeerrUser(id: Self.userID, permissions: SeerrPermission.request.rawValue, displayName: "Kid", avatar: nil)
+    }
+
+    func quota() async throws -> SeerrUserQuota {
+        let unlimited = SeerrQuotaRestriction(days: nil, limit: nil, used: 0, remaining: nil, restricted: false)
+        return SeerrUserQuota(movie: unlimited, tv: unlimited)
+    }
+
+    func discover(_: SeerrDiscoverRow, page _: Int) async throws -> SeerrTitlePage {
+        page
+    }
+
+    func search(query _: String, page _: Int) async throws -> SeerrTitlePage {
+        page
+    }
+
+    func title(_ ref: SeerrTitleRef) async throws -> SeerrTitleDetail {
+        detailLookups.append(ref)
+        guard let entry = FakeSeerrTitles.all.first(where: { $0.ref == ref }) else { throw FakeProviderError.notFound }
+        return try SeerrTitleDetail(
+            title: FakeSeerrTitles.title(entry),
+            certification: certificationOrFailure(ref),
+            runtimeMinutes: 90,
+            seasonCount: ref.kind == .tv ? 2 : nil,
+            genres: ["Family"],
+            castNames: ["A Voice"],
+            tagline: nil,
+            seasons: [],
+        )
+    }
+
+    func related(to _: SeerrTitleRef, kind _: SeerrRelatedKind, page _: Int) async throws -> SeerrTitlePage {
+        page
+    }
+
+    func certification(of ref: SeerrTitleRef) async throws -> SeerrCertification {
+        certificationLookups.append(ref)
+        return try certificationOrFailure(ref)
+    }
+
+    func myRequests(page: Int) async throws -> SeerrRequestPage {
+        var asks = FakeSeerrTitles.all.enumerated().map { index, entry in
+            SeerrAsk(id: index + 1, ref: entry.ref, status: .pending, availability: nil, isMine: true)
+        }
+        if listsAnotherUsersRequest {
+            asks.append(SeerrAsk(
+                id: 999,
+                ref: FakeSeerrTitles.allowedShow,
+                status: .pending,
+                availability: nil,
+                isMine: false,
+            ))
+        }
+        return SeerrRequestPage(page: page, pages: 1, asks: asks)
+    }
+
+    func ask(_ request: SeerrKidRequest) async throws -> SeerrRequestReceipt {
+        asked.append(request.title)
+        return SeerrRequestReceipt(requestID: asked.count, status: .pending)
+    }
+
+    func cancel(requestID: Int) async throws {
+        cancelled.append(requestID)
+    }
+
+    func artworkURL(path: String, width _: CGFloat?) -> URL? {
+        FakeSeerrTitles.baseURL.appendingPathComponent("imageproxy/tmdb/t/p/w342").appendingPathComponent(path)
+    }
+}
+
 // MARK: - Protocol sources
 
 private enum ProviderProtocolSources {
     /// Every protocol declared in these files must be reviewed: the provider services, the offline caches their
-    /// wrappers expose (`OfflineHomeCacheReading`, `OfflineDetailCacheReading`), and the account preferences
-    /// `MediaServices` stores.
+    /// wrappers expose (`OfflineHomeCacheReading`, `OfflineDetailCacheReading`), the account preferences
+    /// `MediaServices` stores, and the Seerr catalog `SeerrServices` stores.
     static let allProtocolFiles = [
         "Core/Services/Protocols/MediaServiceProtocols.swift",
         "Core/Services/MediaServices.swift",
         "Core/Safety/SafeContentServices.swift",
         "Core/Services/AccountPreferencesService.swift",
+        "Core/Services/Protocols/SeerrCatalogService.swift",
     ]
 
     /// Where `MediaServices` is declared, for the services it stores.
     static let mediaServicesFile = "Core/Services/MediaServices.swift"
+
+    /// Where `SeerrServices` is declared, for the services it stores.
+    static let seerrServicesFile = "Core/Services/SeerrServices.swift"
 
     /// Optional abilities that screens look for on `MediaServices.library`.
     static let namedProtocols = [

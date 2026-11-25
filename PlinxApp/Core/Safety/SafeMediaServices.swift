@@ -26,6 +26,10 @@ import Foundation
 //     and the boundary hands out no path that draws a blocked title (container
 //     composites are removed above).
 //
+// Seerr is one server per family, not a media server, so its catalog has a
+// sibling wrapper, `SafeSeerrCatalogService`, built by `SeerrServices` on the
+// same gate. Its protocol is reviewed in the same table below.
+//
 // When a provider protocol gains a requirement, `SafeMediaServicesTests` fails
 // until it is added to `reviewedRequirements` below with its treatment, and,
 // for content, until the test probes it.
@@ -303,6 +307,22 @@ extension SafeMediaServices {
             "subtitleModes": .passthrough,
             "load()": .passthrough,
             "apply(_:)": .passthrough,
+        ],
+        // `SeerrServices.catalog`, wrapped by `SafeSeerrCatalogService` (`ContentSafetyGate+Seerr.swift` has the rules).
+        "SeerrCatalogService": [
+            "instance()": .passthrough,
+            "currentUser()": .passthrough,
+            "quota()": .passthrough,
+            "discover(_:page:)": .filtered,
+            "search(query:page:)": .filtered,
+            "title(_:)": .filtered,
+            "related(to:kind:page:)": .filtered,
+            // Rating text the wrapper itself judges; no title.
+            "certification(of:)": .passthrough,
+            "myRequests(page:)": .filtered,
+            "ask(_:)": .filtered,
+            "cancel(requestID:)": .passthrough,
+            "artworkURL(path:width:)": .passthrough,
         ],
     ]
 }
