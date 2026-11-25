@@ -36,7 +36,8 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../PlinxCore"),
-        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.7"),
+        // Test-only (PlinxUITests): pinned exactly like every remote package (AGENTS.md); never bundled in the app.
+        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", exact: "1.19.7"),
     ],
     targets: [
         .target(

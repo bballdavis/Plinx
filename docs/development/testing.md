@@ -522,6 +522,17 @@ Every snapshot reference is 3x: run the suites on a 3x iPhone simulator. They
 skip on a 2x simulator such as an iPad. See `docs/development/ui-testing.md`
 for structure and device coverage.
 
+The snapshot suites use Point-Free's swift-snapshot-testing, the one remote
+package of `Packages/PlinxUI/Package.swift`. It is pinned to exactly 1.19.7
+(`exact:`), like every remote Swift package (`AGENTS.md`). It builds only into
+the `PlinxUITests` test target, never into the app, so it has no entry in the
+in-app license list (`OpenSourceLicense`); its own dependencies
+(swift-custom-dump, swift-syntax) resolve from its manifest, and the app's
+`Package.resolved` records them. `OpenSourceLicenseTests` checks that the
+local package manifests pin every remote package with `exact:` or
+`revision:`; `scripts/build_compliance_bundle.sh` checks `project.yml`.
+
+
 ### `PlinxApp/UnitTests/`
 
 App integration logic such as:

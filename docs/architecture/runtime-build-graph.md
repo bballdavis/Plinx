@@ -21,7 +21,8 @@ Each app target compiles one module. `Plinx-iOS` compiles:
 Every remote Swift package is pinned to an exact `revision` or `exactVersion`
 in `project.yml`; the
 [current dependencies](../maintenance/current-dependencies.mdx) page renders
-the pins. `Packages/PlinxCore` deliberately has no player-engine dependency,
+the pins. The local packages pin theirs the same way: PlinxUI's test-only
+swift-snapshot-testing is `exact: "1.19.7"` and never ships in the app. `Packages/PlinxCore` deliberately has no player-engine dependency,
 avoiding duplicate FFmpeg product graphs. AetherEngine is consumed only by the
 app targets.
 
