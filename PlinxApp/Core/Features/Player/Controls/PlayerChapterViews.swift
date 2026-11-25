@@ -30,17 +30,14 @@ struct PlayerChapterArtworkView: View {
     var height: Int
 
     @State private var resource: ArtworkResource?
-    @State private var isLoading = false
 
     var body: some View {
         Group {
             if let resource {
                 ArtworkResourceView(resource: resource)
-            } else if isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                placeholder
+                // The card's placeholder, while the thumbnail loads and when there is none.
+                PlinxCardArtworkPlaceholder(systemImage: "film")
             }
         }
         .clipped()
@@ -55,12 +52,8 @@ struct PlayerChapterArtworkView: View {
 
     private func loadArtwork() async {
         resource = nil
-        guard let artworkPath, let services else {
-            isLoading = false
-            return
-        }
+        guard let artworkPath, let services else { return }
 
-        isLoading = true
         do {
             let loadedResource = try await services.artwork.artwork(
                 path: artworkPath,
@@ -69,20 +62,9 @@ struct PlayerChapterArtworkView: View {
             )
             guard !Task.isCancelled else { return }
             resource = loadedResource
-            isLoading = false
         } catch {
             guard !Task.isCancelled, !error.isCancellation else { return }
             resource = nil
-            isLoading = false
-        }
-    }
-
-    private var placeholder: some View {
-        ZStack {
-            Color.surfaceSubtle
-            Image(systemName: "film")
-                .font(.title2)
-                .foregroundStyle(.textTertiary)
         }
     }
 }

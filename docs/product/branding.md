@@ -36,6 +36,7 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxHairline.swift` (the one-pixel `strokeSubtle` rule between
   rows and under the search bar; never a system `Divider` tinted over)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxGlass.swift` (glass roles and variants)
+- `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxVideoScrim.swift` (the dark gradients drawn straight on video)
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxFocusSurface.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxCardFocus.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Mascot/PlinxLoadingStateView.swift`
@@ -639,7 +640,14 @@ for chrome and controls, black 88% for panels and video. Video glass is also
 opaque black 88% on Apple TV HD and the first Apple TV 4K, which drop frames
 when glass samples video (`DeviceCapabilities.prefersOpaqueVideoOverlays`).
 Text drawn straight on video, with no surface behind it, uses
-`videoTextShadow()`.
+`videoTextShadow()`. The dark gradients behind such text are `PlinxVideoScrim`
+(`Packages/PlinxUI/Sources/PlinxUI/Surfaces/PlinxVideoScrim.swift`):
+`controlsTop` and `controlsBottom` behind the player header and transport
+(black 55% and 70%, the values the chrome was frozen with), `panel` behind the
+info panel (clear, then black 75% a quarter of the way down and 90% at the
+bottom), and `pauseDim` (black 35%) with `pauseCorner` (black 85% to 50% to
+clear from the bottom leading corner) for the pause screen. A prompt or modal
+over video dims with the flat `overlayScrim` instead.
 
 Use glass for:
 
@@ -1282,6 +1290,27 @@ controls use app-owned dark rounded surfaces. Live focus adds the shared
 lime-to-teal ring, restrained glow, and optional scale; persistent track
 selection remains visible as a quieter checkmark/ring. Never allow the native
 white tvOS focus plate to replace these surfaces.
+
+## Player overlays and panels
+
+Everything the player lays over the video, other than the frozen chrome above,
+draws with the PlinxUI tokens, surfaces and button roles. The Debug
+`playerOverlays` UI-test route shows each one with fixture media.
+
+- **Info panel.** It rises from the bottom over `PlinxVideoScrim.panel`. Its
+  tabs are chips; on iPhone and iPad, Play from start (which drops its title
+  when the row is narrow) and the close control are chips in the same row.
+- **Chapters and queue.** Cards whose artwork takes `plinxCardFocus` on Apple
+  TV. A chapter thumbnail shows the card placeholder while it loads or when
+  there is none, never a spinner. The current chapter carries a checkmark in
+  `textPrimary` on `badgeBackground`; the playing queue item carries Now
+  Playing in `selectionAccent` on a `badgeBackground` capsule, 8 points in,
+  like the one prominent request status.
+- **Pause screen.** `PlinxVideoScrim.pauseDim` and `pauseCorner` behind the
+  details, which use the text roles.
+- **Prompts, feedback and badges.** Up Next and the sleep timer check-in are
+  `.video` glass at `Radius.overlay` with a `.primary` and a `.secondary`
+  button; seek and player feedback and the player badges are `.video` glass.
 
 ## Content Cards And Media Tiles
 

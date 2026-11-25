@@ -27,16 +27,8 @@ struct PauseScreenOverlay: View {
 
     private var scrim: some View {
         ZStack {
-            Color.black.opacity(0.35)
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.85), location: 0),
-                    .init(color: .black.opacity(0.5), location: 0.45),
-                    .init(color: .clear, location: 0.85),
-                ],
-                startPoint: .bottomLeading,
-                endPoint: .topTrailing,
-            )
+            PlinxVideoScrim.pauseDim
+            PlinxVideoScrim.pauseCorner
         }
         .ignoresSafeArea()
     }

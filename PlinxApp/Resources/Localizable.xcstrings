@@ -13674,28 +13674,6 @@
         }
       }
     },
-    "player.queue.close" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close Play Queue"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fermer la file de lecture"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭播放队列"
-          }
-        }
-      }
-    },
     "player.queue.count %lld" : {
       "localizations" : {
         "en" : {

@@ -88,4 +88,27 @@ struct GlassRoleTests {
         #expect(style.resolvedScale(isFocused: true, reduceMotion: false) == 1)
     }
 }
+
+struct VideoScrimTests {
+    /// The controls scrims sit behind the frozen player chrome (`PlayerControlsBackground`), so they keep the values
+    /// the chrome was frozen with.
+    @Test func controlsScrimsKeepTheFrozenChromeValues() {
+        #expect(PlinxVideoScrimMetrics.controlsTopOpacity == 0.55)
+        #expect(PlinxVideoScrimMetrics.controlsBottomOpacity == 0.7)
+    }
+
+    @Test func panelAndPauseScrimsKeepTheirOpacities() {
+        #expect(PlinxVideoScrimMetrics.panelOpacity == 0.75)
+        #expect(PlinxVideoScrimMetrics.panelEndOpacity == 0.9)
+        #expect(PlinxVideoScrimMetrics.pauseDimOpacity == 0.35)
+        #expect(PlinxVideoScrimMetrics.pauseCornerOpacity == 0.85)
+        #expect(PlinxVideoScrimMetrics.pauseCornerMidOpacity == 0.5)
+    }
+
+    @Test func pauseDimIsBlack() {
+        let resolved = PlinxVideoScrim.pauseDim.resolve(in: EnvironmentValues())
+        #expect(resolved.red == 0 && resolved.green == 0 && resolved.blue == 0)
+        #expect(abs(Double(resolved.opacity) - 0.35) < 0.004)
+    }
+}
 #endif
