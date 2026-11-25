@@ -76,15 +76,37 @@ During an internet or server outage, the profile's downloads stay available.
 **Log Out** hides every download until the profile that made it signs in
 again, but does not delete the media files.
 
-When Plinx opens, it shows its loading screen while it connects. The
-**Connection unavailable** card and the offline Downloads view appear only if
-that connection fails or the device reports no network. When the network comes
-back, Plinx retries on its own; **Try Again** shows progress while a retry runs.
+When Plinx opens, it shows its loading screen while it connects. The offline
+Downloads view appears only if that connection fails or the device reports no
+network, including when the network drops while Plinx is open. Downloads is
+then the whole app: a compact **Connection unavailable** banner with
+**Try Again** sits above the Downloads title and never covers the downloads.
+Downloads has no back button in this state, because the other tabs need a
+connection. They come back on their own with the connection, and a child who
+is using Downloads stays there. A video playing from Downloads keeps playing.
+When the network comes back, Plinx retries on its own; **Try Again** shows
+progress while a retry runs, which VoiceOver reads as "Reconnecting".
+
+Apple TV has no downloads. When none of the profile's servers can be reached,
+or Plinx could not find any server for the profile, Apple TV shows a
+**Connection unavailable** card with **Try Again** instead of empty rows.
+
+iOS can start Plinx in the background to finish a download, even while the
+device is locked. Saved sign-ins and the server list Plinx keeps for offline
+starts can only be read while the device is unlocked, so that start may find
+no servers. Plinx connects its servers again as soon as the device is unlocked
+or the app is opened, with or without a network; offline, the profile's
+downloads appear as usual. Nothing is signed out: only **Log Out** removes
+access.
 
 The first time this version opens, Plinx moves your sign-in to accounts and
 profiles, which needs a connection to Plex. If the device is offline then, for
 example when the app updated at home and is first opened on a plane, the
 offline Downloads view shows the downloads of the profile that was last signed
-in before the update, and only that profile's. Other profiles' downloads stay
-hidden until the update finishes and that profile is chosen. The update
-finishes on its own when the network comes back.
+in before the update, and only that profile's, below the same banner. Other
+profiles' downloads stay hidden until the update finishes and that profile is
+chosen. The update finishes on its own when the network comes back. If the
+device was locked when the updated app first started, Plinx tries again once
+the device is unlocked. On a network that cannot reach Plex, Plinx shows only
+the **Connection unavailable** card, without downloads, until the update can
+finish; it never guesses whose sign-in it is holding.

@@ -1,15 +1,24 @@
 import PlinxUI
 import SwiftUI
 
-/// Recovery card shown only when the family's media truly cannot be reached:
+/// Connection recovery shown only when the family's media truly cannot be
+/// reached:
 ///
 /// - `.sessionUpdate`: the saved session could not be restored
 ///   (`SessionManager.Status.migrationFailed`: the one-time update to accounts
 ///   and profiles needs the Keychain and plex.tv). The previous session is
 ///   kept; retrying hydrates again, and the app also retries when the network
-///   returns. On iPhone and iPad, offline Downloads may sit underneath.
-/// - `.serversUnreachable`: a ready session on Apple TV (no downloads) whose
-///   every server is unreachable; retrying reconnects the servers.
+///   returns or the device unlocks. On iPhone and iPad, offline Downloads may
+///   be shown with it.
+/// - `.serversUnreachable`: a ready session whose servers cannot be reached:
+///   on Apple TV (no downloads) when every server is unreachable, and on
+///   iPhone and iPad above the offline Downloads root. Retrying reconnects
+///   the servers.
+///
+/// Two styles: a centered `.card` (every Apple TV use, and the update failure
+/// with nothing to show) and, on iPhone and iPad, a compact `.banner` that the
+/// Downloads screen places above its title row, so it never covers the
+/// downloads it tells the family they can still watch.
 ///
 /// Never shown while the session is still connecting.
 struct PlinxConnectionRecoveryView: View {
@@ -18,21 +27,42 @@ struct PlinxConnectionRecoveryView: View {
         case serversUnreachable
     }
 
+    enum Style {
+        case card
+        case banner
+    }
+
     @Environment(SessionManager.self) private var sessionManager
     @Environment(ServerRegistry.self) private var registry
     @State private var isRetrying = false
 
     var context: Context = .sessionUpdate
+    /// True when offline Downloads are shown with the notice.
+    var downloadsAvailable = false
+    /// Apple TV always uses the card.
+    var style: Style = .card
 
     private var isOffline: Bool {
         !registry.availability.hasNetworkPath
     }
 
     var body: some View {
+        #if os(tvOS)
+        card
+        #else
+        switch style {
+        case .card:
+            card
+        case .banner:
+            banner
+        }
+        #endif
+    }
+
+    private var card: some View {
         VStack(spacing: 12) {
-            Image(systemName: isOffline ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
+            icon
                 .font(.title2)
-                .accessibilityHidden(true)
             Text("offline.recovery.title", tableName: "Plinx")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
@@ -40,23 +70,7 @@ struct PlinxConnectionRecoveryView: View {
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            Button {
-                retry()
-            } label: {
-                if isRetrying {
-                    ProgressView()
-                        .accessibilityLabel(Text("offline.recovery.retry", tableName: "Plinx"))
-                } else {
-                    Text("offline.recovery.retry", tableName: "Plinx")
-                }
-            }
-            #if os(tvOS)
-            .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.12))
-            #else
-            .buttonStyle(.borderedProminent)
-            #endif
-            .disabled(isRetrying)
-            .accessibilityIdentifier("connectionRecovery.retry")
+            retryButton
         }
         .foregroundStyle(.white)
         .padding(24)
@@ -67,8 +81,62 @@ struct PlinxConnectionRecoveryView: View {
         .accessibilityIdentifier("connectionRecovery")
     }
 
-    /// True when offline Downloads are shown underneath the card.
-    var downloadsAvailable = false
+    #if !os(tvOS)
+    private var banner: some View {
+        HStack(spacing: 12) {
+            icon
+                .font(.title3)
+                .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("offline.recovery.title", tableName: "Plinx")
+                    .font(.subheadline.weight(.semibold))
+                message
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+
+            retryButton
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 2)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("connectionRecovery.banner")
+    }
+    #endif
+
+    private var icon: some View {
+        Image(systemName: isOffline ? "wifi.exclamationmark" : "arrow.triangle.2.circlepath")
+            .accessibilityHidden(true)
+    }
+
+    private var retryButton: some View {
+        Button {
+            retry()
+        } label: {
+            if isRetrying {
+                ProgressView()
+                    .accessibilityLabel(Text("offline.recovery.reconnecting", tableName: "Plinx"))
+            } else {
+                Text("offline.recovery.retry", tableName: "Plinx")
+            }
+        }
+        #if os(tvOS)
+        .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.12))
+        #else
+        .buttonStyle(.borderedProminent)
+        #endif
+        .disabled(isRetrying)
+        .accessibilityIdentifier("connectionRecovery.retry")
+    }
 
     @ViewBuilder
     private var message: some View {

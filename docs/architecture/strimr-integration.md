@@ -77,8 +77,15 @@ computed `SafetyPolicy`. All of them go into the SwiftUI environment.
 | `hydrating` | Plinx loading screen, never an offline warning |
 | `needsAccount` | Provider choice and sign-in (Plex or Jellyfin) |
 | `needsProfileSelection` | Plinx profile picker |
-| `migrationFailed` | Plinx connection recovery; offline on iPhone and iPad, over the Downloads of the profile pre-fork Plinx last signed in (`PlinxLegacyOfflineSession`) |
-| `ready` | Root tabs |
+| `migrationFailed` | Plinx connection recovery card; offline on iPhone and iPad, a compact connection banner above the Downloads of the profile pre-fork Plinx last signed in (`PlinxLegacyOfflineSession`) |
+| `ready` | Root tabs; on iPhone and iPad with downloads, the offline Downloads root (only Downloads mounted, the connection banner above its title, no Back) when there is no network path or every server is unreachable |
+
+`PlinxContentView` also repeats what a locked or offline launch made fail: when
+the window appears, the scene becomes active, the device unlocks, or the
+network returns, `ServerRegistry.retryUnavailable` reconnects unreachable
+servers and resolves again account links that found no servers (a Plex token
+and cached server list the locked Keychain kept closed), and a failed update
+is retried with a network path and no player (`PlinxSessionRecovery`).
 
 The environment does not hold a Plex request context. Screens get a server's
 services from `registry.services(for: ServerIdentity)` or

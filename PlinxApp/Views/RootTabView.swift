@@ -85,22 +85,14 @@ struct RootTabView: View {
         PlaybackLauncher(services: services, coordinator: mainCoordinator)
     }
 
-    /// Plinx shows Home, Search, Library, Downloads (`more`) and Explore
-    /// (`seerrDiscover`, Youtarr). Other `MainCoordinator.Tab` cases fall back
-    /// to the nearest Plinx destination.
+    /// The tab on screen (`RootTabSelectionPolicy.visibleTab`): Downloads
+    /// while the offline Downloads root shows, otherwise the nearest Plinx
+    /// destination of the stored tab.
     var activeRootTab: MainCoordinator.Tab {
-        switch mainCoordinator.tab {
-        case .search:
-            .search
-        case .library, .libraryDetail:
-            .library
-        case .more, .downloads:
-            .more
-        case .seerrDiscover:
-            .seerrDiscover
-        case .home, .favorites, .liveTV:
-            .home
-        }
+        RootTabSelectionPolicy.visibleTab(
+            stored: mainCoordinator.tab,
+            showsOfflineDownloadsRoot: showsOfflineDownloadsRoot
+        )
     }
 
     /// Hidden libraries of the active profile; changing them pops Library and refreshes Home.
@@ -130,16 +122,18 @@ struct RootTabView: View {
     }
 
     /// Apple TV has no downloads: when every server of the profile is
-    /// unreachable (not while it is still connecting), the content tabs show
-    /// the connection recovery card instead of empty rows. Explore (Youtarr,
-    /// its own server) and Settings stay available.
+    /// unreachable, or an account link found no servers at all (not while
+    /// anything is still connecting), the content tabs show the connection
+    /// recovery card instead of empty rows (`PlinxSessionRecovery`). Explore
+    /// (Youtarr, its own server) and Settings stay available.
     var showsServerRecoveryCard: Bool {
         #if os(tvOS)
-        let enabled = registry.enabledSessions
         return activeRootTab != .seerrDiscover
-            && !enabled.isEmpty
-            && !registry.isConnecting
-            && enabled.allSatisfy { $0.status == .unreachable }
+            && PlinxSessionRecovery.showsServerRecovery(
+                enabledSessionStatuses: registry.enabledSessions.map(\.status),
+                hasUnavailableLink: registry.linkStatuses.values.contains(.unavailable),
+                isConnecting: registry.isConnecting
+            )
         #else
         false
         #endif
@@ -234,6 +228,12 @@ struct RootTabView: View {
             )
         }
         #endif
+        .onChange(of: showsOfflineDownloadsRoot) { wasOffline, isOffline in
+            // The connection coming back brings the other tabs back. It does
+            // not pull a child off the Downloads screen they are using.
+            guard wasOffline, !isOffline, hasDownloadActivity else { return }
+            mainCoordinator.tab = .more
+        }
         .onChange(of: hasDownloadActivity) { _, hasDownloads in
             guard !hasDownloads, activeRootTab == .more else { return }
             mainCoordinator.resetToRoot(for: .more)

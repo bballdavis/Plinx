@@ -115,4 +115,10 @@ kid-safety, zero-collection, and no-external-links rules in `AGENTS.md`.
 
 Strimr's copyright notices stay in the files that carry them. The about and
 licenses surface credits Strimr. Contributions that are generic bug fixes can
-still be offered upstream as pull requests.
+still be offered upstream as pull requests. Candidates so far:
+
+- `ServerRegistry.retryUnavailable` also resolves again each account link that
+  is `.unavailable` with no server, such as a Plex token and cached server list
+  that a background launch on a locked device could not read. Upstream retries
+  only servers already listed, so such a link stays empty until the app is
+  quit.

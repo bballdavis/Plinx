@@ -5,7 +5,8 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Seeded downloads for the `downloadsGrid` UI-test route (iOS only).
+/// Seeded downloads for the `downloadsGrid` and `offlineDownloads` UI-test
+/// routes (iOS only).
 ///
 /// The fixtures are written as a pre-fork Plinx `index.json`, each entry
 /// enrolled (`accessScope`) for a synthetic server and profile, so
@@ -16,6 +17,9 @@ import UIKit
 /// the strictest default content policy allows them.
 enum DownloadUITestFixtures {
     static let screenName = "downloadsGrid"
+    /// The same grid as the offline Downloads root: connection banner above
+    /// the title, no Back button.
+    static let offlineRootScreenName = "offlineDownloads"
 
     /// The synthetic owner of every seeded download.
     static let owner = MediaOwner(
@@ -24,15 +28,17 @@ enum DownloadUITestFixtures {
     )
 
     /// Replaces the downloads folder with the fixtures. Debug builds only, and
-    /// only for a UI-test launch (`--ui-testing`) of the `downloadsGrid` route:
-    /// it deletes whatever downloads the device holds.
+    /// only for a UI-test launch (`--ui-testing`) of the `downloadsGrid` or
+    /// `offlineDownloads` route: it deletes whatever downloads the device
+    /// holds.
     static func seedIfNeeded(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String]
     ) {
         #if DEBUG
         guard arguments.contains("--ui-testing"),
-              environment["PLINX_UI_TEST_SCREEN"] == screenName
+              let screen = environment["PLINX_UI_TEST_SCREEN"],
+              [screenName, offlineRootScreenName].contains(screen)
         else { return }
         seed(Int(environment["PLINX_UI_TEST_SEED"] ?? "") ?? 17)
         #endif
@@ -238,16 +244,19 @@ private struct SeededIndexEntry: Encodable {
 /// The `downloadsGrid` UI-test route: the downloads grid with the fixture
 /// owner active, as if its profile were signed in. Re-applied whenever the
 /// active owners change (for example when a saved session connects), so the
-/// seeded downloads stay visible for the test.
+/// seeded downloads stay visible for the test. With `offlineRoot` (the
+/// `offlineDownloads` route) the grid is drawn as the offline Downloads root.
 struct DownloadUITestHarness: View {
     @Environment(DownloadManager.self) private var downloadManager
+
+    var offlineRoot: PlinxConnectionRecoveryView.Context?
 
     private var isFixtureOwnerActive: Bool {
         downloadManager.activeOwnerIDs.contains(DownloadUITestFixtures.owner.id)
     }
 
     var body: some View {
-        PlinxDownloadsGridView()
+        PlinxDownloadsGridView(offlineRoot: offlineRoot)
             .task(id: isFixtureOwnerActive) {
                 guard !isFixtureOwnerActive else { return }
                 downloadManager.activateOwners([DownloadUITestFixtures.owner])

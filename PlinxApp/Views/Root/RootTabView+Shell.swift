@@ -48,45 +48,49 @@ extension RootTabView {
 
     @ViewBuilder
     var tabContainer: some View {
-        if showsOfflineDownloadsRoot {
-            tabStack(for: .more)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onAppear { mainCoordinator.tab = .more }
-        } else {
-            #if os(tvOS)
-            tabStack(for: activeRootTab)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            #else
-            ZStack {
+        #if os(tvOS)
+        tabStack(for: activeRootTab)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        #else
+        ZStack {
+            // The offline Downloads root mounts only Downloads; the other
+            // tabs need a server. Downloads keeps one place in this stack in
+            // both states, and the Settings sheet is attached once, so a
+            // network change neither rebuilds Downloads (its scroll position
+            // and the parent's Manage sheet) nor removes an open Settings
+            // sheet's presenter.
+            if !showsOfflineDownloadsRoot {
                 tabStack(for: .home)
                 tabStack(for: .search)
-                tabStack(for: .more)
+            }
+            tabStack(for: .more)
+            if !showsOfflineDownloadsRoot {
                 tabStack(for: .library)
                 tabStack(for: .seerrDiscover)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .sheet(isPresented: $showSettings) {
-                Group {
-                    if parentalAccessCoordinator.isUnlocked {
-                        NavigationStack {
-                            PlinxSettingsView()
-                                .toolbar(.hidden, for: .navigationBar)
-                                .safeAreaInset(edge: .top, spacing: 0) {
-                                    settingsHeaderRow
-                                }
-                        }
-                    } else {
-                        ParentalGateView {
-                            // The coordinator owns the authorization state. This
-                            // closure exists so UI-test and future presentation
-                            // layers can react without bypassing that state.
-                        }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(isPresented: $showSettings) {
+            Group {
+                if parentalAccessCoordinator.isUnlocked {
+                    NavigationStack {
+                        PlinxSettingsView()
+                            .toolbar(.hidden, for: .navigationBar)
+                            .safeAreaInset(edge: .top, spacing: 0) {
+                                settingsHeaderRow
+                            }
+                    }
+                } else {
+                    ParentalGateView {
+                        // The coordinator owns the authorization state. This
+                        // closure exists so UI-test and future presentation
+                        // layers can react without bypassing that state.
                     }
                 }
-                .presentationDetents([.large])
             }
-            #endif
+            .presentationDetents([.large])
         }
+        #endif
     }
 
     #if os(tvOS)
@@ -296,7 +300,7 @@ extension RootTabView {
                         mainCoordinator.tab = .home
                     }
                 #else
-                PlinxDownloadsGridView()
+                PlinxDownloadsGridView(offlineRoot: showsOfflineDownloadsRoot ? .serversUnreachable : nil)
                     .background(PlinxAmbientBackground(intensity: .restrained))
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: MainCoordinator.Route.self) { route in

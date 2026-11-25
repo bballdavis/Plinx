@@ -125,6 +125,50 @@ final class HeaderFocusOrderTests: XCTestCase {
         XCTAssertFalse(decision.resetsNavigationStack)
     }
 
+    private static let everyStoredTab: [MainCoordinator.Tab] = [
+        .home,
+        .search,
+        .downloads,
+        .library,
+        .favorites,
+        .liveTV,
+        .more,
+        .seerrDiscover,
+        .libraryDetail(LibraryIdentity(server: ServerIdentity(provider: .plex, id: "server"), libraryID: "1")),
+    ]
+
+    func test_visibleTab_offlineDownloadsRootAlwaysShowsDownloads() {
+        // The offline root mounts only Downloads: no stored or selected tab,
+        // such as the Home that Back used to store, may hide it.
+        for stored in Self.everyStoredTab {
+            XCTAssertEqual(
+                RootTabSelectionPolicy.visibleTab(stored: stored, showsOfflineDownloadsRoot: true),
+                .more,
+                "\(stored)"
+            )
+        }
+    }
+
+    func test_visibleTab_onlineMapsEveryTabToItsPlinxDestination() {
+        let expected: [MainCoordinator.Tab] = [
+            .home,
+            .search,
+            .more,
+            .library,
+            .home,
+            .home,
+            .more,
+            .seerrDiscover,
+            .library,
+        ]
+        XCTAssertEqual(
+            Self.everyStoredTab.map {
+                RootTabSelectionPolicy.visibleTab(stored: $0, showsOfflineDownloadsRoot: false)
+            },
+            expected
+        )
+    }
+
     func test_returnTarget_keepsTheCurrentVisibleTab() {
         let tabs = KidsMainTabPicker.TabItem.mainTabs(showSearchInMainNavigation: true, includeSettings: true)
 

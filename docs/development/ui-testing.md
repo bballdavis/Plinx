@@ -73,7 +73,9 @@ the capture scripts already use. In a Release build these hooks do nothing:
 The `downloadsGrid` route seeds download fixtures, which replaces the real
 downloads folder. Seeding needs both a Debug build and `--ui-testing`; setting
 `PLINX_UI_TEST_SCREEN=downloadsGrid` alone does nothing. A Release build never
-seeds fixtures.
+seeds fixtures. The `offlineDownloads` route seeds the same fixtures and draws
+the grid as the offline Downloads root (connection banner, no Back button) for
+`OfflineDownloadsRootUITests`.
 
 ### Visual-audit fixtures
 

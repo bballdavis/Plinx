@@ -42,6 +42,10 @@ final class ServerRegistry {
     @ObservationIgnored private var retryTasks: [ServerIdentity: Task<Void, Never>] = [:]
     @ObservationIgnored private var readyWaiters: [CheckedContinuation<Void, Never>] = []
     @ObservationIgnored private var linksTokens: [String: String] = [:]
+    /// Loads a Plex user's servers from plex.tv; replaced in tests so they never reach plex.tv.
+    @ObservationIgnored var fetchPlexServers: (String) async throws -> [PlexCloudResource] = { token in
+        try await ServerRegistry.fetchServers(token: token)
+    }
 
     private static let maximumRetryDelay: Duration = .seconds(60)
 
@@ -322,8 +326,10 @@ final class ServerRegistry {
         }
     }
 
-    /// Retries the servers that could not be reached, e.g. when the app returns to the foreground.
+    /// Retries the servers that could not be reached, e.g. when the app returns to the foreground, and resolves again
+    /// the account links that found no servers.
     func retryUnavailable() {
+        retryUnresolvedLinks()
         for server in order {
             guard let entry = entries[server], entry.session.isEnabled else { continue }
             if entry.session.services == nil, entry.session.status == .unreachable {
@@ -334,6 +340,22 @@ final class ServerRegistry {
             }
         }
         availability.refresh()
+    }
+
+    /// Resolves again each account link that is `.unavailable` and has no server: its account, token or server list
+    /// could not be read. That happens when iOS starts the app in the background on a locked device (for example to
+    /// hand over finished downloads): the Keychain, which holds Plex tokens and cached server lists, opens only once
+    /// the device is unlocked, and `retryUnavailable` alone only retries servers already listed. `reload` sets the
+    /// link back to `.ready` at once, so repeated triggers never start a second resolve of the same link.
+    private func retryUnresolvedLinks() {
+        let resolvedAccounts = Set(order.compactMap { entries[$0]?.link.accountID })
+        let unresolved = linkStatuses
+            .filter { $0.value == .unavailable && !resolvedAccounts.contains($0.key) }
+            .map(\.key)
+            .sorted()
+        for accountID in unresolved {
+            reload(accountID: accountID)
+        }
     }
 
     /// A request found the token of `server` revoked: only this server is affected.
@@ -408,7 +430,7 @@ final class ServerRegistry {
         }
         do {
             let token = try await plexToken(link: link, account: account, userUUID: userUUID)
-            let resources = try await Self.fetchServers(token: token)
+            let resources = try await fetchPlexServers(token)
             guard !Task.isCancelled else { return }
             accountStore.setCachedResources(resources, userUUID: userUUID)
             addPlexServers(resources, link: link, userUUID: userUUID, replacing: cached != nil)
@@ -747,7 +769,7 @@ final class ServerRegistry {
         let token = try await plexToken(link: entry.link, account: account, userUUID: userUUID)
         let resources: [PlexCloudResource]
         do {
-            resources = try await Self.fetchServers(token: token)
+            resources = try await fetchPlexServers(token)
         } catch {
             if error.isAuthenticationFailure {
                 throw PlexServerAccessRecoveryError.accountUnauthorized

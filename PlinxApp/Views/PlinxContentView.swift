@@ -2,6 +2,9 @@ import Foundation
 import PlinxCore
 import PlinxUI
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Root of the window: follows `SessionManager.status`, owns player
 /// presentation, and keeps the offline, download and safety state of the
@@ -13,6 +16,12 @@ import SwiftUI
 /// session cannot be restored and the device has no network, as the offline
 /// Downloads root of the profile pre-fork Plinx last signed in
 /// (`PlinxLegacyOfflineSession`).
+///
+/// Recovery rule: whatever failed while the device was locked or offline is
+/// tried again when the window appears, the scene becomes active, the device
+/// unlocks (iOS) or the network returns (`recoverAfterUnlockOrReturn`). Each
+/// step acts only on a failure state, never on a session that is loading,
+/// ready, or waiting on a choice a person is making.
 struct PlinxContentView: View {
     @Environment(SessionManager.self) private var sessionManager
     @Environment(ServerRegistry.self) private var registry
@@ -65,6 +74,13 @@ struct PlinxContentView: View {
         }
         .onAppear {
             applySafetyRevisionIfIdle()
+            // A window created after iOS started the app in the background
+            // (for example on a locked device, to hand over finished
+            // downloads) may already be active, with no scene-phase change
+            // to report.
+            if scenePhase == .active {
+                recoverAfterUnlockOrReturn()
+            }
             #if DEBUG
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 500_000_000)
@@ -80,6 +96,11 @@ struct PlinxContentView: View {
         }
         .onChange(of: mainCoordinator.isPresentingPlayer, initial: true) { _, isPresenting in
             sessionManager.isPlaybackActive = isPresenting
+            // The update is never retried under the player; a network that
+            // came back while a download played is used once it closes.
+            if !isPresenting {
+                rehydrateIfUpdateFailed()
+            }
         }
         // ── Content policy ──────────────────────────────────────────
         .onChange(of: ContentSafetyGate.shared.revision) { _, _ in
@@ -90,14 +111,24 @@ struct PlinxContentView: View {
         }
         // ── Network and scene phase (as upstream's ContentView) ─────
         .onChange(of: registry.availability.hasNetworkPath) { _, hasNetworkPath in
-            guard hasNetworkPath, sessionManager.status == .migrationFailed else { return }
-            Task {
-                await sessionManager.hydrate()
-            }
+            // The registry retries its own servers when the network returns
+            // (`OfflineCoordinator.observeNetworkRestored` and the monitor's
+            // `onNetworkPathRestored`); only the update is retried here.
+            guard hasNetworkPath else { return }
+            rehydrateIfUpdateFailed()
         }
         .onChange(of: scenePhase) { _, phase in
             handleScenePhase(phase)
         }
+        #if os(iOS)
+        .onReceive(
+            NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)
+        ) { _ in
+            // The device was unlocked: saved sign-ins and cached server
+            // lists in the Keychain can be read again.
+            recoverAfterUnlockOrReturn()
+        }
+        #endif
         #if !os(tvOS)
         .onChange(of: settingsManager.downloads.offlineCacheLimitMB, initial: true) { _, megabytes in
             offlineCoordinator.setCacheLimit(megabytes: megabytes)
@@ -207,18 +238,59 @@ struct PlinxContentView: View {
         PlinxSignOut.removeLegacyOfflineAuthorization()
     }
 
+    /// The update could not finish offline: the profile's downloads, with the
+    /// connection banner above them and no Back button (there is no Home).
     @ViewBuilder
     private var offlineDownloadsRoot: some View {
         #if !os(tvOS)
-        ZStack(alignment: .bottom) {
-            NavigationStack {
-                PlinxDownloadsGridView()
-                    .background(PlinxAmbientBackground(intensity: .restrained))
-                    .toolbar(.hidden, for: .navigationBar)
-            }
-            PlinxConnectionRecoveryView(downloadsAvailable: true)
+        NavigationStack {
+            PlinxDownloadsGridView(offlineRoot: .sessionUpdate)
+                .background(PlinxAmbientBackground(intensity: .restrained))
+                .toolbar(.hidden, for: .navigationBar)
         }
         #endif
+    }
+
+    // MARK: - Recovery
+
+    /// Repeats what a locked device or a lost connection made fail:
+    ///
+    /// - reconnects unreachable servers and resolves again the account links
+    ///   that found nothing, such as a Plex sign-in and cached server list
+    ///   the Keychain kept closed while the device was locked
+    ///   (`ServerRegistry.retryUnavailable`);
+    /// - on iPhone and iPad, while the update cannot finish offline, reads
+    ///   the pre-fork snapshot owner again, so its downloads appear once the
+    ///   Keychain opens, without a loading screen;
+    /// - retries the update itself when the network allows
+    ///   (`rehydrateIfUpdateFailed`).
+    ///
+    /// The Keychain items keep their strict default protection (readable
+    /// only while the device is unlocked); this is how Plinx catches up
+    /// after an unlock instead.
+    private func recoverAfterUnlockOrReturn() {
+        registry.retryUnavailable()
+        #if !os(tvOS)
+        if isMigrationFailedOffline {
+            activateDownloadOwners()
+        }
+        #endif
+        rehydrateIfUpdateFailed()
+    }
+
+    /// Runs the session check again only from a failed update with a network
+    /// path and no player (`PlinxSessionRecovery.shouldRehydrate`). The check
+    /// runs inside the task, after any earlier trigger's hydration has set
+    /// `.hydrating`, so triggers arriving together start one hydration.
+    private func rehydrateIfUpdateFailed() {
+        Task {
+            guard PlinxSessionRecovery.shouldRehydrate(
+                status: sessionManager.status,
+                isPresentingPlayer: mainCoordinator.isPresentingPlayer,
+                hasNetworkPath: registry.availability.hasNetworkPath
+            ) else { return }
+            await sessionManager.hydrate()
+        }
     }
 
     // MARK: - Scene phase
@@ -230,7 +302,7 @@ struct PlinxContentView: View {
             #if !os(tvOS)
             offlineCoordinator.availability.refresh()
             #endif
-            registry.retryUnavailable()
+            recoverAfterUnlockOrReturn()
         case .background:
             sessionManager.sceneDidEnterBackground()
             #if !os(tvOS)
@@ -530,6 +602,8 @@ extension PlinxContentView {
         #if !os(tvOS)
         case DownloadUITestFixtures.screenName:
             DownloadUITestHarness()
+        case DownloadUITestFixtures.offlineRootScreenName:
+            DownloadUITestHarness(offlineRoot: .serversUnreachable)
         case "seasonDownloadOffline":
             SeasonDownloadUITestHarness()
         case "demoPlayer":

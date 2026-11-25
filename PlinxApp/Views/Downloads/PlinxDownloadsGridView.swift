@@ -34,6 +34,12 @@ struct PlinxDownloadsGridView: View {
     @State private var layoutMode: LayoutMode = .grid
     @State private var viewportSize: CGSize = .zero
 
+    /// Set while Downloads is the whole app (the offline Downloads root): the
+    /// connection banner sits above the title row and there is no Back
+    /// button, because there is no Home to go back to until the connection
+    /// returns. `nil` for the ordinary Downloads tab.
+    var offlineRoot: PlinxConnectionRecoveryView.Context?
+
     private var accessPolicy: DownloadAccessPolicy {
         DownloadAccessPolicy(downloadManager: downloadManager)
     }
@@ -161,7 +167,16 @@ struct PlinxDownloadsGridView: View {
             viewportSize = newSize
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            titleRow
+            VStack(spacing: 0) {
+                if let offlineRoot {
+                    PlinxConnectionRecoveryView(
+                        context: offlineRoot,
+                        downloadsAvailable: true,
+                        style: .banner
+                    )
+                }
+                titleRow
+            }
         }
         .sheet(isPresented: $showManage) {
             Group {
@@ -298,8 +313,11 @@ struct PlinxDownloadsGridView: View {
                 .foregroundStyle(.white.opacity(0.95))
 
             HStack {
-                chromeButton(systemImage: "chevron.left") {
-                    mainCoordinator.tab = .home
+                if offlineRoot == nil {
+                    chromeButton(systemImage: "chevron.left") {
+                        mainCoordinator.tab = .home
+                    }
+                    .accessibilityIdentifier("downloads.back")
                 }
 
                 Spacer()

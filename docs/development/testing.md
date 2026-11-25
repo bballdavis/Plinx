@@ -385,11 +385,35 @@ App integration logic such as:
 - Jellyfin server search availability on iPhone and iPad
   (`JellyfinServerDiscoveryAvailabilityTests`; see "Entitlements" in
   `docs/development/setup.md`)
+- the tab the shell shows, including Downloads whatever tab is stored while
+  the offline Downloads root shows (`HeaderFocusOrderTests`)
+- when the session root repeats work after a locked or offline launch, and
+  when Apple TV shows the connection recovery card
+  (`PlinxSessionRecoveryTests`)
+
+#### Manual check: launch on a locked device
+
+The simulator never locks its Keychain, so this check needs a
+passcode-protected iPhone or iPad. Start a download long enough to outlast the
+screen lock, lock the device, and let the download finish. Then unlock it and
+open Plinx without force-quitting it first. Repeat with and without a network.
+Plinx must open to the active profile with its servers, or, with no network
+and with downloads, to that profile's offline Downloads below the connection
+banner. It must never show account setup, or an empty Home without Downloads.
+The "couldn't finish updating your sign-in" card may appear only on the first
+launch after the update; it must clear on Try Again or when the network
+returns, and offline the downloads of the profile last signed in before the
+update must appear below the banner once the device is unlocked. A failure
+here is a code issue in session recovery (`PlinxSessionRecovery`,
+`ServerRegistry.retryUnavailable`), not a documentation one.
 
 ### `PlinxApp/CoreTests/`
 
 Upstream's tests for the absorbed code, compiled into the
 `Plinx-iOS-UnitTests` target and run with the app unit tests.
+`ServerRegistryRetryTests` covers resolving again a Plex account link that a
+locked launch left without servers, from the cached server list alone and
+once however many triggers arrive.
 
 ### `PlinxApp/UITests/`
 
@@ -400,6 +424,9 @@ Critical user path and rendering checks such as:
 - library browsing
 - quick actions
 - live rendering
+- the offline Downloads root: the connection banner above the Downloads
+  title, no Back button, and a failed retry settling to a usable screen
+  (`OfflineDownloadsRootUITests`, through the Debug `offlineDownloads` route)
 
 ### `PlinxApp/UnitTestsTV/`
 

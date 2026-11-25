@@ -62,6 +62,7 @@
 "offline.recovery.message" = "Your downloaded videos are still available offline.";
 "offline.recovery.tvMessage" = "Connect to your media server to browse and play.";
 "offline.recovery.retry" = "Try Again";
+"offline.recovery.reconnecting" = "Reconnecting…";
 "offline.recovery.plinx.serversUnreachable" = "Plinx can’t reach your media server. Make sure it’s turned on, then try again.";
 "offline.recovery.plinx.updateMessage" = "Plinx couldn’t finish updating your sign-in. Your account is kept. Try again in a moment.";
 "downloads.empty.title" = "No downloads";

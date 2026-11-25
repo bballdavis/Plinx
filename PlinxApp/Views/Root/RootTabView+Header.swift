@@ -65,6 +65,35 @@ enum RootTabSelectionPolicy {
             resetsNavigationStack: !isSettingsPresented && currentTab == selectedTab
         )
     }
+
+    /// The tab the shell shows for the coordinator's stored tab.
+    ///
+    /// Plinx shows Home, Search, Library, Downloads (`more`) and Explore
+    /// (`seerrDiscover`, Youtarr); other tabs fall back to the nearest Plinx
+    /// destination. While the offline Downloads root shows (iPhone and iPad,
+    /// never Apple TV), Downloads is the only mounted tab, so it is shown
+    /// whatever tab is stored or selected: a stale or newly selected tab can
+    /// never hide it and leave a blank screen.
+    static func visibleTab(
+        stored: MainCoordinator.Tab,
+        showsOfflineDownloadsRoot: Bool
+    ) -> MainCoordinator.Tab {
+        if showsOfflineDownloadsRoot {
+            return .more
+        }
+        switch stored {
+        case .search:
+            return .search
+        case .library, .libraryDetail:
+            return .library
+        case .more, .downloads:
+            return .more
+        case .seerrDiscover:
+            return .seerrDiscover
+        case .home, .favorites, .liveTV:
+            return .home
+        }
+    }
 }
 
 #if os(tvOS)

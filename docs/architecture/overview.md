@@ -62,6 +62,11 @@ library, UI-test bootstraps, and the Youtarr client.
 Plinx presentation: root tabs and onboarding, profile selection, Home,
 Library, Search, detail screens, player chrome and timeline, parent settings
 (including sign-out), the downloads grid, playback launch, and watched state.
+Offline on iPhone and iPad, the downloads grid is the whole app, with a compact
+connection banner (`PlinxConnectionRecoveryView`, banner style) above its
+title and no Back button. `PlinxSessionRecovery` decides when the session root
+repeats work that failed while the device was locked or offline, such as a
+background launch that could not read the Keychain.
 
 ### `PlinxApp/Core`
 

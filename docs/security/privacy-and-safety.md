@@ -381,6 +381,21 @@ Plinx's own offline-session coordinator is retired. The session layer
 restores servers from cached resources, so downloaded media and offline
 progress work through the same services as online playback.
 
+Account tokens and the cached Plex server lists (which carry server tokens)
+keep the Keychain's strict default protection: they can be read only while the
+device is unlocked. Plinx does not relax that. iOS can start the app in the
+background on a locked device, for example to hand over a finished download;
+that launch cannot read them, so a Plex account link may find no servers and
+the one-time update below may fail. Plinx catches up instead: when the window
+appears, the scene becomes active, the device unlocks
+(`protectedDataDidBecomeAvailable`), or the network returns, `PlinxContentView`
+resolves again every account link that found no servers
+(`ServerRegistry.retryUnavailable`), reads the snapshot owner again while the
+update cannot finish offline, and retries a failed update when there is a
+network path and no player (`PlinxSessionRecovery`). It never repeats the
+session check while it is loading, ready, or waiting on account setup or the
+profile picker, and nothing is signed out by a locked launch.
+
 The Keychain item the coordinator used (`plinx.offlineSession.v1`: the Plex
 server's machine identifier and the Plex Home user's UUID of the last ready
 session, never a token) is read in one case only: the one-time update to
@@ -391,17 +406,23 @@ owner (`PlinxLegacyOfflineSession`), so the offline Downloads view lists that
 profile's own downloads, still checked by `DownloadAccessPolicy` and the
 content gate, as pre-fork Plinx did offline. No snapshot, an unreadable one, or
 an empty identifier activates no owner, and the recovery card is shown alone.
-When the network returns, ownership goes back to the connected services. Once
-the update has finished, Plinx deletes the item, and Log Out deletes it too.
-The update never creates an account or profile from the item: it names the
-profile whose downloads played offline, not the user the saved sign-in belongs
-to, and a wrong guess could pair a child's profile with another user's sign-in.
-So the update waits for plex.tv instead (`SessionManager`).
+On a network that cannot reach plex.tv the update fails the same way, but the
+device has a network path, so no snapshot owner is activated and only the
+recovery card is shown. When the network returns, ownership goes back to the
+connected services. Once the update has finished, Plinx deletes the item, and
+Log Out deletes it too. The update never creates an account or profile from
+the item: it names the profile whose downloads played offline, not the user
+the saved sign-in belongs to, and a wrong guess could pair a child's profile
+with another user's sign-in. So the update waits for plex.tv instead
+(`SessionManager`).
 
 At launch Plinx shows its loading screen while it connects, never an offline
 warning. The offline Downloads view appears only when the device has no
-network or the session is fully offline, and it lists only the active
-profile's downloads. With no signed-in profile there is no owner, so
+network or the session is fully offline, at launch or when the connection
+drops later, and it lists only the active profile's downloads. On iPhone and
+iPad it is then the whole app: the other tabs are not mounted, a compact
+connection banner with Try Again sits above the Downloads title, and Downloads
+has no Back button. With no signed-in profile there is no owner, so
 onboarding stays in front.
 
 ### Library visibility
@@ -448,7 +469,8 @@ builds only. In a Release build they do nothing:
 
 Download fixtures replace the real downloads folder, so seeding them
 (`DownloadUITestFixtures`) needs both a Debug build and the `--ui-testing`
-launch argument; the `downloadsGrid` screen name alone is not enough.
+launch argument; the `downloadsGrid` or `offlineDownloads` screen name alone
+is not enough.
 
 Release builds keep one piece of the sample-library code: at launch, an
 interrupted sample session is discarded before the session loads, so its
