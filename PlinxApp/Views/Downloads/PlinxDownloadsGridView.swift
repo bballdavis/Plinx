@@ -1,4 +1,5 @@
 import Foundation
+import PlinxUI
 import SwiftUI
 
 #if canImport(UIKit)
@@ -139,7 +140,7 @@ struct PlinxDownloadsGridView: View {
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, LayoutMetrics.pageMargin)
                         .padding(.top, 8)
                         .padding(.bottom, 120)
                     } else {
@@ -148,7 +149,7 @@ struct PlinxDownloadsGridView: View {
                                 listRow(item)
                             }
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, LayoutMetrics.pageMargin)
                         .padding(.top, 8)
                         .padding(.bottom, 120)
                     }
@@ -309,8 +310,8 @@ struct PlinxDownloadsGridView: View {
     private var titleRow: some View {
         ZStack {
             Text("tabs.downloads", tableName: "Plinx")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.white.opacity(0.95))
+                .font(.sectionTitle)
+                .foregroundStyle(.textPrimary)
 
             HStack {
                 if offlineRoot == nil {
@@ -325,17 +326,21 @@ struct PlinxDownloadsGridView: View {
                     chromeButton(systemImage: layoutMode.iconName) {
                         layoutMode = layoutMode == .grid ? .list : .grid
                     }
+                    .accessibilityLabel(Text(layoutMode == .grid ? "downloads.layout.list" : "downloads.layout.grid", tableName: "Plinx"))
+                    .accessibilityIdentifier("downloads.layout")
 
                     chromeButton(systemImage: "pencil") {
                         parentalAccessCoordinator.lock()
                         showManage = true
                     }
+                    .accessibilityLabel(Text("downloads.manage.open", tableName: "Plinx"))
+                    .accessibilityIdentifier("downloads.manage")
                 }
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
+        .padding(.horizontal, PlinxPageHeaderMetrics.horizontalPadding)
+        .padding(.top, PlinxPageHeaderMetrics.topPadding)
+        .padding(.bottom, PlinxPageHeaderMetrics.bottomPadding)
     }
 
     // MARK: - Grid cells
@@ -404,7 +409,8 @@ struct PlinxDownloadsGridView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
         }
-        .buttonStyle(.plain)
+        // The card's press, as on every other media card.
+        .buttonStyle(PlinkButtonStyle())
         .opacity(item.isPlayable ? 1 : 0.85)
     }
 
@@ -418,7 +424,7 @@ struct PlinxDownloadsGridView: View {
             HStack(alignment: .center, spacing: 12) {
                 posterImage(for: item)
                     .frame(width: posterSize.width, height: posterSize.height)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 4) {
                     metadataLabels(for: item, titleLineLimit: 2)
@@ -428,8 +434,8 @@ struct PlinxDownloadsGridView: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     if let downloadedSize = downloadedSize(for: item) {
                         Text(formattedBytes(downloadedSize))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.cardMetadata)
+                            .foregroundStyle(.textSecondary)
                             .lineLimit(1)
                     }
 
@@ -442,20 +448,17 @@ struct PlinxDownloadsGridView: View {
                 .frame(minWidth: item.isPlayable ? 40 : nil, maxHeight: .infinity, alignment: .center)
             }
             .padding(10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            )
+            .background(.surfaceSubtle, in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlinkButtonStyle())
         .opacity(item.isPlayable ? 1 : 0.85)
     }
 
     private func metadataLabels(for item: DownloadItem, titleLineLimit: Int) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(item.metadata.title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .font(.cardTitle)
+                .foregroundStyle(.textPrimary)
                 .lineLimit(titleLineLimit)
 
             if secondaryLeadingLabel(for: item) != nil || secondaryTrailingLabel(for: item) != nil {
@@ -473,13 +476,13 @@ struct PlinxDownloadsGridView: View {
                     }
                 }
                 .font(.headline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
             }
 
             if let tertiary = tertiaryLabel(for: item) {
                 Text(tertiary)
                     .font(.headline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
                     .lineLimit(1)
             }
         }
@@ -554,31 +557,26 @@ struct PlinxDownloadsGridView: View {
         PlinxChromeButton(systemImage: systemImage, action: action)
     }
 
+    /// The shared card's artwork (`DownloadPosterCardModel`), with the accent outline of a running download.
     private func posterArtwork(
         for item: DownloadItem,
         poster: PlatformImage?,
         posterSize: CGSize
     ) -> some View {
-        return ZStack(alignment: .bottom) {
-            posterImageView(poster)
-
-            if item.status == .downloading || item.status == .preparing {
-                VStack {
-                    Spacer()
-                    ProgressView(value: DownloadStatusText.progressValue(for: item))
-                        .progressViewStyle(.linear)
-                        .tint(Color.accentColor)
-                        .padding(.horizontal, 4)
-                        .padding(.bottom, 4)
-                }
-            }
+        PlinxMediaCard(
+            shape: posterSize.width > posterSize.height ? .landscape : .poster,
+            width: posterSize.width,
+            artworkHeight: posterSize.height,
+            title: item.metadata.title,
+            showsLabels: false,
+            badge: DownloadPosterCardModel.badge(for: item),
+            progress: DownloadPosterCardModel.progress(for: item)
+        ) {
+            posterImageView(poster, kind: item.metadata.type)
         }
-        .frame(width: posterSize.width, height: posterSize.height)
-        .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .overlay {
             if item.status.isActive {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: PlinxCardMetrics.cornerRadius, style: .continuous)
                     .strokeBorder(Color.accentColor, lineWidth: 2)
             }
         }
@@ -629,17 +627,13 @@ struct PlinxDownloadsGridView: View {
         return PlatformImage(contentsOfFile: posterURL.path)
     }
 
-    @ViewBuilder
     private func posterImage(for item: DownloadItem) -> some View {
-        if let uiImage = localPosterImage(for: item) {
-            posterImageView(uiImage)
-        } else {
-            posterImageView(nil)
-        }
+        posterImageView(localPosterImage(for: item), kind: item.metadata.type)
     }
 
+    /// The downloaded poster, or the card's placeholder with the item's type glyph.
     @ViewBuilder
-    private func posterImageView(_ image: PlatformImage?) -> some View {
+    private func posterImageView(_ image: PlatformImage?, kind: MediaKind) -> some View {
         if let image {
             #if canImport(UIKit)
             Image(uiImage: image)
@@ -651,33 +645,19 @@ struct PlinxDownloadsGridView: View {
                 .scaledToFill()
             #endif
         } else {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(Color.gray.opacity(0.2))
-                .overlay {
-                    Image(systemName: "film")
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
+            MediaArtworkPlaceholder(mediaKind: kind)
         }
     }
 
     // MARK: - Empty state
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "arrow.down.circle")
-                .font(.system(size: 44))
-                .foregroundStyle(.secondary)
-            Text("downloads.empty.title", tableName: "Plinx")
-                .font(.headline)
-            Text("downloads.empty.message", tableName: "Plinx")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 60)
-        .padding(.horizontal, 32)
+        PlinxStateView(
+            .empty,
+            title: LocalizedStringResource("downloads.empty.title", table: "Plinx"),
+            message: LocalizedStringResource("downloads.empty.message", table: "Plinx")
+        )
+        .padding(.vertical, 36)
     }
 }
 
@@ -722,7 +702,7 @@ struct PlinxDownloadsManageView: View {
 
             if profileDownloads.isEmpty, otherDownloads.isEmpty {
                 Text("downloads.empty.message", tableName: "Plinx")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
             }
 
             if !profileDownloads.isEmpty {
@@ -803,34 +783,34 @@ struct PlinxDownloadsManageView: View {
                 if let subtitle = item.metadata.subtitle {
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                         .lineLimit(1)
                 }
 
                 if let status = DownloadStatusText.label(for: item, isWaitingForWiFi: false) {
                     Text(status)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                 }
 
                 if let qualitySummary = qualitySummary(for: item) {
                     Text(qualitySummary)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                         .lineLimit(2)
                 }
 
                 if let sizeSummary = sizeSummary(for: item) {
                     Text(sizeSummary)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                         .lineLimit(1)
                 }
 
                 if item.status == .failed, let errorMessage = item.errorMessage {
                     Text(errorMessage)
                         .font(.caption2)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.destructive)
                         .lineLimit(2)
                 }
             }
@@ -861,9 +841,9 @@ struct PlinxDownloadsManageView: View {
             }
             Spacer()
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
+        .padding(.horizontal, PlinxPageHeaderMetrics.horizontalPadding)
+        .padding(.top, PlinxPageHeaderMetrics.topPadding)
+        .padding(.bottom, PlinxPageHeaderMetrics.bottomPadding)
     }
 
     /// The version and, when it is not the original file, the quality that

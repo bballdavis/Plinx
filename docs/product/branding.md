@@ -256,6 +256,14 @@ so Reduce Motion has nothing to remove; a state never bounces or spins.
   something.
 - Try again draws only on `.error` and Go to Downloads only on `.offline`; the
   view ignores either action on any other kind.
+- Go to Downloads comes from the root: on iPhone and iPad the tab shell puts a
+  `GoToDownloadsAction` in the environment only while the Downloads tab shows
+  (the profile has downloads the content limits allow), and the kid offline
+  state (`OfflineUnavailableView`) draws the button only when that action is
+  there. It switches to the Downloads tab. Apple TV has no downloads, so it
+  never shows.
+- The Downloads tab's own empty state is `PlinxStateView(.empty)` with the
+  Downloads copy.
 - `.unavailable` always uses its fixed copy, so it can never name a title the
   safety boundary refused. A screen whose server left the profile shows it.
 - Parent screens (Manage sheets, profiles, server details, subtitle search)
@@ -356,6 +364,7 @@ missing, add it there and document it here. `PlinxUI` `TokenTests` and
 | `surfaceRaised` | white 14% | raised fills, resting chips |
 | `surfaceSolid` | `PlinxBrand.surface` / `#18211D` | opaque surface on Apple TV and behind focus |
 | `strokeSubtle` | white 18% | hairlines (`PlinxHairline`) |
+| `strokeHairline` | white 8% | the faint outline of a card, tile or row surface; the media card's hairline |
 | `strokeAccent` | accent 42% | resting stroke of chrome and glass controls |
 | `overlayScrim` | black 60% | dims what sits behind a modal or panel |
 | `heroShade` | black 20% | light dim over hero artwork on media detail, so the title and actions read |
@@ -365,6 +374,7 @@ missing, add it there and document it here. `PlinxUI` `TokenTests` and
 | `progressFill` | `.accentColor` | watch progress; progress is state. The player timeline draws its own colors |
 | `destructive` | `Color.red` | log out, delete, remove |
 | `warning` | `.orange` | the one caution color |
+| `success` | `.green` | done: saved, downloaded, connected; never the only cue |
 
 Identity colors stay in `PlinxBrand`: lime `#9EEE73`, teal `#399E91`, shell
 `#0B120E` and surface `#18211D`. The accent is always the root `.tint()` from
@@ -563,7 +573,7 @@ Radii live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/Radius.swift`:
 
 | Token | Value | Use |
 |---|---:|---|
-| `Radius.badge` | 6 | small status marks |
+| `Radius.badge` | 6 | small status marks, small posters in list rows |
 | `Radius.compact` | 12 | compact glass, small controls, search fields |
 | `Radius.card` | 14 (18 on Apple TV) | media artwork |
 | `Radius.control` | 16 | secondary buttons, tvOS header controls, settings action buttons |
@@ -1317,6 +1327,20 @@ its labels off, with the rating chip beside the title.
 | Focus (Apple TV) | `plinxCardFocus` on the artwork only. The 20-point label gap reserves the halo, so a focused card (scale 1.08 plus the 4-point ring) never covers its labels and the labels never move |
 | Touch | A tap opens. A completed long press opens quick actions and never also opens the item. On Apple TV the card is a plain button without the native focus plate; holding Select opens quick actions |
 | Settings | Cards ignore the upstream interface settings (poster size, watch badges, card labels, spoiler protection), which no Plinx screen exposes |
+
+The Downloads poster is the card's artwork too (iPhone and iPad): the card's
+radius and hairline, the downloaded badge once the file is kept, and the
+card's progress capsule for a transfer while it runs
+(`DownloadPosterCardModel`). It keeps the Downloads layout around it: a
+fixed-height artwork area with the poster centered, a 2-point accent outline
+while a download runs, the title in `cardTitle` and the status line below.
+Downloads' list rows use small posters with `Radius.badge` on a
+`surfaceSubtle` row with `Radius.compact`. Both press like every card
+(`PlinkButtonStyle`).
+
+The connection recovery card and banner draw on `plinxGlass(.panel)` (the
+card with `Radius.overlay`, the banner with `Radius.control`); Try Again is
+`PlinxButtonStyle(.primary)`, compact in the banner.
 
 Rails leave room for the halo: on Apple TV Home, 14 points above and beside
 each card (so the visible gap between cards is 52 points) on top of the row's

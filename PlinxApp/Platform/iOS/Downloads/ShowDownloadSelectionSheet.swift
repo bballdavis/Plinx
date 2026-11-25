@@ -208,7 +208,7 @@ struct ShowDownloadSelectionSheet: View {
         switch statusForIdentity(identity) {
         case .completed:
             Image(systemName: "arrow.down.circle.fill")
-                .foregroundStyle(.green)
+                .foregroundStyle(.success)
         case .preparing, .downloading:
             ProgressView()
                 .controlSize(.small)
@@ -217,7 +217,7 @@ struct ShowDownloadSelectionSheet: View {
                 .foregroundStyle(.textSecondary)
         case .failed:
             Image(systemName: "exclamationmark.circle")
-                .foregroundStyle(.orange)
+                .foregroundStyle(.warning)
         case nil:
             EmptyView()
         }
@@ -277,7 +277,7 @@ struct ShowDownloadSelectionSheet: View {
     private func loadError(_ message: String, retry: @escaping @MainActor () async -> Void) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(.destructive)
             Button("common.actions.retry") {
                 Task { await retry() }
             }

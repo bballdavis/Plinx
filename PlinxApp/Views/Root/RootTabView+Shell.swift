@@ -12,6 +12,8 @@ extension RootTabView {
         #if os(tvOS)
             .environment(mediaFocusModel)
             .environmentObject(tvFocusCoordinator)
+        #else
+            .environment(\.goToDownloads, goToDownloadsAction)
         #endif
 
         #if os(tvOS)
@@ -356,6 +358,16 @@ extension RootTabView {
             EmptyView()
         }
     }
+
+    #if !os(tvOS)
+    /// Go to Downloads for the kid offline states (`OfflineUnavailableView`): offered only while the Downloads tab
+    /// shows, that is while the profile has downloads the content limits allow.
+    var goToDownloadsAction: GoToDownloadsAction? {
+        GoToDownloadsAction.forRoot(hasDownloads: hasDownloadActivity) {
+            handleTabSelection(.more)
+        }
+    }
+    #endif
 
     func handleTabSelection(_ newValue: MainCoordinator.Tab) {
         let decision = RootTabSelectionPolicy.decision(

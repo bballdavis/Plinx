@@ -284,7 +284,7 @@ public struct PlinxMediaCard<Artwork: View>: View {
         .contentShape(shape)
         .modifier(PlinxOptionalAccessibilityIdentifier(identifier: thumbnailIdentifier))
         .overlay {
-            shape.strokeBorder(Color.white.opacity(PlinxCardMetrics.hairlineOpacity), lineWidth: 1)
+            shape.strokeBorder(Color.strokeHairline, lineWidth: 1)
         }
         .overlay(alignment: .topTrailing) {
             if let badge {

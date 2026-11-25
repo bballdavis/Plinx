@@ -30,14 +30,14 @@ struct DownloadStatusBadge: View {
             ProgressView(value: progress)
                 .progressViewStyle(.circular)
                 .controlSize(.mini)
-                .tint(.white)
+                .tint(.textPrimary)
                 .accessibilityLabel("offline.badge.downloading")
         case .downloaded:
             Image(systemName: "arrow.down.circle.fill")
                 .accessibilityLabel("offline.badge.downloaded")
         case .failed:
             Image(systemName: "exclamationmark.circle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(.destructive)
                 .accessibilityLabel("downloads.status.failed")
         case let .partial(downloaded, total):
             HStack(spacing: 3) {
@@ -69,8 +69,8 @@ struct DownloadedEpisodesLabel: View {
             } icon: {
                 Image(systemName: "arrow.down.circle.fill")
             }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .font(.facts)
+            .foregroundStyle(.textSecondary)
         }
     }
 }
@@ -89,7 +89,7 @@ struct OfflineBanner: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity)
-            .background(Color.orange.opacity(0.9))
+            .background(Color.warning.opacity(0.9))
             .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
@@ -110,15 +110,47 @@ struct OfflineStatusPill: View {
             .foregroundStyle(.textPrimary)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(Color.orange.opacity(0.9), in: Capsule(style: .continuous))
+            .background(Color.warning.opacity(0.9), in: Capsule(style: .continuous))
             .fixedSize()
         }
     }
 }
 
+/// Switches the app to the Downloads tab from a kid's offline state. The root sets it in the environment only while
+/// the profile has downloads (`forRoot`), so the action never leads to a tab that is not there.
+struct GoToDownloadsAction {
+    private let handler: () -> Void
+
+    init(_ handler: @escaping () -> Void) {
+        self.handler = handler
+    }
+
+    func callAsFunction() {
+        handler()
+    }
+
+    /// The root's action: only while the profile has downloads the content limits allow, which is when the
+    /// Downloads tab shows. Apple TV has no downloads, so it never offers one.
+    static func forRoot(hasDownloads: Bool, switchToDownloads: @escaping () -> Void) -> GoToDownloadsAction? {
+        hasDownloads ? GoToDownloadsAction(switchToDownloads) : nil
+    }
+}
+
+extension EnvironmentValues {
+    /// Go to Downloads for the kid offline states; `nil` (no button) unless the root offers it.
+    @Entry var goToDownloads: GoToDownloadsAction? = nil
+}
+
+/// The kid offline state: "You're offline", with Go to Downloads when the root offers it.
 struct OfflineUnavailableView: View {
+    @Environment(\.goToDownloads) private var goToDownloads
+
     var body: some View {
-        PlinxStateView(.offline)
+        Self.state(goToDownloads: goToDownloads)
+    }
+
+    static func state(goToDownloads: GoToDownloadsAction?) -> PlinxStateView {
+        PlinxStateView(.offline, onGoToDownloads: goToDownloads.map { action in { action() } })
     }
 }
 

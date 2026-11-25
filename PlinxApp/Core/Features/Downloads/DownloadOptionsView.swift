@@ -206,7 +206,7 @@ struct DownloadOptionsSections: View {
 
         if let errorMessage = model.errorMessage {
             Section {
-                Text(errorMessage).foregroundStyle(.red)
+                Text(errorMessage).foregroundStyle(.destructive)
             }
         }
     }

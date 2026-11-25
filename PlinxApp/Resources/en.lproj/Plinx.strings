@@ -123,6 +123,9 @@
 "offline.recovery.plinx.updateMessage" = "Plinx couldn’t finish updating your sign-in. Your account is kept. Try again in a moment.";
 "downloads.empty.title" = "No downloads";
 "downloads.empty.message" = "Downloaded content will appear here.";
+"downloads.layout.list" = "Show as List";
+"downloads.layout.grid" = "Show as Grid";
+"downloads.manage.open" = "Manage Downloads";
 "downloads.status.queued" = "Queued";
 "downloads.status.deciding" = "Checking download";
 "downloads.status.preparing %lld" = "Preparing %lld%%";

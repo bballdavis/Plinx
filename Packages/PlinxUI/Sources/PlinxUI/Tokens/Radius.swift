@@ -8,7 +8,7 @@ import SwiftUI
 // ─────────────────────────────────────────────────────────────────────────────
 
 public enum Radius {
-    /// Small status marks on artwork.
+    /// Small status marks on artwork, and the small posters of parent list rows.
     public static let badge: CGFloat = 6
 
     /// Compact glass, small controls and search fields.

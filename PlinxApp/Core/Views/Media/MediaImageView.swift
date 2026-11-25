@@ -44,8 +44,7 @@ private struct MediaArtworkStyleModifier: ViewModifier {
 extension View {
     func mediaArtworkStyle(
         _ style: MediaArtworkStyle = .standard,
-        // The card's hairline.
-        borderColor: Color = Color.white.opacity(PlinxCardMetrics.hairlineOpacity),
+        borderColor: Color = .strokeHairline,
     ) -> some View {
         modifier(MediaArtworkStyleModifier(style: style, borderColor: borderColor))
     }

@@ -69,7 +69,7 @@ final class LibraryDetailHeaderUITests: XCTestCase {
         let scroll = app.scrollViews["library.hubDetail.scroll"]
         XCTAssertTrue(scroll.waitForExistence(timeout: 10))
         XCTAssertTrue(
-            app.staticTexts["How Bridges Work"].waitForExistence(timeout: 10),
+            scroll.buttons["How Bridges Work"].waitForExistence(timeout: 10),
             "See all must list the row's videos instead of an empty page"
         )
         XCTAssertFalse(app.staticTexts["No items"].exists)
@@ -91,7 +91,7 @@ final class LibraryDetailHeaderUITests: XCTestCase {
         channel.tap()
         XCTAssertTrue(scroll.waitForExistence(timeout: 10))
         XCTAssertTrue(
-            app.staticTexts["The Science of Bread"].waitForExistence(timeout: 10),
+            scroll.buttons["The Science of Bread"].waitForExistence(timeout: 10),
             "A channel row's page lists that channel's videos"
         )
         XCTAssertFalse(app.staticTexts["No items"].exists)

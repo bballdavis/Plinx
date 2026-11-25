@@ -7,8 +7,8 @@ values, radius tokens, `PlinxTheme` and `Background.colorset` retired) and
 step 4 (`plinxGlass` roles, `plinxCardFocus`, the focus surface in PlinxUI)
 and step 5 (one `PlinxButtonStyle`), step 6 (one `PlinxMediaCard` through
 `MediaItemCard`), step 7 (one `PlinxStateView`) and step 9 have landed. Of
-step 8, areas 1 to 3 have landed (see the notes under step 8); areas 4 and 5
-are still to do. Until a step below lands, the code wins over this page. Each step updates [branding](branding.md) in the
+step 8, areas 1 to 3 and the downloads and offline part of area 5 have landed
+(see the notes under step 8); area 4 and the rest of area 5 are still to do. Until a step below lands, the code wins over this page. Each step updates [branding](branding.md) in the
 same change, and branding stays the canonical description of the Plinx look.
 
 This page audits where the app still looks like Strimr, or like several apps
@@ -867,6 +867,25 @@ Apple TV playlist is a card grid). The Apple TV changes are compile-checked
 only. `DesignAreaCaptureUITests` captures the hub and person pages on iPhone;
 no screen of the sample library links to a playlist, so the playlist page has
 no capture.
+
+**Area 5, downloads and offline, landed (2026-11-25):** the Downloads poster
+is the shared card's artwork (radius, hairline, the downloaded badge and the
+progress capsule for a running transfer, through `DownloadPosterCardModel`),
+as step 6 planned, inside the Downloads layout. Its empty state is
+`PlinxStateView`, its header uses `sectionTitle` and `PlinxPageHeaderMetrics`,
+and its layout and Edit buttons gained spoken labels. The kid offline state
+(`OfflineUnavailableView`) offers Go to Downloads through a
+`GoToDownloadsAction` that the tab shell sets in the environment only while
+the Downloads tab shows; `GoToDownloadsActionTests` covers when it shows. The
+connection recovery card and banner draw on `plinxGlass(.panel)` and their
+Try Again is `PlinxButtonStyle(.primary)` (it was the system bordered style on
+iPhone and iPad and a hand-drawn focus button on Apple TV). Status colors use
+the new `success` token and `warning` and `destructive`; the new
+`strokeHairline` token names the card hairline. Left as they are: Downloads'
+layout metrics, glyph sizes, and the system `ProgressView`s, which the app's
+root `PlinxProgressViewStyle` already draws as the Plinx beacon. No screen
+applies `unavailableWhenOffline()` today, so the offline state with its new
+action shows only where a screen opts in.
 
 ### Step 9: Delete leftovers and update the docs
 

@@ -59,6 +59,11 @@ public extension ShapeStyle where Self == Color {
         .white.opacity(0.18)
     }
 
+    /// The faint outline of a card, tile or row surface on the shell: the shared card's hairline.
+    static var strokeHairline: Color {
+        .white.opacity(0.08)
+    }
+
     /// Resting stroke of chrome buttons and glass controls.
     static var strokeAccent: Color {
         .accentColor.opacity(0.42)
@@ -105,6 +110,11 @@ public extension ShapeStyle where Self == Color {
     /// The one caution color.
     static var warning: Color {
         .orange
+    }
+
+    /// Done: saved, downloaded, connected. Never the only cue; a glyph or a word says it too.
+    static var success: Color {
+        .green
     }
 
     // MARK: Background

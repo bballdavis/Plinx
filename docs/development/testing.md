@@ -548,6 +548,12 @@ App integration logic such as:
 - when the session root repeats work after a locked or offline launch, and
   when Apple TV shows the connection recovery card
   (`PlinxSessionRecoveryTests`)
+- Go to Downloads on the kid offline state: the root offers it only while the
+  profile has downloads, and the state draws it only when offered
+  (`GoToDownloadsActionTests`)
+- the Downloads poster on the shared card: the downloaded badge on kept
+  downloads and the progress capsule only for a running transfer of known
+  length (`DownloadPosterCardModelTests`)
 
 #### Manual check: launch on a locked device
 

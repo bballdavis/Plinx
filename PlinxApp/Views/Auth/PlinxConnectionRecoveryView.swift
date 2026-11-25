@@ -64,18 +64,18 @@ struct PlinxConnectionRecoveryView: View {
             icon
                 .font(.title2)
             Text("offline.recovery.title", tableName: "Plinx")
-                .font(.headline)
+                .font(.rowTitle)
                 .accessibilityAddTraits(.isHeader)
             message
-                .font(.subheadline)
+                .font(.facts)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             retryButton
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.textPrimary)
         .padding(24)
         .frame(maxWidth: 420)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .plinxGlass(.panel, in: RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous))
         .padding()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("connectionRecovery")
@@ -86,14 +86,14 @@ struct PlinxConnectionRecoveryView: View {
         HStack(spacing: 12) {
             icon
                 .font(.title3)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("offline.recovery.title", tableName: "Plinx")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.facts.weight(.semibold))
                 message
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -101,11 +101,11 @@ struct PlinxConnectionRecoveryView: View {
 
             retryButton
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.textPrimary)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .padding(.horizontal, 16)
+        .plinxGlass(.panel, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .padding(.horizontal, LayoutMetrics.pageMargin)
         .padding(.top, 4)
         .padding(.bottom, 2)
         .accessibilityElement(children: .contain)
@@ -129,13 +129,15 @@ struct PlinxConnectionRecoveryView: View {
                 Text("offline.recovery.retry", tableName: "Plinx")
             }
         }
+        .buttonStyle(.plinx(.primary, width: .fit))
         #if os(tvOS)
         // Not disabled while retrying: a disabled button gives up focus on
         // Apple TV, and the card has nothing else to focus, so focus would
         // jump to the header. `retry()` ignores presses while one runs.
-        .plinxTVFocusButton(style: PlinxFocusSurfaceStyle(cornerRadius: 18, focusedFillOpacity: 0.12))
+        .focusEffectDisabled()
         #else
-        .buttonStyle(.borderedProminent)
+        // The banner sits above the Downloads title, so its button is compact.
+        .controlSize(style == .banner ? .small : .regular)
         .disabled(isRetrying)
         #endif
         .accessibilityIdentifier("connectionRecovery.retry")

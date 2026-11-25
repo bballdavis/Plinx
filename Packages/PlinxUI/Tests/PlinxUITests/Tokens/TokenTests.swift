@@ -63,6 +63,7 @@ struct ColorTokenTests {
         #expect(RGBA(.surfaceSubtle).isClose(to: white(0.08)))
         #expect(RGBA(.surfaceRaised).isClose(to: white(0.14)))
         #expect(RGBA(.strokeSubtle).isClose(to: white(0.18)))
+        #expect(RGBA(.strokeHairline).isClose(to: white(Float(PlinxCardMetrics.hairlineOpacity))))
         #expect(RGBA(.surfaceSolid).isClose(to: RGBA(PlinxBrand.surface)))
     }
 
@@ -84,9 +85,10 @@ struct ColorTokenTests {
         #expect(stroke.isClose(to: RGBA(red: accent.red, green: accent.green, blue: accent.blue, opacity: 0.42)))
     }
 
-    @Test func statusRolesAreRedAndOrange() {
+    @Test func statusRolesAreRedOrangeAndGreen() {
         #expect(RGBA(.destructive).isClose(to: RGBA(.red)))
         #expect(RGBA(.warning).isClose(to: RGBA(.orange)))
+        #expect(RGBA(.success).isClose(to: RGBA(.green)))
     }
 
     @Test func appBackgroundIsThePlinxShell() {
