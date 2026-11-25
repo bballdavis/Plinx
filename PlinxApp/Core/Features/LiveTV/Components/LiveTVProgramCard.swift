@@ -22,7 +22,7 @@ struct LiveTVProgramCard: View {
         VStack(alignment: .leading, spacing: LayoutMetrics.cardLabelSpacing) {
             artwork
             #if os(tvOS) || os(macOS)
-                .plinxCardFocus(isFocused: isFocused, cornerRadius: LayoutMetrics.cardCornerRadius)
+                .plinxCardFocus(isFocused: isFocused, cornerRadius: Radius.card)
             #endif
             labels
         }

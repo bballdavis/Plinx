@@ -229,7 +229,7 @@ private struct ArtworkOptionTile: View {
     let isApplying: Bool
     let action: () -> Void
 
-    private let shape = RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous)
+    private let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
 
     private var selectionLineWidth: CGFloat {
         #if os(tvOS)
@@ -273,7 +273,7 @@ private struct ArtworkOptionTile: View {
                 }
         }
         // The system card style clips the label to its own shape, which cut the selection border on tvOS.
-        .buttonStyle(.plinxCard(cornerRadius: LayoutMetrics.cardCornerRadius))
+        .buttonStyle(.plinxCard(cornerRadius: Radius.card))
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(option.isSelected ? .isSelected : [])
     }

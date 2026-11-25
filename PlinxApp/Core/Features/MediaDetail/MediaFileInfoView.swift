@@ -312,7 +312,7 @@ private struct MediaFileInfoVersionView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             .surfaceSubtle,
-            in: RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous),
+            in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous),
         )
         #if os(tvOS)
         .modifier(TVModalReadingFocus())
@@ -483,7 +483,7 @@ private struct MediaFileInfoDisclosureCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             if style == .card {
-                RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                     .fill(.surfaceSubtle)
             }
         }

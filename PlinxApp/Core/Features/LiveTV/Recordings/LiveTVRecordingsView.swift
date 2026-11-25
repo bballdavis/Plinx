@@ -192,10 +192,10 @@ struct LiveTVRecordingsView: View {
             }
             #if os(tvOS)
             .buttonStyle(.bordered)
-            .buttonBorderShape(.roundedRectangle(radius: LayoutMetrics.cardCornerRadius))
+            .buttonBorderShape(.roundedRectangle(radius: Radius.card))
             #else
             .buttonStyle(.plain)
-            .background(.surfaceSubtle, in: RoundedRectangle(cornerRadius: LayoutMetrics.cardCornerRadius))
+            .background(.surfaceSubtle, in: RoundedRectangle(cornerRadius: Radius.card))
             #endif
             .contextMenu {
                 if canManage {

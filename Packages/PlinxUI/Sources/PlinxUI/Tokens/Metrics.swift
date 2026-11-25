@@ -1,10 +1,10 @@
 import SwiftUI
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Metrics — the generic layout metrics shared by every screen. Card sizes that
-// depend on the app's carousel layouts stay in the app (see
-// Core/Views/Theme/Metrics.swift); Live TV metrics live with Live TV. Corner
-// radii are `Radius` tokens.
+// Metrics — the generic layout metrics shared by every screen. Rail spacing
+// and card sizes that depend on the app's carousel layouts stay in the app,
+// next to the rail (Core/Views/Media/MediaCarousel.swift); Live TV metrics
+// live with Live TV. Corner radii are `Radius` tokens.
 // ─────────────────────────────────────────────────────────────────────────────
 
 public enum LayoutMetrics {

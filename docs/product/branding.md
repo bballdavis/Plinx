@@ -23,6 +23,9 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/TypeRoles.swift` (text roles)
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Radius.swift` (corner radii)
 - `Packages/PlinxUI/Sources/PlinxUI/Tokens/Motion.swift` and `Tokens/Metrics.swift`
+  (generic layout metrics); the rail spacing and card sizes of each
+  `MediaCarousel.Layout` live next to the rail in
+  `PlinxApp/Core/Views/Media/MediaCarousel.swift`
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxButtonStyle.swift` (buttons, chips, the press)
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxMediaCard.swift` (the media card, its badge, progress, rating chip,
   status line and placeholder)
@@ -562,6 +565,32 @@ Rules:
 - Prefer continuous-corner rounded rectangles.
 - Use a token, never a literal; a missing radius is a new token here first.
 - Avoid sharp rectangles or tiny radii unless a native control makes it unavoidable.
+
+## Layout metrics
+
+Generic layout metrics live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/Metrics.swift`
+(`LayoutMetrics`):
+
+| Metric | iPhone and iPad | Apple TV | Use |
+|---|---:|---:|---|
+| `pageMargin` | 16 | 24 (trailing; the leading side comes from the safe area) | horizontal page inset, and the `railPageMargin` environment default |
+| `detailSectionMargin` | 16 | 0 (safe area) | sections under a detail header |
+| `chipSpacing` | 8 | 16 | gap between chips, room for the tvOS focus scale |
+| `cardLabelSpacing` | 8 | 20 | artwork to card labels |
+| `heroLogoMaxSize` | 320 × 120 | 480 × 120 | the box a title logo may fill in a hero |
+| `detailHeroHeight(for:)` | 16:9 of the width, between 320 and 55% of the height | the same | iOS detail backdrop |
+| `castAvatarSize` / `castCardWidth` | 96 / 120 | 176 / 200 | cast rails |
+| `railVerticalInset` | 0 | 20 | room for a focused card to grow |
+| `libraryTileSpacing` | 16 | 48 | library tiles |
+| `libraryGridColumns` | adaptive, 300 to 560 wide | three columns | library tiles |
+
+`railBleed(pageMargin:)` stretches a rail to the screen edges while its first
+card lines up with the page. The rail spacing and card sizes of each
+`MediaCarousel.Layout` depend on the app's media layouts, so they live next to
+the rail (`PlinxApp/Core/Views/Media/MediaCarousel.swift`): spacing 12 between
+posters and 16 between landscape cards (28 and 32 on Apple TV), and a base card
+height of 180 or 240 points for posters and 90 or 124 for landscape cards by
+size class (320 and 180 on Apple TV).
 
 ## Material system
 
@@ -1416,6 +1445,9 @@ When building a new screen:
 
 1. Decide whether it is a full-screen branded moment or a dark-shell content moment.
 2. Reuse existing logo, theme, accent, and glass patterns before introducing new ones.
+   Visual tokens and shared components live in PlinxUI; screens don't declare
+   their own. A missing color, type role, radius, metric or component goes into
+   `Packages/PlinxUI` and this file first.
 3. Use the existing typography scale before inventing one-off font styling.
 4. Use accent for state and interaction, not for constant saturation.
 5. Validate that the new screen still looks like it belongs next to sign-in, parental gate, home, and settings.
