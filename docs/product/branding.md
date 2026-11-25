@@ -525,6 +525,8 @@ lift, never the label's opacity.
 | `heroTitle` | `.largeTitle.bold()` | 56 bold | hero brand moments, detail titles |
 | `sectionTitle` | `.title3.bold()` | 30 bold | rail and section titles, such as Home's rows |
 | `tileTitle` | `.title2.bold()` | 38 bold | prompt and panel titles |
+| `tileGlyph` | 30 bold | 30 bold | glyphs of the fixed-size touch-remote tiles |
+| `tileGlyphProminent` | 44 black | 44 black | the touch remote's play and pause glyph |
 | `rowTitle` | `.headline` | 30 semibold | list and settings rows |
 | `cardTitle` | `.subheadline.weight(.semibold)` | 24 semibold | media card titles |
 | `cardMetadata` | `.caption` | 20 | card support text |
@@ -1330,6 +1332,14 @@ draws with the PlinxUI tokens, surfaces and button roles. The Debug
   `Radius.row` with the `.tvSettings` focus, text in the text roles, a
   checkmark in `selectionAccent` for the current choice and a `textTertiary`
   chevron for a submenu. Focus never scales a row or turns it white.
+- **Subtitle appearance on iPhone and iPad.** A `.video` glass panel at
+  `Radius.overlay` beside or under the video, its title in `rowTitle` and Done
+  a compact `.primary`; the appearance sections inside keep the Settings list.
+- **Touch remote (tabletop).** `.tile` buttons whose glyphs use `tileGlyph`
+  and, for play and pause, `tileGlyphProminent`.
+- **Player Settings sheet (iPhone and iPad).** A system list like Settings;
+  its version rows draw their title and detail in `textPrimary` and
+  `textSecondary`.
 
 ## Content Cards And Media Tiles
 
