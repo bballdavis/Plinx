@@ -45,6 +45,43 @@ load_plinx_test_credentials "$credentials" || fail "valid credentials were rejec
 [[ "$PLINX_PLEX_TOKEN" == "secret-value" ]] || fail "token was parsed incorrectly"
 [[ -z "${UNRELATED_SECRET:-}" ]] || fail "unapproved credential key was exported"
 
+# The live Seerr test's keys load with the Plex ones; nothing else does. Its
+# script sends a request only with --request and PLINX_SEERR_REQUEST_TMDB_ID.
+seerr_credentials="$TEMP_ROOT/seerr_test_creds.yaml"
+printf '%s\n' \
+  'PLINX_PLEX_TOKEN: "secret-value"' \
+  'PLINX_SEERR_URL: "https://seerr.invalid"' \
+  "PLINX_SEERR_KID_PROFILE: 'Kid One'" \
+  '# PLINX_SEERR_KID_PIN: "1234"' \
+  'PLINX_SEERR_REQUEST_TMDB_ID: "movie:12"' >"$seerr_credentials"
+unset PLINX_PLEX_SERVER_URL PLINX_PLEX_TOKEN PLINX_SEERR_URL PLINX_SEERR_KID_PROFILE \
+  PLINX_SEERR_KID_PIN PLINX_SEERR_REQUEST_TMDB_ID || true
+if load_plinx_test_credentials "$seerr_credentials"; then
+  fail "Seerr credentials without a Plex server passed the Plex live-test check"
+fi
+plinx_has_seerr_test_credentials || fail "valid Seerr credentials were rejected"
+[[ "$PLINX_SEERR_URL" == "https://seerr.invalid" ]] || fail "Seerr URL was parsed incorrectly"
+[[ "$PLINX_SEERR_KID_PROFILE" == "Kid One" ]] || fail "Seerr kid profile was parsed incorrectly"
+[[ -z "${PLINX_SEERR_KID_PIN:-}" ]] || fail "a commented-out PIN was exported"
+[[ "$PLINX_SEERR_REQUEST_TMDB_ID" == "movie:12" ]] || fail "Seerr request title was parsed incorrectly"
+unset PLINX_SEERR_URL PLINX_PLEX_TOKEN PLINX_SEERR_KID_PROFILE PLINX_SEERR_REQUEST_TMDB_ID
+if plinx_has_seerr_test_credentials; then
+  fail "missing Seerr credentials were accepted"
+fi
+env PLINX_TEST_CREDENTIALS_FILE="$seerr_credentials" PLINX_LIVE_SEERR_PREFLIGHT=1 \
+  bash "$PROJECT_ROOT/scripts/tests/live_seerr_tests.sh" >"$TEMP_ROOT/live-seerr.log" 2>&1 \
+  || fail "live Seerr preflight failed"
+grep -q "preflight: sends no request" "$TEMP_ROOT/live-seerr.log" \
+  || fail "live Seerr test would send a request without --request"
+env PLINX_TEST_CREDENTIALS_FILE="$seerr_credentials" PLINX_LIVE_SEERR_PREFLIGHT=1 \
+  bash "$PROJECT_ROOT/scripts/tests/live_seerr_tests.sh" --request >"$TEMP_ROOT/live-seerr.log" 2>&1 \
+  || fail "live Seerr preflight with --request failed"
+grep -q "preflight: sends a request" "$TEMP_ROOT/live-seerr.log" \
+  || fail "live Seerr test ignored --request"
+if grep -q -e "secret-value" -e "seerr.invalid" -e "Kid One" "$TEMP_ROOT/live-seerr.log"; then
+  fail "live Seerr script printed a credential value"
+fi
+
 mkdir -p "$TEMP_ROOT/bin"
 ln -s "$FIXTURE_DIR/fake_xcrun.sh" "$TEMP_ROOT/bin/xcrun"
 for runner in run_iphone_sim.sh run_ipad_sim.sh; do

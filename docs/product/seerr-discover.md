@@ -116,7 +116,14 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   decides first: Release stays off until `seerrKidRequestsInRelease` is set
   (fork plan, "Turning Seerr on"). The parent guide explains how to set Seerr
   up for kids.
-- Step 8, live verification on the owner's server, is not done.
+- **Step 8, live verification: harness built, not run.** `SeerrLiveTests`
+  (`scripts/tests/live_seerr_tests.sh`) signs a named Plex Home kid in to the
+  owner's Seerr exactly as the app does and checks the version, the
+  permission review, the boundary on one Trending page under a strict policy,
+  the proxy-only posters, the kid's own requests and the logout. It asks for
+  a title only with `--request` and `PLINX_SEERR_REQUEST_TMDB_ID`, which
+  creates a real pending request. Only the owner runs it; the managed-user,
+  Jellyfin and local-user kids of step 8 are checked in the app.
 
 Choices the implementation made where this page left room:
 

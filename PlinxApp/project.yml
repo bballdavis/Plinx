@@ -355,6 +355,15 @@ schemes:
           value: $(PLINX_PLEX_SERVER_URL)
         - variable: PLINX_PLEX_TOKEN
           value: $(PLINX_PLEX_TOKEN)
+        # The live Seerr test (`SeerrLiveTests`, scripts/tests/live_seerr_tests.sh). It skips without them.
+        - variable: PLINX_SEERR_URL
+          value: $(PLINX_SEERR_URL)
+        - variable: PLINX_SEERR_KID_PROFILE
+          value: $(PLINX_SEERR_KID_PROFILE)
+        - variable: PLINX_SEERR_KID_PIN
+          value: $(PLINX_SEERR_KID_PIN)
+        - variable: PLINX_SEERR_REQUEST_TMDB_ID
+          value: $(PLINX_SEERR_REQUEST_TMDB_ID)
     archive:
       config: Release
 
@@ -376,5 +385,14 @@ schemes:
           value: $(PLINX_PLEX_SERVER_URL)
         - variable: PLINX_PLEX_TOKEN
           value: $(PLINX_PLEX_TOKEN)
+        # The live Seerr test (`SeerrLiveTests`, scripts/tests/live_seerr_tests.sh). It skips without them.
+        - variable: PLINX_SEERR_URL
+          value: $(PLINX_SEERR_URL)
+        - variable: PLINX_SEERR_KID_PROFILE
+          value: $(PLINX_SEERR_KID_PROFILE)
+        - variable: PLINX_SEERR_KID_PIN
+          value: $(PLINX_SEERR_KID_PIN)
+        - variable: PLINX_SEERR_REQUEST_TMDB_ID
+          value: $(PLINX_SEERR_REQUEST_TMDB_ID)
     archive:
       config: Release

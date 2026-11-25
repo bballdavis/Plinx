@@ -75,6 +75,26 @@
             value = "$(PLINX_PLEX_TOKEN)"
             isEnabled = "YES">
          </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "PLINX_SEERR_URL"
+            value = "$(PLINX_SEERR_URL)"
+            isEnabled = "YES">
+         </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "PLINX_SEERR_KID_PROFILE"
+            value = "$(PLINX_SEERR_KID_PROFILE)"
+            isEnabled = "YES">
+         </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "PLINX_SEERR_KID_PIN"
+            value = "$(PLINX_SEERR_KID_PIN)"
+            isEnabled = "YES">
+         </EnvironmentVariable>
+         <EnvironmentVariable
+            key = "PLINX_SEERR_REQUEST_TMDB_ID"
+            value = "$(PLINX_SEERR_REQUEST_TMDB_ID)"
+            isEnabled = "YES">
+         </EnvironmentVariable>
       </EnvironmentVariables>
    </TestAction>
    <LaunchAction

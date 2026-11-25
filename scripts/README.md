@@ -141,6 +141,32 @@ Loads `test_creds.yaml`, injects Plex credentials into the test process, and run
 
 ---
 
+### `tests/live_seerr_tests.sh` — Run the Live Seerr Check
+
+For the owner only, against the family's own Seerr server (3.4.0 or later, on
+Plex). Loads `test_creds.yaml` and runs `Plinx-iOS-UnitTests/SeerrLiveTests`.
+
+```bash
+# Check sign-in, the permission review, the boundary and the kid's requests; sends no request
+./scripts/tests/live_seerr_tests.sh
+
+# Against a custom destination
+./scripts/tests/live_seerr_tests.sh 'platform=iOS Simulator,name=iPhone 17'
+
+# Also ask for PLINX_SEERR_REQUEST_TMDB_ID as the kid: creates a REAL pending request in Seerr
+./scripts/tests/live_seerr_tests.sh --request
+```
+
+**What it does:**
+- Reads `PLINX_SEERR_URL`, `PLINX_PLEX_TOKEN`, `PLINX_SEERR_KID_PROFILE` and the optional `PLINX_SEERR_KID_PIN` from repository-root `test_creds.yaml`, through `scripts/support/test_credentials.sh`; never prints them
+- Without `--request`, unsets `PLINX_SEERR_REQUEST_TMDB_ID`, so no request is ever sent
+- Switches to the named Plex Home kid on plex.tv, signs in to Seerr as that kid, checks the permission review and one Trending page under a strict kid policy, lists the kid's own requests and logs out
+- Prints only the test's `[seerr-live]` summary and XCTest's results; keeps the full log in `$TMPDIR/plinx_live_seerr.log` and deletes the result bundle and derived data when it ends
+
+See [Live Seerr test](../docs/development/testing.md#live-seerr-test).
+
+---
+
 ### `run_iphone_sim.sh` — Build, Install & Run
 
 Generates the Xcode project, builds the app, and launches it on a simulator.

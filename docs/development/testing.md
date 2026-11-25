@@ -622,6 +622,7 @@ Apple TV-specific policy and live parity coverage.
 | Provider protocols, providers, or the content-safety boundary | `SafeMediaServicesTests` plus `PlinxCore` tests |
 | Seerr models, repositories, sign-in or catalog boundary | `SafeMediaServicesTests`, `SeerrCatalogRepositoryTests`, `SeerrCertificationStoreTests`, `SeerrProfileSessionTests` and `SeerrIdentityTests` |
 | Seerr kid screens (Discover, title page, My asks) | `KidDiscoverTests`, and `SeerrDiscoverUITests` on iPhone and iPad against the Debug Seerr fixture |
+| Seerr sign-in, boundary or request path before Seerr ships | The above, plus `scripts/tests/live_seerr_tests.sh` (`SeerrLiveTests`) on the owner's live Seerr server, run by the owner |
 | Search tab (unified search) | `UnifiedSearchTests`, `MainCoordinatorTests`, and `UnifiedSearchUITests` against the Debug Seerr fixture |
 | `PlinxPlaybackLauncher`, playback queues, or a playback entry point | `PlaybackLauncherTests` plus `SafeMediaServicesTests` |
 | Manage, server management actions, or the fresh-PIN rule | `ParentPINApprovalTests`, `MediaQuickActionsTests`, `LibraryManageActionsTests`, `ParentManageViewModelTests`, `SafeMediaServicesTests`, `LaunchSmokeUITests/test_kidModeOffersNoManageMenu`, `ManageUITests`, and `ManageTVUITests` on an Apple TV runtime |
@@ -639,6 +640,57 @@ PLINX_PLEX_TOKEN: "your-plex-auth-token"
 ```
 
 Keep the real `test_creds.yaml` local only.
+
+`scripts/support/test_credentials.sh` exports only the keys named here; the
+`Plinx-iOS` and `Plinx-tvOS` schemes pass them to the test process, where
+`LiveTestCredentials` reads them (an unset key arrives as `$(KEY)` and counts
+as missing).
+
+### Live Seerr test
+
+`SeerrLiveTests` (`PlinxApp/UnitTests/`) checks the Seerr kid flow against
+the family's own Seerr server (3.4.0 or later, on Plex), for the owner's
+verification before Seerr ships to kids (step 8 of
+[Seerr in Discover](../product/seerr-discover.md)). Only the owner runs it,
+with `scripts/tests/live_seerr_tests.sh`; it skips unless these keys are set:
+
+```yaml
+PLINX_SEERR_URL: "https://your-seerr"        # https, or http on the home network
+PLINX_PLEX_TOKEN: "your-plex-auth-token"     # only to switch to the kid on plex.tv
+PLINX_SEERR_KID_PROFILE: "Kid"               # the kid's Plex Home user, by name
+# PLINX_SEERR_KID_PIN: ""                     # optional: the Home user's PIN
+```
+
+It checks Seerr's public settings and version (3.4.0 or later), switches to
+the named Plex Home user through plex.tv (never a Home admin) to get that
+kid's own token, signs in to Seerr with it through `SeerrProfileSession`
+(`/auth/plex`), runs the permission review (no Admin, nothing that lets
+requests skip a parent), reads one Trending page through
+`SafeSeerrCatalogService` under a strict kid policy (G movies, TV-Y7 shows,
+unrated library content allowed) and checks every title it shows on its own:
+not adult, a recognized US certification, none adult-only, every one within
+the ceiling. It checks that posters come only through Seerr's image proxy (or
+not at all with image caching off), lists the kid's own requests and logs
+out, checking that the session's services stop and its cookies are gone. The
+log shows a short summary tagged `[seerr-live]`: Seerr's version, image
+caching, local and new Plex sign-in, the parent notices, the kid's Seerr user
+ID and request permissions, and counts.
+
+It never asks for a title unless the owner sets
+`PLINX_SEERR_REQUEST_TMDB_ID` (a TMDB ID, `movie:<id>` or `tv:<id>`) and runs
+the script with `--request`. That **creates a real pending request** on the
+server, owned by the kid's Seerr user, and checks that it is listed as the
+kid's own and waits for a parent; approve or decline it in Seerr. The title
+must pass the strict policy, or nothing is sent.
+
+It never prints or attaches a token, a cookie or the server's address:
+failures name an HTTP status or an error's kind. The script prints only the
+tagged summary and XCTest's results, deletes the result bundle (which
+records the run's environment) and its derived data when it ends, and keeps
+the full log in `$TMPDIR/plinx_live_seerr.log`; that log can hold the
+system's own networking messages, which may name the server, so it stays on
+the Mac. `scripts/tests/test_tooling_contracts.sh` checks the credential
+loading and that the script sends no request without `--request`.
 
 ## Parental PIN Keyboard
 

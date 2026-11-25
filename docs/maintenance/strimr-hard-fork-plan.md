@@ -99,7 +99,9 @@ Status as of 2026-11-24, on `feat/strimr-hard-fork`.
   library has shows under Watch now only (`UnifiedSearchUITests`). Per-profile
   gating is built (step 7): the sanitizer's Seerr switch and the upstream
   Seerr tab setting are gone, and each profile is judged on its own link
-  (`SeerrKidAccess`). Live verification remains (step 8). Seerr stays off for kids until the owner tests the flow on a live
+  (`SeerrKidAccess`). Live verification remains (step 8): the owner runs
+  `scripts/tests/live_seerr_tests.sh` (`SeerrLiveTests`) against a live Seerr
+  3.4 or later server, then checks the kid flow on devices. Seerr stays off for kids until the owner tests the flow on a live
   Seerr 3.4 or later server; see [Turning Seerr on](#turning-seerr-on).
 - **Jellyfin (P4).** End-to-end kid flow and live parity on a Jellyfin server.
   Seasons and episodes now must pass on their own rating and their series'
@@ -213,6 +215,22 @@ Kid-facing Seerr is behind `PlinxFeatureFlags.seerrKidRequests`
   identity or a parent's local user, Seerr 3.4.0 or later, and a permission
   review that passed (`SeerrKidAccess`). Settings › Requests › Seerr shows
   each profile's link.
+
+Live verification (step 8 of [Seerr in Discover](../product/seerr-discover.md))
+is the owner's, on the family's Seerr server:
+
+1. Fill in the Seerr keys of `test_creds.yaml` (see
+   [Live Seerr test](../development/testing.md#live-seerr-test)) and run
+   `scripts/tests/live_seerr_tests.sh`: the named Plex Home kid signs in as
+   themselves, the permission review passes, nothing over a strict ceiling,
+   unrated or adult shows, and the kid's requests are their own.
+2. Optionally, with `PLINX_SEERR_REQUEST_TMDB_ID` set, run it with
+   `--request`: this creates a real pending request; check in Seerr that it
+   is the kid's and waits for you.
+3. In a Debug build, turn on **Seerr requests (preview)** and check Discover,
+   Search, the title page and My asks on iPhone, iPad and Apple TV for each
+   kind of kid the family has (Plex Home, managed Plex, Jellyfin, Seerr
+   local user).
 
 To ship Seerr to kids after the owner's live verification (step 8 of
 [Seerr in Discover](../product/seerr-discover.md)): set
@@ -568,7 +586,7 @@ The durations are estimates, not commitments.
 | P2 | Safety boundary, rating normalization, Seerr protocol, launcher coverage | Conformance test passes; live parity tests pass on Plex | 1–2 weeks | Done, Seerr protocol included; parity runs pending |
 | P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; UI and focus test runs pending |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
-| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split, parent settings, kid Discover, unified search and per-profile gating built; live verification open. Seerr is off for kids (`PlinxFeatureFlags.seerrKidRequests`) |
+| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split, parent settings, kid Discover, unified search and per-profile gating built; live verification open (`SeerrLiveTests`, owner-run). Seerr is off for kids (`PlinxFeatureFlags.seerrKidRequests`) |
 | P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone and iPad UI tests pass; Apple TV Remote tests compiled but not run |
 | P7 | Shrink pass | Items above closed or ticketed | ~1 week, then ongoing | Partly; see Status |
 | P8 | Live TV allowlist, filtered Top Shelf, in-app approvals | Separate privacy and safety review | Later | Later |
