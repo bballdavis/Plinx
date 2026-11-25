@@ -111,6 +111,66 @@ final class UnifiedSearchUITests: XCTestCase {
         attach(app, "unified-search-seerr-off")
     }
 
+    // MARK: - Keyboard
+
+    /// iPhone and iPad keep every tab mounted, so the search field must give up its focus when Search leaves the
+    /// screen: the keyboard never stays up over Discover or My asks, nor over a page opened from the results.
+    func test_leavingSearchPutsTheKeyboardAway() throws {
+        let app = launch(kidRequests: false)
+        let keyboard = app.keyboards.firstMatch
+
+        let field = openSearchAndType(app)
+        guard keyboard.waitForExistence(timeout: 5) else {
+            throw XCTSkip("The simulator shows no software keyboard (a hardware keyboard is connected)")
+        }
+        XCTAssertTrue(field.exists)
+
+        let discover = app.buttons["main.tab.discover"]
+        XCTAssertTrue(discover.waitForExistence(timeout: 10), "The sample library shows Discover")
+        discover.tap()
+        XCTAssertTrue(element(app, "youtarr.explore.screen").waitForExistence(timeout: 15))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "The keyboard must not stay up over Discover")
+        attach(app, "search-keyboard-discover")
+
+        let myAsks = app.buttons["youtarr.explore.myRequests"]
+        XCTAssertTrue(myAsks.waitForExistence(timeout: 15), "Discover offers My asks")
+        myAsks.tap()
+        XCTAssertTrue(element(app, "asks.screen").waitForExistence(timeout: 15))
+        XCTAssertFalse(keyboard.exists, "The keyboard must not come back over My asks")
+
+        // A page opened from the results (a route on Search's own stack) puts the keyboard away too.
+        let home = app.buttons["main.tab.home"]
+        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        home.tap()
+        openSearchAndType(app)
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let result = element(app, Fixture.libraryTitle)
+        XCTAssertTrue(result.waitForExistence(timeout: 20), "Typing searches live")
+        result.press(forDuration: 0.8)
+        let details = app.buttons["quickAction.option.go-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 10), "The result's quick actions open")
+        details.tap()
+        XCTAssertTrue(element(app, "media.detail.screen").waitForExistence(timeout: 20))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "The keyboard must not stay up over the title page")
+    }
+
+    /// Opens Search from Home's header, focuses the field and types the query without submitting it, so the keyboard
+    /// stays up.
+    @discardableResult
+    private func openSearchAndType(_ app: XCUIApplication) -> XCUIElement {
+        let searchButton = app.buttons["home.header.search"]
+        XCTAssertTrue(searchButton.waitForExistence(timeout: 15), "Home offers search")
+        searchButton.tap()
+        let field = element(app, "search.field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        if let current = field.value as? String, current == Fixture.query {
+            return field
+        }
+        field.typeText(Fixture.query)
+        return field
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

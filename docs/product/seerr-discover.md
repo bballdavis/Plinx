@@ -521,6 +521,10 @@ at all would hint at a hidden library.
 - Each section loads on its own, an empty or failed section is hidden, and the
   order never changes, so library titles always come first.
 - The Discover header's search button switches to the Search tab.
+- On iPhone and iPad every tab stays mounted, so the search field gives up its
+  focus whenever Search leaves the screen (another tab, a page opened from the
+  results, or the player): the keyboard never stays up over Discover or My
+  asks (`PlinxSearchView`'s `isActive`).
 
 ### My Asks
 

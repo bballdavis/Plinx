@@ -658,7 +658,9 @@ Critical user path and rendering checks such as:
   fixture's Hidden Gardens, which the sample library has under the same TMDB
   ID, shows under Watch now only; the R title never shows; a Seerr card opens
   its title page on the Search tab; with the kid flow off nothing from Seerr
-  shows
+  shows; and leaving Search for Discover, My asks or a page opened from the
+  results puts the software keyboard away (skipped when the simulator has a
+  hardware keyboard connected and shows none)
 
 ### `PlinxApp/UnitTestsTV/`
 

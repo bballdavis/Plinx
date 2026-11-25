@@ -204,6 +204,9 @@ extension RootTabView {
                     ),
                     sources: searchSources,
                     topContent: scrollingHeaderContent(title: "tabs.search", showsSettingsButton: false),
+                    isActive: activeRootTab == .search
+                        && mainCoordinator.searchPath.isEmpty
+                        && !mainCoordinator.isPresentingPlayer,
                     onRequestShellNavigationFocus: {
                         requestHeaderFocus()
                     },

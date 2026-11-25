@@ -22,6 +22,9 @@ struct PlinxSearchView: View {
     @StateObject private var videoSearch = YoutarrVideoSearch()
     private let sources: SearchSources
     private let topContent: AnyView?
+    /// False while another tab, or a page pushed over Search, is on screen. iPhone and iPad keep every tab mounted, so
+    /// without this a focused search field would keep the keyboard up over Discover or My asks.
+    private let isActive: Bool
     private let onRequestShellNavigationFocus: () -> Void
     private let contentFocusRequest: Int
     private let onSelectMedia: (MediaDisplayItem) -> Void
@@ -42,6 +45,7 @@ struct PlinxSearchView: View {
         viewModel: SearchViewModel,
         sources: SearchSources = .libraryOnly,
         topContent: AnyView? = nil,
+        isActive: Bool = true,
         onRequestShellNavigationFocus: @escaping () -> Void = {},
         contentFocusRequest: Int = 0,
         onSelectMedia: @escaping (MediaDisplayItem) -> Void,
@@ -50,6 +54,7 @@ struct PlinxSearchView: View {
         _viewModel = State(initialValue: viewModel)
         self.sources = sources
         self.topContent = topContent
+        self.isActive = isActive
         self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
         self.contentFocusRequest = contentFocusRequest
         self.onSelectMedia = onSelectMedia
@@ -95,6 +100,14 @@ struct PlinxSearchView: View {
                 videoSearch.search(trimmedQuery, immediate: true)
             }
         }
+        #if !os(tvOS)
+        .onChange(of: isActive) { _, isActive in
+            // Leaving Search (another tab, a pushed page, the player) puts the keyboard away.
+            if !isActive {
+                searchFocused = false
+            }
+        }
+        #endif
         .onAppear {
             guard ReleaseScreenshotCaptureMode.isActive(),
                   let query = ReleaseScreenshotCaptureMode.searchQuery(),
