@@ -11,7 +11,8 @@ struct PauseScreenPresentationTests {
         PauseScreenPresentation(delay: delay, clock: clock)
     }
 
-    /// Moves past the delay once `countdowns` countdowns are asleep on the clock; a cancelled one never sleeps.
+    /// Moves past the delay once `countdowns` countdowns, and no more, are asleep on the clock; a cancelled one never
+    /// sleeps.
     private func waitPastDelay(countdowns: Int) async {
         await clock.advance(by: delay * 3, expectingSleepers: countdowns)
     }
@@ -27,13 +28,40 @@ struct PauseScreenPresentationTests {
         #expect(presentation.isPresented)
     }
 
+    /// Waits for the countdown to be asleep on the clock, so a test can then check that cancelling it removes it.
+    private func waitForCountdown() async {
+        await clock.waitForSleepers(1)
+    }
+
+    /// Moves past the delay with no countdown left, then gives any task that could still act a chance to.
+    private func waitPastDelayWithNoCountdown() async {
+        await clock.advance(by: delay * 3, expectingSleepers: 0)
+        await clock.settle()
+    }
+
     @Test func `losing eligibility before the delay never presents`() async {
+        let presentation = makePresentation()
+
+        presentation.update(isEligible: true)
+        await waitForCountdown()
+        presentation.update(isEligible: false)
+
+        // A countdown that is not cancelled stays asleep and fails this wait.
+        await waitUntil { clock.sleeperCount == 0 }
+        await waitPastDelayWithNoCountdown()
+        #expect(!presentation.isPresented)
+    }
+
+    @Test func `losing eligibility before the countdown starts never presents`() async {
         let presentation = makePresentation()
 
         presentation.update(isEligible: true)
         presentation.update(isEligible: false)
 
-        await waitPastDelay(countdowns: 0)
+        // The cancelled countdown task may start after this point; it must never fall asleep on the clock.
+        await clock.settle()
+        #expect(clock.sleeperCount == 0)
+        await waitPastDelayWithNoCountdown()
         #expect(!presentation.isPresented)
     }
 
@@ -68,8 +96,12 @@ struct PauseScreenPresentationTests {
 
         await clock.advance(by: delay / 2, expectingSleepers: 1)
         #expect(!presentation.registerInteraction())
-        // The first countdown is cancelled; only the restarted one sleeps, due half a delay from now.
+        // The first countdown is cancelled; only the restarted one sleeps, due a whole delay from now. A first
+        // countdown left running would show here as a second, earlier deadline.
+        let restartedDeadline = clock.now.advanced(by: delay)
+        await waitUntil { clock.sleeperDeadlines == [restartedDeadline] }
         await clock.advance(by: delay / 2, expectingSleepers: 1)
+        await clock.settle()
         #expect(!presentation.isPresented)
 
         await waitPastDelay(countdowns: 1)
@@ -82,17 +114,21 @@ struct PauseScreenPresentationTests {
 
         #expect(!presentation.registerInteraction())
 
-        await waitPastDelay(countdowns: 0)
+        await clock.settle()
+        #expect(clock.sleeperCount == 0, "No countdown starts while ineligible")
+        await waitPastDelayWithNoCountdown()
         #expect(!presentation.isPresented)
     }
 
     @Test func `cancelling dismisses and stops the countdown`() async {
         let presentation = makePresentation()
         presentation.update(isEligible: true)
+        await waitForCountdown()
 
         presentation.cancel()
 
-        await waitPastDelay(countdowns: 0)
+        await waitUntil { clock.sleeperCount == 0 }
+        await waitPastDelayWithNoCountdown()
         #expect(!presentation.isPresented)
     }
 }

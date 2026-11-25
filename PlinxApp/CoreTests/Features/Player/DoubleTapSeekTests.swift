@@ -136,11 +136,33 @@ struct DoubleTapSeekTests {
         let (seek, commits) = makeSeek()
         _ = seek.registerTap(in: .forward, at: at(0))
         _ = seek.registerTap(in: .forward, at: at(100))
+        await clock.waitForSleepers(1)
 
         seek.cancel()
-        await clock.advance(by: commitDelay * 3, expectingSleepers: 0)
 
+        // A commit that is not cancelled stays asleep and fails this wait.
+        await waitUntil { clock.sleeperCount == 0 }
+        await clock.advance(by: commitDelay * 3, expectingSleepers: 0)
+        await clock.settle()
         #expect(commits().isEmpty)
         #expect(seek.pending == nil)
+    }
+
+    @Test func `the seek is applied once even when tapping restarts the commit`() async {
+        let (seek, commits) = makeSeek()
+        _ = seek.registerTap(in: .forward, at: at(0))
+        _ = seek.registerTap(in: .forward, at: at(100))
+        // Half a delay passes before the next tap, so the two commits would be due at different times.
+        await clock.advance(by: commitDelay / 2, expectingSleepers: 1)
+        _ = seek.registerTap(in: .forward, at: at(200))
+
+        // The restart cancels the first commit: one sleeper, due a whole delay from now. A first commit left running
+        // would show as an earlier deadline.
+        let restartedDeadline = clock.now.advanced(by: commitDelay)
+        await waitUntil { clock.sleeperDeadlines == [restartedDeadline] }
+        await clock.advance(by: commitDelay * 3, expectingSleepers: 1)
+        await waitUntil { seek.pending == nil }
+        await clock.settle()
+        #expect(commits() == [.init(forward: true, steps: 2)])
     }
 }

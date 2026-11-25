@@ -578,10 +578,15 @@ one connection to an unreachable server.
 Timer-driven player code (`DoubleTapSeekTests`, `PauseScreenPresentationTests`)
 runs on `CoreTests/Support/TestClock.swift`, a clock that moves only when the
 test advances it. It counts no yields: `advance(by:expectingSleepers:)` first
-waits until the tasks the test started are asleep on the clock (a cancelled
-task never counts), and the test checks a woken task's effect with
-`waitUntil(_:)`, because that task finishes on its own executor. Both waits
-fail the test after 10 seconds instead of hanging.
+waits until exactly the tasks the test started are asleep on the clock (a
+cancelled task never counts, and a leaked one fails the wait), then returns
+once each task it woke has left its sleep. The test checks a woken task's
+effect with `waitUntil(_:)`, because that task finishes on its own executor.
+A test that expects nothing to happen proves it first: it waits for the
+countdown to be asleep, cancels, and waits for the clock to have no sleeper
+(or for `sleeperDeadlines` to hold only the restarted countdown), then calls
+`settle()` before its check. Every wait fails the test after 10 seconds
+instead of hanging.
 
 ### `PlinxApp/UITests/`
 
