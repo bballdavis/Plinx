@@ -874,9 +874,10 @@ Recommendation: **A**.
   owns a server but the profile is not the admin.
 - `SettingsSectionTests` (unit): order, identifiers, Downloads absent on
   tvOS, Seerr absent until enabled.
-- `LibrariesSettingsMigrationTests` (unit): Recommended-row settings move from
-  plain ids to stable keys without losing a family's choices; ambiguous ids
-  stay as stored.
+- `LibrariesSettingsMigrationTests` (unit): Recommended-row settings are
+  copied from plain ids to stable keys without losing a family's choices;
+  ambiguous ids get no copy, and the plain id stays for libraries of other
+  profiles' servers.
 - `SettingsNavigationUITests` (iPhone and iPad): the section menu lists all
   sections and switches content; the iPad sidebar selects sections; drill-downs
   stay inside a section; closing relocks the gate.

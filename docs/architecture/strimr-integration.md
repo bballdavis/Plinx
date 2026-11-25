@@ -421,10 +421,13 @@ it shows the error rather than a list of Plinx rows alone, which would drop
 the saved order of the server's rows. The row choices are
 stored in `plinx.libraryViewSettings.v1` under `LibraryIdentity.stableKey`;
 entries written under the plain library id before the settings restructure
-are still read, and `LibraryViewSettingKeys.migrateStoredKeys` moves each one
+are still read, and `LibraryViewSettingKeys.migrateStoredKeys` copies each one
 to the stable key of the one library that has that id once every enabled
-server's libraries are loaded (Home runs it next to the Home keys). An id that
-several libraries share stays as stored.
+server's libraries are loaded (Home runs it next to the Home keys). The
+plain-id entry is kept: the setting is shared by every profile on the device,
+but only the active profile's servers are loaded, so a library with the same
+id on another profile's server still reads it. An id that several loaded
+libraries share gets no copy.
 
 **See all.** On iPhone and iPad a row's title opens `PlinxHubDetailView`, the
 one "see all" page for library rows and for related rows on a title's

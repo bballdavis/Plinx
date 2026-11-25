@@ -3,8 +3,8 @@ import XCTest
 
 /// Recommended-row settings (`plinx.libraryViewSettings.v1`) were keyed by the plain library id, so two servers with
 /// a library `1` shared one setting. They are now keyed by `LibraryIdentity.stableKey`; `LibraryViewSettingKeys`
-/// moves a plain id to its library's stable key only when exactly one loaded library has that id, and reads honor
-/// both forms, so no family's choice is lost either way.
+/// copies a plain id to its library's stable key only when exactly one loaded library has that id, keeps the plain
+/// id for libraries of other profiles' servers, and reads honor both forms, so no family's choice is lost.
 @MainActor
 final class LibrariesSettingsMigrationTests: XCTestCase {
     private let serverA = ServerIdentity(provider: .plex, id: "server-a")
@@ -17,7 +17,7 @@ final class LibrariesSettingsMigrationTests: XCTestCase {
         recommendSectionOrder: ["unwatched", "newest"]
     )
 
-    func test_uniquePlainIdMovesToTheStableKeyWithItsChoices() {
+    func test_uniquePlainIdIsCopiedToTheStableKeyWithItsChoices() {
         let movies = library("1", on: serverA)
         let shows = library("abc", on: jellyfin)
 
@@ -26,7 +26,32 @@ final class LibrariesSettingsMigrationTests: XCTestCase {
             libraries: [movies, shows]
         )
 
-        XCTAssertEqual(migrated, ["plex:server-a:1": hideNewest, "jellyfin:server-j:abc": unwatchedFirst])
+        XCTAssertEqual(migrated, [
+            "1": hideNewest,
+            "abc": unwatchedFirst,
+            "plex:server-a:1": hideNewest,
+            "jellyfin:server-j:abc": unwatchedFirst,
+        ])
+    }
+
+    /// Profile A sees server A and profile B sees server B, and both servers have a library `1`. The setting is shared
+    /// by the device, but each migration sees only the active profile's libraries: migrating as B must leave A's
+    /// library its choice.
+    func test_migratingAsOneProfileKeepsTheChoiceForAnotherProfilesLibrary() {
+        let profileALibrary = library("1", on: serverA)
+        let profileBLibrary = library("1", on: serverB)
+
+        let afterB = LibraryViewSettingKeys.migrated(["1": hideNewest], libraries: [profileBLibrary])
+        XCTAssertEqual(LibraryViewSettingKeys.entry(for: profileBLibrary, in: afterB), hideNewest)
+        XCTAssertEqual(
+            LibraryViewSettingKeys.entry(for: profileALibrary, in: afterB),
+            hideNewest,
+            "Profile A's library still reads the plain id"
+        )
+
+        let afterA = LibraryViewSettingKeys.migrated(afterB, libraries: [profileALibrary])
+        XCTAssertEqual(afterA["plex:server-a:1"], hideNewest)
+        XCTAssertEqual(afterA["plex:server-b:1"], hideNewest)
     }
 
     func test_ambiguousPlainIdStaysAsStored() {
@@ -57,7 +82,8 @@ final class LibrariesSettingsMigrationTests: XCTestCase {
 
         let migrated = LibraryViewSettingKeys.migrated(stored, libraries: [movies])
 
-        XCTAssertEqual(migrated, ["plex:server-a:1": unwatchedFirst, "plex:server-gone:4": hideNewest])
+        XCTAssertEqual(migrated, stored, "The stable entry is not overwritten and the plain id is kept")
+        XCTAssertEqual(LibraryViewSettingKeys.entry(for: movies, in: migrated), unwatchedFirst)
         XCTAssertEqual(LibraryViewSettingKeys.migrated(migrated, libraries: [movies]), migrated)
     }
 

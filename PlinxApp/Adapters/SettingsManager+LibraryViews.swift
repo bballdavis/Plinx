@@ -9,10 +9,13 @@ import SwiftUI
 // (`<provider>:<serverID>:<libraryID>`), so two servers with a library id `1`
 // never share a setting. Builds before the settings restructure keyed entries
 // by the plain library id. Reads honor both forms (stable key first), and
-// `LibraryViewSettingKeys.migrateStoredKeys` rewrites a plain id to the stable
-// key of the one library that has it once every enabled server's libraries are
-// loaded, the way `HomeLibrarySettingKeys` does for Home. An id that several
-// libraries share, or none, stays as stored, so no family's choice is lost.
+// `LibraryViewSettingKeys.migrateStoredKeys` copies a plain-id entry to the
+// stable key of the one library that has it once every enabled server's
+// libraries are loaded. The plain-id entry is kept: the setting is shared by
+// every profile on the device, but only the active profile's servers are
+// loaded, so another profile's library with the same id may still read it.
+// An id that several loaded libraries share, or none, gets no copy. No
+// family's choice is lost.
 // ─────────────────────────────────────────────────────────────────────────────
 
 struct PlinxLibraryViewSettings: Codable, Equatable {
@@ -37,10 +40,12 @@ enum LibraryViewSettingKeys {
         stored[key(for: library)] ?? stored[library.id]
     }
 
-    /// Moves each entry stored under a plain library id to the stable key of the
-    /// one library in `libraries` with that id. An id that several libraries
-    /// share, or none, stays as stored. An entry already under the stable key
-    /// wins over the plain-id one, which is then dropped.
+    /// Copies each entry stored under a plain library id to the stable key of
+    /// the one library in `libraries` with that id, unless that key already has
+    /// an entry. The plain-id entry stays: `libraries` holds only the active
+    /// profile's servers, and a library with the same id on another profile's
+    /// server still falls back to it. An id that several libraries share, or
+    /// none, gets no copy.
     static func migrated(
         _ stored: [String: PlinxLibraryViewSettings],
         libraries: [Library]
@@ -53,12 +58,11 @@ enum LibraryViewSettingKeys {
             if result[stableKey] == nil {
                 result[stableKey] = settings
             }
-            result[storedKey] = nil
         }
         return result
     }
 
-    /// Rewrites the plain ids once every enabled server's libraries are known:
+    /// Copies the plain ids once every enabled server's libraries are known:
     /// an id is only unambiguous when no server is missing from the comparison.
     /// Writes only when something changes.
     @MainActor
