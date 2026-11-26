@@ -73,7 +73,8 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
   - **Apple TV.** The tvOS 27.2 simulator runtime is installed now, and the
     whole `Plinx-tvOS` scheme passes on an Apple TV 4K simulator, twice in a
     row: 75 tests (42 unit, 33 UI), 6 skipped (the live parity tests, and
-    `AppleTVRemoteWalkUITests`, which runs only with a script), with
+    `AppleTVRemoteWalkUITests`, which runs only with a script; its Remote
+    driver, added since, skips the same way), with
     `AppleTVInteractionUITests` and `ManageTVUITests` among them. The first
     run failed eight, all on app bugs, now fixed: a screen identifier on a
     plain stack (the Settings split, the profile picker and its PIN stage,
@@ -83,7 +84,36 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
     side; it now steps to the action by frame. Still open on Apple TV:
     - the hands-on Remote pass in the checklist below, for what no test
       drives (Discover, the player's menus and panels, title and library
-      pages);
+      pages). A simulator pass with the Remote driver
+      ([Apple TV Remote driver](../development/ui-testing.md#apple-tv-remote-driver))
+      on the sample library, the Seerr fixture and the Manage fixture walked
+      Home, Library, a title page, Search, Discover, the player's panels,
+      Settings, Manage and the profile picker, and found:
+      - in the player, holding Select (on a sync or zoom step button, or on
+        Play) opens the quick actions of the card the player came from, over
+        the player; Menu then hides the chrome and leaves the sheet up. One
+        Select on a sync step left the value at 0 ms (check on an Apple TV);
+      - the title page's Play, Mark as Watched and Favorite show no focus,
+        as `plinxTVFocusButton` below;
+      - Library > Collections: the only collection card cannot be reached
+        from the chips, so no collection page was reached;
+      - Discover: with Youtarr alone, My asks never takes focus; with Seerr,
+        My asks and See all draw their title over the shell's Discover title,
+        and Menu on an empty My asks, with focus in the header, leaves the
+        app. A Youtarr channel opens on the system keyboard, drawn over the
+        shell header, and Video Details' Close shows the white focus plate;
+      - Settings: Menu in the sidebar closes Settings with nothing focused
+        until the next press; Set Parental PIN accepts any current PIN at its
+        first step and, when Save then fails, clears the field with no error;
+        Menu on Empty Trash's PIN pad sends focus to the sidebar, where
+        Delete's returns to its row; Manage's Delete dialog focuses Delete
+        first; the sample library's disabled account rows look enabled;
+      - the parental gate's red wrong-PIN message is hard to read on the
+        green gate, and scrolled Search results pass under the shell title.
+      Not reached: the library Type and Sort chips (the sample library has
+      none), a collection or playlist page, the queue, chapters and Up Next
+      (the sample library has no play queue, so an episode's end closes the
+      player), and the connection recovery card (no Apple TV route);
     - the focus surface of `plinxTVFocusButton` does not show: it reads
       `isFocused` outside the button, so a focused control looks like the
       others. The captures show it for the profile cards and the profile

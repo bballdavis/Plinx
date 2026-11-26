@@ -869,7 +869,11 @@ xcodebuild -project PlinxApp/Plinx.xcodeproj -scheme Plinx-tvOS \
 ```
 
 The walk is skipped when no script is supplied, so normal test runs are
-unaffected.
+unaffected. To steer a walk by what each screen shows, run the same class's
+`test_remoteDriver`, which takes Remote presses and screenshot requests from
+the host while it runs; see
+[Apple TV Remote driver](ui-testing.md#apple-tv-remote-driver). It is skipped
+the same way.
 
 ## Expanding iPhone display checks
 

@@ -358,6 +358,43 @@ them for one aligned outer ring, readable white content, no shell overlap, and
 reclaimed header space. With Reduce Motion enabled, focused media must retain
 its ring/fill cue while its scale remains 1.0.
 
+### Apple TV Remote driver
+
+`AppleTVRemoteWalkUITests/test_remoteDriver` drives the Apple TV app with the
+Siri Remote while it runs, so a walk can follow what each screen shows. It is
+a developer tool, skipped unless `TEST_RUNNER_PLINX_REMOTE_DRIVER_DIR` names a
+directory on the Mac that runs the simulator. Start it in the background:
+
+```bash
+mkdir -p /tmp/plinx-driver
+TEST_RUNNER_PLINX_REMOTE_DRIVER_DIR=/tmp/plinx-driver \
+xcodebuild test -project PlinxApp/Plinx.xcodeproj -scheme Plinx-tvOS \
+  -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' \
+  -only-testing:Plinx-tvOS-UITests/AppleTVRemoteWalkUITests/test_remoteDriver
+```
+
+Send a batch of commands, one per line, by writing a temporary file and
+renaming it to `command` in that directory. The driver runs the batch and
+writes `response`, which ends with the focused element; read and delete it
+before the next batch. The commands:
+
+- `launch [KEY=VALUE ...] [-argument value ...]` relaunches the app with
+  `--ui-testing --disable-animations` and those environment values and
+  arguments, for example `launch PLINX_UI_TEST_MODE=demo` (the sample library,
+  parent PIN 2468), `PLINX_UI_TEST_MANAGE=admin`, the Seerr fixture flags, or
+  `PLINX_UI_TEST_SCREEN=<route>`;
+- `press up|down|left|right|select|menu|playPause|home [count]`,
+  `hold [seconds]` (a long Select) and `wait <seconds>`;
+- `shot <relative/name>` saves a screenshot to `shots/<relative/name>.png`;
+- `tree [name]` saves the accessibility hierarchy to `<name>.txt`;
+- `find <identifier>` and `focus` describe an element and the focused one;
+- `quit` ends the test, as do 30 idle minutes
+  (`TEST_RUNNER_PLINX_REMOTE_DRIVER_IDLE` in seconds).
+
+Only Remote presses reach the app. Something a walk changes, such as the Seerr
+preview switch in Settings > Requests, stays changed on that simulator until a
+walk changes it back.
+
 The release-candidate visual checklist targets tvOS 4K, iPhone portrait, and
 iPad landscape for authentication, loading, home chrome, browse/detail,
 Settings, player, empty, and error states. Also verify Reduce Motion, Increase
