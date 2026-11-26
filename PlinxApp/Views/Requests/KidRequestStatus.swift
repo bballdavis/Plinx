@@ -130,6 +130,14 @@ enum KidRequestStatus: String, CaseIterable, Hashable, Sendable {
 // MARK: - Youtarr cards
 
 extension YoutarrVideoActionState {
+    /// The shared status Video Details shows for a requested video, as My asks groups it. `nil` when Youtarr did not
+    /// say (a duplicate answer without its request) or the request no longer counts for the child: Details then says
+    /// Asked, like the card, rather than guess Waiting for a grown-up.
+    var requestedKidStatus: KidRequestStatus? {
+        guard case let .requested(status) = self else { return nil }
+        return status.flatMap(KidRequestStatus.youtarr)
+    }
+
     /// The state line of a Youtarr video card: **Ask** while it can be asked for, the shared status once it was, and
     /// **Video** for a video already downloaded or one this key can't ask for.
     var cardStatus: PlinxCardStatus {

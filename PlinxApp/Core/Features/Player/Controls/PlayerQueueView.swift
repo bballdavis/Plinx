@@ -259,15 +259,32 @@ struct PlayerQueueItemView: View {
         .mediaArtworkStyle(.standard)
         .overlay(alignment: .topLeading) {
             if isCurrent {
-                // A card badge in the selection accent, like the one prominent request status.
-                Text("player.queue.current")
-                    .font(.badge)
-                    .foregroundStyle(.selectionAccent)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    .background(.badgeBackground, in: Capsule(style: .continuous))
+                PlayerQueueCurrentBadge()
                     .padding(PlinxCardMetrics.badgeInset)
             }
         }
+    }
+}
+
+/// The queue's Now Playing mark on the current item's artwork: a card badge. Its label is `textPrimary`, which reads on
+/// the `badgeBackground` pill over any artwork; the accent shows as a dot beside it, so the badge stays legible over
+/// bright thumbnails and with any accent a parent picks.
+struct PlayerQueueCurrentBadge: View {
+    static let labelColor: Color = .textPrimary
+    static let markColor: Color = .selectionAccent
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(Self.markColor)
+                .frame(width: 6, height: 6)
+                .accessibilityHidden(true)
+            Text("player.queue.current")
+        }
+        .font(.badge)
+        .foregroundStyle(Self.labelColor)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 4)
+        .background(.badgeBackground, in: Capsule(style: .continuous))
     }
 }

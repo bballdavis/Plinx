@@ -63,11 +63,12 @@ struct PlinxConnectionRecoveryView: View {
         VStack(spacing: 12) {
             icon
                 .font(.title2)
+            // System text styles: no type role has their Apple TV size (38 and 29 points).
             Text("offline.recovery.title", tableName: "Plinx")
-                .font(.rowTitle)
+                .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             message
-                .font(.facts)
+                .font(.subheadline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             retryButton
@@ -90,7 +91,7 @@ struct PlinxConnectionRecoveryView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("offline.recovery.title", tableName: "Plinx")
-                    .font(.facts.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
                 message
                     .font(.footnote)
                     .foregroundStyle(.textSecondary)

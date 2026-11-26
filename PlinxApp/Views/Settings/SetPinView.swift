@@ -48,8 +48,9 @@ struct SetPinView: View {
             // MARK: Set new PIN
             Section {
                 VStack(alignment: .leading, spacing: 10) {
+                    // System text styles: no type role has their Apple TV size, and settings keep their values.
                     Text(stepTitle)
-                        .font(.facts)
+                        .font(.subheadline)
                         .foregroundStyle(.textSecondary)
 
                     HStack {
@@ -90,7 +91,7 @@ struct SetPinView: View {
 
                     if entryError {
                         Text(errorMessage)
-                            .font(.cardMetadata)
+                            .font(.caption)
                             .foregroundStyle(.destructive)
                     }
 

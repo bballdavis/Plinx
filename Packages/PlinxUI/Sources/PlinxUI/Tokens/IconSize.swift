@@ -24,8 +24,8 @@ public enum IconSize {
     /// The glyph above a short prompt, such as Search's.
     public static let prompt: CGFloat = 48
 
-    /// A glyph drawn over artwork, such as the play glyph on a downloaded poster.
-    public static let overArtwork: CGFloat = 40
+    /// A list row's trailing action glyph, such as the play glyph at the end of a Downloads list row.
+    public static let rowAction: CGFloat = 40
 
     /// A glyph standing in for missing details, such as File Information's. Missing artwork takes the card's
     /// `PlinxCardArtworkPlaceholder`, which sizes its glyph from the artwork.

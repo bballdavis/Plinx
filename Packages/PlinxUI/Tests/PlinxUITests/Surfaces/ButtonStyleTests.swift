@@ -23,6 +23,12 @@ struct ButtonStyleTests {
         #expect(style.minHeight == 64)
     }
 
+    @Test func plinkPressSqueezesOnlyWithoutReduceMotion() {
+        #expect(PlinkButtonStyle.scale(isPressed: true, reduceMotion: false) == 0.92)
+        #expect(PlinkButtonStyle.scale(isPressed: true, reduceMotion: true) == 1)
+        #expect(PlinkButtonStyle.scale(isPressed: false, reduceMotion: false) == 1)
+    }
+
     @Test func chipAndTileRolesCarryTheirState() {
         #expect(PlinxButtonStyle.Role.chip(isSelected: true) != .chip(isSelected: false))
         #expect(PlinxButtonStyle.Role.tile(isProminent: true) != .tile(isProminent: false))

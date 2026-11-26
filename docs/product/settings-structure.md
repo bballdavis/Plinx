@@ -1005,6 +1005,24 @@ Status:
   the destructive `PlinxButtonStyle`, as the
   [design-system consolidation](design-system-consolidation.md) asks. Find a
   Title results stay rows, as this page asks, not `MediaItemCard`s.
+- **Design-system tokens (2026-11-25).** Settings took the PlinxUI tokens and
+  components with no layout change (consolidation step 8, area 5). Most swaps
+  kept their value; these changed one, and are accepted rather than kept as
+  local literals:
+  - Apple TV settings rows fill with `surfaceSubtle` (8% white, was 7%), and
+    an off toggle's glyph is `textTertiary` (55%, was 58%).
+  - The Manage title page's header poster has `Radius.badge` corners (6, was
+    8), like the small posters in Manage's rows.
+  - Set PIN's Next and Save are `PlinxButtonStyle(.primary)` on iPhone and iPad
+    (a component swap): 64 points tall instead of the bordered button's
+    height, which moves the footer about 15 points down.
+  - Playback and audio > Advanced playback > Audio offset shares the player's
+    sync bar stepper. Its step buttons are `surfaceRaised` plates (14% white,
+    was 12%) with `Radius.compact` corners (12, was 10); while held they take
+    the accent tint and outline instead of 28% white.
+
+  Set PIN's step title and error keep their system text styles, since the
+  type roles are smaller on Apple TV.
 
 1. **Section model and shells.** `SettingsSection`; `PlinxSettingsView`
    becomes the gated shell with the iPhone section menu and the iPad sidebar;
@@ -1026,9 +1044,9 @@ Status:
 
 ## Open risks
 
-- **No test has run on this branch.** The machine that built it has no
-  simulator runtime (fork plan, What remains). The settings UI tests above are
-  being rewritten on top of an unverified baseline.
+- **Apple TV has not run.** The unit suite and the iPhone and iPad settings
+  UI tests pass, but there is no tvOS runtime here, so the Apple TV split and
+  `ManageTVUITests` are compiled only (fork plan, What remains).
 - **Restoring the tvOS split can regress focus.** Upstream's split relies on
   focus gates, debounced previews and focus-candidate preferences; Plinx adds a
   persistent shell header above it. Budget time for the Remote tests.

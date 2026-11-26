@@ -34,6 +34,8 @@ limited to videos that are not already downloaded and do not already have an
 active request. Sending a request removes that video from Discover after
 Youtarr confirms the result; an open Video Details then shows the request's
 status (Waiting for a grown-up until a parent approves it), the same as My asks.
+If the video had already been asked for and Youtarr doesn't say where that
+request is, it shows **Asked**.
 
 Video artwork is loaded through the configured Youtarr service. Plinx does not
 contact a public thumbnail host directly or expose thumbnail links in the

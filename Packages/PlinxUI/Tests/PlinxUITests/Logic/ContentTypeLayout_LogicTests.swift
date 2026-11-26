@@ -194,6 +194,12 @@ struct ProgressBarLogicTests {
         #expect(PlinxCardProgress(value: -1).clampedValue == 0)
         #expect(PlinxCardProgress(value: 0.25).clampedValue == 0.25)
     }
+
+    @Test func progressSaysWhatItMeasures() {
+        #expect(PlinxCardProgress(value: 0.5).measure == .watched)
+        #expect(PlinxCardProgress.Measure.watched.labelKey == "plinx.card.progress")
+        #expect(PlinxCardProgress.Measure.downloading.labelKey == "plinx.card.badge.downloading")
+    }
 }
 
 // MARK: - Labels

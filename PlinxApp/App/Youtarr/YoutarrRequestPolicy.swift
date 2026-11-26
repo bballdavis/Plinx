@@ -74,13 +74,17 @@ enum YoutarrVideoActionState: Equatable {
         }
     }
 
-    /// The state Youtarr's answer to a video request leaves the video in. A new or duplicate request is requested,
-    /// pending unless the answer says more, so Video Details, the card's state line and My asks agree; an answer Plinx
-    /// does not know is a failure the child can retry, never a success.
+    /// The state Youtarr's answer to a video request leaves the video in, so Video Details, the card's state line and
+    /// My asks agree. A new request is pending unless the answer says more. A duplicate points at an earlier request
+    /// that may already be approved or downloading, and Youtarr may send it without the request (`request: null`), so
+    /// without one its state is unknown: requested, shown as Asked, never guessed as pending. An answer Plinx does not
+    /// know is a failure the child can retry, never a success.
     init(requestResponse response: YoutarrVideoRequestResponse) {
         switch response.outcome {
-        case .created, .duplicate:
+        case .created:
             self.init(requestStatus: response.request?.status ?? .pending)
+        case .duplicate:
+            self.init(requestStatus: response.request?.status)
         case .alreadyDownloaded:
             self = .downloaded
         case .unknown:

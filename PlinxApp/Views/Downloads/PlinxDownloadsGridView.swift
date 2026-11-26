@@ -441,7 +441,7 @@ struct PlinxDownloadsGridView: View {
 
                     if item.isPlayable {
                         Image(systemName: "play.circle.fill")
-                            .font(.system(size: IconSize.overArtwork, weight: .semibold))
+                            .font(.system(size: IconSize.rowAction, weight: .semibold))
                             .foregroundStyle(Color.accentColor)
                     }
                 }
@@ -557,7 +557,8 @@ struct PlinxDownloadsGridView: View {
         PlinxChromeButton(systemImage: systemImage, action: action)
     }
 
-    /// The shared card's artwork (`DownloadPosterCardModel`), with the accent outline of a running download.
+    /// The shared card's artwork (`DownloadPosterCardModel`), with the transfer's capsule and the accent outline of a
+    /// running download.
     private func posterArtwork(
         for item: DownloadItem,
         poster: PlatformImage?,
@@ -569,10 +570,17 @@ struct PlinxDownloadsGridView: View {
             artworkHeight: posterSize.height,
             title: item.metadata.title,
             showsLabels: false,
-            badge: DownloadPosterCardModel.badge(for: item),
-            progress: DownloadPosterCardModel.progress(for: item)
+            badge: DownloadPosterCardModel.badge(for: item)
         ) {
             posterImageView(poster, kind: item.metadata.type)
+        }
+        .overlay(alignment: .bottom) {
+            // The card's capsule in its place, labeled as a download (the card's own slot is watch progress).
+            if let progress = DownloadPosterCardModel.transferProgress(for: item) {
+                progress
+                    .padding(.horizontal, PlinxCardMetrics.progressInset)
+                    .padding(.bottom, PlinxCardMetrics.progressInset)
+            }
         }
         .overlay {
             if item.status.isActive {

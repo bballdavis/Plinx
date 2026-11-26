@@ -45,6 +45,12 @@ public extension Font {
         .system(size: 44, weight: .black)
     }
 
+    /// Glyph above a touch-remote tile's own label, such as the tabletop Unlock tile's lock: larger and lighter than a
+    /// transport glyph, since the label beside it carries the weight.
+    static var tileGlyphLabeled: Font {
+        .system(size: 34, weight: .semibold)
+    }
+
     /// Title of a full-width list row, such as a library item or a folder in list mode.
     static var rowTitle: Font {
         #if os(tvOS)

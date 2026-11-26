@@ -3,8 +3,9 @@
 // (docs/product/branding.md, "Design tokens"). A failing test here means a
 // value changed: update branding in the same change, or put the value back.
 //
-// Font roles are SwiftUI-opaque and are checked by the screenshot baselines,
-// not here.
+// Fonts compare equal only when built the same way, so the fixed-size glyph
+// roles of the touch remote are pinned here; the other font roles are checked
+// by the screenshot baselines.
 // ─────────────────────────────────────────────────────────────────────────────
 
 #if canImport(Testing)
@@ -120,7 +121,7 @@ struct IconSizeTokenTests {
     @Test func glyphSizesMatchBranding() {
         #expect(IconSize.notice == 56)
         #expect(IconSize.prompt == 48)
-        #expect(IconSize.overArtwork == 40)
+        #expect(IconSize.rowAction == 40)
         #expect(IconSize.placeholder == 36)
         #expect(IconSize.control == 24)
         #expect(IconSize.fact == 12)
@@ -133,6 +134,14 @@ struct IconSizeTokenTests {
             #expect(IconSize.tile == 24)
             #expect(IconSize.badge == 13)
         #endif
+    }
+}
+
+struct TypeRoleTokenTests {
+    @Test func touchRemoteGlyphsKeepTheirSizes() {
+        #expect(Font.tileGlyph == .system(size: 30, weight: .bold))
+        #expect(Font.tileGlyphProminent == .system(size: 44, weight: .black))
+        #expect(Font.tileGlyphLabeled == .system(size: 34, weight: .semibold))
     }
 }
 

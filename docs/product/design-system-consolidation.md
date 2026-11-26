@@ -8,9 +8,10 @@ step 4 (`plinxGlass` roles, `plinxCardFocus`, the focus surface in PlinxUI)
 and step 5 (one `PlinxButtonStyle`), step 6 (one `PlinxMediaCard` through
 `MediaItemCard`), step 7 (one `PlinxStateView`), step 8 (every area, closed by
 a final sweep on 2026-11-25; see the notes under step 8, including what was
-left on purpose) and step 9 have landed. The Apple TV side of step 8 is
-compiled, not run, and waits for the owner's Apple TV Remote pass in the
-[fork plan](../maintenance/strimr-hard-fork-plan.md). The code wins over this
+left on purpose) and step 9 have landed, and the review of step 8 is
+addressed (the area 4 and area 5 notes say what it changed). The Apple TV side
+of step 8 is compiled, not run, and waits for the owner's Apple TV Remote pass
+in the [fork plan](../maintenance/strimr-hard-fork-plan.md). The code wins over this
 page. Each step updated [branding](branding.md) in the same change, and
 branding stays the canonical description of the Plinx look.
 
@@ -788,7 +789,8 @@ so steps 1 to 3 need a machine with simulator runtimes.
   Upstream's card context menu (`MediaCardContextMenu`), which no Plinx
   screen ever enabled, is deleted with `MediaCard`; long press opens Plinx
   quick actions wherever a screen offers them. The downloads poster and the
-  Youtarr cards are not yet on the card.
+  Youtarr cards were not yet on the card then; the Youtarr cards moved with
+  the Seerr kid flow and the downloads poster in step 8, area 5.
 - **Tests:**
   - Rewrite the PlinxUI snapshot suites (`MovieCard_`, `TVCard_`, `ClipCard_`,
     `ContinueWatching_`, `SectionRow_`) for the new API. Add
@@ -824,8 +826,11 @@ so steps 1 to 3 need a machine with simulator runtimes.
   Live TV keep their system empty states until their own designs
   ([decision 9](#9-unreachable-seerr-and-live-tv-screens)), as do the Debug
   test harnesses and the Match sheet's success confirmation, which is not one
-  of the four states. No screen offers Go to Downloads yet: offline, the app
-  already switches to Downloads. The Youtarr screens keep their copy and
+  of the four states. No screen offers Go to Downloads: offline, the app
+  already switches to Downloads. The unused kid offline state
+  (`OfflineUnavailableView` and `unavailableWhenOffline()`, which no screen
+  applied) was deleted after step 8; `PlinxStateView` keeps the action for a
+  screen that needs it later. The Youtarr screens keep their copy and
   identifiers through the view's title, message and identifier options, and
   their empty states lose the refresh button (retry is for errors only).
 - **Tests:** PlinxUI snapshots for each kind (and no animation under Reduce
@@ -876,13 +881,21 @@ PlinxUI ([branding](branding.md#player-overlays-and-panels)). PlinxUI gained
 `PlinxVideoScrim` (the controls, info-panel and pause-screen gradients, with
 their old values), `plinxRowSurface` and `PlinxFocusSurfaceStyle.tvButton`
 (the focus `PlinxButtonStyle` already drew on Apple TV) and the
-`tileGlyph` and `tileGlyphProminent` type roles of the touch remote.
+`tileGlyph`, `tileGlyphProminent` and `tileGlyphLabeled` type roles of the
+touch remote (the last keeps the Unlock tile's lock at its 34 semibold).
 `PlayerPromptCard` was already on `PlinxButtonStyle` (step 5); the sync and
 zoom bars' Done and reset, which still showed the native Apple TV plate, now
 are too, and their repeat buttons and the Apple TV Settings and subtitle
-appearance rows lost their white focus plate for the Plinx row and focus
-surface the track panel had. The info panel's close and restart are chips, the
-queue's Now Playing and the current chapter's mark use the badge tokens, and
+appearance rows lost their white focus plate for one Plinx row and focus
+surface (`plinxRowSurface` with the `.tvSettings` focus). The audio and
+subtitle panel, which already had a Plinx row, moved to it as well and
+changed with it: 18-point corners (was 20), an opaque plate (was 92%), an 18%
+hairline (was 10%), and a selection ring of 0.72, glow of 10 and focus fill
+of 0.14 (was 0.62, 16 and 0.10). The info panel's close and restart are chips, the
+queue's Now Playing and the current chapter's mark use the badge tokens (Now
+Playing's label is `textPrimary` after an accent dot, so it reads on bright
+artwork with any accent), the iPhone and iPad step buttons take the accent
+tint and outline while held (their only press cue), and
 chapter thumbnails show the card placeholder rather than a spinner. Deleted
 with no caller: the queue's drawer layout (with `PlayerQueueView`'s bordered
 button), upstream's round `PlayerControlButtonStyle` (iOS had no caller and
@@ -901,22 +914,30 @@ they are in the owner's Apple TV Remote pass in the fork plan.
 
 **Area 5, downloads and offline, landed (2026-11-25):** the Downloads poster
 is the shared card's artwork (radius, hairline, the downloaded badge and the
-progress capsule for a running transfer, through `DownloadPosterCardModel`),
-as step 6 planned, inside the Downloads layout. Its empty state is
-`PlinxStateView`, its header uses `sectionTitle` and `PlinxPageHeaderMetrics`,
-and its layout and Edit buttons gained spoken labels. The kid offline state
-(`OfflineUnavailableView`) offers Go to Downloads through a
-`GoToDownloadsAction` that the tab shell sets in the environment only while
-the Downloads tab shows; `GoToDownloadsActionTests` covers when it shows. The
-connection recovery card and banner draw on `plinxGlass(.panel)` and their
+card's progress capsule for a running transfer, through
+`DownloadPosterCardModel`), as step 6 planned, inside the Downloads layout.
+Its empty state is `PlinxStateView`, its header uses `sectionTitle` and
+`PlinxPageHeaderMetrics`, and its layout and Edit buttons gained spoken
+labels. The connection recovery card and banner draw on `plinxGlass(.panel)` and their
 Try Again is `PlinxButtonStyle(.primary)` (it was the system bordered style on
 iPhone and iPad and a hand-drawn focus button on Apple TV). Status colors use
 the new `success` token and `warning` and `destructive`; the new
 `strokeHairline` token names the card hairline. Left as they are: Downloads'
 layout metrics, glyph sizes, and the system `ProgressView`s, which the app's
-root `PlinxProgressViewStyle` already draws as the Plinx beacon. No screen
-applies `unavailableWhenOffline()` today, so the offline state with its new
-action shows only where a screen opts in.
+root `PlinxProgressViewStyle` already draws as the Plinx beacon.
+
+A review then corrected the area. The poster draws the transfer's capsule
+itself, measured as a download (`PlinxCardProgress.Measure.downloading`), so
+VoiceOver says "Downloading" rather than the card's "Watched so far", and a
+transfer with no fraction yet shows an empty track, as its bar did before.
+`PlinkButtonStyle`, the press of every card and of Downloads' cells and rows,
+now drops its squeeze under Reduce Motion. A Go to Downloads action this area
+added for the kid offline state was deleted, together with that state
+(`OfflineUnavailableView`, `unavailableWhenOffline()`), because no screen ever
+drew it: offline with downloads, the shell already shows the offline
+Downloads root. The recovery card's title and message keep their system text
+styles (headline and subheadline), since `rowTitle` and `facts` are smaller on
+Apple TV.
 
 **Area 5, the rest, landed (2026-11-25):** toasts, Apple TV task modals,
 the Apple TV library filters, the Manage sheets, the profile switcher and
@@ -931,7 +952,15 @@ Jellyfin headlines use `heroTitle` (the same 56 bold). The Apple TV profile
 switcher and settings chrome took only tokens of the same value (radii,
 `surfaceSolid`, `destructive`, the button label fonts), apart from the
 settings row fill (7% to `surfaceSubtle`'s 8%) and the off toggle glyph (58%
-to `textTertiary`'s 55%). Task-modal reading cards on Apple TV now focus with
+to `textTertiary`'s 55%). Settings also changed value in three more places,
+which [settings structure](settings-structure.md#implementation-order) records
+as accepted: the Manage title header poster's radius (8 to `Radius.badge`'s
+6), Set PIN's primary button height, and the Audio offset stepper it shares
+with the player's sync bar. Set PIN's step title and error, the connection
+recovery card and server choice's No servers heading keep their system text
+styles, which no type role matches on Apple TV
+(`BrandingAssetsTests.test_settingsAndOnboardingKeepTheirAppleTVTextSizes`).
+Task-modal reading cards on Apple TV now focus with
 `.tvSettings` instead of a white outline. Left as they are, with the reason:
 text in system List and Form rows keeps `.secondary` and `.tertiary`, which
 follow a focused Apple TV row; row buttons inside lists keep `.plain` or
@@ -945,7 +974,7 @@ only.
 **Icon sizes landed (2026-11-25):** a lone glyph's point size is now an
 `IconSize` token in `PlinxUI/Tokens`, with every value unchanged:
 `PlinxStateView`'s glyph (`state`), Search's prompts (`prompt`), the blocked
-title page (`notice`), the downloaded poster's play glyph (`overArtwork`), the
+title page (`notice`), the Downloads list row's play glyph (`rowAction`), the
 library tile placeholder and File Information's empty glyph (`placeholder`),
 the folder tile (`tile`), the Apple TV title page's Back
 (`control`), the touch lock's and the Apple TV profile's badges (`badge`) and
@@ -972,7 +1001,10 @@ what was left in kid screens:
   button (`TvPillButtonStyle`): Back and Read more are
   `PlinxButtonStyle(.secondary)`, the library filters are `.chip`, and the
   season pills use `plinxChip`, so each focuses with the shared Plinx focus
-  surface. Their focus bindings and move commands did not change.
+  surface. Their focus bindings and move commands did not change. The Type
+  and Sort toggles are never a selected chip (a selected chip's checkmark is a
+  choice in effect); an open panel turns their chevron up. The chips are about
+  50 points tall where the pills were 58.
 - Text on the Apple TV title page, the Apple TV hero, the library tiles, the
   quick-action menu, the tab picker and the header rows takes the text
   tokens; the title page's badges take `surfaceRaised` and `strokeSubtle`,
@@ -1100,6 +1132,20 @@ Add these:
   `glassSurface(`, `cardFocusStyle(`, `Color("Background")`, `LiquidGlassButton(`
   outside PlinxUI, and `ContentUnavailableView` in kid-facing folders. Turn on
   each pattern in the step that removes it.
+
+Added after step 8's review:
+
+- `test_settingsAndOnboardingKeepTheirAppleTVTextSizes`: Set PIN, the
+  connection recovery card and server choice don't use a type role that is
+  smaller than their system text style on Apple TV.
+- `test_queueNowPlayingBadgeReadsOverBrightArtwork`: the queue's Now Playing
+  label reads at 4.5:1 or better on its pill over white artwork.
+- `test_heldOffsetStepButtonStandsOutWithEveryAccent`: a held step button of
+  the sync bar and Settings > Audio offset changes clearly from rest, with an
+  outline, for every accent a parent can pick.
+- `test_fixedGlyphsKeepTheirSizes`: the tabletop Unlock glyph keeps 34
+  semibold, and a profile card's badge glyphs are fixed `IconSize.badge`
+  glyphs, not Dynamic Type.
 
 ### BrandingUITests
 

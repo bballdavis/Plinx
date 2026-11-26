@@ -58,6 +58,17 @@ final class YoutarrContractFixtureTests: XCTestCase {
         )
     }
 
+    /// Each contract answer leaves the video in the state its body supports: the created sample says processing,
+    /// and the duplicate sample sends no request, so its state stays unknown rather than pending.
+    func test_contractRequestAnswersMapToTheirVideoStates() throws {
+        let contract = try JSONDecoder().decode(Contract.self, from: fixtureData())
+
+        XCTAssertEqual(
+            contract.videoRequestResponses.map(YoutarrVideoActionState.init(requestResponse:)),
+            [.requested(.processing), .requested(nil), .downloaded]
+        )
+    }
+
     func test_representativeCatalogMatchesSanitizedLiveShapeProfile() throws {
         let contract = try JSONDecoder().decode(Contract.self, from: fixtureData())
         let profile = contract.representativeProfile

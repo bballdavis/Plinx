@@ -160,8 +160,9 @@ struct SelectServerView: View {
                 .font(.system(size: isTV ? 64 : 40, weight: .semibold))
                 .foregroundStyle(Color.accentColor)
                 .padding(.bottom, 4)
+            // A system text style: no type role has its Apple TV size (48 bold), and onboarding keeps its layout.
             Text("serverSelection.empty.title")
-                .font(.sectionTitle)
+                .font(.title3.bold())
                 .foregroundStyle(.textPrimary)
             Text("serverSelection.empty.description")
                 .foregroundStyle(Color.textSupporting)

@@ -441,6 +441,65 @@ final class BrandingAssetsTests: XCTestCase {
         XCTAssertGreaterThan(scanned, 100, "The scan should see the app sources")
     }
 
+    /// Settings and onboarding keep the values they use (design-system consolidation, "Rules This Design Keeps").
+    /// These screens set system text styles that no type role matches on Apple TV: a role there keeps the iPhone and
+    /// iPad size but shrinks the text on Apple TV only, where no capture can show it.
+    func test_settingsAndOnboardingKeepTheirAppleTVTextSizes() throws {
+        let screens: [(path: String, roles: [String])] = [
+            // Its step title and wrong-PIN error: 29 and 25 points on Apple TV, not 24 and 20.
+            ("Views/Settings/SetPinView.swift", [".facts", ".cardMetadata"]),
+            // The child's recovery card and the banner: 38 and 29 points on Apple TV, not 30 and 24.
+            ("Views/Auth/PlinxConnectionRecoveryView.swift", [".rowTitle", ".facts"]),
+            // The No servers heading: 48 bold on Apple TV, not 30.
+            ("Views/Auth/SelectServerView.swift", [".sectionTitle"]),
+        ]
+        for screen in screens {
+            let source = try String(
+                contentsOf: Self.appSourceRoot.appendingPathComponent(screen.path),
+                encoding: .utf8
+            )
+            for role in screen.roles where source.contains(".font(\(role)") {
+                XCTFail("\(screen.path) uses \(role), which is smaller than its system text style on Apple TV")
+            }
+        }
+    }
+
+    /// The queue's Now Playing badge sits on the current item's artwork. Its label must read at 4.5:1 or better on
+    /// the badge pill over the brightest artwork (white), whatever accent a parent picks, so it is not the accent.
+    @MainActor
+    func test_queueNowPlayingBadgeReadsOverBrightArtwork() {
+        let pillOverWhite = TokenColor(.badgeBackground).composited(over: TokenColor(.white))
+        let ratio = TokenColor(PlayerQueueCurrentBadge.labelColor).contrastRatio(over: pillOverWhite)
+        XCTAssertGreaterThanOrEqual(ratio, 4.5, "The Now Playing label is \(ratio):1 over bright artwork")
+    }
+
+    /// A held step button of the sync bar and Settings > Audio offset keeps stepping, and its plate is the only cue
+    /// that the hold registered. Held, it must differ clearly from rest with every accent a parent can pick, not by a
+    /// few percent of white.
+    @MainActor
+    func test_heldOffsetStepButtonStandsOutWithEveryAccent() {
+        let rest = TokenColor(.surfaceRaised).composited(over: TokenColor(.black))
+        XCTAssertEqual(TokenColor(PlaybackOffsetStepPlate(isHeld: false).tint).opacity, 0, accuracy: 0.001)
+        XCTAssertEqual(TokenColor(PlaybackOffsetStepPlate(isHeld: false).stroke).opacity, 0, accuracy: 0.001)
+        for accent in PlinxAccentColor.allCases {
+            let plate = PlaybackOffsetStepPlate(isHeld: true, accent: accent.color)
+            let held = TokenColor(plate.tint).composited(over: rest)
+            let change = held.largestChannelDifference(from: rest)
+            XCTAssertGreaterThanOrEqual(change, 0.15, "A held step button changes by only \(change) with \(accent)")
+            XCTAssertGreaterThanOrEqual(TokenColor(plate.stroke).opacity, 0.6, "No held outline with \(accent)")
+        }
+    }
+
+    /// Glyphs with fixed sizes: the tabletop Unlock tile's lock (the touch lock's only way out on a folding device)
+    /// keeps its 34 semibold, and a profile's badge glyphs stay inside their fixed 26-point circle at any text size.
+    @MainActor
+    func test_fixedGlyphsKeepTheirSizes() {
+        XCTAssertEqual(PlayerTabletopControlsView.unlockGlyphFont, .system(size: 34, weight: .semibold))
+        XCTAssertEqual(ProfileSwitcherView.lockBadgeFont, .system(size: IconSize.badge, weight: .bold))
+        XCTAssertEqual(ProfileSwitcherView.selectedBadgeFont, .system(size: IconSize.badge, weight: .heavy))
+        XCTAssertNotEqual(ProfileSwitcherView.lockBadgeFont, .badge, "A Dynamic Type glyph outgrows its circle")
+    }
+
     /// `PlinxApp/`, found from this file's location in the source tree.
     private static var appSourceRoot: URL {
         URL(fileURLWithPath: #filePath)
@@ -476,13 +535,23 @@ private struct TokenColor {
             && abs(blue - other.blue) <= tolerance && abs(opacity - other.opacity) <= tolerance
     }
 
-    /// WCAG contrast ratio of this color, composited over an opaque background.
-    func contrastRatio(over background: TokenColor) -> Double {
-        let composite = TokenColor(
+    /// This color drawn over an opaque background.
+    func composited(over background: TokenColor) -> TokenColor {
+        TokenColor(
             red: red * opacity + background.red * (1 - opacity),
             green: green * opacity + background.green * (1 - opacity),
             blue: blue * opacity + background.blue * (1 - opacity)
         )
+    }
+
+    /// How far two opaque colors are apart in their most different sRGB channel, from 0 to 1.
+    func largestChannelDifference(from other: TokenColor) -> Double {
+        max(abs(red - other.red), abs(green - other.green), abs(blue - other.blue))
+    }
+
+    /// WCAG contrast ratio of this color, composited over an opaque background.
+    func contrastRatio(over background: TokenColor) -> Double {
+        let composite = composited(over: background)
         let lighter = max(composite.luminance, background.luminance)
         let darker = min(composite.luminance, background.luminance)
         return (lighter + 0.05) / (darker + 0.05)

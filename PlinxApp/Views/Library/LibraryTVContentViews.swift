@@ -221,8 +221,9 @@ private struct PlinxLibraryBrowseControlsView: View {
                     pill(
                         title: viewModel.typeTitle,
                         systemImage: "square.grid.2x2",
-                        isSelected: activePanel == .type,
-                        showsDisclosure: true
+                        isSelected: false,
+                        showsDisclosure: true,
+                        isOpen: activePanel == .type
                     ) {
                         togglePanel(.type)
                     }
@@ -243,8 +244,9 @@ private struct PlinxLibraryBrowseControlsView: View {
                     pill(
                         title: viewModel.selectedSortTitle ?? String(localized: "library.browse.sort.title"),
                         systemImage: sortImage,
-                        isSelected: activePanel == .sort,
-                        showsDisclosure: true
+                        isSelected: false,
+                        showsDisclosure: true,
+                        isOpen: activePanel == .sort
                     ) {
                         togglePanel(.sort)
                     }
@@ -316,11 +318,14 @@ private struct PlinxLibraryBrowseControlsView: View {
         }
     }
 
+    /// A chip of the library controls. `isSelected` is a choice in effect (a display type, a sort, active filters) and
+    /// shows the chip's checkmark; a Type or Sort toggle is never selected, and shows its open panel by its chevron.
     private func pill(
         title: String,
         systemImage: String?,
         isSelected: Bool,
         showsDisclosure: Bool = false,
+        isOpen: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -333,7 +338,7 @@ private struct PlinxLibraryBrowseControlsView: View {
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 if showsDisclosure {
-                    Image(systemName: "chevron.down")
+                    Image(systemName: isOpen ? "chevron.up" : "chevron.down")
                         .font(.caption2.weight(.bold))
                         .opacity(0.72)
                 }

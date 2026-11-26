@@ -256,11 +256,14 @@ struct PlayerTabletopControlsView: View {
         }
     }
 
+    /// The Unlock tile's lock, the touch lock's only way out on a folding device: 34 semibold, as before the roles.
+    static let unlockGlyphFont: Font = .tileGlyphLabeled
+
     private var unlockTile: some View {
         Button(action: interacting(actions.onToggleLock)) {
             VStack(spacing: 12) {
                 Image(systemName: "lock.fill")
-                    .font(.tileGlyph)
+                    .font(Self.unlockGlyphFont)
                 Text("player.controls.touchLock.unlock")
                     .font(.rowTitle)
                     .multilineTextAlignment(.center)

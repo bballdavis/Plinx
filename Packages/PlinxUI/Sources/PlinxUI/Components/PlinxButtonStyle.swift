@@ -390,16 +390,34 @@ private struct PlinxChipModifier: ViewModifier {
 
 // MARK: - Press
 
-/// The Plinx press for buttons that draw their own label: a squeeze with the interactive spring. Every
-/// `PlinxButtonStyle` role presses the same way.
+/// The Plinx press for buttons that draw their own label, such as media cards: a squeeze with the interactive
+/// spring, and a dim. Under Reduce Motion it only dims: like the `PlinxButtonStyle` roles, it never moves then.
 public struct PlinkButtonStyle: ButtonStyle {
     public init() {}
 
+    /// The scale of a button in this style: squeezed while pressed, unless Reduce Motion is on.
+    public nonisolated static func scale(isPressed: Bool, reduceMotion: Bool) -> CGFloat {
+        isPressed && !reduceMotion ? 0.92 : 1
+    }
+
     public func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.92 : 1.0)
-            .opacity(configuration.isPressed ? 0.85 : 1.0)
-            .animation(Motion.interactive, value: configuration.isPressed)
+        PlinkButtonBody(configuration: configuration)
+    }
+
+    private struct PlinkButtonBody: View {
+        let configuration: Configuration
+
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            configuration.label
+                .scaleEffect(PlinkButtonStyle.scale(isPressed: configuration.isPressed, reduceMotion: reduceMotion))
+                .opacity(configuration.isPressed ? 0.85 : 1.0)
+                .animation(
+                    Motion.animation(Motion.interactive, reduceMotion: reduceMotion),
+                    value: configuration.isPressed
+                )
+        }
     }
 }
 

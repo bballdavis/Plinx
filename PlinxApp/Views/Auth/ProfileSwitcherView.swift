@@ -388,11 +388,16 @@ struct ProfileSwitcherView: View {
             )
     }
 
+    /// The lock and checkmark glyphs of a profile's badge. Fixed sizes, since they sit in a fixed 26-point circle that
+    /// a Dynamic Type glyph would outgrow.
+    static let lockBadgeFont: Font = .system(size: IconSize.badge, weight: .bold)
+    static let selectedBadgeFont: Font = .system(size: IconSize.badge, weight: .heavy)
+
     @ViewBuilder
     private func profileStatusBadge(isSelected: Bool, isProtected: Bool) -> some View {
         if isProtected {
             Image(systemName: "lock.fill")
-                .font(.badge)
+                .font(Self.lockBadgeFont)
                 .foregroundStyle(Color.textSupporting)
                 .frame(width: 26, height: 26)
                 .background(Circle().fill(.badgeBackground))
@@ -400,7 +405,7 @@ struct ProfileSwitcherView: View {
                 .accessibilityHidden(true)
         } else if isSelected {
             Image(systemName: "checkmark")
-                .font(.badge)
+                .font(Self.selectedBadgeFont)
                 .foregroundStyle(PlinxBrand.shell)
                 .frame(width: 26, height: 26)
                 .background(Circle().fill(Color.accentColor))

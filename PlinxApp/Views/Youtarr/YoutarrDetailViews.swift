@@ -350,17 +350,28 @@ private struct YoutarrWideRequestControl: View {
             }
             .accessibilityIdentifier("youtarr.request.submitting.\(video.youtubeId)")
 
-        case .requested(let status):
-            // The shared kid status, as in My asks; a request without a known status is still waiting.
-            let kidStatus = status.flatMap(KidRequestStatus.youtarr) ?? .waiting
-            stateButton {
-                Label {
-                    Text(LocalizedStringKey(kidStatus.titleKey), tableName: "Plinx")
-                } icon: {
-                    Image(systemName: kidStatus.systemImage)
+        case .requested:
+            if let kidStatus = state.requestedKidStatus {
+                // The shared kid status, as in My asks.
+                stateButton {
+                    Label {
+                        Text(LocalizedStringKey(kidStatus.titleKey), tableName: "Plinx")
+                    } icon: {
+                        Image(systemName: kidStatus.systemImage)
+                    }
                 }
+                .accessibilityIdentifier("youtarr.details.status.\(kidStatus.rawValue)")
+            } else {
+                // Youtarr confirmed a request without saying where it is: Asked, as the card's state line says.
+                stateButton {
+                    Label {
+                        Text("discover.card.status.asked", tableName: "Plinx")
+                    } icon: {
+                        Image(systemName: "clock.fill")
+                    }
+                }
+                .accessibilityIdentifier("youtarr.details.status.asked")
             }
-            .accessibilityIdentifier("youtarr.details.status.\(kidStatus.rawValue)")
 
         case .downloaded:
             stateButton {

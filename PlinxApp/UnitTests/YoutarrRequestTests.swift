@@ -366,6 +366,33 @@ final class YoutarrRequestTests: XCTestCase {
         XCTAssertTrue(duplicateModel.videos.isEmpty)
     }
 
+    /// Youtarr's own contract answers a duplicate with `"request": null`. The earlier request may already be approved
+    /// or downloading, so Video Details says Asked, as the card does, instead of guessing Waiting for a grown-up.
+    @MainActor
+    func test_exploreDuplicateWithoutItsRequestIsAskedNotWaiting() async throws {
+        let service = RequestServiceMock(videoResponse: .init(outcome: .duplicate, request: nil))
+        let (viewModel, _) = try makeLoadedExploreViewModel(service: service)
+        await viewModel.load()
+        let video = try XCTUnwrap(viewModel.videos.first)
+
+        await viewModel.requestVideo(video)
+
+        let state = viewModel.requestState(for: video)
+        XCTAssertEqual(state, .requested(nil))
+        XCTAssertNil(state.requestedKidStatus, "Video Details must not read Waiting for a grown-up")
+        XCTAssertEqual(state.cardStatus, .asked)
+        XCTAssertTrue(state.preventsSubmission, "Asked must not offer Ask again")
+        XCTAssertTrue(viewModel.videos.isEmpty)
+    }
+
+    @MainActor
+    func test_detailsShowTheSharedStatusWhenYoutarrSaysIt() {
+        XCTAssertEqual(YoutarrVideoActionState.requested(.pending).requestedKidStatus, .waiting)
+        XCTAssertEqual(YoutarrVideoActionState.requested(.processing).requestedKidStatus, .onItsWay)
+        XCTAssertNil(YoutarrVideoActionState.requested(nil).requestedKidStatus)
+        XCTAssertNil(YoutarrVideoActionState.eligible.requestedKidStatus)
+    }
+
     @MainActor
     func test_exploreAlreadyDownloadedAnswerReadsDownloaded() async throws {
         let service = RequestServiceMock(videoResponse: .init(outcome: .alreadyDownloaded, request: nil))

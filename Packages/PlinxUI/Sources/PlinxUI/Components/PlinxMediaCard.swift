@@ -566,12 +566,31 @@ public struct PlinxCardBadgeView: View {
     }
 }
 
-/// Watch progress on a card: a capsule, `progressFill` on `progressTrack`. Its accessibility value is a percentage.
+/// Progress on a card: a capsule, `progressFill` on `progressTrack`. It measures watch progress unless told
+/// otherwise; VoiceOver says which, then a percentage.
 public struct PlinxCardProgress: View {
-    public let value: Double
+    /// What the capsule measures, which is what VoiceOver calls it.
+    public enum Measure: Sendable, Equatable {
+        /// How much of the title has been watched: "Watched so far".
+        case watched
+        /// How much of a download has reached this device: "Downloading".
+        case downloading
 
-    public init(value: Double) {
+        /// The key of the spoken label, in PlinxUI's strings.
+        public var labelKey: String {
+            switch self {
+            case .watched: "plinx.card.progress"
+            case .downloading: "plinx.card.badge.downloading"
+            }
+        }
+    }
+
+    public let value: Double
+    public let measure: Measure
+
+    public init(value: Double, measure: Measure = .watched) {
         self.value = value
+        self.measure = measure
     }
 
     /// The fraction drawn: `value` clamped to 0...1.
@@ -592,7 +611,7 @@ public struct PlinxCardProgress: View {
                 }
             }
             .accessibilityElement()
-            .accessibilityLabel(Text("plinx.card.progress", bundle: .module))
+            .accessibilityLabel(Text(LocalizedStringKey(measure.labelKey), bundle: .module))
             .accessibilityValue(Text(clampedValue, format: .percent.precision(.fractionLength(0))))
             .accessibilityIdentifier("card.progress")
     }

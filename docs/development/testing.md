@@ -426,10 +426,13 @@ server by hand (`YOUTARR_CONTRACT_PORT=39087 node
 `-only-testing`.
 
 `YoutarrRequestTests` covers how Youtarr's answer to a request moves a video:
-on a channel's page and in Discover (`YoutarrExploreViewModel`), a new or
-duplicate request reads requested (pending unless the answer says more), an
-already downloaded video reads downloaded, and an unknown answer or a request
-Youtarr marks failed can be retried. In Discover the requested video leaves the
+on a channel's page and in Discover (`YoutarrExploreViewModel`), a new request
+reads requested (pending unless the answer says more), a duplicate reads the
+status its answer carries, or Asked when it carries none (Youtarr's own sample
+sends `"request": null`), an already downloaded video reads downloaded, and an
+unknown answer or a request Youtarr marks failed can be retried.
+`YoutarrContractFixtureTests` maps each of the contract's request answers to
+its video state. In Discover the requested video leaves the
 catalog but keeps its state, so Video Details' own copy of the video never
 offers Ask again and a second tap sends nothing; a refresh keeps that state only
 for a video the catalog no longer lists.
@@ -509,8 +512,9 @@ Component and layout verification:
 
 - logic and layout tests: token values (`Tokens/TokenTests`), glass fallbacks,
   card focus geometry, the focus styles, the Apple TV row surface and the video
-  scrims (`Surfaces/SurfaceTests`), button behavior
-  (`Surfaces/ButtonStyleTests`), and card and state rules
+  scrims (`Surfaces/SurfaceTests`), button behavior, including the card press
+  that only dims under Reduce Motion (`Surfaces/ButtonStyleTests`), and card
+  and state rules, including what a card's progress capsule says it measures
 - snapshot tests, one suite per shared piece: the media card as the app draws
   it (`MovieCard_`, `TVCard_`, `ClipCard_`, `ContinueWatching_`,
   `SectionRow_`, `CardFocus_`, `CardPlaceholder_`), `PlinxStateView`
@@ -531,7 +535,8 @@ in-app license list (`OpenSourceLicense`); its own dependencies
 (swift-custom-dump, swift-syntax) resolve from its manifest, and the app's
 `Package.resolved` records them. `OpenSourceLicenseTests` checks that the
 local package manifests pin every remote package with `exact:` or
-`revision:`; `scripts/build_compliance_bundle.sh` checks `project.yml`.
+`revision:`, reading each `.package(url: ...)` declaration whole, however it is
+wrapped; `scripts/build_compliance_bundle.sh` checks `project.yml`.
 
 ### `PlinxApp/UnitTests/`
 
@@ -574,12 +579,10 @@ App integration logic such as:
 - when the session root repeats work after a locked or offline launch, and
   when Apple TV shows the connection recovery card
   (`PlinxSessionRecoveryTests`)
-- Go to Downloads on the kid offline state: the root offers it only while the
-  profile has downloads, and the state draws it only when offered
-  (`GoToDownloadsActionTests`)
 - the Downloads poster on the shared card: the downloaded badge on kept
-  downloads and the progress capsule only for a running transfer of known
-  length (`DownloadPosterCardModelTests`)
+  downloads, and a capsule for every transfer the server prepares or
+  downloads (an empty track before a fraction is known), spoken as
+  "Downloading", never as watch progress (`DownloadPosterCardModelTests`)
 - one design system (`BrandingAssetsTests`): token values and contrast, the
   app-wide source scan, and `test_playerOverlaysDrawWithPlinxUI`, which keeps
   the player overlays and panels (everything in the player folders but the
@@ -588,7 +591,11 @@ App integration logic such as:
   radii and spinners, and `test_screensKeepNoStep8Literals`, which fails any
   app source that brings back a system bordered button, a point-size font, a
   white opacity, a literal corner radius or a system material outside the
-  allowlist in [branding](../product/branding.md#where-literals-may-stay)
+  allowlist in [branding](../product/branding.md#where-literals-may-stay);
+  also the review's guards: settings and onboarding keep their Apple TV text
+  sizes, the queue's Now Playing label reads over bright artwork, a held
+  offset step button stands out with every accent, and the tabletop Unlock
+  glyph and the profile badges keep fixed sizes
 
 #### Manual check: launch on a locked device
 

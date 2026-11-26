@@ -116,44 +116,6 @@ struct OfflineStatusPill: View {
     }
 }
 
-/// Switches the app to the Downloads tab from a kid's offline state. The root sets it in the environment only while
-/// the profile has downloads (`forRoot`), so the action never leads to a tab that is not there.
-struct GoToDownloadsAction {
-    private let handler: () -> Void
-
-    init(_ handler: @escaping () -> Void) {
-        self.handler = handler
-    }
-
-    func callAsFunction() {
-        handler()
-    }
-
-    /// The root's action: only while the profile has downloads the content limits allow, which is when the
-    /// Downloads tab shows. Apple TV has no downloads, so it never offers one.
-    static func forRoot(hasDownloads: Bool, switchToDownloads: @escaping () -> Void) -> GoToDownloadsAction? {
-        hasDownloads ? GoToDownloadsAction(switchToDownloads) : nil
-    }
-}
-
-extension EnvironmentValues {
-    /// Go to Downloads for the kid offline states; `nil` (no button) unless the root offers it.
-    @Entry var goToDownloads: GoToDownloadsAction? = nil
-}
-
-/// The kid offline state: "You're offline", with Go to Downloads when the root offers it.
-struct OfflineUnavailableView: View {
-    @Environment(\.goToDownloads) private var goToDownloads
-
-    var body: some View {
-        Self.state(goToDownloads: goToDownloads)
-    }
-
-    static func state(goToDownloads: GoToDownloadsAction?) -> PlinxStateView {
-        PlinxStateView(.offline, onGoToDownloads: goToDownloads.map { action in { action() } })
-    }
-}
-
 private struct OfflineConnectivityChangeModifier: ViewModifier {
     @Environment(OfflineCoordinator.self) private var offlineCoordinator
     let server: ServerIdentity
@@ -181,27 +143,10 @@ struct OfflineDimmingModifier: ViewModifier {
     }
 }
 
-private struct OfflineUnavailableModifier: ViewModifier {
-    @Environment(OfflineCoordinator.self) private var offlineCoordinator
-
-    func body(content: Content) -> some View {
-        if offlineCoordinator.isFullyOffline {
-            OfflineUnavailableView()
-        } else {
-            content
-        }
-    }
-}
-
 extension View {
     /// Runs `action` when the server becomes unreachable (`true`) or reachable again (`false`).
     func onConnectivityChange(of server: ServerIdentity, perform action: @escaping (Bool) -> Void) -> some View {
         modifier(OfflineConnectivityChangeModifier(server: server, action: action))
-    }
-
-    /// Replaces features that need the server (favorites, Live TV, Seerr…) by an explicit empty state offline.
-    func unavailableWhenOffline() -> some View {
-        modifier(OfflineUnavailableModifier())
     }
 
     /// Greys out an item that is known locally but cannot be played while its server is unreachable.

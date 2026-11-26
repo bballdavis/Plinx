@@ -573,6 +573,35 @@ enum PlaybackOffsetControl: String, Hashable {
         }
     }
 #else
+    /// The plate of an iPhone and iPad step button, which repeats while held. Its color is the only press cue (it has
+    /// no press scale), so while held it adds a selected chip's accent tint and outline over the raised plate: a held
+    /// repeat reads at a glance in the sync bar and in Settings > Audio offset, whatever accent a parent picks.
+    struct PlaybackOffsetStepPlate: View {
+        let isHeld: Bool
+        /// The root tint; tests pass each accent a parent can pick.
+        var accent: Color = .accentColor
+
+        static let heldTintOpacity = 0.30
+        static let heldStrokeOpacity = 0.68
+
+        /// Drawn over the raised plate while held.
+        var tint: Color {
+            isHeld ? accent.opacity(Self.heldTintOpacity) : .clear
+        }
+
+        var stroke: Color {
+            isHeld ? accent.opacity(Self.heldStrokeOpacity) : .clear
+        }
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Radius.compact, style: .continuous)
+            shape
+                .fill(.surfaceRaised)
+                .overlay { shape.fill(tint) }
+                .overlay { shape.strokeBorder(stroke, lineWidth: 1.5) }
+        }
+    }
+
     /// Steps once on press, then repeats while held, faster and faster.
     private struct PlaybackOffsetStepButton: View {
         let title: String
@@ -591,11 +620,7 @@ enum PlaybackOffsetControl: String, Hashable {
                 .fixedSize()
                 .padding(.horizontal, 8)
                 .frame(minWidth: minSize, minHeight: minSize)
-                // The `.tile` surfaces: raised at rest, brighter while held.
-                .background(
-                    repeatTask == nil ? Color.surfaceRaised : .strokeSubtle,
-                    in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous),
-                )
+                .background { PlaybackOffsetStepPlate(isHeld: repeatTask != nil) }
                 .opacity(isEnabled ? 1 : 0.35)
                 .contentShape(RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
                 .gesture(

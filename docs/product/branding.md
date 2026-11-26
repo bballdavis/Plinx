@@ -250,7 +250,7 @@ so Reduce Motion has nothing to remove; a state never bounces or spins.
 |---|---|---|---|
 | `.empty` | `sparkles.tv` | "Nothing here yet" / "Ask a grown-up to add videos." | None |
 | `.error` | `wifi.exclamationmark` | "We couldn't reach your videos" / "Check the Wi-Fi, then try again." | Secondary "Try again" |
-| `.offline` | `wifi.slash` | "You're offline" / "Your downloads still work." | Secondary "Go to Downloads", where Downloads exists |
+| `.offline` | `wifi.slash` | "You're offline" / "Your downloads still work." | Secondary "Go to Downloads", when a screen passes the action |
 | `.unavailable` | `eye.slash` | "This isn't available" | None |
 
 - Kid screens use the default copy. They never show a server's error text, and
@@ -258,12 +258,10 @@ so Reduce Motion has nothing to remove; a state never bounces or spins.
   something.
 - Try again draws only on `.error` and Go to Downloads only on `.offline`; the
   view ignores either action on any other kind.
-- Go to Downloads comes from the root: on iPhone and iPad the tab shell puts a
-  `GoToDownloadsAction` in the environment only while the Downloads tab shows
-  (the profile has downloads the content limits allow), and the kid offline
-  state (`OfflineUnavailableView`) draws the button only when that action is
-  there. It switches to the Downloads tab. Apple TV has no downloads, so it
-  never shows.
+- No kid screen shows `.offline` today, so Go to Downloads never shows: when
+  every server is unreachable and the profile has downloads, the tab shell
+  replaces every tab with the offline Downloads root (`showsOfflineDownloadsRoot`).
+  The state view keeps the action for a screen that needs it later.
 - The Downloads tab's own empty state is `PlinxStateView(.empty)` with the
   Downloads copy.
 - `.unavailable` always uses its fixed copy, so it can never name a title the
@@ -537,6 +535,7 @@ lift, never the label's opacity.
 | `tileTitle` | `.title2.bold()` | 38 bold | prompt and panel titles |
 | `tileGlyph` | 30 bold | 30 bold | glyphs of the fixed-size touch-remote tiles |
 | `tileGlyphProminent` | 44 black | 44 black | the touch remote's play and pause glyph |
+| `tileGlyphLabeled` | 34 semibold | 34 semibold | a touch-remote glyph above the tile's own label (the tabletop Unlock tile's lock) |
 | `rowTitle` | `.headline` | 30 semibold | list and settings rows |
 | `cardTitle` | `.subheadline.weight(.semibold)` | 24 semibold | media card titles |
 | `cardMetadata` | `.caption` | 20 | card support text |
@@ -645,11 +644,11 @@ in a `Label` takes the text's type role instead.
 | `IconSize.state` | 64 | 88 | the glyph of `PlinxStateView` |
 | `IconSize.notice` | 56 | 56 | a page's notice that a title can't be shown (the blocked title page) |
 | `IconSize.prompt` | 48 | 48 | the glyph above a short prompt (Search's prompts) |
-| `IconSize.overArtwork` | 40 | 40 | a glyph over artwork (the play glyph on a downloaded poster) |
+| `IconSize.rowAction` | 40 | 40 | a list row's trailing action glyph (the play glyph at the end of a Downloads list row) |
 | `IconSize.placeholder` | 36 | 36 | a glyph standing in for missing details (File Information); missing artwork, such as a library tile's, takes the card's `PlinxCardArtworkPlaceholder` |
 | `IconSize.tile` | 24 | 40 | the glyph on a text tile (the folder tile) |
 | `IconSize.control` | 24 | 24 | a glyph alone in a control (the Apple TV title page's Back) |
-| `IconSize.badge` | 13 | 16 | a glyph in a small badge (the touch lock's badge, a profile's badge on Apple TV) |
+| `IconSize.badge` | 13 | 16 | a glyph in a small badge (the touch lock's badge, a profile card's lock and checkmark, a profile's badge on Apple TV) |
 | `IconSize.fact` | 12 | 12 | a glyph beside a fact (a rating's source on the Apple TV hero) |
 
 The frozen player chrome keeps its own glyph sizes, and sign-in and the
@@ -774,7 +773,7 @@ Under Reduce Motion, `Motion.animation(_:reduceMotion:)` keeps only the fades.
 | `focus` | `.easeOut(duration: 0.18)` | focus and selection changes |
 | `focusScale` | `.spring(response: 0.35, dampingFraction: 0.85)` | focus scale |
 | `press` | `.spring(response: 0.25, dampingFraction: 0.8)` | a button or tile pressed and released |
-| `interactive` | `.spring(response: 0.3, dampingFraction: 0.7)` | selection that follows a tap; the `PlinkButtonStyle` press |
+| `interactive` | `.spring(response: 0.3, dampingFraction: 0.7)` | selection that follows a tap; the `PlinkButtonStyle` press (dropped under Reduce Motion, which keeps only its dim) |
 | `crossfade` | `.easeInOut(duration: 0.2)` | outgoing content fades (survives Reduce Motion) |
 | `hero` | `.easeInOut(duration: 0.24)` | hero changes (survives Reduce Motion) |
 | `ambient` | `.easeInOut(duration: 1.2)` | backdrops changing on their own (survives Reduce Motion) |
@@ -1040,8 +1039,12 @@ Plex first, with the shared focus treatment.
   error is `PlinxOnboardingErrorMessage` (`warning` icon and outline on
   `surfaceSolid`, `Radius.control`). The profile picker's load error shows that
   message with Retry in `PlinxButtonStyle(.secondary)`; its lock and active
-  badges use the `badge` font on `badgeBackground` and the accent; its PIN
-  field is compact control glass with an accent outline.
+  badges are fixed `IconSize.badge` glyphs (bold and heavy) in their fixed
+  26-point circles on `badgeBackground` and the accent, so they never outgrow
+  the circle at large text sizes; its PIN field is compact control glass with
+  an accent outline.
+- Server choice's No servers heading keeps its system text style (title 3
+  bold, 48 points on Apple TV), since no type role has that size on Apple TV.
 - The information sheet's sample-library entry is `PlinxButtonStyle(.secondary)`.
 - Keep Continue with Plex as the one primary action on the Plex sign-in
   screen. Larger iPad layouts may place the existing What happens next summary
@@ -1283,7 +1286,9 @@ Rules:
   only tokens and components: status text uses `success` (connected, PIN set),
   `warning` (relay, unreachable) and `destructive` (errors); small posters in
   rows use `Radius.badge`; Set PIN's Next and Save are
-  `PlinxButtonStyle(.primary)` on iPhone and iPad. Text inside system List and
+  `PlinxButtonStyle(.primary)` on iPhone and iPad. Set PIN's step title and
+  error keep their system text styles (subheadline and caption), which no type
+  role matches on Apple TV. Text inside system List and
   Form rows keeps the hierarchical `.secondary` and `.tertiary` styles, which
   follow the row and a focused Apple TV row; tokens apply to surfaces Plinx
   draws itself. On Apple TV the settings rows fill with `surfaceSubtle`, the
@@ -1396,8 +1401,10 @@ draws with the PlinxUI tokens, surfaces and button roles. The Debug
   TV. A chapter thumbnail shows the card placeholder while it loads or when
   there is none, never a spinner. The current chapter carries a checkmark in
   `textPrimary` on `badgeBackground`; the playing queue item carries Now
-  Playing in `selectionAccent` on a `badgeBackground` capsule, 8 points in,
-  like the one prominent request status.
+  Playing (`PlayerQueueCurrentBadge`) on a `badgeBackground` capsule, 8 points
+  in: the label in `textPrimary`, which reads at 4.5:1 or better over any
+  artwork whatever accent a parent picks, after a 6-point `selectionAccent`
+  dot.
 - **Pause screen.** `PlinxVideoScrim.pauseDim` and `pauseCorner` behind the
   details, which use the text roles.
 - **Prompts, feedback and badges.** Up Next and the sleep timer check-in are
@@ -1407,19 +1414,29 @@ draws with the PlinxUI tokens, surfaces and button roles. The Debug
   Done is `.plinx(.primary)`. On Apple TV, reset is a compact `.secondary` and
   the step buttons, which repeat while held, draw the same compact plate
   themselves (`surfaceSolid` with `PlinxFocusSurfaceStyle.tvButton`). On iPhone
-  and iPad the step buttons are `.tile` surfaces (`surfaceRaised`, brighter
-  while held) and reset stays a bare glyph, because it also sits beside the
-  title of the Settings audio offset row.
+  and iPad the step buttons are `surfaceRaised` plates at `Radius.compact`
+  (`PlaybackOffsetStepPlate`). They have no press scale, so while held a plate
+  adds a selected chip's accent tint (30%) and outline (68%): the color change
+  is their only press cue. Reset stays a bare glyph, because it also sits beside
+  the title of the Settings audio offset row, which shares this stepper.
 - **Apple TV panels.** The Settings menu and its submenus, the audio and
   subtitle panels and subtitle appearance share one row: `plinxRowSurface` on
   `Radius.row` with the `.tvSettings` focus, text in the text roles, a
   checkmark in `selectionAccent` for the current choice and a `textTertiary`
-  chevron for a submenu. Focus never scales a row or turns it white.
+  chevron for a submenu. Focus never scales a row or turns it white. This row
+  is not exactly the audio and subtitle panel's earlier one, which changed
+  too: 18-point corners instead of 20, an opaque `surfaceSolid` plate instead
+  of 92%, a `strokeSubtle` (18%) hairline instead of 10%, and the `.tvSettings`
+  focus (selection ring 0.72, glow 10, focus fill 0.14) instead of 0.62, 16
+  and 0.10. It is compiled, not run, and is in the owner's Apple TV Remote
+  pass.
 - **Subtitle appearance on iPhone and iPad.** A `.video` glass panel at
   `Radius.overlay` beside or under the video, its title in `rowTitle` and Done
   a compact `.primary`; the appearance sections inside keep the Settings list.
 - **Touch remote (tabletop).** `.tile` buttons whose glyphs use `tileGlyph`
-  and, for play and pause, `tileGlyphProminent`.
+  and, for play and pause, `tileGlyphProminent`. The Unlock tile's lock, above
+  its own label, uses `tileGlyphLabeled` (34 semibold, its size before the
+  roles).
 - **Player Settings sheet (iPhone and iPad).** A system list like Settings;
   its version rows draw their title and detail in `textPrimary` and
   `textSecondary`.
@@ -1469,18 +1486,25 @@ its labels off, with the rating chip beside the title.
 | Settings | Cards ignore the upstream interface settings (poster size, watch badges, card labels, spoiler protection), which no Plinx screen exposes |
 
 The Downloads poster is the card's artwork too (iPhone and iPad): the card's
-radius and hairline, the downloaded badge once the file is kept, and the
-card's progress capsule for a transfer while it runs
-(`DownloadPosterCardModel`). It keeps the Downloads layout around it: a
-fixed-height artwork area with the poster centered, a 2-point accent outline
-while a download runs, the title in `cardTitle` and the status line below.
-Downloads' list rows use small posters with `Radius.badge` on a
-`surfaceSubtle` row with `Radius.compact`. Both press like every card
-(`PlinkButtonStyle`).
+radius and hairline and the downloaded badge once the file is kept
+(`DownloadPosterCardModel`). While the server prepares a transfer or it
+downloads, the poster draws the card's progress capsule in the card's place,
+measured as a download (`PlinxCardProgress(measure: .downloading)`), so
+VoiceOver says "Downloading" rather than the card's "Watched so far". Before
+any fraction is known (preparing at 0%, or a live transcode with no length) it
+is an empty track. It keeps the Downloads layout around it: a fixed-height
+artwork area with the poster centered, a 2-point accent outline while a
+download runs, the title in `cardTitle` and the status line below. Downloads'
+list rows use small posters with `Radius.badge` on a `surfaceSubtle` row with
+`Radius.compact`, and their trailing play glyph is `IconSize.rowAction`. Both
+press like every card (`PlinkButtonStyle`), which only dims under Reduce
+Motion.
 
 The connection recovery card and banner draw on `plinxGlass(.panel)` (the
 card with `Radius.overlay`, the banner with `Radius.control`); Try Again is
-`PlinxButtonStyle(.primary)`, compact in the banner.
+`PlinxButtonStyle(.primary)`, compact in the banner. Their title and message
+keep system text styles (headline and subheadline: 38 and 29 points on Apple
+TV), which no type role matches on Apple TV.
 
 Rails leave room for the halo: on Apple TV Home, 14 points above and beside
 each card (so the visible gap between cards is 52 points) on top of the row's
@@ -1550,7 +1574,10 @@ Buttons that draw their own label, such as cards and rows, press with
 `PlinkButtonStyle`; tvOS custom labels keep `plinxTVFocusButton`. Apple TV has
 no pill style of its own: the title page's Back and Read more are
 `.secondary` (compact where the old pill was), the library filters are
-`.chip`, and the title page's season pills use `plinxChip`. Settings keep
+`.chip`, and the title page's season pills use `plinxChip`. A chip's checkmark
+means a choice in effect (a display type, a sort, active filters): the library's
+Type and Sort toggles are never selected and show their open panel with a
+chevron that points up. Settings keep
 their own `PlinxSettings*` styles and layout, drawn with tokens of the same
 values. In Debug builds each role exposes its name as its accessibility value
 for UI tests: `plinxPrimary`, `plinxSecondary`, `plinxDestructive`,
