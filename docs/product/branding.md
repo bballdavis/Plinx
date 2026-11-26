@@ -646,7 +646,7 @@ in a `Label` takes the text's type role instead.
 | `IconSize.notice` | 56 | 56 | a page's notice that a title can't be shown (the blocked title page) |
 | `IconSize.prompt` | 48 | 48 | the glyph above a short prompt (Search's prompts) |
 | `IconSize.overArtwork` | 40 | 40 | a glyph over artwork (the play glyph on a downloaded poster) |
-| `IconSize.placeholder` | 36 | 36 | a glyph standing in for missing artwork or details (a library tile, File Information) |
+| `IconSize.placeholder` | 36 | 36 | a glyph standing in for missing details (File Information); missing artwork, such as a library tile's, takes the card's `PlinxCardArtworkPlaceholder` |
 | `IconSize.tile` | 24 | 40 | the glyph on a text tile (the folder tile) |
 | `IconSize.control` | 24 | 24 | a glyph alone in a control (the Apple TV title page's Back) |
 | `IconSize.badge` | 13 | 16 | a glyph in a small badge (the touch lock's badge, a profile's badge on Apple TV) |

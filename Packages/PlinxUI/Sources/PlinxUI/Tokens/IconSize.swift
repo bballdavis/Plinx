@@ -27,7 +27,8 @@ public enum IconSize {
     /// A glyph drawn over artwork, such as the play glyph on a downloaded poster.
     public static let overArtwork: CGFloat = 40
 
-    /// A glyph standing in for missing artwork or details, such as a library tile's or File Information's.
+    /// A glyph standing in for missing details, such as File Information's. Missing artwork takes the card's
+    /// `PlinxCardArtworkPlaceholder`, which sizes its glyph from the artwork.
     public static let placeholder: CGFloat = 36
 
     /// The glyph on a text tile, such as a folder tile's.
