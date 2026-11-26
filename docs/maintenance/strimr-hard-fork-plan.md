@@ -54,23 +54,39 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
 
 **What remains:**
 
-- **Verification of P1 to P3.** Both app targets must build, and the unit,
-  UI and focus tests must pass, including `SafeMediaServicesTests`. Archive
-  validation must show no Sentry, Trakt or Simkl strings.
-  `validate_testflight_archive.sh` fails on any Trakt or Simkl text, including
-  UTF-16 values in compiled string tables, and on Sentry artifacts and DSN
-  markers. It does not scan for bare "sentry", which matches Swift identifiers
-  such as `previousEntryID`. Live parity tests must pass on Plex. So far the
-  branch has only been compiled: all four targets build (both apps and both
-  test bundles), but the machine that built it has no simulator runtime, so
-  no unit, UI or focus test has run yet.
-- **Tests.** Delete the pairing-era `StrimrUpgradeSeamTests`. Keep
-  `OfflineSessionAccessTests`, rewritten for the absorbed stack: it covers
-  download ownership and the first offline launch after the update
-  (`PlinxLegacyOfflineSession`). Rewrite the tests listed for the test stage
-  (offline playback, demo fixtures, quick actions, download integrity, parity
-  tests). `DownloadOwnershipMigrationTests` is added and `PlinxApp/CoreTests`
-  is compiled into `Plinx-iOS-UnitTests`; both need a passing run.
+- **Verification of P1 to P3.** Where the branch stands: both apps and all
+  four test bundles build (the tvOS ones for arm64 only, since `libdovi.a` has
+  no x86_64 slice). On an iPhone simulator the whole iOS unit suite passes
+  (`Plinx-iOS-UnitTests`: 610 XCTest tests and 1,110 Swift Testing tests from
+  `PlinxApp/CoreTests`, including `SafeMediaServicesTests`,
+  `OfflineSessionAccessTests` and `DownloadOwnershipMigrationTests`), and so do
+  the PlinxUI package tests. The integration UI classes pass on iPhone
+  (`BrandingUITests`, `DesignAreaCaptureUITests`, `DesignBaselineUITests`,
+  `DiscoverTabUITests`, `DownloadThumbnailLayoutUITests`,
+  `LaunchSmokeUITests`, `LibraryDetailHeaderUITests`, `ManageUITests`,
+  `OfflineDownloadsRootUITests`, `PlayerOverlayCaptureUITests`,
+  `PlayerTimelineUITests`, `SeerrDiscoverUITests`,
+  `SettingsNavigationUITests`, `UnifiedSearchUITests` and, against Youtarr's
+  contract server, `YoutarrExploreOfflineUITests`) and the same classes but
+  `DownloadThumbnailLayoutUITests`, `LibraryDetailHeaderUITests`,
+  `PlayerTimelineUITests` and Youtarr on iPad. Still open:
+  - **Apple TV.** There is no tvOS runtime here, so every Apple TV change is
+    compiled, not run, and no tvOS unit, UI or focus test
+    (`AppleTVInteractionUITests`, `AppleTVRemoteWalkUITests`,
+    `ManageTVUITests`) has run. They need an Apple TV runtime and the Remote
+    pass in the checklist below.
+  - **Archive validation** must show no Sentry, Trakt or Simkl strings.
+    `validate_testflight_archive.sh` fails on any Trakt or Simkl text,
+    including UTF-16 values in compiled string tables, and on Sentry artifacts
+    and DSN markers. It does not scan for bare "sentry", which matches Swift
+    identifiers such as `previousEntryID`. It has not run on this branch.
+  - **Live parity tests** must pass on Plex (and Jellyfin, P4). No live
+    server is reachable here.
+- **Tests.** The pairing-era `StrimrUpgradeSeamTests` is deleted;
+  `OfflineSessionAccessTests` (download ownership and the first offline
+  launch after the update, `PlinxLegacyOfflineSession`) and
+  `DownloadOwnershipMigrationTests` pass, and `PlinxApp/CoreTests` runs inside
+  `Plinx-iOS-UnitTests`. The live parity tests are the ones left to run.
 - **Seerr kid flow (P5).** The Seerr protocol is done (P2):
   `SeerrCatalogService`, its raw repository, `SeerrCertificationStore` and the
   gate's Seerr judgment, wrapped by `SafeSeerrCatalogService` through
@@ -156,10 +172,18 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
      Settings menu and its submenus, the audio and subtitle panels, subtitle
      appearance, the sync and zoom bars (a held step button repeats) and the
      Up Next and sleep-timer prompts, each focused control showing the Plinx
-     ring and never the white plate. On a title page, Back, Read more, the
-     season pills and the episode cards take focus in order and Up from Back
-     reaches the header; on a library page the filter chips do the same, and
-     the hero's rating badges and the search field's text read cleanly.
+     ring and never the white plate. The audio and subtitle panels changed
+     look with the other panels (tighter corners, a brighter outline, a
+     smaller focus glow and a stronger focus fill): check that a focused row
+     and the current choice still read apart. On a title page, Back, Read
+     more, the season pills and the episode cards take focus in order and Up
+     from Back reaches the header; on a library page the filter chips do the
+     same (about 50 points tall, where the pills were 58; Type and Sort show
+     an up chevron while their panel is open, never a checkmark), and the
+     hero's rating badges and the search field's text read cleanly. Text that
+     must keep its Apple TV size: Settings > Parental PIN's step title and
+     wrong-PIN error, the connection recovery card's title and message, and
+     server choice's No servers heading.
   4. **Turn it on.** Once 1 to 3 pass, set
      `PlinxFeatureFlags.seerrKidRequestsInRelease` to `true` in
      `PlinxApp/App/PlinxFeatureFlags.swift`: that one constant ships Seerr to
@@ -271,7 +295,15 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
     pill button style and the last kid-screen literals.
     `BrandingAssetsTests.test_screensKeepNoStep8Literals` keeps them out,
     allowing only the frozen chrome, Live TV, subtitles, a grown-up's
-    screens, the Apple TV profile switcher and the Debug routes;
+    screens, the Apple TV profile switcher and the Debug routes. A review of
+    step 8 is addressed (`b647958`): Apple TV text sizes kept on Set PIN, the
+    recovery card and server choice; legible Now Playing and held step
+    buttons with any accent; fixed tabletop Unlock and profile badge glyphs;
+    the card press drops its squeeze under Reduce Motion; a labeled transfer
+    capsule on every running download; Asked for a Youtarr duplicate whose
+    answer carries no request; and the unreachable kid offline state
+    (`OfflineUnavailableView`, `unavailableWhenOffline()`) and its Go to
+    Downloads action are deleted;
   - the design work and the Seerr kid flow are on one branch: the Seerr,
     Discover, Search, My asks and Youtarr screens draw only with PlinxUI
     tokens and components (Video Details' request uses `PlinxButtonStyle`,
@@ -661,12 +693,12 @@ paying off, because it changes every path.
 
 The durations are estimates, not commitments.
 
-| Phase | Scope | Exit criteria | Estimate | Status (2026-11-24) |
+| Phase | Scope | Exit criteria | Estimate | Status (2026-11-25) |
 |---|---|---|---|---|
 | P0 | Decisions D1–D10 | Recorded in this document | days | Done; D10 changed (see Status) |
-| P1 | Fork day | Builds and tests pass on both platforms; no collection strings in the archive | 2–4 days | Done on the branch; build, test and archive checks pending |
+| P1 | Fork day | Builds and tests pass on both platforms; no collection strings in the archive | 2–4 days | Done on the branch; both platforms build and the iOS tests pass; tvOS test runs and archive checks pending |
 | P2 | Safety boundary, rating normalization, Seerr protocol, launcher coverage | Conformance test passes; live parity tests pass on Plex | 1–2 weeks | Done, Seerr protocol included; parity runs pending |
-| P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; UI and focus test runs pending |
+| P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; iPhone and iPad UI tests pass; tvOS focus test runs pending |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
 | P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split, parent settings, kid Discover, unified search and per-profile gating built; live verification open (`SeerrLiveTests`, owner-run). Seerr is off for kids (`PlinxFeatureFlags.seerrKidRequests`) |
 | P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone and iPad UI tests pass; Apple TV Remote tests compiled but not run |
