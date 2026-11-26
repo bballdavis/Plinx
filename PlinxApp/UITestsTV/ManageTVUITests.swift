@@ -82,9 +82,7 @@ final class ManageTVUITests: XCTestCase {
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "Empty Trash asks first")
         let confirm = alert.buttons["Empty Trash"].firstMatch
-        for _ in 0..<3 where !confirm.hasFocus {
-            XCUIRemote.shared.press(.up)
-        }
+        moveFocus(to: confirm, in: alert)
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(element("managePIN.screen", in: app).waitForExistence(timeout: 10), "Then asks for the PIN")
         capture("tvOS-manage-pin")
@@ -130,6 +128,30 @@ final class ManageTVUITests: XCTestCase {
         for _ in 0..<abs(destination.column - source.column) {
             XCUIRemote.shared.press(horizontal)
         }
+    }
+
+    /// The system alert focuses Cancel first and places its buttons by count: two side by side, more in a column.
+    /// Steps from the focused button toward `button` by their frames, then requires that `button` has focus, so
+    /// Select never lands on Cancel by accident.
+    private func moveFocus(to button: XCUIElement, in alert: XCUIElement) {
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !button.hasFocus {
+            let focused = alert.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+            guard focused.waitForExistence(timeout: 2) else { break }
+            let from = focused.frame
+            let to = button.frame
+            let direction: XCUIRemote.Button = if to.minX >= from.maxX {
+                .right
+            } else if to.maxX <= from.minX {
+                .left
+            } else if to.minY >= from.maxY {
+                .down
+            } else {
+                .up
+            }
+            XCUIRemote.shared.press(direction)
+        }
+        assertFocused(button)
     }
 
     private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {

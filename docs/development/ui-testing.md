@@ -303,7 +303,11 @@ capture when the simulator is otherwise ready.
   server page opens on its Find a Title field (`manage.search`, registered as
   the page's default control); Down reaches its libraries. The parent PIN
   prompt of Delete, Unmatch and Empty Trash is a dialog with the parental
-  gate's digit pad (`managePIN.key.<digit>`, `managePIN.unlock`) focused on 1
+  gate's digit pad (`managePIN.key.<digit>`, `managePIN.unlock`) focused on 1.
+  The confirmation before it is the system alert, which focuses Cancel and
+  sets two buttons side by side, so Right reaches the action;
+  `ManageTVUITests` steps toward the action by the buttons' frames and
+  requires its focus before Select
 - a screen's own accessibility identifier goes on an accessibility container
   (`.accessibilityElement(children: .contain)` before
   `.accessibilityIdentifier`). On a plain stack the identifier is copied onto
