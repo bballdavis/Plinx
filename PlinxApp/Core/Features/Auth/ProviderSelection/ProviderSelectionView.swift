@@ -41,6 +41,8 @@ struct ProviderSelectionView: View {
                 )
             }
             #endif
+            // A container, so the screen's identifier does not replace its controls' own.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("providerSelection")
     }
 

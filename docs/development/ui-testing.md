@@ -304,6 +304,17 @@ capture when the simulator is otherwise ready.
   the page's default control); Down reaches its libraries. The parent PIN
   prompt of Delete, Unmatch and Empty Trash is a dialog with the parental
   gate's digit pad (`managePIN.key.<digit>`, `managePIN.unlock`) focused on 1
+- a screen's own accessibility identifier goes on an accessibility container
+  (`.accessibilityElement(children: .contain)` before
+  `.accessibilityIdentifier`). On a plain stack the identifier is copied onto
+  every descendant that is not inside another container (a `ScrollView` or
+  lazy grid) and replaces their own: the Settings split, the profile picker
+  and its PIN stage, and account setup lost their rows', pages', Back's and
+  provider cards' identifiers this way until the first tvOS run. A custom
+  focusable control built from an icon and a label (`.focusable` with a tap
+  action, like sign-in's Refresh Code and Explore the Demo Library) combines
+  into one element with its icon hidden, so VoiceOver and UI tests see one
+  button, not two with the same identifier
 - playback preparation exposes a default-focused Back action, supports Menu
   cancellation, and returns to the originating card after failure or exit
 - the tvOS parental gate Select action enters the focused digit and never submits or dismisses the gate; only the explicit Unlock action submits

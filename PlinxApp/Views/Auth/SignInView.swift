@@ -512,6 +512,7 @@ extension SignInView {
         HStack(spacing: 10) {
             Image(systemName: "arrow.clockwise")
                 .font(.system(size: 28, weight: .bold))
+                .accessibilityHidden(true)
             Text("auth.signIn.refreshCode", tableName: "Plinx")
                 .font(.system(size: 28, weight: .bold, design: .rounded))
         }
@@ -536,6 +537,8 @@ extension SignInView {
             Task { await viewModel.startSignIn() }
         }
         .animation(.easeOut(duration: 0.16), value: focusedRefreshAction)
+        // One button for VoiceOver and UI tests, not an icon and a label.
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("signIn.refreshButton")
         .accessibilityValue(focusedRefreshAction ? "focused" : "not focused")
@@ -551,6 +554,7 @@ extension SignInView {
             } else {
                 Image(systemName: "sparkles.tv")
                     .font(.system(size: 26, weight: .semibold))
+                    .accessibilityHidden(true)
             }
             Text("signIn.button.demo", tableName: "Plinx")
                 .font(.system(size: 26, weight: .bold, design: .rounded))
@@ -577,6 +581,7 @@ extension SignInView {
             launchDemo()
         }
         .animation(.easeOut(duration: 0.16), value: focusedDemoAction)
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("signIn.demoButton")
         .accessibilityValue(focusedDemoAction ? "focused" : "not focused")

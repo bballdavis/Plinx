@@ -80,6 +80,8 @@ struct PlinxTVSettingsSplitView: View {
         .environment(navigation)
         .environment(\.settingsFocusBinding, $focusedTarget)
         .defaultFocus($focusedTarget, .section(navigation.section))
+        // A container: on a plain stack the identifier would replace every row's, page's and Back's own.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.split")
         .onChange(of: focusedTarget) { previous, target in
             switch target {

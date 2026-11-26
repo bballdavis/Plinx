@@ -141,6 +141,8 @@ struct ProfileSwitcherView: View {
             }
         }
         .plinxParentalApproval($parentalRequest)
+        // Containers, so the screen's identifier does not replace its controls' own.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("profileSwitcher.tv")
         .focusScope(profileFocusNamespace)
     }
@@ -498,6 +500,7 @@ struct ProfileSwitcherView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { pinFocusTarget = .digit("1") }
         .onExitCommand(perform: viewModel.cancelPIN)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("profileSwitcher.pin.sheet")
     }
 
