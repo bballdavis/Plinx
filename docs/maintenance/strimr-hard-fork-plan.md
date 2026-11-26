@@ -70,11 +70,32 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
   contract server, `YoutarrExploreOfflineUITests`) and the same classes but
   `DownloadThumbnailLayoutUITests`, `LibraryDetailHeaderUITests`,
   `PlayerTimelineUITests` and Youtarr on iPad. Still open:
-  - **Apple TV.** There is no tvOS runtime here, so every Apple TV change is
-    compiled, not run, and no tvOS unit, UI or focus test
-    (`AppleTVInteractionUITests`, `AppleTVRemoteWalkUITests`,
-    `ManageTVUITests`) has run. They need an Apple TV runtime and the Remote
-    pass in the checklist below.
+  - **Apple TV.** The tvOS 27.2 simulator runtime is installed now, and the
+    whole `Plinx-tvOS` scheme passes on an Apple TV 4K simulator, twice in a
+    row: 75 tests (42 unit, 33 UI), 6 skipped (the live parity tests, and
+    `AppleTVRemoteWalkUITests`, which runs only with a script), with
+    `AppleTVInteractionUITests` and `ManageTVUITests` among them. The first
+    run failed eight, all on app bugs, now fixed: a screen identifier on a
+    plain stack (the Settings split, the profile picker and its PIN stage,
+    account setup) replaced its controls' identifiers, and sign-in's Refresh
+    Code read as two buttons. `ManageTVUITests`' admin walk also expected the
+    Empty Trash alert's buttons in a column, where tvOS sets two side by
+    side; it now steps to the action by frame. Still open on Apple TV:
+    - the hands-on Remote pass in the checklist below, for what no test
+      drives (Discover, the player's menus and panels, title and library
+      pages);
+    - the focus surface of `plinxTVFocusButton` does not show: it reads
+      `isFocused` outside the button, so a focused control looks like the
+      others. The captures show it for the profile cards and the profile
+      PIN keys (`tvOS-4K-profile-switcher-dark-focus`,
+      `tvOS-4K-profile-pin-dark-controls`), and a Remote walk on the sample
+      library for a title page's Resume and Play from Start. Provider choice,
+      server choice and Jellyfin sign-in use it too, and so do the player's
+      control buttons, whose chrome is frozen, so the fix needs a decision
+      first;
+    - the Settings sidebar draws scrolled rows over its Settings title
+      (`.scrollClipDisabled()` from the restored split), as the
+      `tvOS-4K-settings-about` capture shows.
   - **Archive validation** must show no Sentry, Trakt or Simkl strings.
     `validate_testflight_archive.sh` fails on any Trakt or Simkl text,
     including UTF-16 values in compiled string tables, and on Sentry artifacts
@@ -167,8 +188,9 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
      switch, is reachable and returns with Back; **Manage** lists the
      servers, and Delete, Unmatch and Empty Trash ask for a fresh PIN; in
      Discover, focus moves through the chips, the rows, a Seerr title page
-     and **Ask a grown-up**, and Back returns to the row. Run
-     `ManageTVUITests` there too. In the player, focus moves through the
+     and **Ask a grown-up**, and Back returns to the row.
+     `ManageTVUITests` passes on the tvOS simulator; run it on the Apple TV
+     too. In the player, focus moves through the
      Settings menu and its submenus, the audio and subtitle panels, subtitle
      appearance, the sync and zoom bars (a held step button repeats) and the
      Up Next and sleep-timer prompts, each focused control showing the Plinx
@@ -223,10 +245,9 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
     `SafeMediaServicesTests`, and the three existing gate tests pass, as do
     `ManageUITests` on iPhone and iPad through a Debug-only admin fixture
     (`PLINX_UI_TEST_MANAGE=admin`).
-  - Still open: `ManageTVUITests` and the rest of the Apple TV Settings split
-    have only been compiled. Run them on an Apple TV runtime, with a Remote
-    pass over Manage, before release. Seerr request management is a separate
-    task.
+  - `ManageTVUITests` and the Apple TV Settings split's Remote tests pass on
+    a tvOS simulator. Still open: a Remote pass over Manage on an Apple TV
+    before release. Seerr request management is a separate task.
 - **Re-check the review fixes (`f2542cdf`).** They landed after the last
   review and have only been compiled. Check that:
   - judging seasons and episodes by their series' rating keeps episodes
@@ -696,12 +717,12 @@ The durations are estimates, not commitments.
 | Phase | Scope | Exit criteria | Estimate | Status (2026-11-25) |
 |---|---|---|---|---|
 | P0 | Decisions D1–D10 | Recorded in this document | days | Done; D10 changed (see Status) |
-| P1 | Fork day | Builds and tests pass on both platforms; no collection strings in the archive | 2–4 days | Done on the branch; both platforms build and the iOS tests pass; tvOS test runs and archive checks pending |
+| P1 | Fork day | Builds and tests pass on both platforms; no collection strings in the archive | 2–4 days | Done on the branch; both platforms build, the iOS tests pass and the tvOS tests pass on a simulator; archive checks pending |
 | P2 | Safety boundary, rating normalization, Seerr protocol, launcher coverage | Conformance test passes; live parity tests pass on Plex | 1–2 weeks | Done, Seerr protocol included; parity runs pending |
-| P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; iPhone and iPad UI tests pass; tvOS focus test runs pending |
+| P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; iPhone and iPad UI tests pass; tvOS focus tests pass on a simulator |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
 | P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split, parent settings, kid Discover, unified search and per-profile gating built; live verification open (`SeerrLiveTests`, owner-run). Seerr is off for kids (`PlinxFeatureFlags.seerrKidRequests`) |
-| P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone and iPad UI tests pass; Apple TV Remote tests compiled but not run |
+| P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone and iPad UI tests pass; Apple TV Remote tests pass on a tvOS simulator |
 | P7 | Shrink pass | Items above closed or ticketed | ~1 week, then ongoing | Partly; see Status |
 | P8 | Live TV allowlist, filtered Top Shelf, in-app approvals | Separate privacy and safety review | Later | Later |
 

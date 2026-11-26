@@ -955,8 +955,10 @@ Status:
   server detail and Manage profiles open as modals, as upstream's
   `TVAccountsSettingsView` did, and About's addresses are text. Pages that
   start with a text field (Youtarr, Parent PIN) register no control and fall
-  back to Back. None of this has run on an Apple TV runtime yet: it compiles,
-  and the Remote tests are updated but unrun.
+  back to Back. The Remote tests pass on a tvOS 27.2 simulator. Their first
+  run found the split's own identifier (`settings.split`) copied onto its
+  Back button, breadcrumb and pages, because it sat on a plain stack; it is a
+  container now.
 - **Step 4 landed.** Youtarr's Remove Configuration and the per-download
   delete in Manage Downloads (both entry points) ask first, in an alert with
   Cancel. `SettingsNavigationUITests` covers both on iPhone.
@@ -994,7 +996,7 @@ Status:
   children use `PlinxSettingsCustomLink`. The Debug-only Manage fixture
   (`PLINX_UI_TEST_MANAGE=admin`) makes the sample account own its server for
   `ManageUITests` and `ManageTVUITests`. `ManageUITests` passes on iPhone and
-  iPad; the Apple TV tests compile but have not run.
+  iPad, and `ManageTVUITests` on a tvOS simulator.
 - **Step 7 landed.** The parent guide has a Manage section with the fresh-PIN
   rule; using-plinx, the Apple TV guide, downloads-and-offline, privacy and
   safety ("Manage and the fresh-PIN rule"), the integration doc, the testing
@@ -1044,9 +1046,9 @@ Status:
 
 ## Open risks
 
-- **Apple TV has not run.** The unit suite and the iPhone and iPad settings
-  UI tests pass, but there is no tvOS runtime here, so the Apple TV split and
-  `ManageTVUITests` are compiled only (fork plan, What remains).
+- **Apple TV has run on a simulator only.** The Apple TV split's Remote tests
+  and `ManageTVUITests` pass on a tvOS simulator; the Remote pass on an Apple
+  TV is still open (fork plan, What remains).
 - **Restoring the tvOS split can regress focus.** Upstream's split relies on
   focus gates, debounced previews and focus-candidate preferences; Plinx adds a
   persistent shell header above it. Budget time for the Remote tests.

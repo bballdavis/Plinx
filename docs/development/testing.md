@@ -377,6 +377,18 @@ bundles for a generic destination (`generic/platform=iOS Simulator` or
 tests, or the app needs an installed simulator runtime and a concrete device
 destination, as in the commands above.
 
+On Apple TV, run the whole scheme, unit and UI tests, on one tvOS simulator
+(an Apple TV 4K with tvOS 27.2 runs it here; the live parity tests and
+`AppleTVRemoteWalkUITests` skip without credentials or a script):
+
+```bash
+xcodebuild test -project PlinxApp/Plinx.xcodeproj -scheme Plinx-tvOS \
+  -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)'
+```
+
+Add `-only-testing:Plinx-tvOS-UITests/<Class>` for one class, and run one
+`xcodebuild` at a time.
+
 UI-test and screenshot launch hooks work only in Debug builds; see
 [UI testing](ui-testing.md#debug-builds-only).
 
