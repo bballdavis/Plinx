@@ -240,6 +240,7 @@ struct ParentalGateMessage: View {
             text
         } icon: {
             Image(systemName: "exclamationmark.circle.fill")
+                .accessibilityHidden(true)
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(Self.textColor)
@@ -247,8 +248,6 @@ struct ParentalGateMessage: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(Self.capsuleColor, in: Capsule())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("parentalGate.message")
     }
 }
 

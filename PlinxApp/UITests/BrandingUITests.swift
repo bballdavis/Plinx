@@ -22,6 +22,10 @@ final class BrandingUITests: XCTestCase {
         field.typeText("1111")
         done.tap()
         XCTAssertTrue(app.staticTexts["Incorrect PIN. Try again."].waitForExistence(timeout: 3))
+        let wrongPIN = XCTAttachment(screenshot: app.screenshot())
+        wrongPIN.name = "parental-pin-wrong-message"
+        wrongPIN.lifetime = .keepAlways
+        add(wrongPIN)
         XCTAssertTrue(field.exists, "An incorrect PIN must keep the gate locked")
         field.typeText("2468")
         done.tap()
