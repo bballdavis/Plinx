@@ -196,7 +196,9 @@ struct PlinxLibraryDetailView: View {
     #if os(tvOS)
     private var tvSharedLayout: some View {
         SharedTvBrowsePageLayout(
-            heroMedia: mediaFocusModel.focusedMedia ?? tvHeroMedia,
+            // The rows keep `tvHeroMedia` on their focused card, and on their own first title before one is focused;
+            // the shared focus model may still hold a title from Home or another library.
+            heroMedia: tvHeroMedia,
             // Always shown, even with one tab: the shell routes focus into this row.
             showsFilters: true,
             navigationContent: {

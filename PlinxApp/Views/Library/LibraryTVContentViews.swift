@@ -90,8 +90,13 @@ struct PlinxLibraryRecommendedRowsView: View {
         return nil
     }
 
+    private func isShown(_ media: MediaItem) -> Bool {
+        viewModel.hubs.contains { hub in hub.items.contains { $0.playableItem?.id == media.id } }
+    }
+
     private func updateHeroMedia() {
-        if let focused = focusModel.focusedMedia {
+        // Focus left on another screen (Home, another library) never takes this page's hero.
+        if let focused = focusModel.focusedMedia, isShown(focused) {
             if heroMedia?.id != focused.id {
                 heroMedia = focused
             }
@@ -104,7 +109,7 @@ struct PlinxLibraryRecommendedRowsView: View {
     }
 
     private func updateInitialFocus() {
-        guard focusModel.focusedMedia == nil else { return }
+        guard focusModel.focusedMedia.map(isShown) != true else { return }
         if let initial = heroMedia ?? defaultHeroMedia {
             focusModel.focusedMedia = initial
         }
@@ -470,8 +475,16 @@ struct PlinxLibraryBrowseRowsView: View {
         return nil
     }
 
+    private func isShown(_ media: MediaItem) -> Bool {
+        currentListing.items.contains { item in
+            if case let .media(shown) = item { return shown.playableItem?.id == media.id }
+            return false
+        }
+    }
+
     private func updateHeroMedia() {
-        if let focused = focusModel.focusedMedia {
+        // Focus left on another screen (Home, another library) never takes this page's hero.
+        if let focused = focusModel.focusedMedia, isShown(focused) {
             if heroMedia?.id != focused.id {
                 heroMedia = focused
             }
@@ -484,7 +497,7 @@ struct PlinxLibraryBrowseRowsView: View {
     }
 
     private func updateInitialFocus() {
-        guard focusModel.focusedMedia == nil else { return }
+        guard focusModel.focusedMedia.map(isShown) != true else { return }
         if let initial = heroMedia ?? defaultHeroMedia {
             focusModel.focusedMedia = initial
         }
@@ -556,6 +569,9 @@ struct PlinxLibraryCollectionsRowsView: View {
         .onChange(of: focusModel.focusedMedia?.id) { _, _ in
             updateHeroMedia()
         }
+        .onChange(of: viewModel.itemsByIndex.count) { _, _ in
+            updateHeroMedia()
+        }
         .onAppear {
             updateHeroMedia()
             updateInitialFocus()
@@ -571,8 +587,13 @@ struct PlinxLibraryCollectionsRowsView: View {
         return nil
     }
 
+    private func isShown(_ media: MediaItem) -> Bool {
+        viewModel.itemsByIndex.values.contains { $0.playableItem?.id == media.id }
+    }
+
     private func updateHeroMedia() {
-        if let focused = focusModel.focusedMedia {
+        // Focus left on another screen (Home, another library) never takes this page's hero.
+        if let focused = focusModel.focusedMedia, isShown(focused) {
             if heroMedia?.id != focused.id {
                 heroMedia = focused
             }
@@ -585,7 +606,7 @@ struct PlinxLibraryCollectionsRowsView: View {
     }
 
     private func updateInitialFocus() {
-        guard focusModel.focusedMedia == nil else { return }
+        guard focusModel.focusedMedia.map(isShown) != true else { return }
         if let initial = heroMedia ?? defaultHeroMedia {
             focusModel.focusedMedia = initial
         }

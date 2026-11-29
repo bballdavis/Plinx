@@ -90,20 +90,27 @@ struct SharedTvBrowsePageLayout<NavigationContent: View, FilterContent: View, Ro
                             .frame(height: heroHeight)
 
                         ScrollView {
-                            VStack(alignment: .leading, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 0) {
                                 if showsFilters {
                                     filterContent()
                                         .padding(.top, 6)
+                                        .padding(.bottom, Self.filterSpacing)
                                 }
 
                                 rowsContent(scrollProxy)
+                                    // One section, so Down from any filter chip reaches the rows even when the
+                                    // chips stand to the right of every card, as a centered row does.
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .focusSection()
                             }
                             .padding(.top, 6)
-                            .padding(.bottom, 16)
+                            // The viewport runs to the screen's bottom edge; the last row still scrolls clear of
+                            // the bottom safe area.
+                            .padding(.bottom, 16 + proxy.safeAreaInsets.bottom)
                             .frame(minHeight: rowsHeight, alignment: .top)
                         }
                         .clipped()
-                        .frame(height: rowsHeight)
+                        .frame(height: rowsHeight + proxy.safeAreaInsets.bottom)
                         .mask {
                             TvShelfViewportMask(topFadeHeight: heroMetrics.shelfTransitionHeight)
                         }
@@ -116,6 +123,10 @@ struct SharedTvBrowsePageLayout<NavigationContent: View, FilterContent: View, Ro
             .ignoresSafeArea(edges: [.top, .trailing])
         }
     }
+
+    /// The space between the filter chips and the first row's title: room for the chips' focus glow, so the row
+    /// title never sits under it.
+    static var filterSpacing: CGFloat { 28 }
 
     private func heroSection(availableWidth: CGFloat, topSafeAreaInset: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
