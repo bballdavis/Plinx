@@ -132,6 +132,7 @@
 "downloads.ownerUnavailable" = "Select a Plex profile and server before downloading.";
 "downloads.offline.unavailable.title" = "Downloaded video unavailable";
 "downloads.offline.unavailable.message" = "This download does not currently have a local file to play.";
+"downloads.options.offline" = "Download options need a connection to the server. Try again when you’re back online.";
 
 /* Home */
 "home.section.continueWatching" = "Continue Watching";

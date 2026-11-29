@@ -127,7 +127,7 @@ final class DownloadOptionsViewModel {
         } catch {
             guard !Task.isCancelled, !error.isCancellation else { return }
             didLoadVersions = true
-            errorMessage = error.localizedDescription
+            errorMessage = Self.message(for: error)
             ErrorReporter.capture(error)
         }
     }
@@ -145,9 +145,22 @@ final class DownloadOptionsViewModel {
             applyTracks(selection)
         } catch {
             guard !Task.isCancelled, !error.isCancellation else { return }
-            errorMessage = error.localizedDescription
+            errorMessage = Self.message(for: error)
             ErrorReporter.capture(error)
         }
+    }
+
+    /// What the options show when they cannot load. Without a connection to the server (offline, or no address
+    /// that answers) a plain sentence replaces the system's error text, such as "PlexAPIError error 5".
+    static func message(for error: Error) -> String {
+        if error.isTransportFailure || error.isMissingServerConnection {
+            return String(
+                localized: "downloads.options.offline",
+                defaultValue: "Download options need a connection to the server. Try again when you’re back online.",
+                table: "Plinx"
+            )
+        }
+        return error.localizedDescription
     }
 
     private func applyTracks(_ selection: MediaTrackSelection) {
@@ -260,5 +273,15 @@ struct DownloadConfirmationSheet: View {
                 await model.loadIfNeeded()
             }
         }
+    }
+}
+
+private extension Error {
+    /// Plex has no server address to use, which is how an offline Plex server answers.
+    var isMissingServerConnection: Bool {
+        if case PlexAPIError.missingConnection? = self as? PlexAPIError {
+            return true
+        }
+        return false
     }
 }

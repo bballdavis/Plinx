@@ -24,6 +24,10 @@ resolution, from 20 Mbps at 1080p down to 0.7 Mbps at 328p. The selected preset
 applies to downloads started after the setting changes; it does not rewrite
 files already stored on the device.
 
+The download options (quality, version and tracks) come from the server. When
+it cannot be reached, they say so in plain words and ask you to try again once
+you are back online.
+
 Reduced-quality presets are used only when they are estimated to save at least
 20 percent. The estimate combines the selected video bitrate, 192 kbps stereo
 AAC audio, and container overhead. If the estimate cannot meet that threshold,
