@@ -189,6 +189,8 @@ private struct PlinxMediaDetailTVView: View {
     @State private var hasHandledInitialEpisodePosition = false
     @State private var hasUserSelectedSeason = false
     @State private var isSummaryExpanded = false
+    @State private var shownSummaryHeight: CGFloat = 0
+    @State private var fullSummaryHeight: CGFloat = 0
     @FocusState private var isBackFocused: Bool
 
     private let onPlay: (String, MediaKind) -> Void
@@ -276,6 +278,7 @@ private struct PlinxMediaDetailTVView: View {
                     .padding(.bottom, 56)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .plinxTVScrollsBelowShell()
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 Color.clear
@@ -373,7 +376,7 @@ private struct PlinxMediaDetailTVView: View {
 
             if let tagline = viewModel.media.tagline, !tagline.isEmpty {
                 Text(tagline)
-                    .font(.title3.weight(.semibold))
+                    .font(.rowTitle)
                     .foregroundStyle(.textPrimary)
             }
 
@@ -384,10 +387,10 @@ private struct PlinxMediaDetailTVView: View {
             if let studio = viewModel.media.studio, !studio.isEmpty {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("media.detail.studio")
-                        .font(.caption.weight(.bold))
+                        .font(.eyebrow)
                         .foregroundStyle(.textSecondary)
                     Text(studio)
-                        .font(.title3)
+                        .font(.facts)
                         .foregroundStyle(.textSupporting)
                 }
             }
@@ -411,13 +414,13 @@ private struct PlinxMediaDetailTVView: View {
 
             if let secondary = viewModel.detailSecondaryLabel, !secondary.isEmpty {
                 Text(secondary)
-                    .font(.title3.weight(.semibold))
+                    .font(.rowTitle)
                     .foregroundStyle(.textSupporting)
             }
 
             if let tertiary = viewModel.detailTertiaryLabel, !tertiary.isEmpty {
                 Text(tertiary)
-                    .font(.headline)
+                    .font(.facts)
                     .foregroundStyle(.textSecondary)
             }
         }
@@ -427,33 +430,49 @@ private struct PlinxMediaDetailTVView: View {
     private var summarySection: some View {
         if viewModel.media.mediaItem.shouldHideSpoilerSummary(at: spoilerProtection) {
             Label("media.spoilerProtection.summaryHidden", systemImage: "eye.slash")
-                .font(.title3)
+                .font(.bodyText)
                 .foregroundStyle(.textSecondary)
         } else if let summary = viewModel.media.summary, !summary.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text(summary)
-                    .font(.title3)
+                    .font(.bodyText)
                     .foregroundStyle(.textSupporting)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(isSummaryExpanded ? nil : 4)
-
-                Button {
-                    isSummaryExpanded.toggle()
-                } label: {
-                    Label {
-                        Text(isSummaryExpanded ? "common.actions.showLess" : "common.actions.readMore")
-                    } icon: {
-                        Image(systemName: isSummaryExpanded ? "chevron.up" : "chevron.down")
+                    .lineLimit(isSummaryExpanded ? nil : Self.summaryLineLimit)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownSummaryHeight = $0 }
+                    .background(alignment: .topLeading) {
+                        // The whole summary at the same width, measured unseen: Read more appears only when the
+                        // four lines cut it short.
+                        Text(summary)
+                            .font(.bodyText)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .hidden()
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullSummaryHeight = $0 }
+                            .accessibilityHidden(true)
                     }
-                    .font(.headline.weight(.semibold))
+
+                if isSummaryExpanded || fullSummaryHeight > shownSummaryHeight + 1 {
+                    Button {
+                        isSummaryExpanded.toggle()
+                    } label: {
+                        Label {
+                            Text(isSummaryExpanded ? "common.actions.showLess" : "common.actions.readMore")
+                        } icon: {
+                            Image(systemName: isSummaryExpanded ? "chevron.up" : "chevron.down")
+                        }
+                        .font(.secondaryButtonLabel)
+                    }
+                    .buttonStyle(.plinx(.secondary, width: .fit))
+                    .controlSize(.small)
+                    .focusEffectDisabled()
+                    .accessibilityIdentifier("media.detail.summary-disclosure")
                 }
-                .buttonStyle(.plinx(.secondary, width: .fit))
-                .controlSize(.small)
-                .focusEffectDisabled()
-                .accessibilityIdentifier("media.detail.summary-disclosure")
             }
         }
     }
+
+    private static let summaryLineLimit = 4
 
     @ViewBuilder
     private var badgesSection: some View {
@@ -480,7 +499,7 @@ private struct PlinxMediaDetailTVView: View {
             HStack(spacing: 16) {
                 ForEach(viewModel.media.ratings.indices, id: \.self) { index in
                     MediaRatingLabel(rating: viewModel.media.ratings[index], iconHeight: 22)
-                        .font(.headline)
+                        .font(.facts)
                         .foregroundStyle(.textPrimary)
                 }
             }
@@ -492,7 +511,7 @@ private struct PlinxMediaDetailTVView: View {
         if !viewModel.media.genres.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text("media.detail.genres")
-                    .font(.headline.weight(.semibold))
+                    .font(.sectionTitle)
                     .foregroundStyle(.textPrimary)
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -511,25 +530,25 @@ private struct PlinxMediaDetailTVView: View {
     private var detailStatus: some View {
         if let errorMessage = viewModel.errorMessage {
             Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                .font(.headline)
+                .font(.facts)
                 .foregroundStyle(.destructive)
         }
 
         if let watchActionErrorMessage = viewModel.watchActionErrorMessage {
             Label(watchActionErrorMessage, systemImage: "exclamationmark.octagon.fill")
-                .font(.headline)
+                .font(.facts)
                 .foregroundStyle(.destructive)
         }
 
         if let favoriteActionErrorMessage = viewModel.favoriteActionErrorMessage {
             Label(favoriteActionErrorMessage, systemImage: "exclamationmark.octagon.fill")
-                .font(.headline)
+                .font(.facts)
                 .foregroundStyle(.destructive)
         }
 
         if viewModel.isLoading {
             ProgressView("media.detail.updating")
-                .font(.headline)
+                .font(.facts)
                 .tint(.textPrimary)
         }
     }
@@ -541,7 +560,7 @@ private struct PlinxMediaDetailTVView: View {
             }
             Text(text)
         }
-        .font(.headline.weight(.semibold))
+        .font(.cardTitle)
         .foregroundStyle(.textPrimary)
         .padding(.horizontal, 13)
         .padding(.vertical, 8)
@@ -612,12 +631,12 @@ private struct PlinxMediaDetailTVView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(viewModel.primaryActionTitle)
-                        .font(.headline.weight(.semibold))
+                        .font(.buttonLabel)
                         .lineLimit(1)
                         .minimumScaleFactor(0.78)
                     if let detail = primaryActionDetail, !detail.isEmpty {
                         Text(detail)
-                            .font(.footnote)
+                            .font(.cardMetadata)
                             .foregroundStyle(.textSecondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.72)
@@ -698,7 +717,7 @@ private struct PlinxMediaDetailTVView: View {
             } icon: {
                 Image(systemName: "shareplay")
             }
-            .font(.headline.weight(.semibold))
+            .font(.secondaryButtonLabel)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .plinxTVDetailActionSurface()
@@ -800,6 +819,8 @@ private struct PlinxMediaDetailTVView: View {
                     }
                     .padding(.vertical, 16)
                 }
+                // The focused still scales past the row's edges; the row must not cut its ring.
+                .scrollClipDisabled()
                 .task(id: EpisodePositionTrigger(
                     episodeIDs: viewModel.episodes.map(\.id),
                     primaryEpisodeID: viewModel.primaryActionItem?.id,
@@ -951,7 +972,7 @@ private struct PlinxTVSeasonPillButton: View {
 
     var body: some View {
         Text(title)
-            .font(.headline.weight(.semibold))
+            .font(.secondaryButtonLabel)
             .plinxChip(isSelected: isSelected, isFocused: isFocused)
             .focusable()
             .focused($isFocused)
@@ -974,6 +995,7 @@ private struct PlinxTVEpisodeArtworkCard: View {
     let onFocus: () -> Void
 
     @FocusState private var isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -983,10 +1005,11 @@ private struct PlinxTVEpisodeArtworkCard: View {
                 width: width,
                 progress: progress
             )
+            // The one Plinx card focus: ring, glow and scale on the artwork, as every other card.
+            .plinxCardFocus(isFocused: isFocused, cornerRadius: MediaArtworkMetrics.compactCornerRadius)
             .focusable()
+            .focusEffectDisabled()
             .focused($isFocused)
-            .scaleEffect(isFocused ? 1.10 : 1)
-            .animation(.easeOut(duration: 0.15), value: isFocused)
             .onChange(of: isFocused) { _, focused in
                 if focused { onFocus() }
             }
@@ -1002,18 +1025,18 @@ private struct PlinxTVEpisodeArtworkCard: View {
         VStack(alignment: .leading, spacing: 4) {
             if let eyebrow {
                 Text(eyebrow)
-                    .font(.caption.weight(.bold))
+                    .font(.eyebrow)
                     .foregroundStyle(isFocused ? Color.textSupporting : Color.textTertiary)
                     .lineLimit(1)
             }
             Text(title)
-                .font(.headline.weight(.semibold))
+                .font(.cardTitle)
                 .foregroundStyle(isFocused ? Color.textPrimary : Color.textSecondary)
                 .lineLimit(1)
         }
-        // Follows the focused artwork's lift so the scaled card never covers its caption.
-        .offset(y: isFocused ? (width / (16 / 9)) * 0.05 : 0)
-        .animation(.easeOut(duration: 0.15), value: isFocused)
+        // Follows the focused artwork's scale so the card never covers its caption.
+        .offset(y: PlinxCardFocus.labelOffset(cardHeight: width / (16 / 9), isFocused: isFocused, reduceMotion: reduceMotion))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isFocused)
     }
 
     private var eyebrow: String? {

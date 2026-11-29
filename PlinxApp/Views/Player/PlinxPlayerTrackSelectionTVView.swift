@@ -52,7 +52,7 @@ struct PlayerTrackSelectionView: View {
                     LazyVStack(alignment: .leading, spacing: 14) {
                         if tracks.isEmpty, !showOffOption {
                             Text("player.settings.audio.empty")
-                                .font(.title3)
+                                .font(.bodyText)
                                 .foregroundStyle(.textSecondary)
                                 .padding(.vertical, 12)
                         }
@@ -60,7 +60,7 @@ struct PlayerTrackSelectionView: View {
                         ForEach(options) { option in
                             if let sectionTitle = option.sectionTitle {
                                 Text(sectionTitle)
-                                    .font(.headline.weight(.semibold))
+                                    .eyebrowStyle()
                                     .foregroundStyle(.textSecondary)
                                     .padding(.top, 18)
                                     .padding(.horizontal, 8)
@@ -160,19 +160,19 @@ struct PlayerTrackSelectionView: View {
             HStack(spacing: 18) {
                 if let systemImage = option.systemImage, !option.isSelected {
                     Image(systemName: systemImage)
-                        .font(.title3.weight(.semibold))
+                        .font(.rowTitle)
                         .foregroundStyle(.textSupporting)
                         .frame(width: 34)
                 }
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text(option.title)
-                        .font(.title3.weight(.semibold))
+                        .font(.rowTitle)
                         .foregroundStyle(.textPrimary)
 
                     if let subtitle = option.subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(.callout.weight(option.highlightsSubtitle ? .semibold : .regular))
+                            .font(.facts.weight(option.highlightsSubtitle ? .semibold : .regular))
                             .foregroundStyle(option.highlightsSubtitle ? Color.selectionAccent : Color.textSecondary)
                     }
                 }
@@ -181,11 +181,11 @@ struct PlayerTrackSelectionView: View {
 
                 if option.isSelected {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.title2.weight(.semibold))
+                        .font(.rowTitle)
                         .foregroundStyle(.selectionAccent)
                 } else if option.opensSubmenu {
                     Image(systemName: "chevron.right")
-                        .font(.body.weight(.semibold))
+                        .font(.facts.weight(.semibold))
                         .foregroundStyle(.textTertiary)
                 }
             }

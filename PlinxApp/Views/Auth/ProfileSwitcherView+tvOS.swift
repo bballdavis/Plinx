@@ -466,12 +466,14 @@ struct ProfileSwitcherView: View {
 
     private func pinStage(for choice: ProfileChoice) -> some View {
         VStack(alignment: .center, spacing: 18) {
+            // The title leads; the prompt (or the error) reads under it in the body role.
             Text("auth.profile.pin.title")
-                .font(.system(size: 42, weight: .bold, design: .rounded))
+                .font(.heroTitle)
                 .foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
 
             Text(viewModel.errorMessage ?? String(localized: "auth.profile.pin.prompt \(choice.name)"))
-                .font(.title3)
+                .font(.bodyText)
                 .foregroundStyle(.white.opacity(0.7))
 
             pinDisplay
@@ -481,7 +483,7 @@ struct ProfileSwitcherView: View {
                 viewModel.cancelPIN()
             } label: {
                 Text("common.actions.cancel")
-                    .font(.headline.weight(.semibold))
+                    .font(.secondaryButtonLabel)
                     .foregroundStyle(.white)
                     .frame(width: 420, height: 60)
                     .background(

@@ -108,7 +108,12 @@ struct SelectServerView: View {
                 .minimumScaleFactor(0.8)
                 .accessibilityAddTraits(.isHeader)
             Text("serverSelection.multiple.subtitle")
+                #if os(tvOS)
+                // Apple TV's system title 3 is about 48 points: the body role reads as a subtitle under the title.
+                .font(.bodyText.weight(.semibold))
+                #else
                 .font(.system(isExpanded ? .title3 : .body, design: .rounded, weight: .semibold))
+                #endif
                 .foregroundStyle(Color.textSupporting)
                 .fixedSize(horizontal: false, vertical: true)
         }
