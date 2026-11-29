@@ -9,12 +9,44 @@ final class PlayerTimelineUITests: XCTestCase {
         #endif
     }
 
+    /// Playing: the hump rises over the dot. Paused: it settles flat, leaving only the dot on the track. Playing
+    /// again raises it. Pixels above the dot (position 50, the middle of the track) tell the two shapes apart.
+    func test_humpIsRaisedWhilePlayingAndFlatWhilePaused() {
+        let app = launch(position: 50, paused: false)
+        let timeline = timeline(in: app)
+        XCTAssertEqual(metric("paused", in: app), "no")
+        settle()
+        XCTAssertTrue(humpIsRaised(above: timeline), "Playing shows the raised hump")
+        capture("timeline-hump-raised-playing")
+
+        toggle(app)
+        XCTAssertEqual(metric("paused", in: app), "yes")
+        settle()
+        XCTAssertFalse(humpIsRaised(above: timeline), "Paused leaves a flat track with only the dot")
+        capture("timeline-hump-flat-paused")
+
+        toggle(app)
+        settle()
+        XCTAssertTrue(humpIsRaised(above: timeline), "Playing again raises the hump")
+    }
+
     func test_fullPlayerOverlayShowsTimeline() {
         let app = launch(position: 50, fullOverlay: true)
         let timeline = timeline(in: app)
         XCTAssertGreaterThan(timeline.frame.width, 100)
         XCTAssertGreaterThanOrEqual(timeline.frame.height, 64)
+        settle()
+        XCTAssertFalse(humpIsRaised(above: timeline), "The paused player shows a flat track with only the dot")
         capture("timeline-full-player-overlay")
+    }
+
+    /// The player's own controls while playing keep the raised hump.
+    func test_fullPlayerOverlayPlayingShowsTheHump() {
+        let app = launch(position: 50, fullOverlay: true, paused: false)
+        let timeline = timeline(in: app)
+        settle()
+        XCTAssertTrue(humpIsRaised(above: timeline), "The playing player shows the raised hump")
+        capture("timeline-full-player-overlay-playing")
     }
 
     #if os(tvOS)
@@ -118,7 +150,13 @@ final class PlayerTimelineUITests: XCTestCase {
     }
     #endif
 
-    private func launch(position: Int, unavailable: Bool = false, fullOverlay: Bool = false, landscape: Bool = false) -> XCUIApplication {
+    private func launch(
+        position: Int,
+        unavailable: Bool = false,
+        fullOverlay: Bool = false,
+        landscape: Bool = false,
+        paused: Bool? = nil
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["--ui-testing", "--disable-animations"]
         if landscape {
@@ -132,6 +170,9 @@ final class PlayerTimelineUITests: XCTestCase {
         app.launchEnvironment["PLINX_TIMELINE_POSITION"] = String(position)
         app.launchEnvironment["PLINX_TIMELINE_UNAVAILABLE"] = unavailable ? "1" : "0"
         app.launchEnvironment["PLINX_TIMELINE_OVERLAY"] = fullOverlay ? "1" : "0"
+        if let paused {
+            app.launchEnvironment["PLINX_TIMELINE_PAUSED"] = paused ? "1" : "0"
+        }
         app.launch()
         return app
     }
@@ -155,6 +196,74 @@ final class PlayerTimelineUITests: XCTestCase {
     private func expect(_ element: XCUIElement, _ predicate: String) {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: predicate), object: element)
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed)
+    }
+
+    private func toggle(_ app: XCUIApplication) {
+        let button = app.buttons["timeline.fixture.playPause"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        #if os(tvOS)
+        // From the timeline: Down to Hide, Down to Play/Pause, select, then back up to the timeline.
+        for _ in 0 ..< 4 where !button.hasFocus {
+            XCUIRemote.shared.press(.down)
+        }
+        XCTAssertTrue(button.hasFocus)
+        XCUIRemote.shared.press(.select)
+        #else
+        button.tap()
+        #endif
+    }
+
+    /// Lets the hump's animation finish.
+    private func settle() {
+        RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+    }
+
+    /// Whether bright track pixels sit above the dot: the hump's crown. The column at the dot's center is scanned
+    /// from the top of the control to a little above the dot, so the dot and the flat track are never counted.
+    private func humpIsRaised(above timeline: XCUIElement) -> Bool {
+        let screenshot = XCUIScreen.main.screenshot()
+        let image = screenshot.image
+        guard let cgImage = image.cgImage else {
+            XCTFail("No screenshot pixels")
+            return false
+        }
+        let scale = CGFloat(cgImage.width) / image.size.width
+        let frame = timeline.frame
+        let width = cgImage.width
+        let height = cgImage.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        XCTAssertTrue(drawn)
+        let x = Int((frame.midX * scale).rounded())
+        let top = Int((frame.minY * scale).rounded())
+        let bottom = Int(((frame.minY + frame.height * 0.5) * scale).rounded())
+        var bright = 0
+        for y in max(top, 0) ..< min(bottom, height) {
+            for dx in -1 ... 1 {
+                let offset = (y * width + min(max(x + dx, 0), width - 1)) * 4
+                let luminance = (Int(pixels[offset]) + Int(pixels[offset + 1]) + Int(pixels[offset + 2])) / 3
+                if luminance > 150 {
+                    bright += 1
+                }
+            }
+        }
+        let details = XCTAttachment(string: "frame \(frame) scale \(scale) bright \(bright)")
+        details.name = "Hump pixel scan"
+        details.lifetime = .keepAlways
+        add(details)
+        return bright >= 3
     }
 
     private func capture(_ name: String) {

@@ -398,6 +398,38 @@ final class BrandingUITests: XCTestCase {
         XCTAssertEqual(moreActions.midY, settings.midY, accuracy: 1, "More Actions and Settings share the header row")
         XCTAssertFalse(lock.isEmpty, "The controls lock should be on screen")
         XCTAssertLessThan(lock.midY, timeline.midY, "The lock sits above the timeline")
+
+        // Pausing changes only the timeline's hump (flat while paused, pinned by PlayerTimelineUITests): the header,
+        // the lock and the timeline keep their places.
+        // Let the controls hide on their own, then show them with one tap on the video, so the next tap reaches a
+        // visible button with the full auto-hide interval ahead.
+        let playPause = app.buttons["player.playPause"].firstMatch
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: playPause)
+        waitForExpectations(timeout: 10)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(playPause.waitForExistence(timeout: 3), "The controls show play and pause")
+        let playingLabel = playPause.label
+        // The button's center: XCUITest's own hit point can fall outside its rounded shape (see the demo test).
+        playPause.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        expectation(for: NSPredicate(format: "exists == true AND label != %@", playingLabel), evaluatedWith: playPause)
+        waitForExpectations(timeout: 5)
+        if !app.buttons["player.settings"].exists {
+            // The controls hid on their own; one tap on the video shows them again without resuming.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            XCTAssertTrue(app.buttons["player.settings"].waitForExistence(timeout: 3))
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        let pausedFrames = ids.map { app.buttons[$0].firstMatch.frame }
+        let pausedTimeline = app.descendants(matching: .any)["player.timeline"].firstMatch.frame
+        let paused = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        paused.name = "player-chrome-paused-flat-hump"
+        paused.lifetime = .keepAlways
+        add(paused)
+        XCTAssertNotEqual(playPause.label, playingLabel, "The player stays paused")
+        for (id, (before, after)) in zip(ids, zip(frames, pausedFrames)) {
+            XCTAssertEqual(before, after, "\(id) does not move when playback pauses")
+        }
+        XCTAssertEqual(timeline, pausedTimeline, "The timeline keeps its frame when playback pauses")
     }
 
     private func launch(

@@ -72,11 +72,19 @@ xcodebuild test \
 
 `PlayerTimelineTests` is shared by the iOS and tvOS app unit targets. It covers
 timeline geometry, invalid values, endpoint touch targets, drag offsets, and
-editing-session lifecycle. `PlayerTimelineUITests` runs the production view in
+editing-session lifecycle, and the hump's rise: raised while playing or
+scrubbing, flat while paused (no hump span, the curve a straight line at rise
+0, half height at 0.5), with the played span ending at the dot either way.
+`PlayerTimelineUITests` runs the production view in
 the deterministic `playerTimeline` screen (`--ui-testing` and
 `PLINX_UI_TEST_SCREEN=playerTimeline`) on both platforms. Touch tests reject
 track/handle taps and drag through both endpoints; TV tests verify directional
-steps, commitment, and focus navigation. Screenshots are attached to results.
+steps, commitment, and focus navigation. Both platforms pin the hump's two
+shapes by scanning the pixels above the dot: raised while playing, flat while
+paused, raised again after Play (`timeline.fixture.playPause`;
+`PLINX_TIMELINE_PAUSED=1` starts paused, and the full-overlay fixture starts
+paused unless it is `0`), in the isolated timeline and in the full player
+controls. Screenshots are attached to results.
 
 After regenerating the project, use an installed simulator destination:
 

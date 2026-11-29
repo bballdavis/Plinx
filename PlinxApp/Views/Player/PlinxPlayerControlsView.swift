@@ -201,7 +201,8 @@ struct PlayerControlsView: View {
                 onEditingChanged: onScrubbingChanged,
                 // The preview grows upward over the hidden auxiliary row, so the
                 // track never moves under the finger.
-                floatsScrubDetails: true
+                floatsScrubDetails: true,
+                isPaused: isPaused
             )
             .accessibilityIdentifier("player.timeline")
             .overlay(alignment: .bottom) {

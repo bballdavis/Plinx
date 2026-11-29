@@ -220,4 +220,57 @@ final class PlayerTimelineTests: XCTestCase {
         generation.invalidate()
         XCTAssertFalse(generation.isCurrent(second))
     }
+
+    // MARK: - Hump while paused
+
+    func test_humpIsRaisedWhilePlayingOrScrubbingAndFlatWhilePaused() {
+        XCTAssertEqual(PlayerTimelinePolicy.humpRise(isPaused: false, isScrubbing: false), 1)
+        XCTAssertEqual(PlayerTimelinePolicy.humpRise(isPaused: true, isScrubbing: false), 0)
+        XCTAssertEqual(PlayerTimelinePolicy.humpRise(isPaused: true, isScrubbing: true), 1, "A scrub keeps the hump")
+        XCTAssertEqual(PlayerTimelinePolicy.humpRise(isPaused: false, isScrubbing: true), 1)
+    }
+
+    func test_flatTrackHasNoHumpSpanAndHeightFollowsTheRise() {
+        let geometry = PlayerTimelineGeometry(width: 320, duration: 100, dotDiameter: 12)
+        let halfWidth = PlayerTimelineGeometry.humpHalfWidth(crownRadius: 22, shoulderRadius: 6)
+        XCTAssertNil(geometry.raisedHumpSpan(position: 50, halfWidth: halfWidth, rise: 0), "Paused: no hump, only the dot")
+        XCTAssertEqual(geometry.raisedHumpSpan(position: 50, halfWidth: halfWidth, rise: 1), geometry.humpSpan(position: 50, halfWidth: halfWidth))
+        XCTAssertNotNil(geometry.raisedHumpSpan(position: 50, halfWidth: halfWidth, rise: 0.2))
+        XCTAssertEqual(PlayerTimelineGeometry.humpHeight(fullHeight: 22, rise: 0), 0)
+        XCTAssertEqual(PlayerTimelineGeometry.humpHeight(fullHeight: 22, rise: 0.5), 11)
+        XCTAssertEqual(PlayerTimelineGeometry.humpHeight(fullHeight: 22, rise: 1), 22)
+        XCTAssertEqual(PlayerTimelineGeometry.humpHeight(fullHeight: 22, rise: 3), 22)
+        XCTAssertEqual(PlayerTimelineGeometry.humpHeight(fullHeight: 22, rise: -1), 0)
+    }
+
+    func test_playedSpanEndsAtTheDotWhetherRaisedOrFlat() {
+        let geometry = PlayerTimelineGeometry(width: 320, duration: 100, dotDiameter: 12)
+        let halfWidth = PlayerTimelineGeometry.humpHalfWidth(crownRadius: 22, shoulderRadius: 6)
+        for position in [0.0, 25, 50, 100] {
+            // The played span does not depend on the rise: it always ends at the dot, the hump's peak.
+            XCTAssertEqual(
+                geometry.playedSpan(position: position, humpHalfWidth: halfWidth).upperBound,
+                geometry.handleCenter(position: position),
+                accuracy: 0.001
+            )
+        }
+    }
+
+    func test_curveFlattensToTheTrackAtRiseZero() {
+        let full = PlayerTimelineCurve.fullHumpHeight
+        func bounds(rise: CGFloat) -> CGRect {
+            // A zero-length track isolates the hump, centered on the dot.
+            PlayerTimelineCurve(trackStart: 160, trackEnd: 160, handleCenter: 160, rise: rise)
+                .path(in: CGRect(x: 0, y: 0, width: 320, height: 100))
+                .boundingRect
+        }
+        XCTAssertEqual(bounds(rise: 0).height, 0, accuracy: 0.001, "Paused: a flat track")
+        XCTAssertEqual(bounds(rise: 1).height, full, accuracy: 0.01, "Playing: the full hump")
+        XCTAssertEqual(bounds(rise: 0.5).height, full / 2, accuracy: 0.01)
+        XCTAssertEqual(bounds(rise: 1).midX, 160, accuracy: 0.01, "The peak stays over the dot")
+        XCTAssertEqual(bounds(rise: 0).maxY, bounds(rise: 1).maxY, accuracy: 0.001, "The track line does not move")
+        var curve = PlayerTimelineCurve(trackStart: 0, trackEnd: 320, handleCenter: 160, rise: 1)
+        curve.animatableData = 0.25
+        XCTAssertEqual(curve.rise, 0.25, "The rise animates")
+    }
 }

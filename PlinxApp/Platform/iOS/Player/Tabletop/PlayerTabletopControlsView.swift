@@ -250,6 +250,7 @@ struct PlayerTabletopControlsView: View {
                 scrubPreview: scrubPreview,
                 onEditingChanged: actions.onScrubbingChanged,
                 floatsScrubDetails: true,
+                isPaused: isPaused,
             )
             .padding(.vertical, 4)
             .background(.surfaceRaised, in: tileShape)

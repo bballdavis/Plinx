@@ -3,7 +3,9 @@ import UIKit
 import PlinxUI
 
 /// Plinx's large, handle-first player timeline: a track with a raised hump at
-/// the playback position.
+/// the playback position. While paused the hump settles flat, leaving only the
+/// dot on the track, and it rises again when playback resumes (Reduce Motion:
+/// without animating). A scrub keeps it raised.
 ///
 /// It is the only `PlayerTimelineView`, used by the iOS controls, the iOS
 /// tabletop (Duo) layout and the tvOS controls, so it takes the full upstream
@@ -30,6 +32,8 @@ struct PlayerTimelineView: View {
     var swipesScrub = true
     /// A tvOS swipe that does not scrub, which still counts as an interaction with the controls.
     var onIdleSwipe: () -> Void = {}
+    /// Paused playback lowers the hump until only the dot remains on a flat track.
+    var isPaused = false
 
     @State private var isEditing = false
     #if !os(tvOS)
@@ -40,6 +44,10 @@ struct PlayerTimelineView: View {
 
     private var isAvailable: Bool {
         PlayerTimelinePolicy.validDuration(duration) != nil
+    }
+
+    private var humpRise: Double {
+        PlayerTimelinePolicy.humpRise(isPaused: isPaused, isScrubbing: isEditing)
     }
 
     private var displayPosition: Double {
@@ -122,6 +130,7 @@ struct PlayerTimelineView: View {
                 bufferedAhead: bufferedAhead,
                 playbackPosition: playbackPosition,
                 marks: marks,
+                humpRise: humpRise,
                 swipesScrub: swipesScrub,
                 onEditingChanged: setEditing,
                 onCancel: cancelHandler,
@@ -135,6 +144,7 @@ struct PlayerTimelineView: View {
                 bufferedAhead: bufferedAhead,
                 playbackPosition: playbackPosition,
                 marks: marks,
+                humpRise: humpRise,
                 preview: touchPreview,
                 onBegin: beginTouchEditing,
                 onUpdate: updateTouchEditing,
@@ -416,6 +426,10 @@ private struct PlayerRaisedHumpTrack: View {
     let playbackPosition: Double
     let marks: PlayerTimelineMarks
     let isFocused: Bool
+    /// 1 raised (playing or scrubbing), 0 flat (paused).
+    let rise: Double
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -447,7 +461,7 @@ private struct PlayerRaisedHumpTrack: View {
                 marks,
                 gapWidth: PlayerTimelineMetrics.chapterGapWidth,
                 minimumSpacing: PlayerTimelineMetrics.chapterMinimumSpacing,
-                avoiding: geometry.humpSpan(position: position, halfWidth: humpHalfWidth)
+                avoiding: geometry.raisedHumpSpan(position: position, halfWidth: humpHalfWidth, rise: rise)
             )
 
             ZStack {
@@ -501,6 +515,8 @@ private struct PlayerRaisedHumpTrack: View {
             minHeight: PlayerTimelineMetrics.controlHeight,
             maxHeight: PlayerTimelineMetrics.controlHeight
         )
+        // Only the rise animates; Reduce Motion switches between the shapes.
+        .animation(Motion.animation(Motion.playbackHump, reduceMotion: reduceMotion), value: rise)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -509,7 +525,8 @@ private struct PlayerRaisedHumpTrack: View {
         PlayerTimelineCurve(
             trackStart: geometry.trackStart,
             trackEnd: geometry.trackEnd,
-            handleCenter: handleX
+            handleCenter: handleX,
+            rise: CGFloat(rise)
         )
     }
 
@@ -554,15 +571,32 @@ private struct PlayerRaisedHumpTrack: View {
 }
 
 // A circular crown and small shoulder fillets make the arch meet the track
-// tangentially, without the hard joins of a literal semicircle.
-private struct PlayerTimelineCurve: Shape {
+// tangentially, without the hard joins of a literal semicircle. `rise` scales
+// the arch's height toward the track: at 0 the curve is a straight line, and
+// every step in between keeps the tangent joins.
+struct PlayerTimelineCurve: Shape {
     let trackStart: CGFloat
     let trackEnd: CGFloat
     let handleCenter: CGFloat
+    var rise: CGFloat = 1
+
+    var animatableData: CGFloat {
+        get { rise }
+        set { rise = newValue }
+    }
+
+    /// The full hump height above the track on this platform.
+    static var fullHumpHeight: CGFloat {
+        PlayerTimelineMetrics.crownRadius
+    }
 
     func path(in rect: CGRect) -> Path {
         let baseline = PlayerTimelineMetrics.baseline
-        let arch = PlayerTimelineArchGeometry(centerX: handleCenter, baseline: baseline)
+        let arch = PlayerTimelineArchGeometry(
+            centerX: handleCenter,
+            baseline: baseline,
+            rise: min(max(rise, 0), 1)
+        )
 
         var path = Path()
         path.move(to: CGPoint(x: min(trackStart, arch.startX), y: baseline))
@@ -580,6 +614,8 @@ private struct PlayerTimelineCurve: Shape {
 private struct PlayerTimelineArchGeometry {
     let centerX: CGFloat
     let baseline: CGFloat
+    /// Scales every point's height above the baseline (1 raised, 0 flat).
+    let rise: CGFloat
 
     private let crownRadius = PlayerTimelineMetrics.crownRadius
     private let shoulderRadius = PlayerTimelineMetrics.shoulderRadius
@@ -646,16 +682,21 @@ private struct PlayerTimelineArchGeometry {
         let endTangent = CGPoint(x: -sin(endAngle), y: cos(endAngle))
 
         path.addCurve(
-            to: end,
-            control1: CGPoint(
+            to: lifted(end),
+            control1: lifted(CGPoint(
                 x: start.x + controlScale * radius * startTangent.x,
                 y: start.y + controlScale * radius * startTangent.y
-            ),
-            control2: CGPoint(
+            )),
+            control2: lifted(CGPoint(
                 x: end.x - controlScale * radius * endTangent.x,
                 y: end.y - controlScale * radius * endTangent.y
-            )
+            ))
         )
+    }
+
+    /// A point of the fully raised arch, lowered toward the baseline by `rise`.
+    private func lifted(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: point.x, y: baseline + (point.y - baseline) * rise)
     }
 
     private func point(onCircleAt angle: CGFloat, center: CGPoint, radius: CGFloat) -> CGPoint {
@@ -673,6 +714,7 @@ private struct PlayerTimelineArchGeometry {
         let bufferedAhead: Double
         let playbackPosition: Double
         let marks: PlayerTimelineMarks
+        let humpRise: Double
         let preview: Double?
         let onBegin: (Double) -> Void
         let onUpdate: (Double) -> Void
@@ -699,7 +741,8 @@ private struct PlayerTimelineArchGeometry {
                         bufferedAhead: bufferedAhead,
                         playbackPosition: playbackPosition,
                         marks: marks,
-                        isFocused: false
+                        isFocused: false,
+                        rise: humpRise
                     )
 
                     PlayerTimelineTouchBridge(
@@ -914,6 +957,7 @@ private struct PlayerTimelineArchGeometry {
         let bufferedAhead: Double
         let playbackPosition: Double
         let marks: PlayerTimelineMarks
+        let humpRise: Double
         let swipesScrub: Bool
         let onEditingChanged: (Bool) -> Void
         let onCancel: (() -> Void)?
@@ -942,7 +986,8 @@ private struct PlayerTimelineArchGeometry {
                 bufferedAhead: bufferedAhead,
                 playbackPosition: playbackPosition,
                 marks: marks,
-                isFocused: isFocused
+                isFocused: isFocused,
+                rise: humpRise
             )
             .contentShape(Rectangle())
             .background {

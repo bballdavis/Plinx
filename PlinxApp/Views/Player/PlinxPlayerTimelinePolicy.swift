@@ -9,6 +9,14 @@ enum PlayerTimelinePolicy {
     static let minimumTouchTarget: CGFloat = 64
     static let touchStartThreshold: CGFloat = 3
 
+    /// How far the hump over the playback dot is raised: 1 while playing, 0
+    /// (a flat track with only the dot) while paused. A scrub keeps it raised,
+    /// paused or not, so the handle under the finger or remote looks as it
+    /// always has.
+    static func humpRise(isPaused: Bool, isScrubbing: Bool) -> Double {
+        isPaused && !isScrubbing ? 0 : 1
+    }
+
     static func validDuration(_ duration: Double?) -> Double? {
         guard let duration, duration.isFinite, duration > 0 else { return nil }
         return duration
@@ -118,6 +126,20 @@ struct PlayerTimelineGeometry: Equatable {
     func humpSpan(position: Double, halfWidth: CGFloat) -> ClosedRange<CGFloat> {
         let center = handleCenter(position: position)
         return (center - halfWidth)...(center + halfWidth)
+    }
+
+    /// The hump's height above the track for a rise between 0 (flat) and 1
+    /// (fully raised).
+    static func humpHeight(fullHeight: CGFloat, rise: Double) -> CGFloat {
+        let rise = rise.isFinite ? min(max(rise, 0), 1) : 1
+        return fullHeight * CGFloat(rise)
+    }
+
+    /// The hump's span while it is raised at all; `nil` when the track is flat
+    /// (paused), where there is no hump, only the dot.
+    func raisedHumpSpan(position: Double, halfWidth: CGFloat, rise: Double) -> ClosedRange<CGFloat>? {
+        guard Self.humpHeight(fullHeight: 1, rise: rise) > 0 else { return nil }
+        return humpSpan(position: position, halfWidth: halfWidth)
     }
 
     /// The horizontal extent the track may draw into. The hump overhangs the

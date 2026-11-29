@@ -1214,8 +1214,9 @@ points above the hump's highest point. It holds the touch lock on the leading
 side and the skip-intro or skip-credits action and status badges on the
 trailing side. The touch lock replaces the earlier rotation lock: while locked,
 every control except the lock itself is hidden in place, so a child cannot
-pause, seek, or leave by accident. The hump is centered on the playback
-position: its peak is the current time, the played color stops at the peak, and
+pause, seek, or leave by accident. While paused the hump settles flat and
+only the dot remains (see [Player controls](#player-controls)). The hump is
+centered on the playback position: its peak is the current time, the played color stops at the peak, and
 at the start or end of a video the hump extends past the track's end instead of
 being cut in half.
 
@@ -1347,6 +1348,20 @@ and end, crop the arch at the track boundary into a half-arch profile while
 keeping the entire dot visible; never move the zero or duration endpoints
 inward to fit the shape.
 
+The hump shows that the video is playing. While paused it settles down onto
+the track until only the dot remains on a flat line, and when playback
+resumes it rises back into the hump (an owner-approved change to the frozen
+chrome, after Rivian's scrubber). The rise scales the arch's height toward the
+track, so every step in between keeps its smooth shoulders; it moves with
+`Motion.playbackHump` (a 0.45-second smooth curve with no bounce) and, under
+Reduce Motion, switches without animating. A scrub keeps the hump raised,
+paused or not, so the handle under the finger or remote looks as it always
+has. The played color still ends at the dot, raised or flat; the track ends,
+the dot, the labels and the rest of the chrome do not move.
+`PlayerTimelineUITests` pins both shapes (pixels above the dot) on iPhone,
+iPad and Apple TV, and `BrandingUITests.test_playerChrome_headerOrderAndSizeUnchanged`
+checks that pausing moves nothing else.
+
 On touch devices, use a 6-point track, a 22-point-radius circular crown rising
 22 points, with 6-point shoulder fillets inside the same 56-point arch envelope,
 and a 12-point dot in a reserved 64-point control row. The invisible handle
@@ -1372,7 +1387,7 @@ The timeline also carries the media's structure, each part controlled by a
 player setting:
 
 - **Chapters** are cut as small gaps in the track. No gap is cut under the
-  hump, too close to either end, or too close to another gap.
+  raised hump, too close to either end, or too close to another gap.
 - **Skip segments** (intro, credits) are drawn as brand-tinted spans along the
   track.
 - **Scrub preview:** while scrubbing, a preview frame and the chapter title

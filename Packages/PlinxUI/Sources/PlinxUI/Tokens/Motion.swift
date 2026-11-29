@@ -25,6 +25,8 @@ public enum Motion {
     public static let press: Animation = .spring(response: 0.25, dampingFraction: 0.8)
     /// Selection that follows a tap, such as a profile or a tab picked from a row.
     public static let interactive: Animation = .spring(response: 0.3, dampingFraction: 0.7)
+    /// The player timeline's hump settling flat on pause and rising again on play: calm, with no bounce.
+    public static let playbackHump: Animation = .smooth(duration: 0.45)
 
     private static let fades: [Animation] = [crossfade, hero, ambient, controls]
 

@@ -11,6 +11,8 @@ struct PlayerTimelineUITestHarness: View {
     @State private var commits = 0
     @State private var isScrubbing = false
     @State private var showsTimeline = true
+    /// `PLINX_TIMELINE_PAUSED=1` starts paused (flat hump); the full overlay starts paused unless it says `0`.
+    @State private var isPaused: Bool
     #if os(tvOS)
     @State private var sleepTimer = SleepTimer()
     #endif
@@ -24,6 +26,7 @@ struct PlayerTimelineUITestHarness: View {
         _playbackPosition = State(initialValue: initial)
         duration = environment["PLINX_TIMELINE_UNAVAILABLE"] == "1" ? nil : 100
         fullOverlay = environment["PLINX_TIMELINE_OVERLAY"] == "1"
+        _isPaused = State(initialValue: environment["PLINX_TIMELINE_PAUSED"].map { $0 == "1" } ?? fullOverlay)
     }
 
     var body: some View {
@@ -44,6 +47,7 @@ struct PlayerTimelineUITestHarness: View {
                 metric("Begins", value: String(begins), id: "begins")
                 metric("Commits", value: String(commits), id: "commits")
                 metric("Scrubbing", value: isScrubbing ? "yes" : "no", id: "scrubbing")
+                metric("Paused", value: isPaused ? "yes" : "no", id: "paused")
             }
             Spacer()
             if showsTimeline {
@@ -52,13 +56,18 @@ struct PlayerTimelineUITestHarness: View {
                     duration: duration,
                     bufferedAhead: 15,
                     playbackPosition: playbackPosition,
-                    onEditingChanged: editingChanged
+                    onEditingChanged: editingChanged,
+                    isPaused: isPaused
                 )
             }
             Button("Hide timeline") {
                 showsTimeline.toggle()
             }
             .accessibilityIdentifier("timeline.fixture.hide")
+            Button(isPaused ? "Play" : "Pause") {
+                isPaused.toggle()
+            }
+            .accessibilityIdentifier("timeline.fixture.playPause")
         }
         .padding(40)
         .foregroundStyle(.white)
@@ -71,7 +80,7 @@ struct PlayerTimelineUITestHarness: View {
         PlayerControlsView(
             state: PlayerControlsState(
                 media: nil,
-                isPaused: true,
+                isPaused: isPaused,
                 badges: PlayerControlBadge.playback(resolution: "4K", format: nil),
                 duration: duration,
                 bufferedAhead: 15,
@@ -117,7 +126,7 @@ struct PlayerTimelineUITestHarness: View {
         #else
         PlayerControlsView(
             media: nil,
-            isPaused: true,
+            isPaused: isPaused,
             isBuffering: false,
             videoResolution: "4K",
             videoFormatBadge: nil,

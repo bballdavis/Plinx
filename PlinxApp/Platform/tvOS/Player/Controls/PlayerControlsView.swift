@@ -81,6 +81,7 @@ struct PlayerControlsView: View {
                     onCancel: actions.scrubbingCancelled,
                     swipesScrub: state.isPaused,
                     onIdleSwipe: actions.userInteraction,
+                    isPaused: state.isPaused,
                 )
                 .disabled(isTimelineFocusSuspended)
             }
