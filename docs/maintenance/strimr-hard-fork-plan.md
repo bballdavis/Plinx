@@ -57,19 +57,22 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
 - **Verification of P1 to P3.** Where the branch stands: both apps and all
   four test bundles build (the tvOS ones for arm64 only, since `libdovi.a` has
   no x86_64 slice). On an iPhone simulator the whole iOS unit suite passes
-  (`Plinx-iOS-UnitTests`: 610 XCTest tests and 1,110 Swift Testing tests from
-  `PlinxApp/CoreTests`, including `SafeMediaServicesTests`,
-  `OfflineSessionAccessTests` and `DownloadOwnershipMigrationTests`), and so do
-  the PlinxUI package tests. The integration UI classes pass on iPhone
-  (`BrandingUITests`, `DesignAreaCaptureUITests`, `DesignBaselineUITests`,
-  `DiscoverTabUITests`, `DownloadThumbnailLayoutUITests`,
-  `LaunchSmokeUITests`, `LibraryDetailHeaderUITests`, `ManageUITests`,
-  `OfflineDownloadsRootUITests`, `PlayerOverlayCaptureUITests`,
-  `PlayerTimelineUITests`, `SeerrDiscoverUITests`,
-  `SettingsNavigationUITests`, `UnifiedSearchUITests` and, against Youtarr's
-  contract server, `YoutarrExploreOfflineUITests`) and the same classes but
-  `DownloadThumbnailLayoutUITests`, `LibraryDetailHeaderUITests`,
-  `PlayerTimelineUITests` and Youtarr on iPad. Still open:
+  (`Plinx-iOS-UnitTests`: 619 XCTest tests, 16 of them skipped, and 1,110
+  Swift Testing tests from `PlinxApp/CoreTests`, including
+  `SafeMediaServicesTests`, `OfflineSessionAccessTests`,
+  `DownloadOwnershipMigrationTests` and `SetPinFlowTests`). The whole
+  `Plinx-iOS-UITests` target, with Youtarr's contract server running, ran on
+  iPhone and on iPad: 106 tests each, with 82 passed and 23 skipped on iPhone
+  and 81 passed and 24 skipped on iPad. The skips are the live-server tests
+  (`LibraryTabUITests`, `LiveRenderSmokeUITests`, `QuickActionMenuTests`,
+  `YoutarrLiveSmokeUITests`) and the Settings layout of the other device
+  class. The one failure on both is
+  `HomeScreenSectionUITests.test_homeScreen_rendersAtLeastOneSection`, which
+  needs a live Plex server: the scheme passes the literal
+  `$(PLINX_PLEX_TOKEN)` placeholder, so it fails instead of skipping without
+  credentials. `SeasonDownloadOfflineUITests` failed on iPad until it scrolled
+  the form-sheet episode picker to its episodes; a `DesignBaselineUITests`
+  failure on one iPad run passed on rerun. Still open:
   - **Apple TV.** The tvOS 27.2 simulator runtime is installed now, and the
     whole `Plinx-tvOS` scheme passes on an Apple TV 4K simulator, twice in a
     row: 75 tests (42 unit, 33 UI), 6 skipped (the live parity tests, and
@@ -103,13 +106,14 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
         app. A Youtarr channel opens on the system keyboard, drawn over the
         shell header, and Video Details' Close shows the white focus plate;
       - Settings: Menu in the sidebar closes Settings with nothing focused
-        until the next press; Set Parental PIN accepts any current PIN at its
-        first step and, when Save then fails, clears the field with no error;
-        Menu on Empty Trash's PIN pad sends focus to the sidebar, where
+        until the next press; Menu on Empty Trash's PIN pad sends focus to the sidebar, where
         Delete's returns to its row; Manage's Delete dialog focuses Delete
         first; the sample library's disabled account rows look enabled;
-      - the parental gate's red wrong-PIN message is hard to read on the
-        green gate, and scrolled Search results pass under the shell title.
+      - scrolled Search results pass under the shell title.
+      Fixed since, on every platform: Set Parental PIN checks the current
+      PIN at its first step (counted toward the gate's lockout) and says
+      when a save did not change the PIN, and the gate's wrong-PIN and
+      lockout messages read on the gradient.
       Not reached: the library Type and Sort chips (the sample library has
       none), a collection or playlist page, the queue, chapters and Up Next
       (the sample library has no play queue, so an episode's end closes the
