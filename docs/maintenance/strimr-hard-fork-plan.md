@@ -91,25 +91,37 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
       ([Apple TV Remote driver](../development/ui-testing.md#apple-tv-remote-driver))
       on the sample library, the Seerr fixture and the Manage fixture walked
       Home, Library, a title page, Search, Discover, the player's panels,
-      Settings, Manage and the profile picker, and found:
-      - in the player, holding Select (on a sync or zoom step button, or on
-        Play) opens the quick actions of the card the player came from, over
-        the player; Menu then hides the chrome and leaves the sheet up. One
-        Select on a sync step left the value at 0 ms (check on an Apple TV);
-      - the title page's Play, Mark as Watched and Favorite show no focus,
-        as `plinxTVFocusButton` below;
-      - Library > Collections: the only collection card cannot be reached
-        from the chips, so no collection page was reached;
-      - Discover: with Youtarr alone, My asks never takes focus; with Seerr,
-        My asks and See all draw their title over the shell's Discover title,
-        and Menu on an empty My asks, with focus in the header, leaves the
-        app. A Youtarr channel opens on the system keyboard, drawn over the
-        shell header, and Video Details' Close shows the white focus plate;
-      - Settings: Menu in the sidebar closes Settings with nothing focused
-        until the next press; Menu on Empty Trash's PIN pad sends focus to the sidebar, where
-        Delete's returns to its row; Manage's Delete dialog focuses Delete
-        first; the sample library's disabled account rows look enabled;
-      - scrolled Search results pass under the shell title.
+      Settings, Manage and the profile picker. What it found is fixed, and a
+      second driver pass checked each fix on the simulator:
+      `plinxTVFocusButton` now shows its focus (PlinxUI's
+      `PlinxFocusSurfaceButtonStyle` reads focus inside the button; the
+      frozen player buttons keep their sizes and places); My asks, See all, a
+      Youtarr channel, Search, a title page and a Seerr title page no longer
+      print under the shell's title (`plinxTVScrollsBelowShell()` and page
+      bands below the shell), and Youtarr's Discover has no second Discover
+      heading; My asks and Video Details' Close take focus; Menu on an empty
+      My asks, or in the header over a pushed page, goes back instead of
+      leaving the app; Library > Collections' card is reachable from the
+      chips, a library's hero no longer shows another library's title, and
+      its rows run to the screen's bottom edge; Youtarr search, channel
+      search and Find a Title use the Plinx entry with no white plate or
+      system keyboard over the shell; the Seerr alerts read dark on their
+      white focus plate; episode stills take the card focus; Menu in the
+      Settings sidebar focuses the shell tab; Menu on Empty Trash's PIN pad
+      returns to its row; Delete focuses Cancel first; the PIN dialog has one
+      Confirm on a dark pad; disabled settings rows dim; the Settings sidebar
+      has no second title and clips its rows; the title page, track panels,
+      server choice and profile PIN use the PlinxUI type roles, and Read
+      more shows only when the summary is cut; the player has no Select-hold
+      quick actions, one Select steps a sync value, subtitle sync reads in
+      seconds like its buttons, and player messages stand at the top, clear
+      of subtitles. Still open from that pass: when the End of Episode
+      sleep timer pauses a second before the end and the child resumes, the
+      player stays on the last frame showing Pause (an end the timer claims
+      without its pause point now shows the paused state and the timer's
+      message); and Menu on a sync, zoom or track panel leaves no focused
+      element reported to UI tests for a moment, though the control under it
+      draws focused.
       Fixed since, on every platform: Set Parental PIN checks the current
       PIN at its first step (counted toward the gate's lockout) and says
       when a save did not change the PIN, and the gate's wrong-PIN and
@@ -117,19 +129,7 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
       Not reached: the library Type and Sort chips (the sample library has
       none), a collection or playlist page, the queue, chapters and Up Next
       (the sample library has no play queue, so an episode's end closes the
-      player), and the connection recovery card (no Apple TV route);
-    - the focus surface of `plinxTVFocusButton` does not show: it reads
-      `isFocused` outside the button, so a focused control looks like the
-      others. The captures show it for the profile cards and the profile
-      PIN keys (`tvOS-4K-profile-switcher-dark-focus`,
-      `tvOS-4K-profile-pin-dark-controls`), and a Remote walk on the sample
-      library for a title page's Resume and Play from Start. Provider choice,
-      server choice and Jellyfin sign-in use it too, and so do the player's
-      control buttons, whose chrome is frozen, so the fix needs a decision
-      first;
-    - the Settings sidebar draws scrolled rows over its Settings title
-      (`.scrollClipDisabled()` from the restored split), as the
-      `tvOS-4K-settings-about` capture shows.
+      player), and the connection recovery card (no Apple TV route).
   - **Archive validation** must show no Sentry, Trakt or Simkl strings.
     `validate_testflight_archive.sh` fails on any Trakt or Simkl text,
     including UTF-16 values in compiled string tables, and on Sentry artifacts

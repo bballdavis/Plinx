@@ -397,6 +397,15 @@ xcodebuild test -project PlinxApp/Plinx.xcodeproj -scheme Plinx-tvOS \
 Add `-only-testing:Plinx-tvOS-UITests/<Class>` for one class, and run one
 `xcodebuild` at a time.
 
+Besides the shell's routes, the Apple TV UI tests pin what the Remote review
+pass found: the focused profile card and PIN key draw larger than their
+unfocused twins (the focus surface shows), an empty My asks focuses its Back
+button and Menu returns to Discover
+(`test_seerrMyAsks_emptyFocusesBack_andMenuReturnsToDiscover`), Menu in the
+Settings sidebar leaves the focus on the shell's tab, and Menu on Empty
+Trash's PIN pad returns the focus to the Empty Trash row, whose pad has a
+single Confirm (`ManageTVUITests`).
+
 UI-test and screenshot launch hooks work only in Debug builds; see
 [UI testing](ui-testing.md#debug-builds-only).
 

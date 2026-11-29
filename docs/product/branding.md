@@ -555,7 +555,15 @@ Implementation note:
   The Apple TV shell's page title, which stands where Home shows the logo,
   is 44 bold (`PlinxTVShellMetrics.contextTitleSize`), and the Apple TV text
   entry's visible text mirrors its hidden UIKit field at 30 medium
-  (`PlinxTVTextEntry.fontSize`).
+  (`PlinxTVTextEntry.fontSize`). The shell's tab labels sit 16 points in
+  from their selected pill (`PlinxTVShellMetrics.labelHorizontalPadding`).
+- Apple TV system text styles run large (title 3 is about 48 points), so
+  Apple TV screens use the roles: the title page's subtitle and tagline are
+  `rowTitle`, its summary `bodyText`, its facts and ratings `facts`, its
+  badges and episode titles `cardTitle`; the player's track rows are
+  `rowTitle` over `facts`; server choice's subtitle is `bodyText`; the
+  profile PIN stage is a `heroTitle` over a `bodyText` prompt. The title
+  page's Read more shows only when four lines cut the summary short.
 - Timers, PINs, and other numeric information may retain monospaced digits.
 - Do not swap in random font families or novelty typefaces.
 - The personality comes from weight, spacing, surface treatment, and color, not from decorative type.
@@ -1001,9 +1009,10 @@ surface without also activating the card. Home, Search, Library, Collection,
 and Playlist cards share this behavior. The sheet uses dark rounded actions,
 white labels, and the shared gradient focus ring; downloads remain absent on
 tvOS. Menu dismisses the sheet and returns focus to the originating card.
-The More Info page keeps watched state in its shared action row, while the
-Apple TV player opens its quick actions only from a surface-wide Select hold;
-it does not add a persistent More Actions control over video. Player More Info
+The More Info page keeps watched state in its shared action row. The Apple TV
+player has no quick actions: a Select hold there belongs to the focused
+control, such as a repeating sync step, and never opens a sheet over the
+video. Player More Info
 dismisses playback before changing root navigation. On iPhone and iPad, More
 Actions is an ellipsis button in the player header, immediately before Settings.
 It shows and hides with the other auto-hiding player controls and never floats
@@ -1299,6 +1308,9 @@ Rules:
 - The parent PIN prompt of a destructive Manage action is a compact modal
   (a medium sheet on iPhone and iPad, a dialog on Apple TV) with the parental
   gate's secure number entry or digit pad, a destructive Confirm and a Cancel.
+  On Apple TV the digit pad takes its dark-panel look (`surfaceSolid` keys
+  with light digits, an accent Confirm key, the Plinx focus surface), and its
+  Confirm key is the only Confirm: the action bar keeps Cancel alone.
   Wrong-PIN and lockout messages are red caption text under the entry.
 - The parental gate's wrong-PIN and lockout messages sit on the bright brand
   gradient, so they are `textPrimary` caption text with an alert glyph on a
@@ -1446,6 +1458,9 @@ draws with the PlinxUI tokens, surfaces and button roles. The Debug
 - **Prompts, feedback and badges.** Up Next and the sleep timer check-in are
   `.video` glass at `Radius.overlay` with a `.primary` and a `.secondary`
   button; seek and player feedback and the player badges are `.video` glass.
+  On Apple TV a player message (a sleep timer or skip confirmation) stands at
+  the top centre, under the header while the controls show, so it never covers
+  a subtitle.
 - **Sync and zoom bars.** `.video` glass at `Radius.overlay` with white text;
   Done is `.plinx(.primary)`. On Apple TV, reset is a compact `.secondary` and
   the step buttons, which repeat while held, draw the same compact plate
@@ -1454,7 +1469,10 @@ draws with the PlinxUI tokens, surfaces and button roles. The Debug
   (`PlaybackOffsetStepPlate`). They have no press scale, so while held a plate
   adds a selected chip's accent tint (30%) and outline (68%): the color change
   is their only press cue. Reset stays a bare glyph, because it also sits beside
-  the title of the Settings audio offset row, which shares this stepper.
+  the title of the Settings audio offset row, which shares this stepper. On
+  Apple TV one Select steps once (the button's own action) and a held Select
+  repeats. The value reads in its buttons' unit: audio in milliseconds,
+  subtitles in seconds (`+0.1 s` buttons, a `+0.3 s` value).
 - **Apple TV panels.** The Settings menu and its submenus, the audio and
   subtitle panels and subtitle appearance share one row: `plinxRowSurface` on
   `Radius.row` with the `.tvSettings` focus, text in the text roles, a
@@ -1607,7 +1625,11 @@ draws its own `plinxFocusSurface` (gradient ring, 12% accent fill, 1.035 scale)
 and the native white focus plate is never shown. Disabled buttons fade to 60%
 (50% on Apple TV). Non-button chips use `plinxChip(isSelected:isFocused:)`.
 Buttons that draw their own label, such as cards and rows, press with
-`PlinkButtonStyle`; tvOS custom labels keep `plinxTVFocusButton`. Apple TV has
+`PlinkButtonStyle`; tvOS custom labels keep `plinxTVFocusButton`, which is
+PlinxUI's `PlinxFocusSurfaceButtonStyle` (the press plus `plinxFocusSurface`,
+with focus read inside the button) with the native plate off. The title page's
+episode stills take the card focus (`plinxCardFocus`), never a bare lift.
+Apple TV has
 no pill style of its own: the title page's Back and Read more are
 `.secondary` (compact where the old pill was), the library filters are
 `.chip`, and the title page's season pills use `plinxChip`. A chip's checkmark

@@ -256,7 +256,13 @@ capture when the simulator is otherwise ready.
   Discover, and Settings; child screens must not add a second root picker
 - the tvOS shell is a top-layer overlay, not a layout row or full-width material
   band; each screen keeps its background full-bleed and gives only foreground
-  controls enough initial top clearance
+  controls enough initial top clearance. The shell's page title (Search,
+  Discover, a library) is the page's only title there: a page opened inside a
+  tab (My asks, See all, a Youtarr channel) puts its own title below the
+  shell, and a scroll view whose content can reach the top (Search, a title
+  page, a Seerr title) applies `plinxTVScrollsBelowShell()`, which hides the
+  shell's band of it, so nothing scrolls under the shell title. Backdrops
+  behind the scroll view still reach the top edge
 - only the active tab stack is mounted and eligible for focus
 - every primary tvOS action must be reachable with remote UDLR navigation
 - do not rely on touch, pointer, or click-only interactions on Apple TV
@@ -266,10 +272,25 @@ capture when the simulator is otherwise ready.
   artwork
 - Profile selection, its modal presentation, profile PIN controls, logout,
   player controls, track choices, and quick actions must likewise suppress the
-  native white focus plate and preserve readable white content on dark surfaces
+  native white focus plate and preserve readable white content on dark surfaces.
+  A button that draws its own body takes `plinxTVFocusButton`, which applies
+  PlinxUI's `PlinxFocusSurfaceButtonStyle`: the style reads `isFocused` inside
+  the button, where tvOS sets it (a modifier outside the button never sees
+  focus, so nothing showed it). The surface adds only a fill, ring, glow and
+  scale, so a button keeps its layout size and place.
+  `test_profileSwitcher_usesDarkFocusSurfaces_andThemesEveryPINControl`
+  checks that the focused profile card and PIN key draw larger than their
+  unfocused twins. Chrome buttons (`PlinxChromeButton`) and the Search and
+  Youtarr clear buttons use it too
+- no SwiftUI `TextField` or `.searchable` on Apple TV: both paint a white plate
+  or open the system keyboard over the shell. Text entry is
+  `PlinxTVTextEntry` (Search, Youtarr's Discover search and channel search,
+  Manage's Find a Title, the Settings fields)
 - holding Select on a Plex card opens quick actions without firing the card's
   normal action; Menu dismisses the sheet and restores the originating focus,
-  and Download is never exposed in the tvOS sheet
+  and Download is never exposed in the tvOS sheet. The Apple TV player has no
+  quick actions: a held Select there belongs to the focused control (a sync
+  step repeats), never to a sheet over the video
 - keep retry and refresh affordances focusable when they are part of the recovery path
 - verify the default focus path for any screen that has a single primary action
 - on Home, Search, Library, and Discover, pressing up from the first local region
@@ -287,7 +308,12 @@ capture when the simulator is otherwise ready.
   focus trace must not contain an intermediate Library target when another page
   owns the visible content
 - library, collection, playlist, and media details use a secondary Back/title/filter
-  context row; Menu pops exactly one local level
+  context row; Menu pops exactly one local level. My asks and a Youtarr
+  channel use the same Back/title row (`PlinxTVPageContextRow`), so an empty
+  My asks still focuses Back, and Menu there returns to Discover
+  (`test_seerrMyAsks_emptyFocusesBack_andMenuReturnsToDiscover`) instead of
+  leaving the app. Down from a library's filter chips reaches the rows even
+  when no card sits under the chips: the rows are one focus section
 - empty and loading states must leave focus in the header until a real destination exists; content arrival must not steal focus
 - opening parent-gated Settings records the invoking screen and focus, and
   focuses the selected sidebar row (Kids and content). Settings is upstream's
@@ -298,7 +324,9 @@ capture when the simulator is otherwise ready.
   sidebar row through the divider's focus gate, and the detail column
   restores each page's last focused control. Menu on a subpage pops exactly
   one page, Menu on a section's first page moves focus to the sidebar, and
-  Menu in the sidebar closes and immediately relocks Settings
+  Menu in the sidebar closes and immediately relocks Settings, then focuses
+  the shell tab of the page underneath. The sidebar has no title of its own
+  (the shell names Settings) and clips its rows to its frame
 - Settings has no tvOS X control. Moving up from the first sidebar row
   reaches the selected Settings header action; moving down returns to the
   selected sidebar row. Selecting Home, Library, Search, or Discover closes
@@ -313,11 +341,15 @@ capture when the simulator is otherwise ready.
   server page opens on its Find a Title field (`manage.search`, registered as
   the page's default control); Down reaches its libraries. The parent PIN
   prompt of Delete, Unmatch and Empty Trash is a dialog with the parental
-  gate's digit pad (`managePIN.key.<digit>`, `managePIN.unlock`) focused on 1.
-  The confirmation before it is the system alert, which focuses Cancel and
-  sets two buttons side by side, so Right reaches the action;
-  `ManageTVUITests` steps toward the action by the buttons' frames and
-  requires its focus before Select
+  gate's digit pad in its dark-panel look (`managePIN.key.<digit>`,
+  `managePIN.unlock`) focused on 1; the pad's Confirm key is the only Confirm,
+  and the action bar keeps Cancel. Menu on Empty Trash's PIN pad closes it and
+  focuses the Empty Trash row again. The confirmation before it is the system
+  alert, which focuses Cancel and sets two buttons side by side, so Right
+  reaches the action; `ManageTVUITests` steps toward the action by the
+  buttons' frames, fails when their frames overlap and give no direction, and
+  requires its focus before Select. Delete from Server's dialog focuses Cancel
+  first. A disabled settings row draws its label at half opacity
 - a screen's own accessibility identifier goes on an accessibility container
   (`.accessibilityElement(children: .contain)` before
   `.accessibilityIdentifier`). On a plain stack the identifier is copied onto
@@ -411,9 +443,12 @@ before the next batch. The commands:
 - `quit` ends the test, as do 30 idle minutes
   (`TEST_RUNNER_PLINX_REMOTE_DRIVER_IDLE` in seconds).
 
-Only Remote presses reach the app. Something a walk changes, such as the Seerr
-preview switch in Settings > Requests, stays changed on that simulator until a
-walk changes it back.
+Only Remote presses reach the app. Something a walk changes stays changed on
+that simulator until a walk changes it back, except the Seerr preview switch
+in Settings > Requests: every `--ui-testing` launch keeps that switch in a
+scratch store emptied at launch (`PlinxFeatureFlags.seerrPreviewStore`), so a
+walk or a UI test that turns it on never leaves the simulator's own setting
+on. Turn Seerr on for a walk with the fixture's `PLINX_SEERR_KID_REQUESTS=1`.
 
 The release-candidate visual checklist targets tvOS 4K, iPhone portrait, and
 iPad landscape for authentication, loading, home chrome, browse/detail,
