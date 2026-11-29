@@ -172,7 +172,12 @@ struct PlinxChromeButton: View {
             y: usesPlayfulTapAnimation && isAnimatingTap ? 8 : 0
         )
         .animation(.easeOut(duration: 0.2), value: isAnimatingTap)
+        #if os(tvOS)
+        // The Plinx focus ring and fill, never the native white plate of `.plain` on Apple TV.
+        .plinxTVFocusButton(style: .tvButton(cornerRadius: sizePreference.cornerRadius))
+        #else
         .buttonStyle(.plain)
+        #endif
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint(Text("accessibility.chromeButton.hint", tableName: "Plinx"))
     }

@@ -421,6 +421,50 @@ public struct PlinkButtonStyle: ButtonStyle {
     }
 }
 
+// MARK: - Focus surface
+
+/// The Plinx press plus the Plinx focus surface, for buttons that draw their own body (profile cards, PIN keys,
+/// player controls, title actions). Focus is read inside the style body, where tvOS sets `isFocused` for the
+/// button; a modifier outside the button never sees it. The surface only adds a fill, ring, glow and scale, so the
+/// label keeps its layout size and position. Pair with `.focusEffectDisabled()` so the native plate stays off.
+public struct PlinxFocusSurfaceButtonStyle: ButtonStyle {
+    public let isSelected: Bool
+    public let style: PlinxFocusSurfaceStyle
+
+    public init(isSelected: Bool = false, style: PlinxFocusSurfaceStyle = .calmPremium) {
+        self.isSelected = isSelected
+        self.style = style
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        PlinxFocusSurfaceButtonBody(configuration: configuration, isSelected: isSelected, style: style)
+    }
+
+    private struct PlinxFocusSurfaceButtonBody: View {
+        let configuration: Configuration
+        let isSelected: Bool
+        let style: PlinxFocusSurfaceStyle
+
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        #if os(tvOS)
+            @Environment(\.isFocused) private var isFocused
+        #else
+            private let isFocused = false
+        #endif
+
+        var body: some View {
+            configuration.label
+                .scaleEffect(PlinkButtonStyle.scale(isPressed: configuration.isPressed, reduceMotion: reduceMotion))
+                .opacity(configuration.isPressed ? 0.85 : 1.0)
+                .animation(
+                    Motion.animation(Motion.interactive, reduceMotion: reduceMotion),
+                    value: configuration.isPressed
+                )
+                .plinxFocusSurface(isSelected: isSelected, isFocused: isFocused, style: style)
+        }
+    }
+}
+
 // MARK: - Design semantics
 
 public extension View {
