@@ -155,6 +155,15 @@ struct SeerrParentSettingsTests {
         #expect(PlinxFeatureFlags.seerrParentSettings(in: .debug))
     }
 
+    @Test func `a UI-test launch keeps the preview switch in a scratch store it empties`() {
+        let scratch = PlinxFeatureFlags.seerrPreviewStore(arguments: ["--ui-testing"])
+        scratch.set(true, forKey: PlinxFeatureFlags.seerrPreviewKey)
+        let nextLaunch = PlinxFeatureFlags.seerrPreviewStore(arguments: ["--ui-testing"])
+        #expect(nextLaunch !== UserDefaults.standard, "A walk never writes the simulator's own setting")
+        #expect(!nextLaunch.bool(forKey: PlinxFeatureFlags.seerrPreviewKey), "Each UI-test launch starts with it off")
+        #expect(PlinxFeatureFlags.seerrPreviewStore(arguments: []) === UserDefaults.standard)
+    }
+
     @Test func `the test environment turns the preview on only for UI tests`() {
         let environment = [PlinxFeatureFlags.seerrEnvironmentKey: "1"]
         #expect(PlinxFeatureFlags.seerrKidRequests(

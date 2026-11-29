@@ -25,6 +25,23 @@ enum PlinxFeatureFlags {
 
     /// The Debug-only parent switch, Settings › Requests › "Seerr requests (preview)". Off unless a parent turns it on.
     static let seerrPreviewKey = "plinx.debug.seerrKidRequestsPreview"
+    /// Where the preview switch is kept. A UI-test launch (`--ui-testing`, Debug builds only) keeps it in a scratch
+    /// suite emptied at launch, so a UI test or a Remote-driver walk that turns the switch on never leaves the
+    /// simulator's own setting changed for the next run.
+    static let seerrPreviewStore: UserDefaults = seerrPreviewStore(arguments: ProcessInfo.processInfo.arguments)
+
+    static let seerrPreviewUITestSuite = "plinx.uiTesting.seerrPreview"
+
+    static func seerrPreviewStore(arguments: [String]) -> UserDefaults {
+        #if DEBUG
+        if arguments.contains("--ui-testing"), let suite = UserDefaults(suiteName: seerrPreviewUITestSuite) {
+            suite.removePersistentDomain(forName: seerrPreviewUITestSuite)
+            return suite
+        }
+        #endif
+        return .standard
+    }
+
     /// Turns the preview on for one launch, together with `--ui-testing`: the Seerr UI-test fixture and the live Seerr
     /// test set it. Debug builds only.
     static let seerrEnvironmentKey = "PLINX_SEERR_KID_REQUESTS"
@@ -38,7 +55,7 @@ enum PlinxFeatureFlags {
         #if DEBUG
         seerrKidRequests(
             in: .debug,
-            previewEnabled: UserDefaults.standard.bool(forKey: seerrPreviewKey),
+            previewEnabled: seerrPreviewStore.bool(forKey: seerrPreviewKey),
             arguments: ProcessInfo.processInfo.arguments,
             environment: ProcessInfo.processInfo.environment
         )

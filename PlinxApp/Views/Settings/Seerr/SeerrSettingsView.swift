@@ -16,7 +16,7 @@ import SwiftUI
 struct SeerrRequestsSettingsSection: View {
     @Environment(SeerrStore.self) private var seerrStore
     @Environment(SessionManager.self) private var sessionManager
-    @AppStorage(PlinxFeatureFlags.seerrPreviewKey, store: .standard) private var isPreviewOn = false
+    @AppStorage(PlinxFeatureFlags.seerrPreviewKey, store: PlinxFeatureFlags.seerrPreviewStore) private var isPreviewOn = false
 
     var body: some View {
         Section {

@@ -421,6 +421,7 @@ final class BrandingUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
         let pausedFrames = ids.map { app.buttons[$0].firstMatch.frame }
         let pausedTimeline = app.descendants(matching: .any)["player.timeline"].firstMatch.frame
+        let pausedLock = app.descendants(matching: .any)["player.controlsLock"].firstMatch.frame
         let paused = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         paused.name = "player-chrome-paused-flat-hump"
         paused.lifetime = .keepAlways
@@ -430,6 +431,7 @@ final class BrandingUITests: XCTestCase {
             XCTAssertEqual(before, after, "\(id) does not move when playback pauses")
         }
         XCTAssertEqual(timeline, pausedTimeline, "The timeline keeps its frame when playback pauses")
+        XCTAssertEqual(lock, pausedLock, "The controls lock does not move when playback pauses")
     }
 
     private func launch(
