@@ -80,6 +80,9 @@ struct PlinxSearchView: View {
             }
             .padding(.bottom, bottomContentPadding)
         }
+        #if os(tvOS)
+        .plinxTVScrollsBelowShell()
+        #endif
         .onChange(of: ContentSafetyGate.shared.revision) { _, _ in
             // Results ranked under the previous policy are searched again.
             guard hasSearched else { return }
@@ -239,7 +242,17 @@ struct PlinxSearchView: View {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.textTertiary)
                         .font(.rowTitle)
+                        #if os(tvOS)
+                        .padding(10)
+                        #endif
                 }
+                #if os(tvOS)
+                // The Plinx focus ring, not the system's accent plate.
+                .plinxTVFocusButton(style: .tvButton(cornerRadius: Radius.compact))
+                .accessibilityIdentifier("search.clear")
+                // Clear of the entry's frame, so Right from the field finds it.
+                .padding(.leading, 12)
+                #endif
                 .accessibilityLabel(Text(String(
                     localized: "search.clear",
                     defaultValue: "Clear search",

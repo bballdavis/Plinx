@@ -88,33 +88,46 @@ struct SeerrTitleView: View {
         .task(id: ref) {
             await load()
         }
-        .alert(
-            Text("discover.ask.confirm.title", tableName: "Plinx"),
-            isPresented: $isConfirmingAsk
-        ) {
-            Button {
-                Task { await ask() }
-            } label: {
-                Text("discover.ask.confirm.yes", tableName: "Plinx")
-            }
-            .accessibilityIdentifier("seerr.title.confirmAsk")
-            Button(role: .cancel) {} label: {
-                Text("discover.ask.confirm.notNow", tableName: "Plinx")
-            }
-        } message: {
-            Text("discover.ask.confirm.message \(titleName)", tableName: "Plinx")
+        .background {
+            alerts
         }
-        .alert(Text("discover.ask.thanks", tableName: "Plinx"), isPresented: $showsThanks) {
-            Button(role: .cancel) {} label: {
-                Text("common.actions.ok", tableName: "Plinx")
+    }
+
+    /// The ask confirmation, the thank-you and the failure. On Apple TV they take the system tint, so a focused
+    /// button reads dark on its white plate and an unfocused one light on grey; the Plinx accent on the white plate
+    /// was too faint for a child to read.
+    private var alerts: some View {
+        Color.clear
+            .alert(
+                Text("discover.ask.confirm.title", tableName: "Plinx"),
+                isPresented: $isConfirmingAsk
+            ) {
+                Button {
+                    Task { await ask() }
+                } label: {
+                    Text("discover.ask.confirm.yes", tableName: "Plinx")
+                }
+                .accessibilityIdentifier("seerr.title.confirmAsk")
+                Button(role: .cancel) {} label: {
+                    Text("discover.ask.confirm.notNow", tableName: "Plinx")
+                }
+            } message: {
+                Text("discover.ask.confirm.message \(titleName)", tableName: "Plinx")
             }
-            .accessibilityIdentifier("seerr.title.thanksOK")
-        }
-        .alert(Text("discover.ask.failed", tableName: "Plinx"), isPresented: $showsActionFailure) {
-            Button(role: .cancel) {} label: {
-                Text("common.actions.ok", tableName: "Plinx")
+            .alert(Text("discover.ask.thanks", tableName: "Plinx"), isPresented: $showsThanks) {
+                Button(role: .cancel) {} label: {
+                    Text("common.actions.ok", tableName: "Plinx")
+                }
+                .accessibilityIdentifier("seerr.title.thanksOK")
             }
-        }
+            .alert(Text("discover.ask.failed", tableName: "Plinx"), isPresented: $showsActionFailure) {
+                Button(role: .cancel) {} label: {
+                    Text("common.actions.ok", tableName: "Plinx")
+                }
+            }
+            #if os(tvOS)
+            .tint(nil)
+            #endif
     }
 
     private var titleName: String {
@@ -127,9 +140,34 @@ struct SeerrTitleView: View {
     // MARK: - Content
 
     private func content(_ detail: SeerrTitleDetail) -> some View {
+        #if os(tvOS)
+            // Apple TV pins the backdrop edge to edge behind the page, as the library title page does, and the
+            // scrolling text never prints under the shell header.
+            ZStack(alignment: .top) {
+                backdrop(detail.title)
+                    // Fades into the page's background instead of ending on an edge.
+                    .mask {
+                        LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom)
+                    }
+                    .ignoresSafeArea()
+                scrollingContent(detail)
+                    .plinxTVScrollsBelowShell()
+            }
+        #else
+            scrollingContent(detail)
+        #endif
+    }
+
+    private func scrollingContent(_ detail: SeerrTitleDetail) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                backdrop(detail.title)
+                #if os(tvOS)
+                    Color.clear
+                        .frame(height: backdropHeight)
+                        .accessibilityHidden(true)
+                #else
+                    backdrop(detail.title)
+                #endif
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text(verbatim: detail.title.name)

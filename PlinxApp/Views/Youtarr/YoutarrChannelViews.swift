@@ -33,7 +33,55 @@ struct YoutarrChannelView: View {
         )
     }
 
+    #if os(tvOS)
+    @Environment(\.dismiss) private var dismiss
+    #endif
+
     var body: some View {
+        #if os(tvOS)
+            // Apple TV: the page band (Back and the channel) and a Plinx search field under the shell header, never
+            // the system search keyboard, which would cover the shell.
+            VStack(alignment: .leading, spacing: 0) {
+                PlinxTVPageContextRow(title: channel.title) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        PlinxTVBackButtonLabel()
+                    }
+                    .buttonStyle(.plinx(.secondary, width: .fit))
+                    .focusEffectDisabled()
+                    .accessibilityIdentifier("youtarr.channel.back")
+                }
+                PlinxTVTextEntry(
+                    text: $viewModel.searchText,
+                    placeholder: String(localized: "youtarr.explore.searchVideos", table: "Plinx"),
+                    submitKind: .search,
+                    showsSurface: true,
+                    onSubmit: startReload
+                )
+                .accessibilityIdentifier("youtarr.channel.search")
+                .padding(.horizontal, PlinxPageHeaderMetrics.horizontalPadding)
+                .padding(.vertical, 12)
+                pageContent
+            }
+            .navigationBarBackButtonHidden(true)
+            .toolbar(.hidden, for: .navigationBar)
+            .onExitCommand { dismiss() }
+        #else
+            pageContent
+                .navigationTitle(channel.title)
+                .youtarrInlineNavigationTitle()
+                .searchable(
+                    text: $viewModel.searchText,
+                    prompt: Text("youtarr.explore.searchVideos", tableName: "Plinx")
+                )
+                .onSubmit(of: .search) {
+                    startReload()
+                }
+        #endif
+    }
+
+    private var pageContent: some View {
         Group {
             switch viewModel.phase {
             case .idle, .loading:
@@ -55,15 +103,6 @@ struct YoutarrChannelView: View {
             case .ready:
                 videoGrid
             }
-        }
-        .navigationTitle(channel.title)
-        .youtarrInlineNavigationTitle()
-        .searchable(
-            text: $viewModel.searchText,
-            prompt: Text("youtarr.explore.searchVideos", tableName: "Plinx")
-        )
-        .onSubmit(of: .search) {
-            startReload()
         }
         .task {
             await viewModel.load()

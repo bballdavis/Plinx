@@ -28,6 +28,10 @@ extension RootTabView {
                 .zIndex(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .global).minY + PlinxTVShellMetrics.contentClearance
+        } action: { tvShellContentTop = $0 }
+        .environment(\.plinxTVShellContentTop, tvShellContentTop)
         .background(PlinxAmbientBackground(intensity: .restrained))
         #else
         content
@@ -103,6 +107,20 @@ extension RootTabView {
                 ? .onBrightBrandSurface
                 : .standard
         )
+        // Menu with the focus in the header pops the page the tab shows, as Menu in the page would; only on a tab's
+        // root page does it leave the app, as tvOS expects.
+        .onExitCommand(perform: shellHeaderPopAction)
+    }
+
+    /// Pops one page of the active tab's stack, or nil on its root page (or in Settings, which handles Menu itself).
+    var shellHeaderPopAction: (() -> Void)? {
+        guard !showSettings else { return nil }
+        let path = mainCoordinator.pathBinding(for: normalizedRootTab(activeRootTab))
+        guard !path.wrappedValue.isEmpty else { return nil }
+        return {
+            guard !path.wrappedValue.isEmpty else { return }
+            path.wrappedValue.removeLast()
+        }
     }
 
     var tvOSServerRecoveryContent: some View {
@@ -415,6 +433,15 @@ extension RootTabView {
 
     func closeSettings() {
         showSettings = false
+        #if os(tvOS)
+        // Menu closes Settings from the sidebar or the gate: focus returns to the shell's tab for the page now on
+        // screen, once the Settings content that held it has gone.
+        tvFocusCoordinator.activate(visibleContentRegion)
+        Task { @MainActor in
+            await Task.yield()
+            requestHeaderFocus()
+        }
+        #endif
     }
 
     func normalizedRootTab(_ tab: MainCoordinator.Tab) -> MainCoordinator.Tab {

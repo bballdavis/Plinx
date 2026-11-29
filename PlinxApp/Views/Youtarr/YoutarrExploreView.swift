@@ -135,38 +135,55 @@ struct YoutarrExploreView: View {
     }
 
     private var exploreHeader: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                Text("discover.title", tableName: "Plinx")
-                    .font(.tileTitle)
-                    .foregroundStyle(.textPrimary)
-
-                Spacer(minLength: 0)
-
-                if let capabilities = viewModel.capabilities,
-                   YoutarrRequestCapabilityPolicy.canRead(capabilities) {
-                    NavigationLink(value: DiscoverRoute.asks) {
-                        PlinxChromeIconLabel(
-                            systemImage: "tray.full",
-                            sizePreference: chromeButtonSize
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("requests.myAsks.title", tableName: "Plinx"))
-                    .accessibilityHint(Text("accessibility.chromeButton.hint", tableName: "Plinx"))
-                    .accessibilityIdentifier("youtarr.explore.myRequests")
-                }
-            }
-
-            searchField
-        }
-        .padding(.horizontal, 16)
         #if os(tvOS)
-        .padding(.top, PlinxTVShellMetrics.contentClearance + 8)
+            // The shell header already names the page (Discover); the field and My asks share one row, so Right
+            // from the field reaches My asks.
+            HStack(spacing: 20) {
+                searchField
+                myAsksButton
+            }
+            .padding(.horizontal, LayoutMetrics.pageMargin)
+            .padding(.top, PlinxTVShellMetrics.contentClearance + 8)
+            .padding(.bottom, 8)
         #else
-        .padding(.top, 8)
+            VStack(spacing: 12) {
+                HStack(spacing: 12) {
+                    Text("discover.title", tableName: "Plinx")
+                        .font(.tileTitle)
+                        .foregroundStyle(.textPrimary)
+
+                    Spacer(minLength: 0)
+
+                    myAsksButton
+                }
+
+                searchField
+            }
+            .padding(.horizontal, LayoutMetrics.pageMargin)
+            .padding(.top, 8)
+            .padding(.bottom, 8)
         #endif
-        .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private var myAsksButton: some View {
+        if let capabilities = viewModel.capabilities,
+           YoutarrRequestCapabilityPolicy.canRead(capabilities) {
+            NavigationLink(value: DiscoverRoute.asks) {
+                PlinxChromeIconLabel(
+                    systemImage: "tray.full",
+                    sizePreference: chromeButtonSize
+                )
+            }
+            #if os(tvOS)
+            .plinxTVFocusButton(style: .tvButton(cornerRadius: chromeButtonSize.cornerRadius))
+            #else
+            .buttonStyle(.plain)
+            #endif
+            .accessibilityLabel(Text("requests.myAsks.title", tableName: "Plinx"))
+            .accessibilityHint(Text("accessibility.chromeButton.hint", tableName: "Plinx"))
+            .accessibilityIdentifier("youtarr.explore.myRequests")
+        }
     }
 
     /// Searches the Youtarr videos and channels, on the Youtarr page alone. With Seerr, the Discover header's search
@@ -177,6 +194,16 @@ struct YoutarrExploreView: View {
                 .font(.rowTitle)
                 .foregroundStyle(.selectionAccent)
 
+            #if os(tvOS)
+            // The Plinx entry control: SwiftUI's tvOS `TextField` paints a white editing plate.
+            PlinxTVTextEntry(
+                text: $viewModel.searchText,
+                placeholder: String(localized: "youtarr.explore.searchVideos", table: "Plinx"),
+                submitKind: .search,
+                onSubmit: startReload
+            )
+            .focused($isSearchFocused)
+            #else
             TextField(
                 text: $viewModel.searchText,
                 prompt: Text("youtarr.explore.searchVideos", tableName: "Plinx")
@@ -185,8 +212,6 @@ struct YoutarrExploreView: View {
             }
             .submitLabel(.search)
             .onSubmit(startReload)
-            #if os(tvOS)
-            .focused($isSearchFocused)
             #endif
 
             if !viewModel.searchText.isEmpty {
@@ -196,8 +221,17 @@ struct YoutarrExploreView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.textSecondary)
+                        #if os(tvOS)
+                        .padding(10)
+                        #endif
                 }
+                #if os(tvOS)
+                .plinxTVFocusButton(style: .tvButton(cornerRadius: Radius.compact))
+                // Clear of the entry's frame, so Right from the field finds it.
+                .padding(.leading, 12)
+                #else
                 .buttonStyle(.plain)
+                #endif
                 .accessibilityLabel(Text("common.actions.clear", tableName: "Plinx"))
             }
         }
@@ -330,7 +364,7 @@ struct YoutarrExploreView: View {
                                 }
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, LayoutMetrics.pageMargin)
                     .padding(.vertical, PlinxCardMetrics.focusHalo)
                 }
                 .scrollClipDisabled()
@@ -353,7 +387,7 @@ struct YoutarrExploreView: View {
                             channelLink(channel, width: width)
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, LayoutMetrics.pageMargin)
                     .padding(.vertical, PlinxCardMetrics.focusHalo)
                 }
                 .scrollClipDisabled()
@@ -386,7 +420,7 @@ struct YoutarrExploreView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { videoGridWidth = $0 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, LayoutMetrics.pageMargin)
                 #if os(tvOS)
                 .focusSection()
                 #endif
@@ -458,7 +492,7 @@ struct YoutarrExploreView: View {
             .buttonStyle(.plinx(.secondary, width: .fit))
             .controlSize(.small)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, LayoutMetrics.pageMargin)
     }
 
     private var featuredVideos: [YoutarrVideo] {
@@ -474,7 +508,7 @@ struct YoutarrExploreView: View {
             .font(.sectionTitle)
             .foregroundStyle(.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, LayoutMetrics.pageMargin)
             .accessibilityAddTraits(.isHeader)
     }
 

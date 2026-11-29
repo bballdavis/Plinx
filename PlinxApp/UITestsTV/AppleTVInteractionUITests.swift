@@ -488,11 +488,26 @@ final class AppleTVInteractionUITests: XCTestCase {
         assertFocused(kids, timeout: 8)
         XCTAssertEqual(kids.value as? String, "profilePlinxSurface")
         XCTAssertEqual(logout.value as? String, "darkPlinxDestructiveWithGradientFocus")
+        // The focus surface shows (`plinxTVFocusButton` reads focus inside the button): the focused card draws
+        // larger than its unfocused twin, and the scale follows the focus.
+        let family = app.buttons["profileSwitcher.profile.fixture-family"]
+        XCTAssertGreaterThan(kids.frame.width, family.frame.width + 3, "The focused profile card shows its focus")
         capture(name: "tvOS-4K-profile-switcher-dark-focus")
+        XCUIRemote.shared.press(.right)
+        assertFocused(family)
+        XCTAssertGreaterThan(family.frame.width, kids.frame.width + 3, "Focus moves the focus surface with it")
+        XCUIRemote.shared.press(.left)
+        assertFocused(kids)
 
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(app.descendants(matching: .any)["profileSwitcher.pin.sheet"].waitForExistence(timeout: 8))
-        assertFocused(app.buttons["profileSwitcher.pin.key.1"])
+        let keyOne = app.buttons["profileSwitcher.pin.key.1"]
+        assertFocused(keyOne)
+        XCTAssertGreaterThan(
+            keyOne.frame.width,
+            app.buttons["profileSwitcher.pin.key.2"].frame.width + 2,
+            "The focused PIN key shows its focus"
+        )
         XCTAssertTrue(app.buttons["profileSwitcher.pin.delete"].exists)
         XCTAssertEqual(app.buttons["Cancel"].value as? String, "darkPlinxPINCancel")
         capture(name: "tvOS-4K-profile-pin-dark-controls")
@@ -577,6 +592,46 @@ final class AppleTVInteractionUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    /// Discover with the Seerr fixture: My asks opens with nothing asked yet, focuses its Back button, and Menu
+    /// returns to Discover instead of leaving the app.
+    func test_seerrMyAsks_emptyFocusesBack_andMenuReturnsToDiscover() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        app.launchEnvironment["PLINX_UI_TEST_SEERR"] = "fixture"
+        app.launchEnvironment["PLINX_SEERR_KID_REQUESTS"] = "1"
+        app.launch()
+
+        let discover = app.buttons["main.tab.discover"]
+        XCTAssertTrue(discover.waitForExistence(timeout: 30), "The sample library with Seerr shows Discover")
+        for _ in 0..<6 where !discover.hasFocus {
+            XCUIRemote.shared.press(.up)
+            XCUIRemote.shared.press(.right)
+        }
+        assertFocused(discover)
+        XCUIRemote.shared.press(.select)
+        XCUIRemote.shared.press(.down)
+        let myAsks = app.buttons["discover.myAsks"]
+        XCTAssertTrue(myAsks.waitForExistence(timeout: 15))
+        for _ in 0..<6 where !myAsks.hasFocus {
+            XCUIRemote.shared.press(.right)
+        }
+        assertFocused(myAsks)
+        XCUIRemote.shared.press(.select)
+
+        let asksScreen = app.descendants(matching: .any)["asks.screen"]
+        XCTAssertTrue(asksScreen.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["asks.empty"].waitForExistence(timeout: 15))
+        assertFocused(app.buttons["asks.back"], timeout: 8)
+        capture(name: "tvOS-4K-my-asks-empty-back")
+
+        XCUIRemote.shared.press(.menu)
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: asksScreen)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Menu leaves My asks")
+        XCTAssertEqual(app.state, .runningForeground, "Menu goes back to Discover, never out of the app")
+        XCTAssertTrue(myAsks.waitForExistence(timeout: 5), "Discover is on screen again")
     }
 
     private func launch(screen: String, reduceMotion: Bool = false) -> XCUIApplication {

@@ -147,6 +147,10 @@ struct MyAsksView: View {
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
+        #if os(tvOS)
+        // Menu returns to Discover, never past it out of the app.
+        .onExitCommand { dismiss() }
+        #endif
         .task {
             await youtarr.model?.appear()
         }
@@ -165,14 +169,28 @@ struct MyAsksView: View {
         }
     }
 
+    #if os(tvOS)
+    /// Apple TV: the page band of a page opened from a card, with its Back button, so Menu and Select always have
+    /// something to act on, even when there are no asks yet.
+    private var header: some View {
+        PlinxTVPageContextRow(title: String(localized: "requests.myAsks.title", table: "Plinx")) {
+            Button {
+                dismiss()
+            } label: {
+                PlinxTVBackButtonLabel()
+            }
+            .buttonStyle(.plinx(.secondary, width: .fit))
+            .focusEffectDisabled()
+            .accessibilityIdentifier("asks.back")
+        }
+    }
+    #else
     private var header: some View {
         HStack(spacing: 12) {
-            #if !os(tvOS)
-                PlinxChromeButton(systemImage: "chevron.left") {
-                    dismiss()
-                }
-                .accessibilityIdentifier("asks.back")
-            #endif
+            PlinxChromeButton(systemImage: "chevron.left") {
+                dismiss()
+            }
+            .accessibilityIdentifier("asks.back")
 
             Text("requests.myAsks.title", tableName: "Plinx")
                 .font(.tileTitle)
@@ -182,13 +200,10 @@ struct MyAsksView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, LayoutMetrics.pageMargin)
-        #if os(tvOS)
-            .padding(.top, 24)
-        #else
-            .padding(.top, 8)
-        #endif
-            .padding(.bottom, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
     }
+    #endif
 
     // MARK: - Rows
 

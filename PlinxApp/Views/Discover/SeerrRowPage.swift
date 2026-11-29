@@ -33,13 +33,17 @@ struct SeerrRowPage: View {
                     SeerrTitleGrid(seerr: seerr, row: row)
                 }
                 #if os(tvOS)
-                .padding(.top, 24)
+                // Below the shell header, whose page title (Discover) stands above this one.
+                .padding(.top, PlinxTVShellMetrics.contentClearance + 8)
                 #else
                 .padding(.top, 8)
                 #endif
                 .padding(.bottom, 32)
             }
             .scrollClipDisabled()
+            #if os(tvOS)
+            .plinxTVScrollsBelowShell()
+            #endif
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)

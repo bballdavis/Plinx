@@ -59,6 +59,8 @@ struct RootTabView: View {
     @StateObject var tvFocusCoordinator = PlinxTVFocusCoordinator()
     @State var settingsExitDestination: MainCoordinator.Tab?
     @State var tvLibraryShellTitle: String?
+    /// The global y where page content starts below the shell header (`plinxTVShellContentTop`).
+    @State var tvShellContentTop: CGFloat = 0
     @FocusState var focusedShellTarget: PlinxTVShellFocusTarget?
     #endif
     @AppStorage(PlinxChromeButtonSizePreference.storageKey)

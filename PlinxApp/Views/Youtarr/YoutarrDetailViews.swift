@@ -111,6 +111,10 @@ struct YoutarrVideoDetailSheet: View {
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 12)
+        #if os(tvOS)
+        // The header row spans the sheet, so Up from Request reaches Close at the far end.
+        .focusSection()
+        #endif
     }
 
     private var primaryInformation: some View {
@@ -125,7 +129,7 @@ struct YoutarrVideoDetailSheet: View {
                 .foregroundStyle(.textSecondary)
 
             LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 118), alignment: .leading)],
+                columns: [GridItem(.adaptive(minimum: Self.factChipMinimumWidth), alignment: .leading)],
                 alignment: .leading,
                 spacing: 10
             ) {
@@ -232,6 +236,16 @@ struct YoutarrVideoDetailSheet: View {
                 .accessibilityAddTraits(.isHeader)
             content()
         }
+    }
+
+    /// The narrowest column of the fact chips. Apple TV's metadata role is larger, so its columns are wider: at the
+    /// iPhone width a date or a view count was cut short.
+    private static var factChipMinimumWidth: CGFloat {
+        #if os(tvOS)
+            280
+        #else
+            118
+        #endif
     }
 
     private func detailChip(_ text: String, systemImage: String) -> some View {

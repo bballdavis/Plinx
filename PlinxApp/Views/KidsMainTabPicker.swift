@@ -400,6 +400,10 @@ private struct TabButtonContent: View {
                 .minimumScaleFactor(usesCompactDistribution ? 0.68 : 0.85)
         }
         .foregroundStyle(foregroundColor)
+        #if os(tvOS)
+        // Room between a long label (Discover, Settings) and the selected pill's edge and ring.
+        .padding(.horizontal, isHeader ? PlinxTVShellMetrics.labelHorizontalPadding : 0)
+        #endif
         .frame(
             minWidth: usesCompactDistribution ? nil : buttonMinWidth,
             maxWidth: usesCompactDistribution ? .infinity : nil,
@@ -442,6 +446,8 @@ private struct TabButtonContent: View {
 #if os(tvOS)
 enum PlinxTVShellMetrics {
     static let buttonMinWidth: CGFloat = 108
+    /// The inset of a header button's label from its selected pill.
+    static let labelHorizontalPadding: CGFloat = 16
     static let buttonHeight: CGFloat = 52
     static let iconPointSize: CGFloat = 22
     static let cornerRadius = Radius.control
