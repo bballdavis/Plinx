@@ -1,5 +1,5 @@
 {
-  "originHash" : "0583b1ab38aa06965debf4c11838b7a6efe6c37eb5d9ab428455813c74fe121d",
+  "originHash" : "5e3bb2e282e07cf7a5970ebf0a7a03112d8a5453645bbcbbc94b27cef9d1d82d",
   "pins" : [
     {
       "identity" : "aetherengine",
@@ -112,8 +112,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swiftlang/swift-syntax",
       "state" : {
-        "revision" : "4799286537280063c85a32f09884cfbca301b1a1",
-        "version" : "602.0.0"
+        "revision" : "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
+        "version" : "604.0.0"
       }
     }
   ],
