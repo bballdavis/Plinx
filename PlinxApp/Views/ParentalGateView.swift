@@ -116,13 +116,9 @@ struct ParentalGateView: View {
             }
 
             if pinError {
-                Text("parental.gate.pin.wrong", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                ParentalGateMessage(text: Text("parental.gate.pin.wrong", tableName: "Plinx"))
             } else if let lockoutMessage {
-                Text(lockoutMessage)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                ParentalGateMessage(text: Text(lockoutMessage))
             }
 
             #if !os(tvOS)
@@ -228,6 +224,31 @@ extension ParentalGateView {
             challenge = mathGate.makeChallenge(rng: &rng)
             answerText = ""
         }
+    }
+}
+
+/// The gate's wrong-PIN and lockout message. The gate's background is the bright lime-to-teal brand gradient, so the
+/// message is primary text on a dark capsule (at least 4.5:1 over either end, `BrandingAssetsTests`), not red text.
+struct ParentalGateMessage: View {
+    static let textColor: Color = .textPrimary
+    static let capsuleColor: Color = .badgeBackground
+
+    let text: Text
+
+    var body: some View {
+        Label {
+            text
+        } icon: {
+            Image(systemName: "exclamationmark.circle.fill")
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Self.textColor)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Self.capsuleColor, in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("parentalGate.message")
     }
 }
 

@@ -473,6 +473,22 @@ final class BrandingAssetsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(ratio, 4.5, "The Now Playing label is \(ratio):1 over bright artwork")
     }
 
+    /// The parental gate's wrong-PIN and lockout message sits on the lime-to-teal brand gradient, where red caption
+    /// text read at about 2:1. It must read at 4.5:1 or better over every part of the gradient.
+    @MainActor
+    func test_parentalGateMessageReadsOnTheBrandGradient() throws {
+        for (name, stop) in [("lime", PlinxBrand.lime), ("teal", PlinxBrand.teal)] {
+            let capsule = TokenColor(ParentalGateMessage.capsuleColor).composited(over: TokenColor(stop))
+            let ratio = TokenColor(ParentalGateMessage.textColor).contrastRatio(over: capsule)
+            XCTAssertGreaterThanOrEqual(ratio, 4.5, "The gate message is \(ratio):1 over \(name)")
+        }
+        let source = try String(
+            contentsOf: Self.appSourceRoot.appendingPathComponent("Views/ParentalGateView.swift"),
+            encoding: .utf8
+        )
+        XCTAssertFalse(source.contains(".foregroundStyle(.red)"), "The gate draws its messages with ParentalGateMessage")
+    }
+
     /// A held step button of the sync bar and Settings > Audio offset keeps stepping, and its plate is the only cue
     /// that the hold registered. Held, it must differ clearly from rest with every accent a parent can pick, not by a
     /// few percent of white.

@@ -1282,6 +1282,10 @@ Rules:
   (a medium sheet on iPhone and iPad, a dialog on Apple TV) with the parental
   gate's secure number entry or digit pad, a destructive Confirm and a Cancel.
   Wrong-PIN and lockout messages are red caption text under the entry.
+- The parental gate's wrong-PIN and lockout messages sit on the bright brand
+  gradient, so they are `textPrimary` caption text with an alert glyph on a
+  `badgeBackground` capsule (`ParentalGateMessage`), at least 4.5:1 over both
+  ends of the gradient (`BrandingAssetsTests`), never red text.
 - Settings and Manage keep their layout (settings structure owns it) and take
   only tokens and components: status text uses `success` (connected, PIN set),
   `warning` (relay, unreachable) and `destructive` (errors); small posters in
