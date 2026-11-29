@@ -95,7 +95,8 @@ enum PlayerControlsMetrics {
     static let subtitleInset: CGFloat = 380
     /// With the info panel open.
     static let expandedSubtitleInset: CGFloat = 440
-    static let feedbackBottomInset: CGFloat = 330
+    /// Below the header (title and badges) while the controls show.
+    static let feedbackTopInset: CGFloat = 150
     static let statisticsTopInset: CGFloat = 150
     static let adjustmentBarBottomInset: CGFloat = 380
 }

@@ -89,6 +89,16 @@ struct PlaybackOffsetTests {
             == "-1 s")
     }
 
+    @Test func `formats a subtitle offset in seconds, the unit of its step buttons`() {
+        #expect(normalized(PlaybackOffsetFormatter.string(milliseconds: 100, kind: .subtitles, locale: french))
+            == "+0,1 s")
+        #expect(normalized(PlaybackOffsetFormatter.string(milliseconds: -2500, kind: .subtitles, locale: french))
+            == "-2,5 s")
+        #expect(normalized(PlaybackOffsetFormatter.string(milliseconds: 0, kind: .subtitles, locale: french)) == "0 s")
+        #expect(normalized(PlaybackOffsetFormatter.string(milliseconds: 350, kind: .audio, locale: english))
+            == "+350 ms")
+    }
+
     @Test func `audio is unavailable when the engine cannot move its timestamps`() {
         #expect(PlaybackOffsetAvailability.audio(isNativeBypass: false, isAudioOnly: false, isLiveWithoutDVR: false)
             == .available)

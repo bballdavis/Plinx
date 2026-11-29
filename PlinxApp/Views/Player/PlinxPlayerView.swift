@@ -23,10 +23,6 @@ struct PlinxPlayerView: View {
     @Environment(PlinxWatchStatusStore.self) private var watchStatusStore
     @State private var quickActionMedia: MediaItem?
     @State private var quickActionErrorMessage: String?
-    #if os(tvOS)
-    /// The player's current view model, which autoplay, queue picks and SharePlay move past `viewModel`.
-    @State private var currentViewModel: PlayerViewModel?
-    #endif
 
     var body: some View {
         ZStack {
@@ -36,11 +32,6 @@ struct PlinxPlayerView: View {
                 viewModel: viewModel,
                 onExit: {
                     isPresented = false
-                },
-                onViewModelChange: { model in
-                    #if os(tvOS)
-                    currentViewModel = model
-                    #endif
                 }
             )
             // PlayerSurfaceView extends the video itself to every edge. Keep
@@ -52,14 +43,6 @@ struct PlinxPlayerView: View {
             // and hides with the rest of the auto-hiding controls. The header
             // passes the item on screen, which autoplay may have advanced.
             .environment(\.plinxPlayerMoreActions, moreActionsHandler)
-            .allowsHitTesting(quickActionMedia == nil)
-            .accessibilityHidden(quickActionMedia != nil)
-            #endif
-            #if os(tvOS)
-            .plinxQuickActionLongPress {
-                guard services != nil, let media = (currentViewModel ?? viewModel).media else { return }
-                presentQuickActions(for: media)
-            }
             .allowsHitTesting(quickActionMedia == nil)
             .accessibilityHidden(quickActionMedia != nil)
             #endif

@@ -20,7 +20,7 @@ extension PlaybackOffsetKind {
     func menuValue(milliseconds: Int) -> String {
         milliseconds == 0
             ? String(localized: "player.settings.sync.off")
-            : PlaybackOffsetFormatter.string(milliseconds: milliseconds)
+            : PlaybackOffsetFormatter.string(milliseconds: milliseconds, kind: self)
     }
 
     func directionLabel(milliseconds: Int) -> String? {
@@ -340,7 +340,7 @@ struct PlaybackOffsetStepper: View {
     }
 
     private var formattedValue: String {
-        PlaybackOffsetFormatter.string(milliseconds: milliseconds)
+        PlaybackOffsetFormatter.string(milliseconds: milliseconds, kind: kind)
     }
 
     private var valueView: some View {
@@ -379,7 +379,7 @@ struct PlaybackOffsetStepper: View {
         return PlaybackOffsetStepButton(
             title: PlaybackOffsetFormatter.stepLabel(milliseconds: stepMilliseconds, kind: kind),
             accessibilityLabel: kind.directionLabel(milliseconds: stepMilliseconds) ?? "",
-            accessibilityValue: PlaybackOffsetFormatter.string(milliseconds: stepMilliseconds),
+            accessibilityValue: PlaybackOffsetFormatter.string(milliseconds: stepMilliseconds, kind: kind),
             isEnabled: enabled,
             action: { onStep(control.direction, control.isCoarse) },
         )
@@ -476,7 +476,11 @@ enum PlaybackOffsetControl: String, Hashable {
 }
 
 #if os(tvOS)
-    /// Steps once on press, then repeats while the remote's select button is held, faster and faster.
+    /// Steps once per Select, and repeats while the remote's Select button is held, faster and faster.
+    ///
+    /// A short Select is the button's own action: tvOS does not always report a quick click as a press, so a step
+    /// driven by the press alone could be lost. A held press starts repeating after the first interval, and the
+    /// release that ends it does not add one more step.
     struct PlaybackOffsetStepButton: View {
         let title: String
         let accessibilityLabel: String
@@ -485,10 +489,17 @@ enum PlaybackOffsetControl: String, Hashable {
         let action: () -> Void
 
         @State private var repeatTask: Task<Void, Never>?
+        @State private var didRepeat = false
 
         var body: some View {
-            // Stepping is driven by the press itself, so the release action stays empty.
-            Button {} label: {
+            Button {
+                guard isEnabled else { return }
+                if didRepeat {
+                    didRepeat = false
+                } else {
+                    action()
+                }
+            } label: {
                 Text(title)
                     .font(.headline)
                     .monospacedDigit()
@@ -519,12 +530,17 @@ enum PlaybackOffsetControl: String, Hashable {
 
         private func startIfNeeded() {
             guard repeatTask == nil, isEnabled else { return }
-            action()
+            didRepeat = false
             repeatTask = Task { @MainActor in
                 var index = 0
                 while !Task.isCancelled {
                     try? await Task.sleep(for: PlaybackOffsetRepeat.interval(beforeRepeat: index))
                     guard !Task.isCancelled else { return }
+                    // A hold: the press steps now, and its release must not step again.
+                    if !didRepeat {
+                        didRepeat = true
+                        action()
+                    }
                     action()
                     index += 1
                 }

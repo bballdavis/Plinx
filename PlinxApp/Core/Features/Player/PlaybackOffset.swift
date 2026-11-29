@@ -107,6 +107,25 @@ enum PlaybackOffsetFormatter {
         )
     }
 
+    /// The value of an offset in the unit of its step buttons: audio as `string(milliseconds:)` (`+350 ms`),
+    /// subtitles always in seconds (`+0.1 s`, `0 s`), so the value never reads in milliseconds beside `+0.1 s`
+    /// buttons.
+    static func string(milliseconds: Int, kind: PlaybackOffsetKind, locale: Locale = .current) -> String {
+        switch kind {
+        case .audio:
+            string(milliseconds: milliseconds, locale: locale)
+        case .subtitles:
+            Measurement(value: Double(milliseconds) / 1000, unit: UnitDuration.seconds).formatted(
+                .measurement(
+                    width: .abbreviated,
+                    usage: .asProvided,
+                    numberFormatStyle: .number.sign(strategy: .always(includingZero: false))
+                        .precision(.fractionLength(0 ... 1)),
+                ).locale(locale),
+            )
+        }
+    }
+
     /// Label of a step button: a bare signed number for audio (`+50`), seconds for subtitles (`+0.1 s`).
     static func stepLabel(milliseconds: Int, kind: PlaybackOffsetKind, locale: Locale = .current) -> String {
         switch kind {

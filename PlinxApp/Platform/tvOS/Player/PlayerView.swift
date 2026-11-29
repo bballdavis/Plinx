@@ -580,9 +580,11 @@ struct PlayerView: View {
             }
 
             if let feedbackMessage {
+                // At the top, under the header while the controls show: subtitles rise above the timeline with the
+                // controls and sit at the bottom without them, so a message at the bottom covered them either way.
                 PlayerFeedbackView(message: feedbackMessage, systemImage: feedbackSystemImage)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, controlsVisible ? PlayerControlsMetrics.feedbackBottomInset : 48)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(.top, controlsVisible ? PlayerControlsMetrics.feedbackTopInset : 48)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     .allowsHitTesting(false)
             }
@@ -1743,7 +1745,9 @@ struct PlayerView: View {
                 await handleEpisodeCompletion(for: media, stopsForSleepTimer: stopsForSleepTimer)
             }
         default:
-            if !stopsForSleepTimer {
+            if stopsForSleepTimer {
+                stopAtEndForSleepTimer()
+            } else {
                 dismissPlayer()
             }
         }
@@ -1753,8 +1757,12 @@ struct PlayerView: View {
         await viewModel.markPlaybackFinished()
 
         guard viewModel.usesCommonPlaybackQueue, let nextViewModel = viewModel.makeNextPlayerViewModel() else {
-            if !stopsForSleepTimer {
-                await MainActor.run { dismissPlayer() }
+            await MainActor.run {
+                if stopsForSleepTimer {
+                    stopAtEndForSleepTimer()
+                } else {
+                    dismissPlayer()
+                }
             }
             return
         }
@@ -1775,7 +1783,10 @@ struct PlayerView: View {
 
     private func handleMovieCompletion(stopsForSleepTimer: Bool) async {
         await viewModel.markPlaybackFinished()
-        guard !stopsForSleepTimer else { return }
+        guard !stopsForSleepTimer else {
+            await MainActor.run { stopAtEndForSleepTimer() }
+            return
+        }
 
         if viewModel.usesCommonPlaybackQueue {
             guard let nextViewModel = viewModel.makeNextPlayerViewModel() else {
@@ -1791,6 +1802,14 @@ struct PlayerView: View {
         }
 
         await MainActor.run { dismissPlayer() }
+    }
+
+    /// The sleep timer claimed the end of the item: the player stays on its last frame, shown paused (Play, not
+    /// Pause, and the flat paused timeline) with the same message as a timer pause, instead of a stale playing state.
+    private func stopAtEndForSleepTimer() {
+        playerController.pause()
+        syncPlaybackState()
+        showFeedbackMessage(String(localized: "player.sleepTimer.pausedFeedback"), duration: 5)
     }
 
     private func startPlayback(using nextViewModel: PlayerViewModel) async {
