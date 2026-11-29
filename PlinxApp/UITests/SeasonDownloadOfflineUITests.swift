@@ -18,11 +18,17 @@ final class SeasonDownloadOfflineUITests: XCTestCase {
         XCTAssertTrue(download.waitForExistence(timeout: 10))
         download.tap()
 
-        XCTAssertTrue(
-            app.descendants(matching: .any)["downloads.episodeSelection"].waitForExistence(timeout: 10)
-        )
+        let picker = app.descendants(matching: .any)["downloads.episodeSelection"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Season 1"].exists)
         XCTAssertFalse(app.staticTexts["No seasons available."].exists)
+        // On iPad the picker is a form sheet, and its lazy list builds the episode rows only once they scroll in.
+        let lastEpisode = app.buttons["downloads.episodeSelection.episode.episode-3"]
+        var scrolls = 0
+        while !lastEpisode.exists && scrolls < 4 {
+            picker.swipeUp()
+            scrolls += 1
+        }
         XCTAssertTrue(app.buttons["downloads.episodeSelection.episode.episode-1"].exists)
         XCTAssertTrue(app.buttons["downloads.episodeSelection.episode.episode-1"].isEnabled)
         XCTAssertTrue(app.buttons["downloads.episodeSelection.episode.episode-2"].isEnabled)
