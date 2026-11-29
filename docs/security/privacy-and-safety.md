@@ -41,7 +41,9 @@ Safety-critical behavior lives in:
 - `ParentalAccessCoordinator`, which stores the parent PIN in Keychain,
   rate-limits PIN attempts, relocks when protected UI closes or the app
   leaves the foreground (`ParentalSceneLock`), and fails closed when Keychain
-  is unavailable
+  is unavailable. Set PIN's current-PIN check (`verifyPIN(_:)`) shares the
+  gate's attempt count and lockout and never unlocks the gate, and changing
+  or removing the PIN never unlocks it either
 - `ContentSafetyBoundary` in `PlinxApp/App/PlinxApp.swift`, which keeps
   `ContentSafetyGate.isParentUnlocked` equal to the effective parental gate
 - `PlinxPlaybackLauncher` and the iOS and tvOS player wrappers, which check

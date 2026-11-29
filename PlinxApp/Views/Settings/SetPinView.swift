@@ -6,13 +6,7 @@ import PlinxUI
 struct SetPinView: View {
     @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
 
-    private enum Step { case verifyCurrent, enter, confirm }
-
-    @State private var step: Step = .enter
-    @State private var currentEntry = ""
-    @State private var firstEntry = ""
-    @State private var secondEntry = ""
-    @State private var entryError = false
+    @State private var flow = SetPinFlow(hasPIN: false)
 
     var body: some View {
         PlinxSettingsPage(
@@ -29,7 +23,7 @@ struct SetPinView: View {
                     }
                         .foregroundStyle(.success)
                     Button(role: .destructive) {
-                        removePIN()
+                        flow.removePIN(using: parentalAccessCoordinator)
                     } label: {
                         Label {
                             Text("settings.parentalPIN.remove", tableName: "Plinx")
@@ -63,6 +57,7 @@ struct SetPinView: View {
                                 table: "Plinx"
                             ),
                             isSecure: true,
+                            keyboardType: .numberPad,
                             showsSurface: true
                         )
                         .plinxSettingsTextEntry()
@@ -75,31 +70,20 @@ struct SetPinView: View {
                             .font(.title2.monospacedDigit())
                         #endif
                         }
-                        .onChange(of: activeEntryValue) { _, newVal in
-                            entryError = false
-                            // Limit to 6 digits
-                            let digits = newVal.filter { $0.isNumber }
-                            if step == .verifyCurrent {
-                                currentEntry = String(digits.prefix(6))
-                            } else if step == .enter {
-                                firstEntry = String(digits.prefix(6))
-                            } else {
-                                secondEntry = String(digits.prefix(6))
-                            }
-                        }
                     }
 
-                    if entryError {
-                        Text(errorMessage)
+                    if let failure = flow.failure {
+                        Text(failure.message)
                             .font(.caption)
                             .foregroundStyle(.destructive)
+                            .accessibilityIdentifier("settings.parentalPIN.error")
                     }
 
                     Button {
-                        handleNext()
+                        flow.next(using: parentalAccessCoordinator)
                     } label: {
                         Text(
-                            step == .confirm
+                            flow.step == .confirm
                                 ? String(localized: "settings.parentalPIN.save", table: "Plinx")
                                 : String(localized: "common.actions.next", table: "Plinx")
                         )
@@ -111,7 +95,7 @@ struct SetPinView: View {
                     #else
                     .buttonStyle(.plinx(.primary))
                     #endif
-                    .disabled(activeEntryValue.count < 4)
+                    .disabled(flow.activeEntry.count < 4)
                 }
                 .padding(.vertical, 4)
             } header: {
@@ -126,75 +110,16 @@ struct SetPinView: View {
             }
         }
         .onAppear {
-            step = parentalAccessCoordinator.hasPIN ? .verifyCurrent : .enter
-        }
-    }
-
-    private func handleNext() {
-        switch step {
-        case .verifyCurrent:
-            guard currentEntry.count >= 4 else {
-                entryError = true
-                return
-            }
-            step = .enter
-            firstEntry = ""
-            entryError = false
-        case .enter:
-            guard firstEntry.count >= 4 else {
-                entryError = true
-                return
-            }
-            step = .confirm
-            secondEntry = ""
-            entryError = false
-        case .confirm:
-            if secondEntry == firstEntry {
-                let result = parentalAccessCoordinator.setPIN(
-                    firstEntry,
-                    currentPIN: parentalAccessCoordinator.hasPIN ? currentEntry : nil
-                )
-                guard result == .success else {
-                    entryError = true
-                    secondEntry = ""
-                    return
-                }
-                firstEntry = ""
-                secondEntry = ""
-                currentEntry = ""
-                step = .verifyCurrent
-                entryError = false
-            } else {
-                entryError = true
-                secondEntry = ""
-            }
+            flow = SetPinFlow(hasPIN: parentalAccessCoordinator.hasPIN)
         }
     }
 
     private var activeEntryBinding: Binding<String> {
-        switch step {
-        case .verifyCurrent:
-            return $currentEntry
-        case .enter:
-            return $firstEntry
-        case .confirm:
-            return $secondEntry
-        }
-    }
-
-    private var activeEntryValue: String {
-        switch step {
-        case .verifyCurrent:
-            return currentEntry
-        case .enter:
-            return firstEntry
-        case .confirm:
-            return secondEntry
-        }
+        Binding(get: { flow.activeEntry }, set: { flow.updateActiveEntry($0) })
     }
 
     private var stepTitle: String {
-        switch step {
+        switch flow.step {
         case .verifyCurrent:
             return String(localized: "settings.parentalPIN.enterCurrent", table: "Plinx")
         case .enter:
@@ -203,34 +128,175 @@ struct SetPinView: View {
             return String(localized: "settings.parentalPIN.confirmNew", table: "Plinx")
         }
     }
+}
 
-    private var errorMessage: String {
-        switch step {
-        case .verifyCurrent:
-            return String(localized: "settings.parentalPIN.error.currentRequired", table: "Plinx")
-        case .enter:
-            return String(localized: "settings.parentalPIN.error.invalidFormat", table: "Plinx")
-        case .confirm:
-            return String(localized: "settings.parentalPIN.error.mismatch", table: "Plinx")
+/// The steps of Set PIN, kept apart from the view so its PIN checks can be tested.
+///
+/// Changing a PIN checks the current one at the first step, with `ParentalAccessCoordinator.verifyPIN(_:)`: a wrong
+/// PIN is refused there and counts toward the gate's shared lockout, and the check never unlocks the gate. A failed
+/// save says the PIN was not changed and keeps the new PIN, so the parent can save again.
+struct SetPinFlow: Equatable {
+    enum Step: Equatable { case verifyCurrent, enter, confirm }
+
+    enum Failure: Equatable {
+        case currentRequired
+        case incorrectCurrent(remainingAttempts: Int)
+        case lockedOut
+        case unavailable
+        case invalidFormat
+        case mismatch
+        case notChanged
+        case notRemoved
+
+        var message: String {
+            switch self {
+            case .currentRequired:
+                String(localized: "settings.parentalPIN.error.currentRequired", table: "Plinx")
+            case let .incorrectCurrent(remainingAttempts):
+                String(
+                    format: String(localized: "settings.parentalPIN.error.incorrectCurrent", table: "Plinx"),
+                    remainingAttempts
+                )
+            case .lockedOut:
+                String(localized: "parental.gate.pin.lockedOut", table: "Plinx")
+            case .unavailable:
+                String(localized: "settings.parentalPIN.error.unavailable", table: "Plinx")
+            case .invalidFormat:
+                String(localized: "settings.parentalPIN.error.invalidFormat", table: "Plinx")
+            case .mismatch:
+                String(localized: "settings.parentalPIN.error.mismatch", table: "Plinx")
+            case .notChanged:
+                String(localized: "settings.parentalPIN.error.notChanged", table: "Plinx")
+            case .notRemoved:
+                String(localized: "settings.parentalPIN.error.notRemoved", table: "Plinx")
+            }
         }
     }
 
-    private func removePIN() {
+    private(set) var step: Step
+    private(set) var currentEntry = ""
+    private(set) var firstEntry = ""
+    private(set) var secondEntry = ""
+    private(set) var failure: Failure?
+
+    init(hasPIN: Bool) {
+        step = hasPIN ? .verifyCurrent : .enter
+    }
+
+    /// The entry of the current step.
+    var activeEntry: String {
+        switch step {
+        case .verifyCurrent: currentEntry
+        case .enter: firstEntry
+        case .confirm: secondEntry
+        }
+    }
+
+    /// Keeps the first six digits of what was typed. Typing clears the last error; the flow clearing an entry does not.
+    mutating func updateActiveEntry(_ value: String) {
+        let digits = String(value.filter(\.isNumber).prefix(6))
+        if !digits.isEmpty {
+            failure = nil
+        }
+        switch step {
+        case .verifyCurrent: currentEntry = digits
+        case .enter: firstEntry = digits
+        case .confirm: secondEntry = digits
+        }
+    }
+
+    @MainActor
+    mutating func next(using access: ParentalAccessCoordinator) {
+        switch step {
+        case .verifyCurrent:
+            verifyCurrent(using: access)
+        case .enter:
+            guard ParentalAccessCoordinator.isValidPIN(firstEntry) else {
+                failure = .invalidFormat
+                return
+            }
+            step = .confirm
+            secondEntry = ""
+            failure = nil
+        case .confirm:
+            guard secondEntry == firstEntry else {
+                failure = .mismatch
+                secondEntry = ""
+                return
+            }
+            save(using: access)
+        }
+    }
+
+    @MainActor
+    mutating func removePIN(using access: ParentalAccessCoordinator) {
         guard currentEntry.count >= 4 else {
             step = .verifyCurrent
-            entryError = true
+            failure = .currentRequired
             return
         }
-        if parentalAccessCoordinator.removePIN(currentPIN: currentEntry) == .success {
+        switch access.removePIN(currentPIN: currentEntry) {
+        case .success:
+            self = SetPinFlow(hasPIN: false)
+        case .incorrectCurrentPIN:
+            restartAtCurrent(with: .notRemoved)
+        case .lockedOut:
+            restartAtCurrent(with: .lockedOut)
+        case .invalidFormat, .storageFailure:
+            failure = .notRemoved
+        }
+    }
+
+    @MainActor
+    private mutating func verifyCurrent(using access: ParentalAccessCoordinator) {
+        guard currentEntry.count >= 4 else {
+            failure = .currentRequired
+            return
+        }
+        switch access.verifyPIN(currentEntry) {
+        case .allowed:
+            step = .enter
+            firstEntry = ""
+            failure = nil
+        case let .denied(remainingAttempts):
             currentEntry = ""
+            failure = .incorrectCurrent(remainingAttempts: remainingAttempts)
+        case .lockedOut:
+            currentEntry = ""
+            failure = .lockedOut
+        case .unavailable:
+            currentEntry = ""
+            failure = .unavailable
+        }
+    }
+
+    @MainActor
+    private mutating func save(using access: ParentalAccessCoordinator) {
+        let hadPIN = access.hasPIN
+        switch access.setPIN(firstEntry, currentPIN: hadPIN ? currentEntry : nil) {
+        case .success:
+            self = SetPinFlow(hasPIN: true)
+        case .incorrectCurrentPIN:
+            // The PIN changed since the first step (another screen). Start over from the current PIN.
+            restartAtCurrent(with: .notChanged)
+        case .lockedOut:
+            restartAtCurrent(with: .lockedOut)
+        case .invalidFormat:
+            step = .enter
             firstEntry = ""
             secondEntry = ""
-            step = .enter
-            entryError = false
-        } else {
-            step = .verifyCurrent
-            currentEntry = ""
-            entryError = true
+            failure = .invalidFormat
+        case .storageFailure:
+            // Keep both entries so Save can be tried again; the old PIN still works.
+            failure = .notChanged
         }
+    }
+
+    private mutating func restartAtCurrent(with failure: Failure) {
+        step = .verifyCurrent
+        currentEntry = ""
+        firstEntry = ""
+        secondEntry = ""
+        self.failure = failure
     }
 }

@@ -346,7 +346,11 @@
 "settings.parentalPIN.confirmNew" = "Confirm new PIN";
 "settings.parentalPIN.error.currentRequired" = "Current PIN is required.";
 "settings.parentalPIN.error.invalidFormat" = "PIN must be 4–6 digits.";
-"settings.parentalPIN.error.mismatch" = "PINs do not match or the current PIN was incorrect.";
+"settings.parentalPIN.error.mismatch" = "PINs do not match.";
+"settings.parentalPIN.error.incorrectCurrent" = "That is not the current PIN. Tries left: %d.";
+"settings.parentalPIN.error.unavailable" = "The PIN can't be checked right now. Try again later.";
+"settings.parentalPIN.error.notChanged" = "The PIN was not changed. Try again.";
+"settings.parentalPIN.error.notRemoved" = "The PIN was not removed. Enter the current PIN and try again.";
 
 /* Accessibility */
 "accessibility.chromeButton.hint" = "Activates this control.";

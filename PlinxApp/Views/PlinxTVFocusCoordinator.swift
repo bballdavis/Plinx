@@ -155,6 +155,7 @@ struct PlinxTVTextEntry: View {
     @Binding var text: String
     let placeholder: String
     var isSecure = false
+    var keyboardType: UIKeyboardType = .default
     var submitKind: SubmitKind = .done
     var showsSurface = false
     var onTextChange: () -> Void = {}
@@ -187,6 +188,7 @@ struct PlinxTVTextEntry: View {
                 text: $text,
                 placeholder: placeholder,
                 isSecure: isSecure,
+                keyboardType: keyboardType,
                 submitKind: submitKind,
                 onTextChange: onTextChange,
                 onSubmit: onSubmit,
@@ -220,6 +222,7 @@ private struct PlinxTVNativeTextEntry: UIViewRepresentable {
     @Binding var text: String
     let placeholder: String
     let isSecure: Bool
+    let keyboardType: UIKeyboardType
     let submitKind: PlinxTVTextEntry.SubmitKind
     let onTextChange: () -> Void
     let onSubmit: () -> Void
@@ -253,6 +256,7 @@ private struct PlinxTVNativeTextEntry: UIViewRepresentable {
 
     private func configure(_ textField: ClearTVTextField) {
         textField.isSecureTextEntry = isSecure
+        textField.keyboardType = keyboardType
         textField.returnKeyType = submitKind == .search ? .search : .done
         textField.textColor = UIColor(Color.textPrimary)
         textField.tintColor = UIColor(PlinxBrand.teal)

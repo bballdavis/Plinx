@@ -73,6 +73,10 @@ which servers it uses), or to the device (the parent PIN).
 - **Manage**: server administration for parents who own or administer a
   server. See [Manage](#manage).
 - **Parental controls**: the parent PIN and, on iPhone and iPad, touch lock.
+  To change or remove the PIN, enter the current PIN first. A wrong current
+  PIN is refused at once and counts toward the parental gate's limit (five
+  wrong PINs, then one minute's wait). If the new PIN cannot be saved, Plinx
+  says the PIN was not changed, and the old PIN keeps working.
 - **About and legal**: the app version, open-source licenses, and the
   source, privacy, and support addresses.
 

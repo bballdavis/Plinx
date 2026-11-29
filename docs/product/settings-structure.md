@@ -270,7 +270,10 @@ Specified under [Manage](#manage).
 
 ### 9. Parental controls
 
-- **Parent PIN**: set, change, remove (removing needs the current PIN). The
+- **Parent PIN**: set, change, remove (changing and removing need the current
+  PIN). Changing checks the current PIN at its first step, against the gate's
+  shared lockout, without unlocking anything; a failed save says the PIN was
+  not changed and keeps the old one (`SetPinFlow`, `SetPinFlowTests`). The
   footer says that without a PIN the gate uses the math challenge, and that
   Manage's delete, unmatch and empty trash need a PIN.
 - **Touch lock** (iPhone and iPad)
@@ -541,7 +544,7 @@ lists them so nobody restores them by accident.
 | Remove account | Accounts and servers | Alert, plus keep-or-delete downloads on iPhone and iPad (`AccountsSettingsView.swift:55-74`) | Keep, same on Apple TV without the downloads question |
 | Delete profile | Profile detail | Alert (`ProfileDetailView.swift:72-80`) | Keep |
 | Remove a profile's connection | Profile detail | Dialog (`ProfileDetailView.swift:57-71`) | Keep |
-| Remove parent PIN | Parental controls | Needs the current PIN (`SetPinView.swift:228-245`) | Keep; the PIN entry is the confirmation |
+| Remove parent PIN | Parental controls | Needs the current PIN (`SetPinFlow.removePIN(using:)` in `SetPinView.swift`) | Keep; the PIN entry is the confirmation |
 | Clear offline cache | Downloads and storage | Dialog (`SettingsStorageView.swift:63-75`) | Keep |
 | Delete other profiles' downloads | Downloads and storage | Dialog (`SettingsStorageView.swift:76-88`) | Keep |
 | Delete one download | Manage Downloads | None (`PlinxDownloadsGridView.swift:783-790`) | Add a confirmation (done, step 4) |

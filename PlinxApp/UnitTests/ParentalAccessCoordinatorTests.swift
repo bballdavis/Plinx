@@ -140,6 +140,169 @@ final class ParentalAccessCoordinatorTests: XCTestCase {
             .lockedOut(until: Date(timeIntervalSince1970: 160))
         )
     }
+
+    func test_changingThePIN_doesNotUnlockTheGate() {
+        let coordinator = ParentalAccessCoordinator(store: MemoryPINStore(pin: "2468"), legacyDefaults: defaults)
+
+        XCTAssertEqual(coordinator.verifyPIN("2468"), .allowed)
+        XCTAssertEqual(coordinator.setPIN("1357", currentPIN: "2468"), .success)
+        XCTAssertEqual(coordinator.removePIN(currentPIN: "1357"), .success)
+        XCTAssertFalse(coordinator.isUnlocked)
+    }
+}
+
+// MARK: - Set PIN steps
+
+/// `SetPinFlow`, the steps behind Set PIN. The current PIN is checked at the first step against the gate's shared
+/// lockout, and a failed save leaves the old PIN in place.
+@MainActor
+final class SetPinFlowTests: XCTestCase {
+    private var suiteName: String!
+    private var defaults: UserDefaults!
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "SetPinFlowTests.\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults = nil
+        suiteName = nil
+        super.tearDown()
+    }
+
+    private func makeAccess(
+        store: any ParentalPINStoring,
+        now: @escaping () -> Date = { Date(timeIntervalSince1970: 100) }
+    ) -> ParentalAccessCoordinator {
+        ParentalAccessCoordinator(store: store, now: now, maximumAttempts: 3, lockoutDuration: 60, legacyDefaults: defaults)
+    }
+
+    func test_wrongCurrentPIN_isRefusedAtTheFirstStepAndCountsTowardTheLockout() {
+        let access = makeAccess(store: MemoryPINStore(pin: "2468"))
+        var flow = SetPinFlow(hasPIN: access.hasPIN)
+
+        flow.updateActiveEntry("0000")
+        flow.next(using: access)
+
+        XCTAssertEqual(flow.step, .verifyCurrent)
+        XCTAssertEqual(flow.failure, .incorrectCurrent(remainingAttempts: 2))
+        XCTAssertEqual(flow.activeEntry, "")
+        XCTAssertEqual(access.failedAttempts, 1)
+        XCTAssertFalse(access.isUnlocked)
+
+        // The gate and the first step share one count: two more wrong PINs, one at each, lock both out.
+        XCTAssertEqual(access.unlock(withPIN: "1111"), .denied(remainingAttempts: 1))
+        flow.updateActiveEntry("2222")
+        flow.next(using: access)
+        XCTAssertEqual(flow.failure, .lockedOut)
+        XCTAssertEqual(access.unlock(withPIN: "2468"), .lockedOut(until: Date(timeIntervalSince1970: 160)))
+    }
+
+    func test_rightCurrentPIN_advancesWithoutUnlockingTheGate() {
+        let access = makeAccess(store: MemoryPINStore(pin: "2468"))
+        _ = access.unlock(withPIN: "0000")
+        var flow = SetPinFlow(hasPIN: access.hasPIN)
+
+        flow.updateActiveEntry("2468")
+        flow.next(using: access)
+
+        XCTAssertEqual(flow.step, .enter)
+        XCTAssertNil(flow.failure)
+        XCTAssertEqual(access.failedAttempts, 0)
+        XCTAssertFalse(access.isUnlocked)
+    }
+
+    func test_lockout_blocksTheFirstStepEvenWithTheRightPIN() {
+        var now = Date(timeIntervalSince1970: 100)
+        let access = makeAccess(store: MemoryPINStore(pin: "2468"), now: { now })
+        for wrong in ["0000", "1111", "2222"] {
+            _ = access.unlock(withPIN: wrong)
+        }
+        var flow = SetPinFlow(hasPIN: access.hasPIN)
+
+        flow.updateActiveEntry("2468")
+        flow.next(using: access)
+
+        XCTAssertEqual(flow.step, .verifyCurrent)
+        XCTAssertEqual(flow.failure, .lockedOut)
+
+        now = Date(timeIntervalSince1970: 161)
+        flow.updateActiveEntry("2468")
+        flow.next(using: access)
+        XCTAssertEqual(flow.step, .enter)
+    }
+
+    func test_changingThePIN_savesTheNewPIN() throws {
+        let store = MemoryPINStore(pin: "2468")
+        let access = makeAccess(store: store)
+        var flow = SetPinFlow(hasPIN: true)
+
+        for entry in ["2468", "1357", "1357"] {
+            flow.updateActiveEntry(entry)
+            flow.next(using: access)
+        }
+
+        XCTAssertEqual(try store.readPIN(), "1357")
+        XCTAssertEqual(flow, SetPinFlow(hasPIN: true))
+        XCTAssertFalse(access.isUnlocked)
+    }
+
+    func test_mismatchedConfirmation_keepsItsError() {
+        let access = makeAccess(store: MemoryPINStore())
+        var flow = SetPinFlow(hasPIN: false)
+
+        flow.updateActiveEntry("1357")
+        flow.next(using: access)
+        flow.updateActiveEntry("1358")
+        flow.next(using: access)
+
+        XCTAssertEqual(flow.step, .confirm)
+        XCTAssertEqual(flow.failure, .mismatch)
+        flow.updateActiveEntry("")
+        XCTAssertEqual(flow.failure, .mismatch, "Clearing the entry is not typing")
+    }
+
+    func test_saveFailure_saysThePINWasNotChangedAndKeepsTheOldPIN() throws {
+        let store = WriteFailingPINStore(pin: "2468")
+        let access = makeAccess(store: store)
+        var flow = SetPinFlow(hasPIN: true)
+
+        for entry in ["2468", "1357", "1357"] {
+            flow.updateActiveEntry(entry)
+            flow.next(using: access)
+        }
+
+        XCTAssertEqual(flow.failure, .notChanged)
+        XCTAssertEqual(flow.step, .confirm)
+        XCTAssertEqual(flow.activeEntry, "1357", "The new PIN stays, so Save can be tried again")
+        XCTAssertEqual(try store.readPIN(), "2468")
+        XCTAssertEqual(access.verifyPIN("2468"), .allowed)
+    }
+
+    func test_removingThePIN_needsTheCurrentPIN() throws {
+        let store = MemoryPINStore(pin: "2468")
+        let access = makeAccess(store: store)
+        var flow = SetPinFlow(hasPIN: true)
+
+        flow.removePIN(using: access)
+        XCTAssertEqual(flow.failure, .currentRequired)
+
+        flow.updateActiveEntry("0000")
+        flow.removePIN(using: access)
+        XCTAssertEqual(flow.failure, .notRemoved)
+        XCTAssertEqual(access.failedAttempts, 1)
+        XCTAssertEqual(try store.readPIN(), "2468")
+
+        flow.updateActiveEntry("2468")
+        flow.removePIN(using: access)
+        XCTAssertNil(try store.readPIN())
+        XCTAssertEqual(flow.step, .enter)
+        XCTAssertFalse(access.isUnlocked)
+    }
 }
 
 // MARK: - Safety boundary sync
@@ -459,6 +622,31 @@ private final class MemoryPINStore: ParentalPINStoring {
 
     func deletePIN() throws {
         pin = nil
+    }
+}
+
+/// Reads a PIN but cannot write or delete one, like a Keychain that refuses updates.
+private final class WriteFailingPINStore: ParentalPINStoring {
+    private enum StoreError: Error {
+        case readOnly
+    }
+
+    private let pin: String?
+
+    init(pin: String?) {
+        self.pin = pin
+    }
+
+    func readPIN() throws -> String? {
+        pin
+    }
+
+    func writePIN(_ pin: String) throws {
+        throw StoreError.readOnly
+    }
+
+    func deletePIN() throws {
+        throw StoreError.readOnly
     }
 }
 
