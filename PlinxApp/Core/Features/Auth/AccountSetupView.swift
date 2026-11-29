@@ -1,9 +1,10 @@
 import PlinxUI
 import SwiftUI
 
-/// Hosts `AccountSetupFlow`: provider choice, sign-in, Plex Home user, server choice and, at first launch, the
-/// optional "add another account" step. Every step uses the Plinx onboarding screens (`ProviderSelectionView`,
-/// `SignInView`, `ProfileSwitcherView`, `SelectServerView`); Jellyfin sign-in uses `JellyfinAuthenticationView`.
+/// Hosts `AccountSetupFlow`: welcome (first launch), provider choice, sign-in, Plex Home user, server choice and,
+/// at first launch, the optional "add another account" step. Every step uses the Plinx onboarding screens
+/// (`SignInView` for welcome, provider choice and Plex sign-in, `ProfileSwitcherView`, `SelectServerView`);
+/// Jellyfin sign-in uses `JellyfinAuthenticationView`.
 struct AccountSetupView: View {
     @State private var flow: AccountSetupFlow
     private let onFinished: () -> Void
@@ -15,25 +16,21 @@ struct AccountSetupView: View {
 
     var body: some View {
         NavigationStack(path: $flow.path) {
-            ProviderSelectionView(
-                onSelect: flow.choose,
-                offersSampleLibrary: flow.purpose == .firstLaunch && !flow.canFinishFromProviderChoice,
-                onCancel: flow.purpose == .firstLaunch ? nil : { flow.cancel() }
-            )
-            .safeAreaInset(edge: .bottom) {
-                if flow.canFinishFromProviderChoice {
-                    Button {
-                        Task { await flow.finish() }
-                    } label: {
-                        Text("common.actions.continue")
+            root
+                .safeAreaInset(edge: .bottom) {
+                    if flow.canFinishFromProviderChoice {
+                        Button {
+                            Task { await flow.finish() }
+                        } label: {
+                            Text("common.actions.continue")
+                        }
+                        .buttonStyle(PlinxButtonStyle(.primary))
+                        .frame(maxWidth: 460)
+                        .padding()
+                        .accessibilityIdentifier("accountSetup.finish")
                     }
-                    .buttonStyle(PlinxButtonStyle(.primary))
-                    .frame(maxWidth: 460)
-                    .padding()
-                    .accessibilityIdentifier("accountSetup.finish")
                 }
-            }
-            .navigationDestination(for: AccountSetupFlow.Step.self, destination: destination)
+                .navigationDestination(for: AccountSetupFlow.Step.self, destination: destination)
         }
         .onChange(of: flow.isFinished) { _, isFinished in
             if isFinished {
@@ -48,12 +45,40 @@ struct AccountSetupView: View {
     }
 
     @ViewBuilder
+    private var root: some View {
+        if flow.startsWithWelcome {
+            SignInView(
+                viewModel: plexSignInViewModel(),
+                mode: .welcome(onContinue: flow.continueToProviderChoice)
+            )
+        } else {
+            providerChoice(onCancel: flow.purpose == .firstLaunch ? nil : { flow.cancel() })
+        }
+    }
+
+    /// Plex and Jellyfin as equal options. On iPhone and iPad choosing Plex signs in on this screen; on Apple TV it
+    /// opens the QR code step.
+    private func providerChoice(onCancel: (() -> Void)?) -> some View {
+        SignInView(
+            viewModel: plexSignInViewModel(),
+            mode: .chooseProvider(onChoose: flow.choose, onCancel: onCancel),
+            allowsSampleLibrary: flow.purpose == .firstLaunch && !flow.canFinishFromProviderChoice
+        )
+    }
+
+    private func plexSignInViewModel() -> SignInViewModel {
+        SignInViewModel(onToken: { token in
+            try await flow.plexSignedIn(token: token)
+        })
+    }
+
+    @ViewBuilder
     private func destination(_ step: AccountSetupFlow.Step) -> some View {
         switch step {
+        case .providerChoice:
+            providerChoice(onCancel: nil)
         case .plexSignIn:
-            SignInView(viewModel: SignInViewModel(onToken: { token in
-                try await flow.plexSignedIn(token: token)
-            }))
+            SignInView(viewModel: plexSignInViewModel())
         case .jellyfin:
             JellyfinAuthenticationView(viewModel: JellyfinAuthenticationViewModel { session, connection in
                 try flow.jellyfinSignedIn(session: session, connection: connection)

@@ -15,6 +15,9 @@ final class AccountSetupFlow {
     }
 
     enum Step: Hashable {
+        /// Plex or Jellyfin, after the first launch's welcome screen.
+        case providerChoice
+        /// The Apple TV QR code; on iPhone and iPad the plex.tv sign-in runs on the provider choice itself.
         case plexSignIn
         case jellyfin
         case plexHomeUser(accountID: String)
@@ -42,6 +45,17 @@ final class AccountSetupFlow {
     }
 
     // MARK: - Steps
+
+    /// The first launch opens on the welcome screen; adding another account, the settings and a profile start at
+    /// the provider choice.
+    var startsWithWelcome: Bool {
+        purpose == .firstLaunch && !isAddingAnotherAccount
+    }
+
+    /// The first launch's welcome screen continues to the provider choice.
+    func continueToProviderChoice() {
+        path.append(.providerChoice)
+    }
 
     func choose(_ provider: MediaProvider) {
         path.append(provider == .plex ? .plexSignIn : .jellyfin)

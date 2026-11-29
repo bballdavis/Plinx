@@ -398,6 +398,11 @@
 "signIn.grownUpStep" = "Grown-up step";
 "signIn.portal.title" = "Connect your Plex library";
 "signIn.portal.subtitle" = "You’ll choose a kid profile next.";
+"signIn.welcome.title" = "Connect your family’s library";
+"signIn.help" = "Sign-in help and the sample library";
+"signIn.provider.title" = "Where is your library?";
+"signIn.provider.subtitle" = "Use the Plex account or Jellyfin server your family already has. You’ll choose who’s watching next.";
+"signIn.provider.jellyfin" = "Continue with Jellyfin";
 "signIn.button.demo" = "Explore the Demo Library";
 
 "signIn.demo.failed" = "The sample library couldn’t start. Please try again.";
@@ -407,8 +412,8 @@
 "signIn.footnote" = "You’ll sign in on plex.tv. Plinx never sees your password.";
 "onboarding.step %lld %lld" = "Step %1$lld of %2$lld";
 "onboarding.next.title" = "What happens next";
-"onboarding.next.connect.title" = "Connect Plex";
-"onboarding.next.connect.detail" = "Sign in on plex.tv in a secure window.";
+"onboarding.next.connect.title" = "Connect your library";
+"onboarding.next.connect.detail" = "Sign in with Plex or Jellyfin.";
 "onboarding.next.profile.title" = "Choose a kid profile";
 "onboarding.next.profile.detail" = "PIN-protected profiles stay locked.";
 "onboarding.next.server.title" = "Pick your server";

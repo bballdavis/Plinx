@@ -91,7 +91,7 @@ session. Only a signed-in session builds `SeerrServices`.
 | Status | Shown |
 |---|---|
 | `hydrating` | Plinx loading screen, never an offline warning |
-| `needsAccount` | Provider choice and sign-in (Plex or Jellyfin) |
+| `needsAccount` | Welcome, provider choice and sign-in (Plex or Jellyfin) |
 | `needsProfileSelection` | Plinx profile picker |
 | `migrationFailed` | Plinx connection recovery card; offline on iPhone and iPad, a compact connection banner above the Downloads of the profile pre-fork Plinx last signed in (`PlinxLegacyOfflineSession`) |
 | `ready` | Root tabs; on iPhone and iPad with downloads, the offline Downloads root (only Downloads mounted, the connection banner above its title, no Back) when there is no network path or every server is unreachable |

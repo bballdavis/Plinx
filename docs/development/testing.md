@@ -819,9 +819,9 @@ number pad offscreen. The fixture never reads or changes the family's PIN.
 ## App Review Demo Fixtures
 
 On iPhone and iPad, the **Sign-in information** button on the first
-connection screen opens login guidance and **Explore the Demo Library**. On
-Apple TV the Plex sign-in screen offers the same action. Both appear only
-while no account exists. The sample library is a temporary Plex account added
+connection screen (the welcome screen) opens login guidance and **Explore the
+Demo Library**. On Apple TV the welcome portal and the Plex sign-in screen
+offer the same action. They appear only while no account exists. The sample library is a temporary Plex account added
 to the real `SessionManager`, so it runs the production server registry,
 content-safety boundary, LibraryStore, browse/detail/search views, playback
 authorization, player, and download flows against fictional
@@ -860,7 +860,8 @@ items under the current policy.
 
 Run `LaunchSmokeUITests/test_demoModeRendersProductionHomeAndRealPlayback` on
 both iPhone and iPad. It verifies help can be dismissed without starting a session, enters via
-information → Explore the Demo Library, captures both sign-in/help, and checks
+information → Explore the Demo Library on the welcome screen, captures both
+welcome/help, and checks
 the production player controls: it taps play/pause at its center (on iPad
 XCUITest's own hit point for the button falls outside its rounded shape),
 waits for the button to show the other state, lets the controls auto-hide,

@@ -332,6 +332,16 @@ capture when the simulator is otherwise ready.
 - playback preparation exposes a default-focused Back action, supports Menu
   cancellation, and returns to the originating card after failure or exit
 - the tvOS parental gate Select action enters the focused digit and never submits or dismisses the gate; only the explicit Unlock action submits
+- account setup opens on the welcome screen, and Continue leads to provider
+  choice with Plex and Jellyfin as two equal options.
+  `LaunchSmokeUITests/test_firstLaunchWelcomeContinuesToProviderChoice`
+  checks this on iPhone and iPad (equal button sizes, no cancel at first
+  launch, Back returns to the welcome screen) without starting a plex.tv
+  sign-in. On Apple TV,
+  `AppleTVInteractionUITests/test_accountSetup_welcomeThenProviderChoiceBeforePlexSignIn`
+  checks Continue's default focus, the demo entry below it, Plex focused first
+  with Jellyfin below it at the same size, Menu back to the welcome portal,
+  and Plex opening the QR code portal
 - `AppleTVInteractionUITests` sends real Siri Remote UDLR and Select events
   through deterministic, network-free browse fixtures. Navigation changes must
   assert the exact focused accessibility identifier for Home, Library root,

@@ -45,7 +45,6 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
 - `PlinxApp/App/AppearanceSetup.swift`
 - `PlinxApp/Views/Common/PlinxBrandLogoView.swift`
 - `PlinxApp/Views/Common/PlinxBrandedLoadingView.swift`
-- `PlinxApp/Core/Features/Auth/ProviderSelection/ProviderSelectionView.swift`
 - `PlinxApp/Views/Auth/SignInView.swift`
 - `PlinxApp/Views/Auth/PlinxOnboardingChrome.swift`
 - `PlinxApp/Views/Auth/ProfileSwitcherView.swift` and
@@ -1015,20 +1014,34 @@ policy does not allow, omit it.
 
 ## Sign-in
 
-On iPhone and iPad, provider choice, sign-in, profile selection, and server
-selection use the quiet onboarding shell: dark ambient background, compact
-on-dark lockup, left-aligned headline, step indicator, and shared glass
-actions.
+On iPhone and iPad, the welcome screen, provider choice, sign-in, profile
+selection, and server selection use the quiet onboarding shell: dark ambient
+background, compact on-dark lockup, left-aligned headline, step indicator, and
+shared glass actions.
 
-The flow starts with **provider choice** (`ProviderSelectionView`): a
-"grown-up" eyebrow, the headline "Connect your family's videos", **Continue
-with Plex** as the one primary action, and a secondary Jellyfin action. At
-first launch it also carries the Sign-in information control that offers the
-sample library. Choosing Plex opens the Plex sign-in screen; choosing Jellyfin
-opens the Jellyfin server and user form. When a parent adds a connection from
-Settings or the profile picker, the same screen shows a cancel control and no
-sample library. On Apple TV, provider choice shows two large focusable cards,
-Plex first, with the shared focus treatment.
+One `SignInView` draws the first step of account setup in three modes that
+share this composition (lockup row with the step indicator, "Grown-up step"
+eyebrow, heavy rounded headline, supporting subtitle, glass actions, and on
+larger iPad layouts the What happens next card beside or below the copy):
+
+- **Welcome** (first launch only): the headline "Connect your family's
+  library", **Continue** as the one primary action, and the footnote "Sign-in
+  help and the sample library".
+  Continue opens provider choice.
+- **Provider choice**: the headline "Where is your library?" with **Continue
+  with Plex** and **Continue with Jellyfin** as two equal options in the same
+  glass primary treatment and size. Choosing Plex starts the plex.tv sign-in on
+  this screen, which shows its waiting, Cancel, and error states in place;
+  choosing Jellyfin opens the Jellyfin server and user form. Pushed from the
+  welcome screen it shows the onboarding back control. When a parent adds a
+  connection later (another account at first launch, Settings, or the profile
+  picker), account setup starts here; from Settings or the profile picker it
+  shows a cancel control and no sample library.
+- **Plex sign-in** on its own ("Connect your Plex library", **Continue with
+  Plex**, the plex.tv footnote): reconnecting a Plex account, and the Apple TV
+  QR code after choosing Plex.
+
+All three keep step 1 of 3 in the step indicator.
 
 - Use a 132-point lockup and 40-point headline on compact layouts; use a
   176-point lockup and 58-point headline on expanded layouts.
@@ -1046,26 +1059,30 @@ Plex first, with the shared focus treatment.
 - Server choice's No servers heading keeps its system text style (title 3
   bold, 48 points on Apple TV), since no type role has that size on Apple TV.
 - The information sheet's sample-library entry is `PlinxButtonStyle(.secondary)`.
-- Keep Continue with Plex as the one primary action on the Plex sign-in
-  screen. Larger iPad layouts may place the existing What happens next summary
-  beside or below the copy. When sign-in is pushed from provider choice, it
-  hides the navigation bar and shows the onboarding back control.
+- Each mode's main action is `PlinxButtonStyle(.primary)` at 84 points on
+  compact layouts and 70 on expanded ones; provider choice shows two of them
+  at equal weight, never one large and one small. Pushed onboarding screens
+  hide the navigation bar and show the onboarding back control.
 - Offer the sample library only while no account exists (first launch), never
   when reconnecting or adding an account later.
 - Place the 44-point minimum **Sign-in information** control at the top right
   of the What happens next card on expanded layouts. Compact layouts keep it
-  beside the plex.tv sign-in footnote, using a smaller icon with the same
-  44-point tap target. On provider choice it sits beside the help footnote
-  under the provider actions. Its native, scrollable sheet
-  explains Plex login and offers the
-  clearly labeled **Explore the Demo Library** text action. Keep sample access
-  inside this sheet rather than adding a competing large button to sign-in.
+  beside the welcome screen's help footnote or the Plex sign-in screen's
+  plex.tv footnote, using a smaller icon with the same 44-point tap target. Its native, scrollable sheet explains Plex login
+  and offers the clearly labeled **Explore the Demo Library** text action.
+  Keep sample access inside this sheet rather than adding a competing large
+  button to sign-in.
 - Give the help sheet a Done action and support ordinary swipe dismissal.
   Dismissing it must not start a session. Selecting the demo first dismisses
   the sheet, then starts the sample session.
-- Preserve the existing QR-based tvOS sign-in composition. At first launch
-  the tvOS Plex sign-in screen adds a quiet, focusable Explore the Demo Library
-  action below the code.
+- Apple TV keeps the QR-based portal composition for all three modes: the
+  lime-to-teal portal, white lockup, a white plate on the left, and the
+  grown-up pill, headline, and focusable actions on the right. Welcome and
+  provider choice show the Plinx mark on the plate; Plex sign-in shows the QR
+  code. Welcome focuses **Continue**; provider choice stacks Plex and Jellyfin
+  as two equal focusable plates, Plex focused first, and Menu goes back a step.
+  At first launch the welcome portal and the Plex sign-in portal add a quiet,
+  focusable Explore the Demo Library action below the main action.
 
 ## Parental gate
 

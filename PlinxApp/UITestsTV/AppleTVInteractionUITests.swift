@@ -9,19 +9,45 @@ final class AppleTVInteractionUITests: XCTestCase {
         XCTAssertEqual(logo.value as? String, "BrandLockupWhite")
     }
 
-    /// Account setup starts at the provider choice; the Plex sign-in portal comes after choosing Plex.
-    func test_accountSetup_choosesProviderBeforePlexSignIn() {
+    /// Account setup opens on the welcome portal; Continue leads to Plex and Jellyfin as two equal options, and the
+    /// Plex QR code comes after choosing Plex. Menu goes back a step.
+    func test_accountSetup_welcomeThenProviderChoiceBeforePlexSignIn() {
         let app = launch(screen: "accountSetup")
+        let continueButton = app.descendants(matching: .any)["signIn.primaryButton"]
+        let demo = app.descendants(matching: .any)["signIn.demoButton"]
+
+        assertFocused(continueButton)
+        XCTAssertFalse(app.buttons["provider.plex"].exists, "The provider choice comes after Continue")
+        XCUIRemote.shared.press(.down)
+        assertFocused(demo)
+        XCUIRemote.shared.press(.up)
+        assertFocused(continueButton)
+        capture(name: "tvOS-sign-in-welcome")
+
+        XCUIRemote.shared.press(.select)
         let plex = app.buttons["provider.plex"]
         let jellyfin = app.buttons["provider.jellyfin"]
-
+        XCTAssertTrue(plex.waitForExistence(timeout: 10), "Continue should open the provider choice")
         assertFocused(plex)
         XCTAssertTrue(jellyfin.exists, "Jellyfin should be offered beside Plex")
         XCTAssertFalse(app.descendants(matching: .any)["signIn.refreshButton"].exists)
         XCTAssertFalse(app.buttons["providerSelection.cancel"].exists, "First launch cannot be abandoned")
-        XCUIRemote.shared.press(.right)
+        // Focus enlarges a plate slightly, so each one is measured while the other has focus.
+        let unfocusedJellyfin = jellyfin.frame.size
+        XCUIRemote.shared.press(.down)
         assertFocused(jellyfin)
-        XCUIRemote.shared.press(.left)
+        let unfocusedPlex = plex.frame.size
+        XCTAssertEqual(unfocusedPlex.width, unfocusedJellyfin.width, accuracy: 1, "Plex and Jellyfin weigh the same")
+        XCTAssertEqual(unfocusedPlex.height, unfocusedJellyfin.height, accuracy: 1, "Plex and Jellyfin weigh the same")
+        XCUIRemote.shared.press(.up)
+        assertFocused(plex)
+        capture(name: "tvOS-provider-choice")
+
+        XCUIRemote.shared.press(.menu)
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 10), "Menu should go back to the welcome portal")
+        assertFocused(continueButton)
+        XCUIRemote.shared.press(.select)
+        XCTAssertTrue(plex.waitForExistence(timeout: 10))
         assertFocused(plex)
 
         XCUIRemote.shared.press(.select)

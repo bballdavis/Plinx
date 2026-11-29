@@ -68,28 +68,42 @@ final class LaunchSmokeUITests: XCTestCase {
         ].filter { app.descendants(matching: .any)[$0].exists }
     }
 
-    /// A grown-up picks Plex or Jellyfin first; the Plex sign-in screen comes after choosing Plex.
-    func test_firstLaunchChoosesProviderBeforePlexSignIn() {
+    /// First launch opens on the welcome screen; Continue leads to Plex and Jellyfin as two equal options.
+    func test_firstLaunchWelcomeContinuesToProviderChoice() {
         let app = XCUIApplication()
         app.launchArguments += ["--ui-testing", "--disable-animations"]
         app.launch()
 
-        let plex = app.buttons["provider.plex"]
-        XCTAssertTrue(plex.waitForExistence(timeout: 15), "First launch should start at the provider choice")
-        XCTAssertTrue(app.buttons["provider.jellyfin"].exists, "Jellyfin should be offered beside Plex")
-        XCTAssertTrue(app.staticTexts["providerSelection.title"].exists)
-        XCTAssertFalse(app.buttons["signIn.primaryButton"].exists, "Plex sign-in waits until Plex is chosen")
-        XCTAssertFalse(app.buttons["providerSelection.cancel"].exists, "First launch cannot be abandoned")
-
-        plex.tap()
-
-        let signIn = app.buttons["signIn.primaryButton"]
-        XCTAssertTrue(signIn.waitForExistence(timeout: 10), "Choosing Plex should open the Plex sign-in step")
+        let continueButton = app.buttons["signIn.primaryButton"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 15), "First launch should start at the welcome screen")
         XCTAssertTrue(app.staticTexts["signIn.portal.title"].exists)
+        XCTAssertTrue(app.buttons["signIn.infoButton"].exists, "Sign-in help stays on the welcome screen")
+        XCTAssertFalse(app.buttons["provider.plex"].exists, "The provider choice comes after Continue")
+        XCTAssertFalse(app.buttons["onboarding.back"].exists, "The first screen has nothing to go back to")
+        let welcome = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        welcome.name = "sign-in-welcome"
+        welcome.lifetime = .keepAlways
+        add(welcome)
+
+        continueButton.tap()
+
+        let plex = app.buttons["provider.plex"]
+        let jellyfin = app.buttons["provider.jellyfin"]
+        XCTAssertTrue(plex.waitForExistence(timeout: 10), "Continue should open the provider choice")
+        XCTAssertTrue(jellyfin.exists, "Jellyfin should be offered beside Plex")
+        XCTAssertEqual(plex.frame.size.height, jellyfin.frame.size.height, accuracy: 1, "Plex and Jellyfin weigh the same")
+        XCTAssertEqual(plex.frame.size.width, jellyfin.frame.size.width, accuracy: 1, "Plex and Jellyfin weigh the same")
+        XCTAssertTrue(app.staticTexts["providerSelection.title"].exists)
+        XCTAssertFalse(app.buttons["providerSelection.cancel"].exists, "First launch cannot be abandoned")
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = "plex-sign-in-after-provider-choice"
+        attachment.name = "provider-choice"
         attachment.lifetime = .keepAlways
         add(attachment)
+
+        let back = app.buttons["onboarding.back"]
+        XCTAssertTrue(back.exists, "The provider choice goes back to the welcome screen")
+        back.tap()
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 10))
     }
 
     func test_demoModeRendersProductionHomeAndRealPlayback() {
@@ -100,16 +114,16 @@ final class LaunchSmokeUITests: XCTestCase {
             XCUIDevice.shared.orientation = .landscapeLeft
         }
 
-        // First launch starts at the provider choice; its footer holds sign-in help and the sample library.
-        let plex = app.buttons["provider.plex"]
-        XCTAssertTrue(plex.waitForExistence(timeout: 15), "First launch should start at the provider choice")
+        // First launch starts at the welcome screen; its footnote holds sign-in help and the sample library.
+        let welcomeContinue = app.buttons["signIn.primaryButton"]
+        XCTAssertTrue(welcomeContinue.waitForExistence(timeout: 15), "First launch should start at the welcome screen")
         let information = app.buttons["signIn.infoButton"]
         XCTAssertTrue(information.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["signIn.demoButton"].exists, "Demo access belongs in sign-in information")
-        let providerChoice = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        providerChoice.name = "provider-selection"
-        providerChoice.lifetime = .keepAlways
-        add(providerChoice)
+        let welcome = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        welcome.name = "sign-in-welcome"
+        welcome.lifetime = .keepAlways
+        add(welcome)
 
         information.tap()
         let demoButton = app.buttons["signIn.demoButton"]
@@ -120,7 +134,7 @@ final class LaunchSmokeUITests: XCTestCase {
         help.lifetime = .keepAlways
         add(help)
         app.buttons["signIn.infoDone"].tap()
-        XCTAssertTrue(plex.isHittable)
+        XCTAssertTrue(welcomeContinue.isHittable)
         XCTAssertFalse(demoButton.exists, "Dismissing help must not start demo mode")
         information.tap()
         XCTAssertTrue(demoButton.waitForExistence(timeout: 10))

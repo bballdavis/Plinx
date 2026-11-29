@@ -17,10 +17,11 @@ You need one of:
 
 ## First-time setup
 
-The first screen asks a grown-up to choose how to connect: **Continue with
-Plex** or **Use a Jellyfin server** (on Apple TV, **Plex** or **Jellyfin**).
-On iPhone and iPad, **Sign-in information** on that screen explains setup and
-offers a sample library you can explore first.
+The first screen, **Connect your family's library**, is a grown-up step. Choose
+**Continue**, then choose where your library is: **Continue with Plex** or
+**Continue with Jellyfin**. On iPhone and iPad, **Sign-in information** on the
+first screen explains setup and offers a sample library you can explore first;
+on Apple TV, **Explore the Demo Library** sits below Continue.
 
 1. Sign in with the Plex account used to manage your server, or sign in to
    your Jellyfin server (see [Sign in to Jellyfin](#sign-in-to-jellyfin)).
@@ -36,7 +37,7 @@ choices.
 
 ## Sign in to Jellyfin
 
-1. Choose **Use a Jellyfin server** (on Apple TV, **Jellyfin**).
+1. Choose **Continue**, then **Continue with Jellyfin**.
 2. Enter your server's address, for example `http://192.168.1.20:8096`. On
    Apple TV you can instead choose **Search local servers** to find Jellyfin
    servers on your network and pick one. iPhone and iPad do not offer the
