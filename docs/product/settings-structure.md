@@ -314,7 +314,7 @@ iPad in compact width (Split View or Slide Over) uses the iPhone layout.
 
 ```text
 +--------------------------+---------------------------------------------+
-| Settings             (X) | Kids and content                            |
+| (<) Settings             | Kids and content                            |
 |                          |                                             |
 |  [*] Kids and content    |  RATINGS                                    |
 |  [ ] Playback and audio  |  Movies up to                         PG  > |
@@ -337,15 +337,18 @@ iPad in compact width (Split View or Slide Over) uses the iPhone layout.
   `NavigationStack` per section in the detail column. Drill-downs (Libraries,
   Home rows, a server, Manage pages) push inside the detail column; choosing
   another section resets that column.
-- The close button stays in the header (`settings.close`); there is no second
-  close control.
+- The way out is the Back button `(<)` before the title in the header
+  (`settings.close`, labeled Back); it closes Settings and relocks the gate.
+  There is no second close control. The gate in the iPad cover shows the same
+  Back button in the same top-leading place. Apple TV has no button: Menu
+  leaves.
 - Presentation follows [decision 2](#2-ipad-presentation).
 
 ### iPhone: section menu at the top
 
 ```text
 +------------------------------------+
-| Settings                       (X) |
+| (<) Settings                       |
 | +--------------------------------+ |
 | | Kids and content             v | |   <- settings.sectionMenu
 | +--------------------------------+ |
@@ -927,8 +930,8 @@ Status:
   (`PlinxSettingsShells.swift`) show the section pages in
   `Views/Settings/Sections/`. Settings opens as a full-screen cover on iPad in
   regular width; the style is fixed when Settings opens, and the gate in the
-  cover has a close button because a cover cannot be swiped away. Settings
-  draws its own header and close button.
+  cover has a Back button because a cover cannot be swiped away. Settings
+  draws its own header with a Back button before the title.
 - **Step 2 landed.** Each section is one page built from `Section`s inside
   `PlinxSettingsPage`, so all layouts render the same content. One
   `LibrariesSettingsView` (Show Collections; each library's Show toggle and

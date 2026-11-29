@@ -509,8 +509,8 @@ extension RootTabView {
     }
 
     /// The gate, then Settings. Settings draws its own header with the one
-    /// close button; the gate gets a close button only in the full-screen
-    /// cover, which cannot be swiped away.
+    /// Back button; the gate gets the same Back button, in the same top-leading
+    /// place, only in the full-screen cover, which cannot be swiped away.
     var settingsPresentationContent: some View {
         Group {
             if parentalAccessCoordinator.isUnlocked {
@@ -521,9 +521,9 @@ extension RootTabView {
                     // closure exists so UI-test and future presentation
                     // layers can react without bypassing that state.
                 }
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: .topLeading) {
                     if settingsUsesFullScreenCover {
-                        PlinxChromeButton(systemImage: "xmark") {
+                        PlinxChromeButton(systemImage: "chevron.left") {
                             closeSettings()
                         }
                         .accessibilityIdentifier("settings.close")

@@ -669,8 +669,9 @@ Critical user path and rendering checks such as:
 - the Settings shells (`SettingsNavigationUITests`): the iPhone section menu
   lists every section and switches the page, a drill-down hides the menu and
   returns to the same section, the iPad sidebar selects sections (skipped on
-  iPhone, as the menu tests are on iPad in regular width), and closing
-  Settings relocks the gate (demo mode, unlocked with the sample PIN); the
+  iPhone, as the menu tests are on iPad in regular width), and the header's
+  Back button (`settings.close`, labeled Back, left of the title, at least
+  44 points) closes Settings and relocks the gate (demo mode, unlocked with the sample PIN); the
   Libraries page lists each demo library with its Show toggle and Recommended
   Rows; every section renders (captured for review, through the section menu
   on iPhone and the sidebar on iPad); and Youtarr's Remove

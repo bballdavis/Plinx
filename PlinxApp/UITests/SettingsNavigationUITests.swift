@@ -86,11 +86,21 @@ final class SettingsNavigationUITests: XCTestCase {
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 10), "Demo Home should show the Settings button")
         settingsButton.tap()
         XCTAssertTrue(app.staticTexts["parentalGate.title"].waitForExistence(timeout: 10), "Settings opens behind the gate")
+        capture(app, "settings-gate")
         unlockGate(app)
 
         XCTAssertTrue(page(.kids, in: app).waitForExistence(timeout: 10), "Unlocking shows Settings")
         let close = app.buttons["settings.close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
+        // The way out is a Back button before the Settings title, with a full touch target.
+        let title = app.staticTexts["settings.header.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(close.label, "Back")
+        XCTAssertLessThanOrEqual(close.frame.maxX, title.frame.minX, "Back sits to the left of the title")
+        XCTAssertEqual(close.frame.midY, title.frame.midY, accuracy: 12, "Back shares the title row")
+        XCTAssertGreaterThanOrEqual(close.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(close.frame.height, 44)
+        capture(app, "settings-header-back")
         close.tap()
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 10))
 
