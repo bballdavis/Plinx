@@ -10,6 +10,19 @@ final class DemoMediaServer: @unchecked Sendable {
     private var listener: NWListener?
     private var connections: [UUID: NWConnection] = [:]
     private var baseURL: URL?
+    #if DEBUG
+    /// When the listener became ready; with `PLINX_UI_TEST_DEMO_SERVER_DELAY` (seconds) set, no request is answered
+    /// before that delay has passed, like a family server that is slow to answer at launch (UI tests of the launch
+    /// loading screen).
+    private var startedAt: DispatchTime?
+    private static let uiTestResponseDelay: Double? = {
+        guard ProcessInfo.processInfo.arguments.contains("--ui-testing"),
+              let value = ProcessInfo.processInfo.environment["PLINX_UI_TEST_DEMO_SERVER_DELAY"],
+              let seconds = Double(value), seconds > 0
+        else { return nil }
+        return min(seconds, 14)
+    }()
+    #endif
 
     func start() async throws -> URL {
         try await withCheckedThrowingContinuation { continuation in
@@ -30,6 +43,9 @@ final class DemoMediaServer: @unchecked Sendable {
                             guard let port = listener.port,
                                   let url = URL(string: "http://127.0.0.1:\(port.rawValue)") else { return }
                             self.baseURL = url
+                            #if DEBUG
+                            self.startedAt = .now()
+                            #endif
                             pending?.resume(returning: url)
                             pending = nil
                         case .failed(let error):
@@ -70,6 +86,9 @@ final class DemoMediaServer: @unchecked Sendable {
         listener?.cancel()
         listener = nil
         baseURL = nil
+        #if DEBUG
+        startedAt = nil
+        #endif
         for connection in connections.values { connection.cancel() }
         connections.removeAll()
     }
@@ -123,6 +142,17 @@ final class DemoMediaServer: @unchecked Sendable {
         }
         let response = DemoFixtureCatalog.response(for: request)
         let payload = DemoHTTPResponse.encode(response, request: request)
+        #if DEBUG
+        if let delay = Self.uiTestResponseDelay, let startedAt {
+            let answerAt = startedAt + delay
+            if answerAt > .now() {
+                queue.asyncAfter(deadline: answerAt) {
+                    connection.send(content: payload, completion: .contentProcessed { _ in self.close(id) })
+                }
+                return
+            }
+        }
+        #endif
         connection.send(content: payload, completion: .contentProcessed { _ in self.close(id) })
     }
 }

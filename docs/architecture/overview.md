@@ -64,7 +64,11 @@ Library, Search, detail screens, player chrome and timeline, parent settings
 (including sign-out), the downloads grid, playback launch, and watched state.
 Offline on iPhone and iPad, the downloads grid is the whole app, with a compact
 connection banner (`PlinxConnectionRecoveryView`, banner style) above its
-title and no Back button. `PlinxSessionRecovery` decides when the session root
+title and no Back button. At launch `PlinxLaunchHold` keeps Plinx loading on
+screen until a server answers, a definitive failure (no network path, a
+failed update, no server left to try) or a five-second grace period, so the
+offline root never flashes while the app is still connecting.
+`PlinxSessionRecovery` decides when the session root
 repeats work that failed while the device was locked or offline, such as a
 background launch that could not read the Keychain. A library's Recommended
 tab is driven by `PlinxLibraryRecommendedModel`, which adds Plinx's own rows

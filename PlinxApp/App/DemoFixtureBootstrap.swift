@@ -175,12 +175,13 @@ enum DemoFixtureBootstrap {
     /// Launch hook, called once right after the `SessionManager` is created: discards a sample account an
     /// interrupted launch left behind, then, in Debug builds only, starts the sample library when UI tests ask for it
     /// (`--ui-testing`, `PLINX_UI_TEST_MODE=demo`), so tvOS remote walkthroughs and screenshots start from a known
-    /// library.
+    /// library. `launchHold` keeps the launch loading screen up while it starts.
     @MainActor
     static func bootstrapForUITestIfNeeded(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String],
         sessionManager: SessionManager,
+        launchHold: PlinxLaunchHold? = nil,
     ) {
         discardInterruptedSession(from: sessionManager)
         #if DEBUG
@@ -188,11 +189,14 @@ enum DemoFixtureBootstrap {
                   environment["PLINX_UI_TEST_MODE"] == uiTestMode
             else { return }
 
+            // Like a family's saved sign-in, the sample library starts behind the launch loading screen.
+            launchHold?.beginSessionStart()
             Task { @MainActor in
                 while sessionManager.status == .hydrating {
                     try? await Task.sleep(for: .milliseconds(100))
                 }
                 await start(sessionManager: sessionManager)
+                launchHold?.endSessionStart()
             }
         #endif
     }

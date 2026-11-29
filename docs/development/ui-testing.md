@@ -83,7 +83,17 @@ the capture scripts already use. In a Release build these hooks do nothing:
 
 - `--ui-testing` with `PLINX_UI_TEST_SCREEN` (the visual-audit routes below and
   their harness screens);
-- `PLINX_UI_TEST_MODE=demo`, which enters the sample library at launch;
+- `PLINX_UI_TEST_MODE=demo`, which enters the sample library at launch,
+  behind the launch loading screen like a family's saved sign-in;
+- `PLINX_UI_TEST_DEMO_SERVER_DELAY=<seconds>` (Debug, with the sample
+  library), which makes the sample server answer nothing until that many
+  seconds after it started, at most 14, like a family server slow to answer
+  at launch. `LaunchSmokeUITests/test_launch_serverAnsweringLate_showsLoadingThenHome`
+  (2 seconds) checks that launch shows Plinx loading (`launch.loading`) and
+  then Home with no sign-in, offline or connection screen in between;
+  `test_launch_serverNotAnswering_leavesLoadingAfterTheGracePeriod`
+  (14 seconds) checks that the loading screen ends at the five-second grace
+  period;
 - `PLINX_UI_TEST_MANAGE=admin`, the Manage fixture: with `--ui-testing` and
   the sample library, the sample account owns its server, so Settings >
   Manage lists it with administrator rights (media deletion allowed), and the

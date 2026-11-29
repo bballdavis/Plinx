@@ -17,6 +17,57 @@ final class LaunchSmokeUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "App should launch into foreground")
     }
 
+    /// A saved session whose server answers late but within five seconds: Plinx loading until it answers, then Home,
+    /// with no sign-in, offline or connection screen in between (`PlinxLaunchHold`). The Debug sample library stands
+    /// in for the family's server; `PLINX_UI_TEST_DEMO_SERVER_DELAY` makes it answer late.
+    func test_launch_serverAnsweringLate_showsLoadingThenHome() {
+        let app = launchWithDemoServerDelay(seconds: 2)
+        let home = app.descendants(matching: .any)["home.hub.moviesAndTV"]
+        var sawLoading = false
+        var sawOther: [String] = []
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline, !home.exists {
+            if app.descendants(matching: .any)["launch.loading"].exists {
+                sawLoading = true
+            }
+            sawOther += launchInterruptions(in: app)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+        }
+        XCTAssertTrue(home.exists, "The sample library's Home should open once its server answers")
+        XCTAssertTrue(sawLoading, "Plinx loading shows while the server has not answered")
+        XCTAssertEqual(sawOther, [], "No sign-in, offline or connection screen before Home")
+    }
+
+    /// A saved session whose server never answers in time: Plinx loading for the five-second grace period, then the
+    /// app's usual behavior takes over.
+    func test_launch_serverNotAnswering_leavesLoadingAfterTheGracePeriod() {
+        let app = launchWithDemoServerDelay(seconds: 14)
+        let loading = app.descendants(matching: .any)["launch.loading"]
+        XCTAssertTrue(loading.waitForExistence(timeout: 10), "Plinx loading shows at launch")
+        let start = Date()
+        let gone = NSPredicate(format: "exists == false")
+        let expectation = XCTNSPredicateExpectation(predicate: gone, object: loading)
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 15), .completed)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 9, "The launch loading ends at the grace period")
+    }
+
+    private func launchWithDemoServerDelay(seconds: Int) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        app.launchEnvironment["PLINX_UI_TEST_DEMO_SERVER_DELAY"] = String(seconds)
+        app.launch()
+        return app
+    }
+
+    /// Screens that must never flash while the launch is still connecting.
+    private func launchInterruptions(in app: XCUIApplication) -> [String] {
+        [
+            "provider.plex", "signIn.primaryButton", "connectionRecovery.banner", "connectionRecovery.retry",
+            "connectionRecovery", "state.error", "state.unavailable",
+        ].filter { app.descendants(matching: .any)[$0].exists }
+    }
+
     /// A grown-up picks Plex or Jellyfin first; the Plex sign-in screen comes after choosing Plex.
     func test_firstLaunchChoosesProviderBeforePlexSignIn() {
         let app = XCUIApplication()

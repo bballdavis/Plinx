@@ -60,6 +60,9 @@ struct PlinxApp: App {
     @State private var parentalSceneLock: ParentalSceneLock
     @State private var safetyBoundary: ContentSafetyBoundary
     @State private var watchStatusStore = PlinxWatchStatusStore()
+    /// Plinx loading stays up at launch until a server answers, a real
+    /// failure, or five seconds (`PlinxLaunchHold`).
+    @State private var launchHold: PlinxLaunchHold
     @StateObject private var playbackLaunchCoordinator = PlaybackLaunchCoordinator()
     @StateObject private var playbackCoordinator = PlaybackCoordinator()
 
@@ -166,7 +169,13 @@ struct PlinxApp: App {
         #endif
 
         LivePlexUITestBootstrap.bootstrapIfNeeded(environment: processEnvironment, sessionManager: session)
-        DemoFixtureBootstrap.bootstrapForUITestIfNeeded(environment: processEnvironment, sessionManager: session)
+        let launchHold = PlinxLaunchHold()
+        _launchHold = State(initialValue: launchHold)
+        DemoFixtureBootstrap.bootstrapForUITestIfNeeded(
+            environment: processEnvironment,
+            sessionManager: session,
+            launchHold: launchHold
+        )
     }
 
     // MARK: - Scene
@@ -190,6 +199,7 @@ struct PlinxApp: App {
                 // ── Plinx layer ─────────────────────────────────────
                 .environment(effectiveParentalAccess)
                 .environment(watchStatusStore)
+                .environment(launchHold)
                 .environmentObject(playbackLaunchCoordinator)
                 .environmentObject(playbackCoordinator)
                 .environment(\.sharePlayPresentationPolicy, .hidden)

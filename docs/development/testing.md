@@ -591,6 +591,13 @@ App integration logic such as:
 - when the session root repeats work after a locked or offline launch, and
   when Apple TV shows the connection recovery card
   (`PlinxSessionRecoveryTests`)
+- the launch loading screen (`PlinxLaunchHoldTests`, with a clock the test
+  advances): a server answering in time goes to Home with no offline screen
+  in between; a server that never answers keeps the loading screen until the
+  five-second grace period; no network at all, a failed update or no server
+  left to try ends it at once; a server that failed while the device has a
+  network waits for the grace period; account setup and the profile picker
+  show at once; a connection lost after launch never brings it back
 - the Downloads poster on the shared card: the downloaded badge on kept
   downloads, and a capsule for every transfer the server prepares or
   downloads (an empty track before a fraction is known), spoken as

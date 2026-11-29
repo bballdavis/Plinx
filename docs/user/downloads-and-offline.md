@@ -82,9 +82,14 @@ During an internet or server outage, the profile's downloads stay available.
 **Log Out** hides every download until the profile that made it signs in
 again, but does not delete the media files.
 
-When Plinx opens, it shows its loading screen while it connects. The offline
-Downloads view appears only if that connection fails or the device reports no
-network, including when the network drops while Plinx is open. Downloads is
+When Plinx opens, it shows its loading screen while it signs in again and
+tries the profile's servers, and goes straight to Home as soon as a server
+answers. It never shows the offline view or a "not connected" message while it
+is still starting. If no server has answered after five seconds, or sooner when
+the device has no network at all, Plinx continues as before: the offline
+Downloads view when the profile has downloads, otherwise Home, sign-in or the
+**Connection unavailable** screen. Once Plinx is open, a lost connection shows
+at once. Downloads is
 then the whole app: a compact **Connection unavailable** banner with
 **Try Again** sits above the Downloads title and never covers the downloads.
 Downloads has no back button in this state, because the other tabs need a

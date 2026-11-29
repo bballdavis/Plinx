@@ -11,11 +11,13 @@ import UIKit
 /// session in step with scene and network changes.
 ///
 /// Launch rule: while an enrolled family connects, the screen shows Plinx
-/// loading, never an offline warning. Offline content appears only once the
-/// session is ready (cached content and the family's downloads), or, when the
-/// session cannot be restored and the device has no network, as the offline
+/// loading, never an offline warning (`PlinxLaunchHold`): until a server
+/// answers, a real failure (no network at all, nothing left to try, or a
+/// failed update), or five seconds after launch. Only then does offline
+/// content appear (cached content and the family's downloads), or, when the
+/// session cannot be restored and the device has no network, the offline
 /// Downloads root of the profile pre-fork Plinx last signed in
-/// (`PlinxLegacyOfflineSession`).
+/// (`PlinxLegacyOfflineSession`). A connection lost later shows at once.
 ///
 /// Recovery rule: whatever failed while the device was locked or offline is
 /// tried again when the window appears, the scene becomes active, the device
@@ -28,6 +30,7 @@ struct PlinxContentView: View {
     @Environment(SettingsManager.self) private var settingsManager
     @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
     @Environment(PlinxWatchStatusStore.self) private var watchStatusStore
+    @Environment(PlinxLaunchHold.self) private var launchHold
     #if !os(tvOS)
     @Environment(DownloadManager.self) private var downloadManager
     @Environment(OfflineCoordinator.self) private var offlineCoordinator
@@ -59,7 +62,7 @@ struct PlinxContentView: View {
         ZStack {
             // Match the ambient launch treatment during hydration to eliminate
             // a visible flash between the storyboard and the SwiftUI tree.
-            if sessionManager.status == .hydrating {
+            if showsLaunchLoading {
                 PlinxAmbientBackground(intensity: .hero)
             } else {
                 Color.appBackground.ignoresSafeArea()
@@ -73,6 +76,7 @@ struct PlinxContentView: View {
                 .environment(watchStatusStore)
         }
         .onAppear {
+            launchHold.start()
             applySafetyRevisionIfIdle()
             // A window created after iOS started the app in the background
             // (for example on a locked device, to hand over finished
@@ -147,19 +151,44 @@ struct PlinxContentView: View {
         .onChange(of: sessionManager.status, initial: true) { _, status in
             retireLegacyOfflineSessionIfUpdated(status)
         }
+        .onChange(of: launchSnapshot, initial: true) { _, snapshot in
+            if let snapshot {
+                launchHold.update(snapshot)
+            }
+        }
+    }
+
+    // MARK: - Launch
+
+    /// What the launch waits on (`PlinxLaunchHold`); `nil` once the launch is
+    /// decided, so the registry is no longer read here.
+    private var launchSnapshot: PlinxLaunchHold.Snapshot? {
+        guard launchHold.isHolding else { return nil }
+        return PlinxLaunchHold.Snapshot(sessionManager: sessionManager, registry: registry)
+    }
+
+    /// Plinx loading: while the session check runs, and at launch until a
+    /// server answers, a real failure or the grace period ends.
+    private var showsLaunchLoading: Bool {
+        sessionManager.status == .hydrating || launchHold.isHolding
     }
 
     // MARK: - Session content
 
     @ViewBuilder
     private var sessionContent: some View {
-        if showsStaticDownloads {
+        if showsLaunchLoading {
+            // Connecting is not being offline: no warning until the session
+            // is ready or known to have failed. One view from the session
+            // check through the launch hold, so the animation never restarts.
+            PlinxBrandedLoadingView(context: .appTransition)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier(launchHold.isHolding ? "launch.loading" : "session.loading")
+        } else if showsStaticDownloads {
             offlineDownloadsRoot
         } else {
             switch sessionManager.status {
             case .hydrating:
-                // Connecting is not being offline: no warning until the
-                // session is ready or known to have failed.
                 PlinxBrandedLoadingView(context: .appTransition)
             case .needsAccount:
                 // Families add a Plex account or a Jellyfin server.
