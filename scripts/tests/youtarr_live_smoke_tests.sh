@@ -6,6 +6,8 @@ PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 YOUTARR_URL="${PLINX_YOUTARR_URL:-}"
 KEYCHAIN_SERVICE="${PLINX_YOUTARR_KEYCHAIN_SERVICE:-com.bballdavis.plinx.integration-test}"
 KEYCHAIN_ACCOUNT="${PLINX_YOUTARR_KEYCHAIN_ACCOUNT:-plinx.youtarr.apiKey}"
+HEADER_KEYCHAIN_ACCOUNT="${PLINX_YOUTARR_HEADER_KEYCHAIN_ACCOUNT:-plinx.youtarr.headerValue}"
+HEADER_NAME="${PLINX_YOUTARR_HEADER_NAME:-}"
 MAX_TV_RATING="${PLINX_YOUTARR_MAX_TV_RATING:-TV-Y}"
 MAIN_TAB_ENABLED="${PLINX_YOUTARR_LIVE_MAIN_TAB:-0}"
 WRITE_ENABLED=0
@@ -29,6 +31,36 @@ if [[ -z "$API_KEY" ]]; then
   echo "Missing live Youtarr API key in the environment or macOS Keychain." >&2
   exit 1
 fi
+
+# Optional proxy header (for example a reverse-proxy bypass key). The name is
+# not secret; the value comes from the environment or the Keychain and is
+# never printed or put on a command line.
+HEADER_VALUE=""
+if [[ -n "$HEADER_NAME" ]]; then
+  if [[ -n "${PLINX_YOUTARR_HEADER_VALUE:-}" ]]; then
+    HEADER_VALUE="$PLINX_YOUTARR_HEADER_VALUE"
+  else
+    HEADER_VALUE="$(security find-generic-password \
+      -s "$KEYCHAIN_SERVICE" \
+      -a "$HEADER_KEYCHAIN_ACCOUNT" \
+      -w 2>/dev/null || true)"
+  fi
+  if [[ -z "$HEADER_VALUE" ]]; then
+    echo "PLINX_YOUTARR_HEADER_NAME is set but its value is missing from the environment or macOS Keychain." >&2
+    exit 1
+  fi
+fi
+
+CURL_HEADERS="$(mktemp -t plinx_youtarr_headers)"
+chmod 600 "$CURL_HEADERS"
+remove_curl_headers() { rm -f "$CURL_HEADERS"; }
+trap remove_curl_headers EXIT
+{
+  printf 'x-api-key: %s\n' "$API_KEY"
+  if [[ -n "$HEADER_NAME" ]]; then
+    printf '%s: %s\n' "$HEADER_NAME" "$HEADER_VALUE"
+  fi
+} >"$CURL_HEADERS"
 
 SIMULATOR_ID="${PLINX_YOUTARR_SIMULATOR_ID:-}"
 if [[ -z "$SIMULATOR_ID" ]]; then
@@ -94,14 +126,14 @@ preflight_status() {
     --output /dev/null \
     --write-out '%{http_code}' \
     --max-time 10 \
-    --header "x-api-key: $API_KEY" \
+    --header @"$CURL_HEADERS" \
     "$1" || true
 }
 
 preflight_total() {
   curl --silent --show-error \
     --max-time 10 \
-    --header "x-api-key: $API_KEY" \
+    --header @"$CURL_HEADERS" \
     "$1" | python3 -c '
 import json
 import sys
@@ -113,7 +145,7 @@ PREFLIGHT_STATUS="$(preflight_status "$PREFLIGHT_BASE_URL/external-api/v1/capabi
 case "$PREFLIGHT_STATUS" in
   2??) ;;
   401|403)
-    echo "Youtarr preflight rejected the dedicated API key (HTTP $PREFLIGHT_STATUS)." >&2
+    echo "Youtarr preflight was rejected (HTTP $PREFLIGHT_STATUS): the API key, or a proxy in front of Youtarr if the extra header is missing or wrong." >&2
     echo "A parent must replace or reconfigure the integration-test key." >&2
     exit 1
     ;;
@@ -180,13 +212,16 @@ unset_simulator_value() {
 }
 
 cleanup() {
+  remove_curl_headers
   for key in \
     PLINX_YOUTARR_LIVE \
     PLINX_YOUTARR_URL \
     PLINX_YOUTARR_API_KEY \
     PLINX_YOUTARR_MAX_TV_RATING \
     PLINX_YOUTARR_LIVE_MAIN_TAB \
-    PLINX_YOUTARR_LIVE_WRITE; do
+    PLINX_YOUTARR_LIVE_WRITE \
+    PLINX_YOUTARR_HEADER_NAME \
+    PLINX_YOUTARR_HEADER_VALUE; do
     unset_simulator_value "$key"
   done
 }
@@ -198,6 +233,10 @@ set_simulator_value PLINX_YOUTARR_API_KEY "$API_KEY"
 set_simulator_value PLINX_YOUTARR_MAX_TV_RATING "$MAX_TV_RATING"
 set_simulator_value PLINX_YOUTARR_LIVE_MAIN_TAB "$MAIN_TAB_ENABLED"
 set_simulator_value PLINX_YOUTARR_LIVE_WRITE "$WRITE_ENABLED"
+if [[ -n "$HEADER_NAME" ]]; then
+  set_simulator_value PLINX_YOUTARR_HEADER_NAME "$HEADER_NAME"
+  set_simulator_value PLINX_YOUTARR_HEADER_VALUE "$HEADER_VALUE"
+fi
 
 bash "$PROJECT_ROOT/scripts/generate_xcodeproj.sh" >/tmp/plinx_youtarr_xcodegen.log
 git -C "$PROJECT_ROOT" diff --quiet -- PlinxApp/Plinx.xcodeproj || {

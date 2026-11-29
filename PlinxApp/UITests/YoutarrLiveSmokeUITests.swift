@@ -24,6 +24,8 @@ final class YoutarrLiveSmokeUITests: XCTestCase {
             "PLINX_YOUTARR_URL",
             "PLINX_YOUTARR_API_KEY",
             "PLINX_YOUTARR_MAX_TV_RATING",
+            "PLINX_YOUTARR_HEADER_NAME",
+            "PLINX_YOUTARR_HEADER_VALUE",
         ] {
             if let value = environment[key] {
                 app.launchEnvironment[key] = value

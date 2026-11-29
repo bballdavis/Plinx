@@ -79,7 +79,11 @@ final class YoutarrLiveSmokeTests: XCTestCase {
               !apiKey.isEmpty else {
             throw XCTSkip("Live Youtarr smoke tests are opt-in.")
         }
-        return try YoutarrConfiguration(baseURL: baseURL, apiKey: apiKey)
+        return try YoutarrConfiguration(
+            baseURL: baseURL,
+            apiKey: apiKey,
+            additionalHeader: YoutarrLiveTestBootstrap.additionalHeader(environment: environment)
+        )
     }
 
     private func liveSafetyPolicy() -> SafetyPolicy {

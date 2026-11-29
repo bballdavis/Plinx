@@ -139,6 +139,11 @@ enum YoutarrURLPolicy {
         if result.hasSuffix("/external-api/v1") {
             result.removeLast("/external-api/v1".count)
         }
+        // Youtarr's own web API lives at /api; the external API is never under
+        // it, so an address copied with /api on the end means the server root.
+        if result.lowercased().hasSuffix("/api") {
+            result.removeLast("/api".count)
+        }
         return result.isEmpty ? "/" : result
     }
 }

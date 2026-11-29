@@ -213,6 +213,8 @@
 "youtarr.error.serverUnavailable" = "Youtarr is temporarily unavailable.";
 "youtarr.error.networkUnavailable" = "Plinx could not reach Youtarr. Check the address and network.";
 "youtarr.error.invalidResponse" = "Youtarr sent an unexpected response.";
+"youtarr.error.notExternalAPI" = "This address opens the Youtarr website, not its API. Enter the address you open Youtarr at, without /api on the end.";
+"youtarr.error.externalAPIDisabled" = "Youtarr answered, but its external API is turned off. Set EXTERNAL_API_ENABLED=true on the Youtarr server and restart it.";
 "youtarr.error.unsupportedVersion" = "This Youtarr external API version is not supported by Plinx.";
 "youtarr.error.save" = "Plinx could not save this connection.";
 "youtarr.error.test" = "Plinx could not test this connection.";

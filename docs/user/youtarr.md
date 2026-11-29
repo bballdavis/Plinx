@@ -8,6 +8,16 @@ Youtarr is an optional, parent-configured local service. It is disabled by
 default, and its videos appear in the **Discover** tab only after a parent
 saves a connection and explicitly turns on **Show Videos in Discover**.
 
+## Connecting
+
+Enter the address you open Youtarr at, such as `https://youtarr.example.com`.
+Plinx removes a trailing `/api` or `/external-api/v1` on its own. Youtarr
+keeps its external API off until the server sets `EXTERNAL_API_ENABLED=true`;
+while it is off, Plinx says so instead of showing a generic error. If the
+address opens the Youtarr website rather than its API, Plinx says that too.
+When an authentication proxy protects Youtarr, turn on **Send Additional
+Header** and enter the header the proxy lets through.
+
 ## Safety and access
 
 Plinx checks Youtarr capabilities before showing catalog or request features.

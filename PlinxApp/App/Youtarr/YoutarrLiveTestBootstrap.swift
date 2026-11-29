@@ -21,10 +21,25 @@ enum YoutarrLiveTestBootstrap {
               !apiKey.isEmpty else {
             return nil
         }
-        return try? YoutarrConfiguration(baseURL: baseURL, apiKey: apiKey)
+        guard let header = try? additionalHeader(environment: environment) else {
+            return nil
+        }
+        return try? YoutarrConfiguration(baseURL: baseURL, apiKey: apiKey, additionalHeader: header)
         #else
         return nil
         #endif
+    }
+
+    /// The optional proxy header (for example a reverse-proxy bypass key) a
+    /// live run sends with every Youtarr request. Both variables must be set
+    /// together; neither is ever logged.
+    static func additionalHeader(
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) throws -> YoutarrAdditionalHeader? {
+        let name = environment["PLINX_YOUTARR_HEADER_NAME"] ?? ""
+        let value = environment["PLINX_YOUTARR_HEADER_VALUE"] ?? ""
+        if name.isEmpty && value.isEmpty { return nil }
+        return try YoutarrAdditionalHeader(name: name, value: value)
     }
 
     static func safetyPolicy(

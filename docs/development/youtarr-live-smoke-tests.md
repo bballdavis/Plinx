@@ -46,6 +46,22 @@ dedicated local test key from macOS Keychain service
 injects the secret only into the selected simulator process environment and
 removes it when the run finishes.
 
+When Youtarr sits behind an authentication proxy (for example a Traefik
+middleware that lets a bypass header through), set the header's name in
+`PLINX_YOUTARR_HEADER_NAME`. The runner reads the value from
+`PLINX_YOUTARR_HEADER_VALUE` or, when that is unset, from the same Keychain
+service under account `plinx.youtarr.headerValue`. It sends the header with
+every preflight request through a private temporary file rather than the
+command line, passes it to the simulator only for the run, and never prints
+it. The app sends the same header when a parent turns on Additional
+Authentication Header in Youtarr settings.
+
+```bash
+security add-generic-password -U -s com.bballdavis.plinx.integration-test -a plinx.youtarr.headerValue -w
+PLINX_YOUTARR_HEADER_NAME="<header name>" PLINX_YOUTARR_URL="<Youtarr URL>" \
+  scripts/tests/youtarr_live_smoke_tests.sh
+```
+
 The isolated live UI route keeps the default runner independent from Plex. To
 also exercise the real bottom-tab navigation on a simulator that already has a
 valid Plex session, run the runner with both opt-ins:
