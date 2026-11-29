@@ -86,12 +86,46 @@ final class ManageTVUITests: XCTestCase {
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(element("managePIN.screen", in: app).waitForExistence(timeout: 10), "Then asks for the PIN")
         capture("tvOS-manage-pin")
+        XCTAssertFalse(app.buttons["managePIN.confirm"].exists, "The digit pad's Confirm key is the only Confirm")
+
+        // Menu on the PIN pad closes it and puts the focus back on Empty Trash, not on the Settings sidebar.
+        XCUIRemote.shared.press(.menu)
+        assertFocused(emptyTrash, timeout: 10)
+        XCUIRemote.shared.press(.select)
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Empty Trash asks again")
+        moveFocus(to: alert.buttons["Empty Trash"].firstMatch, in: alert)
+        XCUIRemote.shared.press(.select)
+        XCTAssertTrue(element("managePIN.screen", in: app).waitForExistence(timeout: 10))
         enterPIN("2468", prefix: "managePIN", submit: "managePIN.unlock", in: app)
         let gone = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"),
             object: element("managePIN.screen", in: app)
         )
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "The right PIN runs Empty Trash")
+    }
+
+    /// Menu in the Settings sidebar closes Settings and leaves the focus on the shell's tab for the page underneath,
+    /// never on nothing until the next press.
+    func test_menuInSettingsSidebar_closesSettingsAndFocusesTheShellTab() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        app.launch()
+        let home = app.buttons["main.tab.home"]
+        XCTAssertTrue(home.waitForExistence(timeout: 30), "Demo mode reaches the shell")
+
+        let settingsTab = app.buttons["main.tab.settings"]
+        for _ in 0..<6 where !settingsTab.hasFocus {
+            XCUIRemote.shared.press(.up)
+            XCUIRemote.shared.press(.right)
+        }
+        assertFocused(settingsTab)
+        XCUIRemote.shared.press(.select)
+        enterPIN("2468", prefix: "parentalGate", submit: "parentalGate.unlock", in: app)
+        assertFocused(app.buttons["settings.section.kids"], timeout: 10)
+
+        XCUIRemote.shared.press(.menu)
+        assertFocused(home, timeout: 8)
     }
 
     // MARK: - Helpers
@@ -132,7 +166,8 @@ final class ManageTVUITests: XCTestCase {
 
     /// The system alert focuses Cancel first and places its buttons by count: two side by side, more in a column.
     /// Steps from the focused button toward `button` by their frames, then requires that `button` has focus, so
-    /// Select never lands on Cancel by accident.
+    /// Select never lands on Cancel by accident. Buttons whose frames overlap give no direction: the test fails
+    /// there rather than guess one.
     private func moveFocus(to button: XCUIElement, in alert: XCUIElement) {
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         for _ in 0..<4 where !button.hasFocus {
@@ -140,14 +175,18 @@ final class ManageTVUITests: XCTestCase {
             guard focused.waitForExistence(timeout: 2) else { break }
             let from = focused.frame
             let to = button.frame
-            let direction: XCUIRemote.Button = if to.minX >= from.maxX {
-                .right
+            let direction: XCUIRemote.Button
+            if to.minX >= from.maxX {
+                direction = .right
             } else if to.maxX <= from.minX {
-                .left
+                direction = .left
             } else if to.minY >= from.maxY {
-                .down
+                direction = .down
+            } else if to.maxY <= from.minY {
+                direction = .up
             } else {
-                .up
+                XCTFail("\(focused.label) and \(button.label) overlap: no Remote direction leads from one to the other")
+                return
             }
             XCUIRemote.shared.press(direction)
         }

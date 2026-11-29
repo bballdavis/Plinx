@@ -80,7 +80,8 @@ struct PlinxTVSettingsSplitView: View {
         .environment(navigation)
         .environment(\.settingsFocusBinding, $focusedTarget)
         .defaultFocus($focusedTarget, .section(navigation.section))
-        // A container: on a plain stack the identifier would replace every row's, page's and Back's own.
+        // `.contain` first: it makes the split one container element, so the identifier names the container.
+        // Without it, SwiftUI applies the identifier to each child and overrides every row's, page's and Back's own.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.split")
         .onChange(of: focusedTarget) { previous, target in
@@ -296,13 +297,9 @@ private struct SettingsSidebar: View {
     let onMoveUpFromFirstRow: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            Text("tabs.settings".plinxLocalized)
-                .font(.heroTitle)
-                .foregroundStyle(.textPrimary)
-                .padding(.leading, 20)
-                .accessibilityAddTraits(.isHeader)
-
+        // The shell header names the page (Settings); the sidebar is its rows alone. The list clips to its own
+        // frame, so a scrolled row never prints over the header, and its padding leaves room for the focus glow.
+        VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(spacing: 16) {
                     ForEach(sections) { section in
@@ -330,10 +327,10 @@ private struct SettingsSidebar: View {
                         }
                     }
                 }
-                .padding(.vertical, 12)
+                .padding(.vertical, 16)
+                .padding(.horizontal, 12)
             }
             .scrollIndicators(.hidden)
-            .scrollClipDisabled()
         }
         .focusSection()
         .animation(Motion.animation(Motion.focus, reduceMotion: reduceMotion), value: selectedSection)

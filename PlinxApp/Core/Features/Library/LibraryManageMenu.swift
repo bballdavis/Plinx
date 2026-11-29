@@ -78,10 +78,15 @@ struct LibraryManageMenuItems: View {
                     value: needsPIN(action) ? Text("manage.pin.badge", tableName: "Plinx") : nil,
                 )
             }
-            .plinxSettingsRowButton(focusID: "manage.library.action.\(action)")
+            .plinxSettingsRowButton(focusID: Self.focusID(for: action))
             .disabled(controller.isPerforming || isUnavailable(action))
             .accessibilityIdentifier("manage.library.action.\(action)")
         }
+    }
+
+    /// The settings focus identity of an action's row.
+    static func focusID(for action: LibraryManageAction) -> String {
+        "manage.library.action.\(action)"
     }
 
     private func needsPIN(_ action: LibraryManageAction) -> Bool {
@@ -106,6 +111,12 @@ extension View {
 private struct LibraryManagePresentation: ViewModifier {
     @Bindable var controller: LibraryManageController
     let actions: LibraryManageActions
+    #if os(tvOS)
+        @Environment(\.settingsFocusBinding) private var settingsFocus
+        @Environment(\.settingsFocusContext) private var settingsFocusContext
+        /// The row whose action asked for the PIN, focused again when the PIN prompt closes.
+        @State private var pinActionRowID: String?
+    #endif
 
     func body(content: Content) -> some View {
         content
@@ -131,7 +142,7 @@ private struct LibraryManagePresentation: ViewModifier {
             } message: { request in
                 Text(verbatim: request.action.confirmationMessage(for: request.library))
             }
-            .taskPresentation(item: $controller.pinRequest, style: .dialog) { request in
+            .taskPresentation(item: $controller.pinRequest, style: .dialog, onDismiss: restoreRowFocus) { request in
                 if let destructive = LibraryManageActions.destructiveAction(for: request.action) {
                     ParentPINConfirmationView(
                         approver: actions.pinApprover,
@@ -144,5 +155,25 @@ private struct LibraryManagePresentation: ViewModifier {
                 }
             }
             .toast($controller.toast)
+            #if os(tvOS)
+            .onChange(of: controller.pinRequest?.id) { _, _ in
+                if let request = controller.pinRequest {
+                    pinActionRowID = LibraryManageMenuItems.focusID(for: request.action)
+                }
+            }
+            #endif
+    }
+
+    /// Menu or Cancel on the PIN pad, or a finished action: focus returns to the action's row, not to wherever the
+    /// focus engine lands when the full-screen prompt goes (the Settings sidebar).
+    private func restoreRowFocus() {
+        #if os(tvOS)
+            guard let settingsFocus, let pageID = settingsFocusContext?.pageID, let rowID = pinActionRowID else { return }
+            pinActionRowID = nil
+            Task { @MainActor in
+                await Task.yield()
+                settingsFocus.wrappedValue = .control(pageID: pageID, id: rowID)
+            }
+        #endif
     }
 }

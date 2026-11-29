@@ -10,6 +10,10 @@ struct MediaDeletionView: View {
     var onDeleted: (() -> Void)?
     /// The parent confirmed the impact and is typing the PIN.
     @State private var isEnteringPIN = false
+    #if os(tvOS)
+        /// Cancel takes the focus when the dialog opens, so a stray Select never starts a deletion.
+        @FocusState private var isCancelFocused: Bool
+    #endif
     #if os(iOS)
         @State private var contentHeight: CGFloat = 0
         /// The navigation bar and the bottom safe area, which the sheet height includes.
@@ -42,8 +46,18 @@ struct MediaDeletionView: View {
                             .accessibilityIdentifier("media.manage.delete.confirm")
                         } actions: {
                             Button("common.actions.cancel") { dismiss() }
+                                .accessibilityIdentifier("media.manage.delete.cancel")
+                                #if os(tvOS)
+                                .focused($isCancelFocused)
+                                #endif
                         }
                 }
+                #if os(tvOS)
+                .defaultFocus($isCancelFocused, true)
+                .onAppear {
+                    DispatchQueue.main.async { isCancelFocused = true }
+                }
+                #endif
                 #if os(iOS)
                 .presentationDetents(contentHeight > 0 ? [.height(contentHeight + chromeHeight)] : [.medium])
                 #endif

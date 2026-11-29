@@ -26,16 +26,16 @@ struct ParentPINConfirmationView: View {
             content
                 .taskModalTitle(verbatim: String(localized: "manage.pin.title", table: "Plinx"))
                 .taskModalActions {
+                    #if !os(tvOS)
                     Button(role: .destructive, action: submit) {
                         Text("manage.pin.confirm", tableName: "Plinx")
                     }
-                    #if os(tvOS)
-                    // The action bar's primary style, in its destructive variant (design-system consolidation).
-                    .buttonStyle(.plinx(.destructive, width: .fit))
-                    #endif
                     .disabled(!canSubmit)
                     .accessibilityIdentifier("managePIN.confirm")
+                    #endif
                 } actions: {
+                    // On Apple TV the digit pad's own Confirm key submits; the bar keeps Cancel alone, so the dialog
+                    // never shows two Confirm buttons.
                     Button("common.actions.cancel", action: cancel)
                         .accessibilityIdentifier("managePIN.cancel")
                 }
@@ -93,6 +93,7 @@ struct ParentPINConfirmationView: View {
             contentFocusRequest: 0,
             identifierPrefix: "managePIN",
             submitTitle: Text("manage.pin.confirm", tableName: "Plinx"),
+            surface: .darkPanel,
             onSubmit: submit
         )
         #else

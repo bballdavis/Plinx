@@ -44,6 +44,9 @@ struct PlinxSettingsListButtonStyle: ButtonStyle {
     var isSelected = false
     var cornerRadius: CGFloat = Radius.row
 
+    /// The label of a disabled row, over the same plate.
+    static let disabledLabelOpacity = 0.5
+
     func makeBody(configuration: Configuration) -> some View {
         PlinxSettingsListButtonBody(
             configuration: configuration,
@@ -59,9 +62,12 @@ private struct PlinxSettingsListButtonBody: View {
     let cornerRadius: CGFloat
 
     @Environment(\.isFocused) private var isFocused
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         configuration.label
+            // A disabled row (an action with nothing to act on, Empty Trash without a PIN) reads as unavailable.
+            .opacity(isEnabled ? 1 : PlinxSettingsListButtonStyle.disabledLabelOpacity)
             .padding(.horizontal, 22)
             .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
             .background(

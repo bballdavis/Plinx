@@ -32,6 +32,19 @@ struct ParentManageServerView: View {
     var body: some View {
         PlinxSettingsPage(Text(verbatim: serverName), identifier: "manage.server.page") {
             Section {
+                #if os(tvOS)
+                // The Plinx entry control: SwiftUI's tvOS `TextField` paints a white editing plate.
+                PlinxTVTextEntry(
+                    text: $search.query,
+                    placeholder: String(localized: "manage.search.placeholder", table: "Plinx"),
+                    submitKind: .search,
+                    showsSurface: true,
+                    onSubmit: { search.submit() }
+                )
+                .plinxSettingsTextEntry()
+                .plinxSettingsFocus("manage.search", isDefault: true)
+                .accessibilityIdentifier("manage.search")
+                #else
                 TextField(
                     text: $search.query,
                     prompt: Text("manage.search.placeholder", tableName: "Plinx")
@@ -39,15 +52,11 @@ struct ParentManageServerView: View {
                     Text("manage.search.section", tableName: "Plinx")
                 }
                 .autocorrectionDisabled()
-                #if os(iOS)
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
-                #else
-                .settingsFieldStyle()
-                #endif
                 .onSubmit { search.submit() }
-                .plinxSettingsFocus("manage.search", isDefault: true)
                 .accessibilityIdentifier("manage.search")
+                #endif
 
                 searchResults
             } header: {

@@ -270,7 +270,16 @@ struct TvParentalNumberPad: View {
     var identifierPrefix = "parentalGate"
     /// Title of the key that submits the entry.
     var submitTitle = Text("parental.gate.unlock", tableName: "Plinx")
+    /// What the pad sits on: the gate's bright brand gradient, or a dark Plinx panel such as a Manage dialog.
+    var surface: Surface = .brandGradient
     let onSubmit: () -> Void
+
+    enum Surface {
+        /// Light keys and a dark Unlock key, on the parental gate's gradient.
+        case brandGradient
+        /// Dark keys with light digits and the Plinx focus ring, on a dark modal panel.
+        case darkPanel
+    }
 
     @FocusState private var focusedKey: Key?
     @State private var contentFocusGeneration = 0
@@ -283,9 +292,12 @@ struct TvParentalNumberPad: View {
             Text(displayText)
                 .font(.system(size: 38, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(PlinxBrand.shell)
+                .foregroundStyle(surface == .darkPanel ? Color.textPrimary : PlinxBrand.shell)
                 .frame(width: 478, height: 68)
-                .background(.white.opacity(0.88), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(
+                    surface == .darkPanel ? Color.surfaceSolid : Color.white.opacity(0.88),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                )
                 .accessibilityLabel(accessibilityLabel)
                 .accessibilityValue(text.isEmpty ? "Empty" : text)
                 .accessibilityIdentifier("\(identifierPrefix).numberEntry")
@@ -336,7 +348,7 @@ struct TvParentalNumberPad: View {
             }
             .frame(width: 150, height: 70)
         }
-        .buttonStyle(TvParentalKeyStyle(isUnlock: key == .unlock))
+        .buttonStyle(TvParentalKeyStyle(isUnlock: key == .unlock, surface: surface))
         .focused($focusedKey, equals: key)
         .onMoveCommand { direction in
             guard direction == .up, isTopRow(key) else { return }
@@ -385,22 +397,51 @@ struct TvParentalNumberPad: View {
 
 private struct TvParentalKeyStyle: ButtonStyle {
     let isUnlock: Bool
+    let surface: TvParentalNumberPad.Surface
 
     func makeBody(configuration: Configuration) -> some View {
-        TvParentalKeyBody(configuration: configuration, isUnlock: isUnlock)
+        TvParentalKeyBody(configuration: configuration, isUnlock: isUnlock, surface: surface)
     }
 }
 
 private struct TvParentalKeyBody: View {
     let configuration: TvParentalKeyStyle.Configuration
     let isUnlock: Bool
+    let surface: TvParentalNumberPad.Surface
 
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
+        switch surface {
+        case .brandGradient:
+            brandGradientKey
+        case .darkPanel:
+            darkPanelKey
+        }
+    }
+
+    /// A dark Plinx plate with a light label; the submit key carries the accent. Focus is the Plinx focus surface.
+    private var darkPanelKey: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return configuration.label
+            .foregroundStyle(Color.textPrimary)
+            .background {
+                shape.fill(Color.surfaceSolid)
+                if isUnlock {
+                    shape.fill(Color.accentColor.opacity(0.24))
+                }
+            }
+            .overlay {
+                shape.strokeBorder(isUnlock ? Color.accentColor.opacity(0.6) : Color.strokeSubtle, lineWidth: 1)
+            }
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .plinxFocusSurface(isSelected: false, isFocused: isFocused, style: .tvButton(cornerRadius: 18))
+    }
+
+    private var brandGradientKey: some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
-        configuration.label
+        return configuration.label
             .foregroundStyle(isUnlock ? Color.white.opacity(0.96) : PlinxBrand.shell)
             .background(
                 shape.fill(

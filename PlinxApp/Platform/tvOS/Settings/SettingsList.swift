@@ -48,14 +48,6 @@ struct SettingsList<Content: View>: View {
     }
 }
 
-extension View {
-    /// Text field of a settings page: the system field has no visible surface on the settings background.
-    func settingsFieldStyle() -> some View {
-        padding(14)
-            .background(.surfaceSubtle, in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
-    }
-}
-
 /// Persist geometry rather than keeping hidden scroll/focus containers alive.
 struct SettingsScrollView<Content: View>: View {
     @Environment(SettingsNavigation.self) private var navigation: SettingsNavigation?
