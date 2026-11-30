@@ -117,6 +117,24 @@ public extension Font {
         #endif
     }
 
+    /// Label of an action under a title's Play button (`PlinxActionLabel`), which can wrap to two lines.
+    static var actionLabel: Font {
+        #if os(tvOS)
+            .system(size: 22, weight: .semibold)
+        #else
+            .caption.weight(.semibold)
+        #endif
+    }
+
+    /// Glyph above an action's label (`PlinxActionLabel`).
+    static var actionGlyph: Font {
+        #if os(tvOS)
+            .system(size: 32, weight: .semibold)
+        #else
+            .title3.weight(.semibold)
+        #endif
+    }
+
     /// Label of a secondary or destructive button.
     static var secondaryButtonLabel: Font {
         #if os(tvOS)

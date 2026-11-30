@@ -24,8 +24,8 @@ struct PlayerTabletopControlsView: View {
     var sleepTimer: SleepTimer?
     var showsPictureInPicture: Bool
     var isPictureInPictureEnabled: Bool
-    var tracksMenu: PlayerTracksMenuModel
-    var tracksMenuActions: PlayerTracksMenuActions
+    /// A subtitle offset is active: the Settings tile, whose panel holds subtitle sync, shows a dot.
+    var showsSettingsIndicator: Bool
     var canShowInfo: Bool
     var canPlayNext: Bool
     var isLive: Bool
@@ -110,27 +110,19 @@ struct PlayerTabletopControlsView: View {
                 action: actions.onToggleLock,
             )
 
-            PlayerTracksMenu(model: tracksMenu, actions: tracksMenuActions) {
-                Image(systemName: "text.bubble")
-                    .font(.headline.weight(.semibold))
-            }
-            .equatable()
-            .buttonStyle(.plinx(.tile(isProminent: false)))
-            .frame(width: Metrics.smallTileSide)
-            .accessibilityLabel(Text("player.tracks.title"))
-            .overlay(alignment: .topTrailing) {
-                if tracksMenu.showsIndicator {
-                    PlaybackOffsetIndicator()
-                        .padding(8)
-                        .allowsHitTesting(false)
-                }
-            }
-
+            // Audio and subtitles open at the top of the Settings panel.
             iconTile(
                 systemName: "gearshape",
                 accessibilityLabel: String(localized: "settings.title"),
                 action: actions.onShowSettings,
             )
+            .overlay(alignment: .topTrailing) {
+                if showsSettingsIndicator {
+                    PlaybackOffsetIndicator()
+                        .padding(8)
+                        .allowsHitTesting(false)
+                }
+            }
         }
     }
 

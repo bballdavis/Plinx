@@ -140,9 +140,9 @@ the app also receives `--ui-testing`:
 - `profileSwitcher`
 - `profileSwitcherModal`
 - `playerControls`
-- `playerTracks`: on Apple TV the track selection panel; on iPhone and iPad
-  the player's real Tracks button and menu with fixture audio and subtitle
-  tracks
+- `playerTracks` (Apple TV): the track selection panel
+- `playerSettings` (iPhone and iPad): the player's real Settings button and
+  panel, with Audio and Subtitles on top and fixture audio and subtitle tracks
 - `playerOverlays` (iPhone and iPad): one production player overlay or panel,
   chosen by `PLINX_PLAYER_OVERLAY` (`pauseScreen`, `upNext`,
   `sleepTimerPrompt`, `infoPanel`, `chapters`, `queue`, `offsetBar`,
@@ -207,10 +207,11 @@ keeps its minimum height and exposes its Debug semantic, and
 `test_designGallery_mediaCardShowsBadgeProgressAndLabels` that the standard card
 shows the watched badge, a percentage progress value and its labels while the
 Continue Watching card has no watch-state badge. On iPhone and iPad,
-`playerTracks` hosts the player's real Tracks button and menu;
-`test_playerSettings_usesBrandedSelectionRows_withoutPlaybackSpeed` opens Audio,
-checks the selected and unselected rows, chooses the other track, and checks
-that no menu offers playback speed. `playerBuffering` renders the actual Plinx-owned video
+`playerSettings` hosts the player's real Settings button and panel;
+`test_playerSettings_usesBrandedSelectionRows_withoutPlaybackSpeed` checks that
+Audio and Subtitles come first, opens Audio, checks the selected and unselected
+rows, chooses the other track and sees the selection move in place, checks the
+sync and appearance rows, and checks that nothing offers playback speed. `playerBuffering` renders the actual Plinx-owned video
 overlay against a deterministic colorful frame. Branding UI tests assert that
 these fixtures contain the expected Plinx accessibility identifiers and no
 native activity indicator. `playerLoading` renders the immediate playback

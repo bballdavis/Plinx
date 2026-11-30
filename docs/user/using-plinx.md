@@ -118,7 +118,10 @@ Released versions don't show Seerr yet; see the
 ## Playback
 
 Choose an item to view its details, resume progress, select an episode, or
-start playback. Plinx supports the audio tracks, subtitles, chapters, and
+start playback. Under Play, a row of equal buttons says what each does and
+its state: **Restart** (when there is progress to start over from),
+**Watched** or **Mark Watched**, **Favorite** where the server supports it,
+**Download** with its progress, and **File Info**. Plinx supports the audio tracks, subtitles, chapters, and
 playback resume that the server provides.
 
 Before a play queue is shown, Plinx fetches current metadata and re-applies
@@ -134,9 +137,9 @@ the video.
 
 On iPhone and iPad, the player header offers:
 
-- **Tracks**, for audio tracks and subtitles;
-- **More Actions**, for marking a video watched or opening its details;
-- **Settings**, for playback options and the sleep timer;
+- **Settings**, which opens with **Audio** and **Subtitles** at the top (the
+  tracks, their sync and options), then playback options and the sleep timer.
+  A dot on the button means a subtitle offset is in effect;
 - **Fit** and **Fill** in landscape. Fit shows the complete frame; Fill crops
   the edges to cover the display. The choice persists when controls hide and
   returns when you rotate back to landscape during the same playback session;

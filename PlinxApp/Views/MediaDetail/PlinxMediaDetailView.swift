@@ -171,11 +171,11 @@ struct PlinxMediaDetailView: View {
 ///
 /// The shared `MediaDetailViewModel` owns loading, playback targets and
 /// watch state; this shell supplies the television reading order, focus
-/// behavior and backdrop treatment. It offers no Manage menu, file info,
-/// playlist editing or track pickers: those are parent tools, and kids only
-/// see Play, Play from start, Watched and Favorite. SharePlay appears only
-/// when a parent-facing surface sets `sharePlayPresentationPolicy` to
-/// `.enabled`.
+/// behavior and backdrop treatment. It offers no Manage menu, playlist editing
+/// or track pickers: those are parent tools. Kids see Play, then the same row
+/// of actions as iPhone and iPad (Restart, Watched, Favorite and File Info;
+/// Apple TV has no downloads). SharePlay appears only when a parent-facing
+/// surface sets `sharePlayPresentationPolicy` to `.enabled`.
 private struct PlinxMediaDetailTVView: View {
     @EnvironmentObject private var coordinator: MainCoordinator
     @Environment(MediaServices.self) private var mediaServices
@@ -191,6 +191,7 @@ private struct PlinxMediaDetailTVView: View {
     @State private var isSummaryExpanded = false
     @State private var shownSummaryHeight: CGFloat = 0
     @State private var fullSummaryHeight: CGFloat = 0
+    @State private var isShowingFileInfo = false
     @FocusState private var isBackFocused: Bool
 
     private let onPlay: (String, MediaKind) -> Void
@@ -331,6 +332,9 @@ private struct PlinxMediaDetailTVView: View {
         .onExitCommand(perform: onDismiss)
         .themeMusic(for: bindableViewModel.media.mediaItem)
         .toolbar(.hidden, for: .tabBar)
+        .sheet(isPresented: $isShowingFileInfo) {
+            MediaFileInfoView(viewModel: bindableViewModel)
+        }
         .alert(
             "sharePlay.error.title",
             isPresented: Binding(
@@ -591,11 +595,12 @@ private struct PlinxMediaDetailTVView: View {
 
     // MARK: - Actions
 
+    /// Play across the reading column, then the actions in equal widths under it, as on iPhone and iPad.
     private var actionStack: some View {
         VStack(spacing: 14) {
-            HStack(spacing: 14) {
-                playButton
+            playButton
 
+            PlinxActionRow(spacing: 14, minimumItemWidth: 180) {
                 if viewModel.shouldShowPlayFromStartButton {
                     playFromStartButton
                 }
@@ -605,7 +610,12 @@ private struct PlinxMediaDetailTVView: View {
                 if viewModel.shouldShowFavoriteButton {
                     favoriteButton
                 }
+
+                if viewModel.canShowFileInfo {
+                    fileInfoButton
+                }
             }
+            .focusSection()
 
             if sharePlayPresentationPolicy == .enabled {
                 sharePlayButton
@@ -655,11 +665,12 @@ private struct PlinxMediaDetailTVView: View {
 
     private var playFromStartButton: some View {
         Button(action: handlePlayFromStart) {
-            Image(systemName: "arrow.counterclockwise")
-                .font(.title2.weight(.semibold))
-                .frame(width: PlinxTVDetailActionMetrics.height, height: PlinxTVDetailActionMetrics.height)
+            PlinxActionLabel(
+                String(localized: "media.detail.action.restart", table: "Plinx"),
+                systemImage: "arrow.counterclockwise"
+            )
         }
-        .plinxTVDetailActionSurface()
+        .buttonStyle(.plinx(.action(isActive: false)))
         .accessibilityLabel(Text("media.detail.playFromStart", tableName: "Plinx"))
         .accessibilityIdentifier("media.detail.play-from-start")
     }
@@ -668,19 +679,19 @@ private struct PlinxMediaDetailTVView: View {
         Button {
             Task { await viewModel.toggleWatchStatus() }
         } label: {
-            if viewModel.isUpdatingWatchStatus {
-                ProgressView()
-                    .tint(.textPrimary)
-                    .frame(width: PlinxTVDetailActionMetrics.height, height: PlinxTVDetailActionMetrics.height)
-            } else {
-                Image(systemName: viewModel.isWatched ? "arrow.uturn.backward" : "checkmark")
-                    .font(.title2.weight(.semibold))
-                    .frame(width: PlinxTVDetailActionMetrics.height, height: PlinxTVDetailActionMetrics.height)
-            }
+            PlinxActionLabel(
+                String(
+                    localized: viewModel.isWatched ? "media.detail.action.watched" : "media.detail.action.markWatched",
+                    table: "Plinx"
+                ),
+                systemImage: viewModel.isWatched ? "checkmark.circle.fill" : "checkmark.circle",
+                isActive: viewModel.isWatched,
+                isLoading: viewModel.isUpdatingWatchStatus
+            )
         }
-        .plinxTVDetailActionSurface()
+        .buttonStyle(.plinx(.action(isActive: viewModel.isWatched)))
         .disabled(viewModel.isLoading || viewModel.isUpdatingWatchStatus)
-        .accessibilityLabel(watchActionTitle)
+        .accessibilityHint(watchActionTitle)
         .accessibilityIdentifier("media.detail.watch")
     }
 
@@ -688,24 +699,35 @@ private struct PlinxMediaDetailTVView: View {
         Button {
             Task { await viewModel.toggleFavoriteStatus() }
         } label: {
-            if viewModel.isLoadingFavoriteStatus || viewModel.isUpdatingFavoriteStatus {
-                ProgressView()
-                    .tint(.textPrimary)
-                    .frame(width: PlinxTVDetailActionMetrics.height, height: PlinxTVDetailActionMetrics.height)
-            } else {
-                Image(systemName: viewModel.favoriteActionIcon)
-                    .font(.title2.weight(.semibold))
-                    .frame(width: PlinxTVDetailActionMetrics.height, height: PlinxTVDetailActionMetrics.height)
-            }
+            PlinxActionLabel(
+                String(localized: "media.detail.action.favorite"),
+                systemImage: viewModel.isFavorite ? "star.fill" : "star",
+                isActive: viewModel.isFavorite,
+                isLoading: viewModel.isLoadingFavoriteStatus || viewModel.isUpdatingFavoriteStatus
+            )
         }
-        .plinxTVDetailActionSurface()
+        .buttonStyle(.plinx(.action(isActive: viewModel.isFavorite)))
         .disabled(
             viewModel.isLoading
                 || viewModel.isLoadingFavoriteStatus
                 || viewModel.isUpdatingFavoriteStatus
         )
-        .accessibilityLabel(Text(viewModel.favoriteActionTitle))
+        .accessibilityHint(Text(viewModel.favoriteActionTitle))
         .accessibilityIdentifier("media.detail.favorite")
+    }
+
+    private var fileInfoButton: some View {
+        Button {
+            isShowingFileInfo = true
+        } label: {
+            PlinxActionLabel(
+                String(localized: "media.detail.action.fileInfo", table: "Plinx"),
+                systemImage: "doc.text.magnifyingglass"
+            )
+        }
+        .buttonStyle(.plinx(.action(isActive: false)))
+        .accessibilityLabel(Text("media.fileInfo.title"))
+        .accessibilityIdentifier("media.detail.fileInfo")
     }
 
     private var sharePlayButton: some View {

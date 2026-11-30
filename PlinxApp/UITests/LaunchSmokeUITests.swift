@@ -206,9 +206,10 @@ final class LaunchSmokeUITests: XCTestCase {
         add(attachment)
     }
 
-    /// Hard-fork plan P6: kid mode never offers the server Manage menu, neither in a card's quick actions nor in the
-    /// detail page's More menu. The sample account administers nothing, so this is the screen-level check;
-    /// `SafeMediaServicesTests/test_manageMenuIsEmptyAndRefusedWhileLocked` covers an administrator account.
+    /// Hard-fork plan P6: kid mode never offers the server Manage menu, neither in a card's quick actions nor on the
+    /// detail page, whose More menu only appears for a grown-up's tools. The sample account administers nothing, so
+    /// this is the screen-level check; `SafeMediaServicesTests/test_manageMenuIsEmptyAndRefusedWhileLocked` covers an
+    /// administrator account.
     func test_kidModeOffersNoManageMenu() {
         let app = XCUIApplication()
         app.launchArguments += ["--ui-testing", "--disable-animations"]
@@ -232,17 +233,14 @@ final class LaunchSmokeUITests: XCTestCase {
             app.descendants(matching: .any)["media.detail.screen"].firstMatch.waitForExistence(timeout: 20),
             "The sample movie should open its detail page",
         )
-        let more = app.buttons["More Actions"].firstMatch
-        XCTAssertTrue(more.waitForExistence(timeout: 20), "The detail page should offer its More menu")
-        more.tap()
-        let menuEntry = app.buttons
-            .matching(NSPredicate(format: "label == %@ OR label == %@", "File Information", "Play from start"))
-            .firstMatch
-        XCTAssertTrue(menuEntry.waitForExistence(timeout: 5), "The More menu should open")
-        assertNoManageEntry(in: app, surface: "The detail page's More menu")
+        let fileInfo = app.buttons["media.detail.fileInfo"]
+        XCTAssertTrue(fileInfo.waitForExistence(timeout: 20), "File Info is its own button on the detail page")
+        XCTAssertTrue(app.buttons["media.detail.watch"].exists, "The detail page offers Watched")
+        XCTAssertFalse(app.buttons["media.detail.more"].exists, "Kids see no More menu on the detail page")
+        assertNoManageEntry(in: app, surface: "The detail page")
 
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = "kid-mode-detail-more-menu"
+        attachment.name = "kid-mode-detail-actions"
         attachment.lifetime = .keepAlways
         add(attachment)
     }
@@ -292,6 +290,13 @@ final class LaunchSmokeUITests: XCTestCase {
         app.buttons["player.settings"].tap()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5),
                       "Settings must remain tappable in the reclaimed side area")
+        XCTAssertTrue(app.buttons["player.settings.audio"].waitForExistence(timeout: 5),
+                      "The Settings panel opens with Audio")
+        XCTAssertTrue(app.buttons["player.settings.subtitles"].exists, "The Settings panel offers Subtitles")
+        let settingsPanel = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        settingsPanel.name = "demo-player-settings-panel"
+        settingsPanel.lifetime = .keepAlways
+        add(settingsPanel)
         app.buttons["Done"].tap()
     }
 }

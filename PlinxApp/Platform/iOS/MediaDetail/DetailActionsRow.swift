@@ -9,6 +9,8 @@ struct DetailActionsRow: View {
     @Environment(MediaServices.self) private var mediaServices
     /// Starting SharePlay reaches people outside the app: offered only where a parent-facing surface enables it.
     @Environment(\.sharePlayPresentationPolicy) private var sharePlayPresentationPolicy
+    /// Scales with the text, so large Dynamic Type sizes wrap the actions into balanced rows.
+    @ScaledMetric(relativeTo: .caption) private var minimumActionWidth: CGFloat = 60
     @Bindable var viewModel: MediaDetailViewModel
     let isStartingSharePlay: Bool
     let onPlay: (String, MediaKind) -> Void
@@ -36,10 +38,20 @@ struct DetailActionsRow: View {
             DownloadedEpisodesLabel(media: viewModel.media.mediaItem)
         }
         secondaryButtonsRow
+            .addToPlaylistPresentation(media: $mediaToAddToPlaylist, services: mediaServices)
+            .mediaManagePresentation(manageController, quickActions: viewModel.quickActions)
     }
 
+    /// Equal-width rounded actions spanning the Play button's width: Restart (only with progress to restart from),
+    /// Watched, Favorite (where the server offers it), Download (where downloads are on), File Info, and a More menu
+    /// that only appears when it holds something: a grown-up's tools while the parental gate is open, SharePlay
+    /// where a parent surface enables it, or a series' copies on other servers.
     private var secondaryButtonsRow: some View {
-        HStack(alignment: .top, spacing: 20) {
+        PlinxActionRow(spacing: 10, minimumItemWidth: minimumActionWidth) {
+            if canPlayFromStart {
+                restartButton
+            }
+
             watchToggleButton
 
             if viewModel.shouldShowFavoriteButton {
@@ -50,29 +62,59 @@ struct DetailActionsRow: View {
                 downloadButton
             }
 
-            moreButton
+            if viewModel.canShowFileInfo {
+                fileInfoButton
+            }
+
+            if showsMoreMenu {
+                moreButton
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .center)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var restartButton: some View {
+        Button(action: handlePlayFromStart) {
+            PlinxActionLabel(
+                String(localized: "media.detail.action.restart", table: "Plinx"),
+                systemImage: "arrow.counterclockwise"
+            )
+        }
+        .buttonStyle(.plinx(.action(isActive: false)))
+        .accessibilityHint(Text("media.detail.action.restart.hint", tableName: "Plinx"))
+        .accessibilityIdentifier("media.detail.play-from-start")
+    }
+
+    private var fileInfoButton: some View {
+        Button(action: onShowFileInfo) {
+            PlinxActionLabel(
+                String(localized: "media.detail.action.fileInfo", table: "Plinx"),
+                systemImage: "doc.text.magnifyingglass"
+            )
+        }
+        .buttonStyle(.plinx(.action(isActive: false)))
+        // File details come from the server.
+        .disabled(isServerUnreachable)
+        .accessibilityLabel(Text("media.fileInfo.title"))
+        .accessibilityIdentifier("media.detail.fileInfo")
+    }
+
+    /// Whether the More menu has anything to offer. Kids normally never see it: everything left in it is a grown-up's
+    /// (Watchlist, Shuffle, Add to Playlist, Manage), SharePlay where a parent surface enables it, or a series' copies
+    /// on other servers.
+    private var showsMoreMenu: Bool {
+        if !viewModel.listsCopiesWithVersions, !viewModel.copiesByServer.isEmpty {
+            return true
+        }
+        guard !isServerUnreachable else { return false }
+        if sharePlayPresentationPolicy == .enabled, viewModel.primaryActionRatingKey != nil {
+            return true
+        }
+        return ContentSafetyGate.shared.isParentUnlocked || viewModel.canManageMedia
     }
 
     private var moreButton: some View {
         Menu {
-            if canPlayFromStart {
-                Button(action: handlePlayFromStart) {
-                    Label("media.detail.playFromStart", systemImage: "arrow.counterclockwise")
-                }
-                .accessibilityIdentifier("media.detail.play-from-start")
-            }
-
-            // Streaming stays the default online (the download may be lower quality); this plays the local copy.
-            if !isServerUnreachable, let request = downloadedPlayback {
-                Button {
-                    playDownloaded(request, resumes: true)
-                } label: {
-                    Label("offline.detail.playDownloaded", systemImage: "arrow.down.circle")
-                }
-            }
-
             if !isServerUnreachable {
                 // Watchlist and Shuffle are parent-only in Plinx: kids get the title's own play actions.
                 if ContentSafetyGate.shared.isParentUnlocked, viewModel.shouldShowWatchlistButton {
@@ -87,18 +129,6 @@ struct DetailActionsRow: View {
                             || viewModel.isUpdatingWatchlistStatus,
                     )
                     .accessibilityIdentifier("media.detail.watchlist")
-                }
-
-                if viewModel.shouldShowBothWatchActions {
-                    Button {
-                        Task { await viewModel.markUnwatched() }
-                    } label: {
-                        Label(
-                            "media.detail.watchAction.markUnwatched",
-                            systemImage: "checkmark.circle.fill",
-                        )
-                    }
-                    .disabled(viewModel.isLoading || viewModel.isUpdatingWatchStatus)
                 }
 
                 if ContentSafetyGate.shared.isParentUnlocked {
@@ -125,17 +155,8 @@ struct DetailActionsRow: View {
                     }
                 }
 
-                if viewModel.canShowFileInfo || viewModel.canManageMedia {
-                    Divider()
-                }
-
-                if viewModel.canShowFileInfo {
-                    Button(action: onShowFileInfo) {
-                        Label("media.fileInfo.title", systemImage: "doc.text.magnifyingglass")
-                    }
-                }
-
                 if viewModel.canManageMedia {
+                    Divider()
                     MediaManageMenu(
                         item: viewModel.media.mediaItem,
                         quickActions: viewModel.quickActions,
@@ -148,17 +169,11 @@ struct DetailActionsRow: View {
                 MediaCopiesMenuItems(viewModel: viewModel)
             }
         } label: {
-            DetailRoundActionLabel(
-                title: "common.actions.more",
-                systemImage: "ellipsis",
-                isActive: false,
-                isLoading: false,
-            )
+            PlinxActionLabel(String(localized: "common.actions.more"), systemImage: "ellipsis")
         }
-        .buttonStyle(PlinkButtonStyle())
+        .buttonStyle(.plinx(.action(isActive: false)))
         .accessibilityLabel(Text("common.actions.more"))
-        .addToPlaylistPresentation(media: $mediaToAddToPlaylist, services: mediaServices)
-        .mediaManagePresentation(manageController, quickActions: viewModel.quickActions)
+        .accessibilityIdentifier("media.detail.more")
     }
 
     private var canPlayFromStart: Bool {
@@ -225,16 +240,19 @@ struct DetailActionsRow: View {
                 }
             }
         } label: {
-            DetailRoundActionLabel(
-                title: "media.detail.action.watched",
+            PlinxActionLabel(
+                String(
+                    localized: isWatched ? "media.detail.action.watched" : "media.detail.action.markWatched",
+                    table: "Plinx"
+                ),
                 systemImage: isWatched ? "checkmark.circle.fill" : "checkmark.circle",
                 isActive: isWatched,
-                isLoading: viewModel.isUpdatingWatchStatus,
+                isLoading: viewModel.isUpdatingWatchStatus
             )
         }
-        .buttonStyle(PlinkButtonStyle())
+        .buttonStyle(.plinx(.action(isActive: isWatched)))
         .disabled(viewModel.isLoading || viewModel.isUpdatingWatchStatus || isServerUnreachable)
-        .accessibilityLabel(Text(
+        .accessibilityHint(Text(
             viewModel.shouldShowBothWatchActions
                 ? String(localized: "media.detail.watchAction.markWatched")
                 : viewModel.watchActionTitle,
@@ -250,21 +268,21 @@ struct DetailActionsRow: View {
         Button {
             Task { await viewModel.toggleFavoriteStatus() }
         } label: {
-            DetailRoundActionLabel(
-                title: "media.detail.action.favorite",
+            PlinxActionLabel(
+                String(localized: "media.detail.action.favorite"),
                 systemImage: viewModel.isFavorite ? "star.fill" : "star",
                 isActive: viewModel.isFavorite,
-                isLoading: viewModel.isLoadingFavoriteStatus || viewModel.isUpdatingFavoriteStatus,
+                isLoading: viewModel.isLoadingFavoriteStatus || viewModel.isUpdatingFavoriteStatus
             )
         }
-        .buttonStyle(PlinkButtonStyle())
+        .buttonStyle(.plinx(.action(isActive: viewModel.isFavorite)))
         .disabled(
             viewModel.isLoading
                 || viewModel.isLoadingFavoriteStatus
                 || viewModel.isUpdatingFavoriteStatus
                 || isServerUnreachable,
         )
-        .accessibilityLabel(Text(viewModel.favoriteActionTitle))
+        .accessibilityHint(Text(viewModel.favoriteActionTitle))
         .accessibilityIdentifier("media.detail.favorite")
     }
 
@@ -272,14 +290,14 @@ struct DetailActionsRow: View {
         Button {
             handleDownloadTap()
         } label: {
-            DetailRoundActionLabel(
-                title: "downloads.action",
+            PlinxActionLabel(
+                downloadTitle,
                 systemImage: downloadIconName,
                 isActive: downloadStatus == .completed,
-                isLoading: isDownloadInProgress,
+                isLoading: downloadStatus == .queued
             )
         }
-        .buttonStyle(PlinkButtonStyle())
+        .buttonStyle(.plinx(.action(isActive: downloadStatus == .completed)))
         .disabled(viewModel.isLoading || isServerUnreachable)
         .accessibilityIdentifier("media.detail.download")
     }
@@ -344,8 +362,30 @@ struct DetailActionsRow: View {
         downloadManager.status(for: viewModel.media.identity)
     }
 
-    private var isDownloadInProgress: Bool {
-        downloadStatus == .queued || downloadStatus == .preparing || downloadStatus == .downloading
+    /// The download's state, said inside the button: "Download", "Queued", "Preparing 40%", "Downloading 40%",
+    /// "Downloaded" or "Download failed".
+    private var downloadTitle: String {
+        let percent = min(100, max(0, Int(((downloadManager.progress(for: viewModel.media.identity) ?? 0) * 100).rounded())))
+        switch downloadStatus {
+        case nil:
+            return String(localized: "downloads.action")
+        case .queued:
+            return String(localized: "downloads.status.queued", table: "Plinx")
+        case .preparing:
+            return String.localizedStringWithFormat(
+                NSLocalizedString("downloads.status.preparing %lld", tableName: "Plinx", comment: ""),
+                percent
+            )
+        case .downloading:
+            return String.localizedStringWithFormat(
+                NSLocalizedString("downloads.status.downloading %lld", tableName: "Plinx", comment: ""),
+                percent
+            )
+        case .completed:
+            return String(localized: "media.detail.action.downloaded", table: "Plinx")
+        case .failed:
+            return String(localized: "downloads.status.failed", table: "Plinx")
+        }
     }
 
     private var downloadIconName: String {

@@ -535,6 +535,8 @@ lift, never the label's opacity.
 | `tileGlyph` | 30 bold | 30 bold | glyphs of the fixed-size touch-remote tiles |
 | `tileGlyphProminent` | 44 black | 44 black | the touch remote's play and pause glyph |
 | `tileGlyphLabeled` | 34 semibold | 34 semibold | a touch-remote glyph above the tile's own label (the tabletop Unlock tile's lock) |
+| `actionGlyph` | `.title3.weight(.semibold)` | 32 semibold | the glyph of a title-page action (`PlinxActionLabel`) |
+| `actionLabel` | `.caption.weight(.semibold)` | 22 semibold | a title-page action's label, up to two lines |
 | `rowTitle` | `.headline` | 30 semibold | list and settings rows |
 | `cardTitle` | `.subheadline.weight(.semibold)` | 24 semibold | media card titles |
 | `cardMetadata` | `.caption` | 20 | card support text |
@@ -803,16 +805,28 @@ Under Reduce Motion, `Motion.animation(_:reduceMotion:)` keeps only the fades.
 On iPhone and iPad, media details use the absorbed detail screen
 (`Platform/iOS/MediaDetail`) inside the Plinx back control. Play is the wide
 `PlinxButtonStyle(.primary)` action, accent glass like every other primary.
-The secondary row is round secondary icon buttons (the secondary accent glass
-with the glyph in the accent) and offers Watched, Favorite when the server
-supports favorites, and Download. Its More menu holds Play from Start,
-Watchlist when supported, Mark Unwatched, Shuffle, file information, and the
-choice between copies of a title on several servers. SharePlay appears there
-only when the SharePlay presentation policy is enabled. Add to Playlist and the
-Manage menu appear only while the parental gate is unlocked; parents manage
-titles from Settings > Manage, not from a detail page. The earlier
-Plinx-only action style (`PlinxMediaDetailActionStyle`) was retired with the
-absorption.
+The row under it is `PlinxActionRow` with `PlinxButtonStyle(.action(isActive:))`
+buttons: rounded secondary glass plates of equal width that together span
+Play's width, each with a `PlinxActionLabel` (the glyph in the accent above a
+short label that says the state). In order: **Restart**, only when there is
+progress to restart from (without progress Play already starts at the
+beginning, so the row leaves it out); **Watched** ("Mark Watched" until the
+title is watched); **Favorite** when the server supports favorites;
+**Download** ("Queued", "Preparing 40%", "Downloading 40%", "Downloaded" or
+"Download failed"); and **File Info**. Watched, Favorite and Downloaded take the
+stronger primary glass and read as selected. When an action would get
+narrower than its minimum, which scales with Dynamic Type, the row wraps into
+balanced rows (five become 3 + 2, four become 2 × 2) and labels wrap to two
+lines. There is no Mark Unwatched: the Watched button toggles back.
+
+Kids see no More menu. It appears as the row's last action only when it holds
+something: while the parental gate is unlocked (Watchlist when supported,
+Shuffle, Add to Playlist and the Manage menu), SharePlay when the SharePlay
+presentation policy is enabled, or a series' copies on other servers. Parents
+manage titles from Settings > Manage, not from a detail page. Playing the
+downloaded copy while the server is reachable is done from Downloads; offline,
+Play already uses it. The earlier Plinx-only action style
+(`PlinxMediaDetailActionStyle`) was retired with the absorption.
 
 On Apple TV, More Info is a scrollable detail page rather than a compact Home
 hero. Supportive trailing backdrop artwork fades into a readable leading detail
@@ -820,20 +834,22 @@ column with the title or title logo, labels, metadata, ratings, tagline, a
 four-line synopsis with a Read More/Show Less disclosure, genres, studio, and
 status. The content column uses most of the safe horizontal reading area. A
 local Back control sits below the persistent shell chrome; Back is the first
-focus target and Up returns to shell navigation. Resume/Play flexes beside
-icon-only Restart, when available, and watched-state actions in one consistent-
-height row; SharePlay, when enabled, follows as a full-width secondary action.
+focus target and Up returns to shell navigation. Resume/Play spans the reading
+column, and the same action row as iPhone and iPad sits under it in the
+`.action` role's Apple TV focus style (Restart when available, Watched,
+Favorite, File Info; no Download on Apple TV); SharePlay, when enabled, follows
+as a full-width secondary action.
 Season, episode, cast, extras, and related rows continue below the detail
 column in the same scrolling page, with one useful season empty state when no
 seasons are present.
 
-The tvOS action row offers Play, Restart when available, Watched, and
-**Favorite** when the server supports favorites. Kids can favorite titles; it
+The tvOS action row offers Play, then Restart when available, Watched,
+**Favorite** when the server supports favorites, and **File Info**. Kids can favorite titles; it
 is a harmless account write, and favorites appear in the **My Favorites** row
 on Home on both platforms. Below the detail column, an **Extras** row shows
 the server's trailers and clips, which play in the Plinx player and pass the
 same content checks as any other title. The tvOS detail page has no Manage
-menu, file information, playlist editing, or track pickers.
+menu, playlist editing, or track pickers.
 
 Watchlist and Shuffle are not offered on the tvOS detail page.
 
@@ -1012,12 +1028,8 @@ tvOS. Menu dismisses the sheet and returns focus to the originating card.
 The More Info page keeps watched state in its shared action row. The Apple TV
 player has no quick actions: a Select hold there belongs to the focused
 control, such as a repeating sync step, and never opens a sheet over the
-video. Player More Info
-dismisses playback before changing root navigation. On iPhone and iPad, More
-Actions is an ellipsis button in the player header, immediately before Settings.
-It shows and hides with the other auto-hiding player controls and never floats
-over the video on its own. Offline playback, and items the current content
-policy does not allow, omit it.
+video. The iPhone and iPad player has no More Actions button either: marking
+a title watched and opening its details happen on its title page and card.
 
 ## Key Screen Rules
 
@@ -1206,21 +1218,29 @@ Chrome spacing follows the live container dimensions when opening, closing,
 or rotating the device, with tighter vertical spacing in short landscape windows.
 
 The iPhone and iPad player header holds, in order: Back, the title, the sleep
-timer badge while a timer runs, then Picture in Picture, Tracks, Fit/Fill,
-More Actions, and Settings.
+timer badge while a timer runs, then Picture in Picture, Fit/Fill, and
+Settings. The touch lock sits above the timeline.
 
-- **Tracks** opens the audio and subtitle menu; it is the only route to track
-  choices. Subtitle search appears in it only while the parental gate is
-  unlocked.
+- **Settings** opens the player's Settings panel, which starts with an
+  **Audio & Subtitles** section: an Audio row and a Subtitles row, each showing
+  the current choice and opening its own page. Audio holds the audio tracks,
+  audio sync, Night Mode and Dialogue Boost; Subtitles holds Off and the
+  subtitle tracks, subtitle sync, appearance, and subtitle search (only while
+  the parental gate is unlocked). Reset remembered track choices follows when
+  there are any. Version, quality, display, the sleep timer and statistics come
+  after. It is the only route to track choices. While a subtitle offset is
+  active, a dot marks the Settings button and the Subtitles row. Choosing a
+  sync or appearance closes the panel so the video can be watched while
+  adjusting.
 - **Sleep timer:** the badge shows the time left and opens Settings.
 - **Picture in Picture** appears only when a parent has enabled it, and only
-  in landscape or on wider screens: a phone's portrait width holds Back plus
-  four header buttons.
-- **More Actions** acts on the item currently on screen, including after
-  autoplay advances.
+  in landscape or on wider screens.
 
-In landscape, a Fit/Fill icon button sits between Tracks and More Actions in the
-player header and uses the same 63-point glass control size. Fit is the default;
+The tabletop (half-folded) layout matches: its Settings tile opens the same
+panel and carries the same dot; it has no separate tracks tile.
+
+In landscape, a Fit/Fill icon button sits between Picture in Picture and
+Settings in the player header and uses the same 63-point glass control size. Fit is the default;
 Fill preserves the video's proportions while cropping its edges to cover the
 display. The choice lasts for the current player session, including queue and
 renderer changes, and survives auto-hiding controls. Portrait temporarily uses
@@ -1228,8 +1248,8 @@ Fit and hides the button; returning to landscape restores the session's choice.
 Only the video render layer changes: controls and separately rendered subtitles
 retain their normal layout. Downloaded playback uses the same control.
 
-Every iPhone and iPad player header button (Back, Picture in Picture, Tracks,
-Fit/Fill, More Actions, and Settings) uses the Back button's thin-material
+Every iPhone and iPad player header button (Back, Picture in Picture,
+Fit/Fill, and Settings) uses the Back button's thin-material
 glass, accent stroke, and shadow, so all of them read at the same opacity over
 video. An active Fit/Fill state strengthens only the stroke.
 
@@ -1618,6 +1638,7 @@ geometry (44 points, `Radius.compact`) for inline and icon buttons.
 | `.brand` | lime-to-teal gradient, shell label, default glass highlight and shadow | shell fill with a gradient border | the parental gate's Unlock only |
 | `.chip(isSelected:)` | capsule; resting `surfaceRaised` with a white label; selected 30% accent fill, accent outline, white label and a checkmark | the same, with `plinxFocusSurface` focus | filters, seasons, panel tabs |
 | `.tile(isProminent:)` | `Radius.row` tile on `surfaceRaised`; prominent takes the primary glass | not used | the tabletop touch remote |
+| `.action(isActive:)` | `Radius.control` plate in the secondary glass (active: the primary glass, read as selected) filling the width `PlinxActionRow` gives it; at least 64 tall; a `PlinxActionLabel` (accent glyph over an `actionLabel` that wraps to two lines) | `surfaceSolid` (active: 32% accent fill), at least 104 tall, `plinxFocusSurface` focus | the equal-width actions under a title's Play button (Restart, Watched, Favorite, Download, File Info) |
 
 On iPhone and iPad the glass roles press down to 0.96 with `Motion.press`, the
 outline tightens and the glow drops, with a haptic. On Apple TV, every role
@@ -1782,8 +1803,8 @@ Run these when branding, theme, assets, or branded shell behavior changes:
 - `PlinxApp/UITests/BrandingUITests.swift`: the parental PIN and gate, home and
   app-transition loading, content loading, the home header, sign-in, the
   loading and state galleries, the `designGallery` button roles and media card,
-  media detail Play, the player's real Tracks menu (selected and unselected
-  audio rows, no playback speed), player buffering and loading, and the frozen
+  media detail Play, the player's real Settings panel (Audio and Subtitles on
+  top, selected and unselected audio rows, no playback speed), player buffering and loading, and the frozen
   player header
 - relevant `Packages/PlinxUI` snapshot tests, on a 3x iPhone simulator (they
   skip on a 2x one; see `docs/development/ui-testing.md`)

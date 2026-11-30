@@ -3,8 +3,9 @@ import SwiftUI
 /// The iOS player controls with Plinx chrome, built by `PlayerView` with the
 /// upstream parameter list.
 ///
-/// Layout: a header (back, title, then sleep timer, Picture in Picture,
-/// tracks, video fill, More Actions and settings), the auxiliary row (touch
+/// Layout: a header (back, title, then sleep timer, Picture in Picture, video
+/// fill and settings, whose panel opens with audio and subtitles), the
+/// auxiliary row (touch
 /// lock, playback badges, skip button) sitting in the timeline's headroom, the
 /// raised-hump timeline, and the transport buttons in the middle. The touch
 /// lock hides everything but itself, in place, so it stays under the finger.
@@ -21,8 +22,8 @@ struct PlayerControlsView: View {
     var showsEndsAtTime: Bool
     var isScrubbing: Bool
     var onDismiss: () -> Void
-    var tracksMenu: PlayerTracksMenuModel
-    var tracksMenuActions: PlayerTracksMenuActions
+    /// A subtitle offset is active: the Settings button shows a dot.
+    var showsSettingsIndicator: Bool
     var onShowSettings: () -> Void
     var chapters: [MediaChapter]
     var showsChaptersOnTimeline: Bool
@@ -84,13 +85,6 @@ struct PlayerControlsView: View {
         return badges
     }
 
-    /// Subtitle search downloads from the server, which is a parent-only action: kids never see it.
-    private var kidSafeTracksMenu: PlayerTracksMenuModel {
-        var model = tracksMenu
-        model.canSearchSubtitles = model.canSearchSubtitles && ContentSafetyGate.shared.isParentUnlocked
-        return model
-    }
-
     var body: some View {
         GeometryReader { container in
             let reclaimed = PlinxPlayerControlLayout.reclaimedStatusInsets(
@@ -110,8 +104,7 @@ struct PlayerControlsView: View {
                     PlinxPlayerControlsHeader(
                         media: media,
                         onDismiss: onDismiss,
-                        tracksMenu: kidSafeTracksMenu,
-                        tracksMenuActions: tracksMenuActions,
+                        showsSettingsIndicator: showsSettingsIndicator,
                         onShowSettings: onShowSettings,
                         sleepTimer: sleepTimer,
                         isSharePlay: isSharePlay,
@@ -277,11 +270,9 @@ private struct PlinxPlayerAuxiliaryControlsRow: View {
 
 private struct PlinxPlayerControlsHeader: View {
     @Environment(\.plinxVideoFill) private var videoFill
-    @Environment(\.plinxPlayerMoreActions) private var moreActions
     var media: MediaItem?
     var onDismiss: () -> Void
-    var tracksMenu: PlayerTracksMenuModel
-    var tracksMenuActions: PlayerTracksMenuActions
+    var showsSettingsIndicator: Bool
     var onShowSettings: () -> Void
     var sleepTimer: SleepTimer?
     var isSharePlay: Bool
@@ -342,11 +333,11 @@ private struct PlinxPlayerControlsHeader: View {
         .frame(minHeight: PlinxPlayerControlLayout.headerButtonSize + 16)
     }
 
-    /// Room taken by the header buttons that `titleMaxWidth` does not already reserve (it reserves back, More
-    /// Actions and settings), so the title never pushes a button off screen.
+    /// Room taken by the header buttons that `titleMaxWidth` does not already reserve (it reserves back and
+    /// settings with a slot to spare), so the title never pushes a button off screen.
     private var trailingAllowance: CGFloat {
         let buttonSlot = PlinxPlayerControlLayout.headerButtonSize + 12
-        let extraButtons = [true, videoFill != nil, showsPictureInPicture]
+        let extraButtons = [videoFill != nil, showsPictureInPicture]
             .filter { $0 }
             .count
         return CGFloat(extraButtons) * buttonSlot
@@ -362,8 +353,8 @@ private struct PlinxPlayerControlsHeader: View {
         }
     }
 
-    /// Compact portrait: a phone's width holds back plus four header buttons, so Picture in Picture is offered in
-    /// landscape and on wider screens only.
+    /// Compact portrait: back, video fill and settings. Picture in Picture is offered in landscape and on wider
+    /// screens only.
     private var buttonRow: some View {
         HStack {
             dismissButton
@@ -379,7 +370,6 @@ private struct PlinxPlayerControlsHeader: View {
                     .disabled(!isPictureInPictureEnabled)
                     .opacity(isPictureInPictureEnabled ? 1 : 0.5)
             }
-            PlayerTracksMenuButton(model: tracksMenu, actions: tracksMenuActions)
             if let videoFill {
                 Button {
                     onTitleInteractionChanged(true)
@@ -404,10 +394,7 @@ private struct PlinxPlayerControlsHeader: View {
                 ))
                 .accessibilityHint(Text("player.video.fill.hint", tableName: "Plinx"))
             }
-            if let moreActions, let media {
-                PlayerMoreActionsButton { moreActions(media) }
-            }
-            PlayerSettingsButton(action: onShowSettings)
+            PlayerSettingsButton(showsIndicator: showsSettingsIndicator, action: onShowSettings)
         }
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PlinxButtonStyle — the one button style of Plinx, in six roles.
+// PlinxButtonStyle — the one button style of Plinx, in seven roles.
 //
 //   .primary              the one main action of a screen: accent glass
 //   .secondary            supporting actions: lighter accent glass, accent label
@@ -9,6 +9,9 @@ import SwiftUI
 //   .brand                the parental gate's Unlock only: the brand gradient
 //   .chip(isSelected:)    selectable options such as filters and seasons
 //   .tile(isProminent:)   large tiles of the tabletop touch remote
+//   .action(isActive:)    the equal-width actions under a title's Play button
+//                         (Restart, Watched, Download, File Info), laid out by
+//                         `PlinxActionRow` with a `PlinxActionLabel`
 //
 // On iPhone and iPad the glass roles press down with a spring and a haptic. On
 // Apple TV they are opaque `surfaceSolid` plates focused by `plinxFocusSurface`;
@@ -26,6 +29,10 @@ public struct PlinxButtonStyle: ButtonStyle {
         case chip(isSelected: Bool)
         /// iPhone and iPad touch-remote tiles; `isProminent` takes the primary fill.
         case tile(isProminent: Bool)
+        /// An action under a title's Play button: a rounded glass plate that fills the width `PlinxActionRow` gives
+        /// it, with a `PlinxActionLabel`. `isActive` (watched, downloaded, a favorite) takes the primary glass and
+        /// reads as selected.
+        case action(isActive: Bool)
     }
 
     /// Whether a glass button stretches across its container or hugs its label.
@@ -118,6 +125,10 @@ struct PlinxButtonSurface<Label: View>: View {
         case let .tile(isProminent):
             tile(isProminent: isProminent)
                 .plinxButtonSemantic("plinxTile")
+        case let .action(isActive):
+            actionButton(isActive: isActive)
+                .plinxButtonSemantic(isActive ? "plinxActionActive" : "plinxAction")
+                .accessibilityAddTraits(isActive ? .isSelected : [])
         }
     }
 
@@ -183,6 +194,49 @@ struct PlinxButtonSurface<Label: View>: View {
                     minHeight: minHeight ?? (isCompact ? 44 : (isPrimary ? 64 : 52))
                 )
                 .background { PlinxButtonGlass(role: role, shape: shape, isPressed: isPressed) }
+                .contentShape(shape)
+                .opacity(isEnabled ? 1 : 0.6)
+                .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1)
+                .animation(Motion.animation(Motion.press, reduceMotion: reduceMotion), value: isPressed)
+                .sensoryFeedback(.impact(weight: .medium), trigger: isPressed) { _, pressed in pressed }
+        #endif
+    }
+
+    // MARK: Action
+
+    @ViewBuilder
+    private func actionButton(isActive: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+        #if os(tvOS)
+            label()
+                .foregroundStyle(Color.textPrimary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minHeight: minHeight ?? 104)
+                .background {
+                    shape.fill(.surfaceSolid)
+                    if isActive {
+                        shape.fill(Color.accentColor.opacity(0.32))
+                    }
+                }
+                .plinxFocusSurface(
+                    isSelected: false,
+                    isFocused: isFocused,
+                    style: .tvButton(cornerRadius: Radius.control)
+                )
+                .focusEffectDisabled()
+                .opacity(isEnabled ? (isPressed ? 0.85 : 1) : 0.5)
+        #else
+            label()
+                .foregroundStyle(Color.textPrimary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minHeight: minHeight ?? 64)
+                .background {
+                    PlinxButtonGlass(role: isActive ? .primary : .secondary, shape: shape, isPressed: isPressed)
+                }
                 .contentShape(shape)
                 .opacity(isEnabled ? 1 : 0.6)
                 .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1)

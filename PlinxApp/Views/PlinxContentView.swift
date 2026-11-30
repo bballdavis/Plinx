@@ -38,7 +38,6 @@ struct PlinxContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var mainCoordinator: MainCoordinator
     @EnvironmentObject private var playbackLaunchCoordinator: PlaybackLaunchCoordinator
-    @State private var pendingPlayerDetail: MediaItem?
     /// Content-policy revision the visible tab shell was built under.
     @State private var observedSafetyRevision: Int?
     /// Bumped when a new content policy is applied, which rebuilds the tab
@@ -70,8 +69,8 @@ struct PlinxContentView: View {
 
             rootContent
         }
-        .fullScreenCover(item: playbackPresentationBinding, onDismiss: consumePendingPlayerDetail) { _ in
-            PlinxPlaybackPresentationView(onRequestMoreInfo: queuePlayerDetail)
+        .fullScreenCover(item: playbackPresentationBinding) { _ in
+            PlinxPlaybackPresentationView()
                 .environmentObject(playbackLaunchCoordinator)
                 .environment(watchStatusStore)
         }
@@ -98,7 +97,6 @@ struct PlinxContentView: View {
             // paths live in the app-level coordinator and would otherwise be
             // restored under the new profile, including a "see all" page
             // that holds a row built from the previous child's watch history.
-            pendingPlayerDetail = nil
             mainCoordinator.resetAllToRoot()
             watchStatusStore.reset()
         }
@@ -368,7 +366,6 @@ struct PlinxContentView: View {
         }
         guard revision != observed, !parentalAccessCoordinator.isUnlocked else { return }
         observedSafetyRevision = revision
-        pendingPlayerDetail = nil
         mainCoordinator.resetAllToRoot()
         safetyGeneration &+= 1
     }
@@ -391,21 +388,6 @@ struct PlinxContentView: View {
                 mainCoordinator.resetPlayer()
             }
         )
-    }
-
-    /// Player More Info intentionally crosses the full-screen presentation
-    /// boundary only after dismissal. This avoids competing navigation updates
-    /// and makes an ordinary player exit a no-op for root navigation.
-    private func queuePlayerDetail(_ media: MediaItem) {
-        guard ContentSafetyGate.shared.isAllowed(media) else { return }
-        pendingPlayerDetail = media
-    }
-
-    private func consumePendingPlayerDetail() {
-        guard let media = pendingPlayerDetail else { return }
-        pendingPlayerDetail = nil
-        guard ContentSafetyGate.shared.isAllowed(media) else { return }
-        mainCoordinator.showMediaDetail(media)
     }
 
     // MARK: - Root
@@ -648,8 +630,8 @@ extension PlinxContentView {
             SeasonDownloadUITestHarness()
         case "demoPlayer":
             demoPlayerPreview
-        case "playerTracks":
-            PlayerTracksMenuUITestHarness()
+        case "playerSettings":
+            PlayerSettingsUITestHarness()
         case "playerOverlays":
             PlayerOverlayGalleryUITestHarness()
         #endif

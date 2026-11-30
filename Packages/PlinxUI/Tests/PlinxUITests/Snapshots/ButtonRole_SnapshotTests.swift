@@ -66,6 +66,21 @@ final class ButtonRole_SnapshotTests: PlinxSnapshotTestCase {
         assertSnapshot(of: container(view), as: Self.strategy, named: "destructive-compact")
     }
 
+    /// The actions under a title's Play button, one resting and one active, in a `PlinxActionRow`.
+    func test_actionRow() {
+        let view = PlinxActionRow {
+            Button {} label: {
+                PlinxActionLabel("Restart", systemImage: "arrow.counterclockwise")
+            }
+            .buttonStyle(.plinx(.action(isActive: false)))
+            Button {} label: {
+                PlinxActionLabel("Watched", systemImage: "checkmark.circle.fill", isActive: true)
+            }
+            .buttonStyle(.plinx(.action(isActive: true)))
+        }
+        assertSnapshot(of: container(view), as: Self.strategy, named: "action-row")
+    }
+
     private static var strategy: Snapshotting<UIViewController, UIImage> {
         .image(perceptualPrecision: 0.98, size: size)
     }

@@ -39,6 +39,12 @@
 "media.unavailable.description" = "This title is blocked by the current parent-managed content controls.";
 "media.detail.play" = "▶  Play";
 "media.detail.playFromStart" = "Play from Start";
+"media.detail.action.restart" = "Restart";
+"media.detail.action.restart.hint" = "Plays from the beginning.";
+"media.detail.action.watched" = "Watched";
+"media.detail.action.markWatched" = "Mark Watched";
+"media.detail.action.fileInfo" = "File Info";
+"media.detail.action.downloaded" = "Downloaded";
 
 /* Tabs */
 "tabs.home" = "Home";

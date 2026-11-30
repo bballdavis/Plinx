@@ -9,20 +9,13 @@ import UIKit
 
 /// Plinx-styled player screen around the shared `PlayerWrapper`.
 ///
-/// Plinx adds its branded loading and buffering presentation, the video fill
-/// toggle and the More Actions menu (watched state, More Info). Playback is
-/// authorized at the load site through `ContentSafetyGate`, so every queue
-/// item, autoplay and SharePlay item is checked before it plays.
+/// Plinx adds its branded loading and buffering presentation and the video
+/// fill toggle. Playback is authorized at the load site through
+/// `ContentSafetyGate`, so every queue item, autoplay and SharePlay item is
+/// checked before it plays.
 struct PlinxPlayerView: View {
     @Binding var isPresented: Bool
     let viewModel: PlayerViewModel
-    /// The services of the playing item's server; `nil` for a downloaded file, which offers no quick actions.
-    let services: MediaServices?
-    let onRequestMoreInfo: (MediaItem) -> Void
-
-    @Environment(PlinxWatchStatusStore.self) private var watchStatusStore
-    @State private var quickActionMedia: MediaItem?
-    @State private var quickActionErrorMessage: String?
 
     var body: some View {
         ZStack {
@@ -38,106 +31,11 @@ struct PlinxPlayerView: View {
             // the wrapper's safe area so controls avoid the Duo status region
             // and the closed display's camera and home indicator.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            #if os(iOS)
-            // The More Actions button lives in the player header, so it shows
-            // and hides with the rest of the auto-hiding controls. The header
-            // passes the item on screen, which autoplay may have advanced.
-            .environment(\.plinxPlayerMoreActions, moreActionsHandler)
-            .allowsHitTesting(quickActionMedia == nil)
-            .accessibilityHidden(quickActionMedia != nil)
-            #endif
-
-            if let media = quickActionMedia {
-                PlinxQuickActionMenu(
-                    title: media.title,
-                    options: playerQuickActionOptions(for: media),
-                    onDismiss: { quickActionMedia = nil }
-                )
-            }
         }
         #if !os(tvOS)
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         #endif
-        .alert(
-            Text("common.error.actionFailed", tableName: "Plinx"),
-            isPresented: Binding(
-                get: { quickActionErrorMessage != nil },
-                set: { if !$0 { quickActionErrorMessage = nil } }
-            )
-        ) {
-            Button(String(localized: "common.actions.ok", table: "Plinx"), role: .cancel) {}
-        } message: {
-            Text(quickActionErrorMessage ?? "")
-        }
-    }
-
-    #if os(iOS)
-    /// No quick actions without the item's server (a downloaded file).
-    private var moreActionsHandler: ((MediaItem) -> Void)? {
-        guard services != nil else { return nil }
-        return { media in presentQuickActions(for: media) }
-    }
-    #endif
-
-    /// The services of `media`'s own server, the only ones allowed to act on it.
-    private func services(for media: MediaItem) -> MediaServices? {
-        guard let services, services.identity == media.identity.server else { return nil }
-        return services
-    }
-
-    private func presentQuickActions(for media: MediaItem) {
-        guard ContentSafetyGate.shared.isAllowed(media), services(for: media) != nil else {
-            quickActionErrorMessage = String(localized: "media.unavailable.title", table: "Plinx")
-            return
-        }
-        quickActionMedia = media
-    }
-
-    private func playerQuickActionOptions(for media: MediaItem) -> [PlinxQuickActionOption] {
-        [
-            PlinxQuickActionOption(
-                id: "toggle-watched",
-                title: watchStatusStore.isWatched(media)
-                    ? String(localized: "quickActions.markUnwatched", table: "Plinx")
-                    : String(localized: "quickActions.markWatched", table: "Plinx"),
-                systemImage: watchStatusStore.isWatched(media) ? "checkmark.circle.fill" : "checkmark.circle",
-                role: nil,
-                action: {
-                    Task { await toggleWatched(media) }
-                }
-            ),
-            PlinxQuickActionOption(
-                id: "go-details",
-                title: String(localized: "quickActions.moreInfo", table: "Plinx"),
-                systemImage: "info.circle",
-                role: nil,
-                action: {
-                    guard ContentSafetyGate.shared.isAllowed(media) else {
-                        quickActionErrorMessage = String(localized: "media.unavailable.title", table: "Plinx")
-                        return
-                    }
-                    onRequestMoreInfo(media)
-                    isPresented = false
-                }
-            ),
-        ]
-    }
-
-    private func toggleWatched(_ media: MediaItem) async {
-        guard let services = services(for: media) else {
-            quickActionErrorMessage = String(localized: "media.unavailable.title", table: "Plinx")
-            return
-        }
-        do {
-            _ = try await watchStatusStore.toggle(
-                media,
-                services: services,
-                isAllowed: ContentSafetyGate.shared.isAllowed(media)
-            )
-        } catch {
-            quickActionErrorMessage = error.localizedDescription
-        }
     }
 }
 
@@ -352,16 +250,13 @@ struct PlinxPlaybackPresentationView: View {
     @EnvironmentObject private var mainCoordinator: MainCoordinator
     @EnvironmentObject private var playbackLaunchCoordinator: PlaybackLaunchCoordinator
     @State private var session: PlinxPlayerSession?
-    let onRequestMoreInfo: (MediaItem) -> Void
 
     var body: some View {
         Group {
             if let session {
                 PlinxPlayerView(
                     isPresented: playerPresentationBinding,
-                    viewModel: session.viewModel,
-                    services: session.services,
-                    onRequestMoreInfo: onRequestMoreInfo
+                    viewModel: session.viewModel
                 )
                 .environment(session.services)
                 // A new presentation is a new player, never the previous one with new data.
@@ -483,21 +378,10 @@ private struct PlinxVideoFillKey: EnvironmentKey {
     static let defaultValue: Binding<Bool>? = nil
 }
 
-private struct PlinxPlayerMoreActionsKey: EnvironmentKey {
-    static let defaultValue: ((MediaItem) -> Void)? = nil
-}
-
 extension EnvironmentValues {
     var plinxVideoFill: Binding<Bool>? {
         get { self[PlinxVideoFillKey.self] }
         set { self[PlinxVideoFillKey.self] = newValue }
-    }
-
-    /// Opens the player's quick-action menu for the item on screen. `nil`
-    /// hides the header button, for example in offline playback.
-    var plinxPlayerMoreActions: ((MediaItem) -> Void)? {
-        get { self[PlinxPlayerMoreActionsKey.self] }
-        set { self[PlinxPlayerMoreActionsKey.self] = newValue }
     }
 }
 

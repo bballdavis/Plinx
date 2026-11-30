@@ -1,6 +1,10 @@
 import SwiftUI
 
+/// The player's Settings panel (the header's gear). Audio and subtitles come first, then version, quality,
+/// display, sleep timer and statistics.
 struct PlaybackSettingsView: View {
+    var tracks: PlayerTracksSettingsModel?
+    var tracksActions: PlayerTracksSettingsActions?
     var quality: TranscodeQualityPreset
     var showsQualitySelection: Bool
     var versions: [PlaybackSettingsVersion] = []
@@ -20,6 +24,10 @@ struct PlaybackSettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                if let tracks, let tracksActions {
+                    PlayerTracksSettingsSection(model: tracks, actions: tracksActions)
+                }
+
                 if !versions.isEmpty {
                     Section("player.settings.version") {
                         ForEach(versions) { version in

@@ -158,9 +158,9 @@ final class LiveRenderSmokeUITests: XCTestCase {
                 "Expected retained media-detail action \(identifier)"
             )
         }
-        // Watchlist and Shuffle sit in the More menu and are parent-only: with the parental gate locked the open
-        // menu must not offer them.
-        let more = app.buttons["More"].firstMatch
+        // Watchlist and Shuffle sit in the More menu and are parent-only: with the parental gate locked the menu
+        // only appears for a series' copies on other servers, and must not offer them then either.
+        let more = app.buttons["media.detail.more"].firstMatch
         if more.waitForExistence(timeout: 5) {
             more.tap()
         }

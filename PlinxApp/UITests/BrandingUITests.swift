@@ -177,28 +177,43 @@ final class BrandingUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(play.frame.height, 64, "The primary button is at least 64 points tall")
     }
 
-    /// The player's real Tracks menu (the `playerTracks` route hosts the production header button with fixture
-    /// tracks): the audio rows show which track is selected, and no menu offers playback speed.
+    /// The player's real Settings panel (the `playerSettings` route hosts the production header button and panel
+    /// with fixture tracks): Audio and Subtitles come first, the audio page shows which track is selected, and
+    /// nothing offers playback speed.
     func test_playerSettings_usesBrandedSelectionRows_withoutPlaybackSpeed() {
-        let app = launch(screen: "playerTracks")
+        let app = launch(screen: "playerSettings")
 
-        let tracksButton = app.buttons["player.tracks"]
-        XCTAssertTrue(tracksButton.waitForExistence(timeout: 8), "The player's Tracks button should render")
-        tracksButton.tap()
-        assertNoPlaybackSpeed(in: app, menu: "tracks")
+        let settingsButton = app.buttons["player.settings"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 8), "The player's Settings button should render")
+        settingsButton.tap()
 
-        let audio = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH %@ AND identifier != %@", "Audio", "player.tracks")
+        let audio = app.buttons["player.settings.audio"]
+        let subtitles = app.buttons["player.settings.subtitles"]
+        XCTAssertTrue(audio.waitForExistence(timeout: 5), "The Settings panel should open with Audio")
+        XCTAssertTrue(subtitles.exists, "The Settings panel should offer Subtitles")
+        XCTAssertLessThan(audio.frame.minY, subtitles.frame.minY, "Audio comes before Subtitles")
+        let quality = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Quality")
         ).firstMatch
-        XCTAssertTrue(audio.waitForExistence(timeout: 5), "The Tracks menu should offer Audio")
-        audio.tap()
+        if quality.exists {
+            XCTAssertLessThan(subtitles.frame.maxY, quality.frame.minY, "Audio and Subtitles sit at the top")
+        }
+        XCTAssertTrue(audio.label.contains("English"), "The Audio row shows the selected track")
+        XCTAssertTrue(subtitles.label.contains("Off"), "The Subtitles row shows that subtitles are off")
+        let panel = XCTAttachment(screenshot: app.screenshot())
+        panel.name = "player-settings-panel"
+        panel.lifetime = .keepAlways
+        add(panel)
+        assertNoPlaybackSpeed(in: app, menu: "settings")
 
+        audio.tap()
         let englishRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "English")).firstMatch
         XCTAssertTrue(englishRow.waitForExistence(timeout: 5), "Expected the English audio row")
         let spanishRow = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Spanish")).firstMatch
         XCTAssertTrue(spanishRow.waitForExistence(timeout: 5), "Expected the Spanish audio row")
+        XCTAssertTrue(app.buttons["player.settings.sync.audio"].exists, "Audio sync stays on the audio page")
         let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "player-tracks-audio-menu"
+        attachment.name = "player-settings-audio-page"
         attachment.lifetime = .keepAlways
         add(attachment)
 
@@ -207,11 +222,18 @@ final class BrandingUITests: XCTestCase {
         assertNoPlaybackSpeed(in: app, menu: "audio")
 
         spanishRow.tap()
-        tracksButton.tap()
-        audio.tap()
-        XCTAssertTrue(spanishRow.waitForExistence(timeout: 5))
-        XCTAssertTrue(spanishRow.isSelected, "Choosing a track should move the selection")
-        XCTAssertFalse(englishRow.isSelected)
+        expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: spanishRow)
+        waitForExpectations(timeout: 5)
+        XCTAssertFalse(englishRow.isSelected, "Choosing a track should move the selection")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(subtitles.waitForExistence(timeout: 5))
+        XCTAssertTrue(audio.label.contains("Spanish"), "The Audio row follows the new selection")
+        subtitles.tap()
+        XCTAssertTrue(app.buttons["player.settings.sync.subtitles"].waitForExistence(timeout: 5),
+                      "Subtitle sync stays on the subtitles page")
+        XCTAssertTrue(app.buttons["player.settings.subtitles.appearance"].exists,
+                      "Subtitle appearance stays on the subtitles page")
     }
 
     private func assertNoPlaybackSpeed(in app: XCUIApplication, menu: String) {
@@ -362,9 +384,10 @@ final class BrandingUITests: XCTestCase {
     }
 
     /// Guards the frozen player chrome (docs/product/design-system-consolidation.md, "BrandingUITests") on the
-    /// production player in landscape, which shows every header button (the `playerTimeline` harness has no Fit/Fill
-    /// or More Actions): Back, Tracks, Fit/Fill, More Actions and Settings in that order, More Actions directly before
-    /// Settings, each at least 63 points, and the lock above the timeline.
+    /// production player in landscape, which shows every header button (the `playerTimeline` harness has no
+    /// Fit/Fill): Back, Fit/Fill and Settings in that order, Fit/Fill directly before Settings, each at least 63
+    /// points, and the lock above the timeline. Audio and subtitles live in the Settings panel and the More Actions
+    /// menu is gone, so neither has a header button.
     func test_playerChrome_headerOrderAndSizeUnchanged() {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
@@ -373,29 +396,31 @@ final class BrandingUITests: XCTestCase {
         app.launchEnvironment["PLINX_UI_TEST_SCREEN"] = "demoPlayer"
         app.launch()
 
-        let ids = ["player.back", "player.tracks", "player.videoFit", "player.moreActions", "player.settings"]
+        let ids = ["player.back", "player.videoFit", "player.settings"]
         XCTAssertTrue(app.buttons["player.settings"].waitForExistence(timeout: 20), "The demo player shows its controls")
         // Read every frame at once: the controls hide on their own after a few seconds.
         let frames = ids.map { app.buttons[$0].firstMatch.frame }
         let lock = app.descendants(matching: .any)["player.controlsLock"].firstMatch.frame
         let timeline = app.descendants(matching: .any)["player.timeline"].firstMatch.frame
+        let removedButtonsExist = ["player.tracks", "player.moreActions"].map { app.buttons[$0].exists }
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         screenshot.name = "player-chrome-header-landscape"
         screenshot.lifetime = .keepAlways
         add(screenshot)
 
+        XCTAssertEqual(removedButtonsExist, [false, false], "The header has no Tracks or More Actions button")
         for (id, frame) in zip(ids, frames) {
             XCTAssertFalse(frame.isEmpty, "\(id) should be on screen")
             XCTAssertGreaterThanOrEqual(frame.width, 63, "\(id) keeps the 63-point header size")
             XCTAssertGreaterThanOrEqual(frame.height, 63, "\(id) keeps the 63-point header size")
         }
         for (left, right) in zip(frames, frames.dropFirst()) {
-            XCTAssertLessThan(left.midX, right.midX, "The header keeps Back, Tracks, Fit/Fill, More Actions, Settings")
+            XCTAssertLessThan(left.midX, right.midX, "The header keeps Back, Fit/Fill, Settings")
         }
-        let moreActions = frames[3]
-        let settings = frames[4]
-        XCTAssertLessThan(settings.minX - moreActions.maxX, 63, "More Actions sits directly before Settings")
-        XCTAssertEqual(moreActions.midY, settings.midY, accuracy: 1, "More Actions and Settings share the header row")
+        let videoFit = frames[1]
+        let settings = frames[2]
+        XCTAssertLessThan(settings.minX - videoFit.maxX, 63, "Fit/Fill sits directly before Settings")
+        XCTAssertEqual(videoFit.midY, settings.midY, accuracy: 1, "Fit/Fill and Settings share the header row")
         XCTAssertFalse(lock.isEmpty, "The controls lock should be on screen")
         XCTAssertLessThan(lock.midY, timeline.midY, "The lock sits above the timeline")
 

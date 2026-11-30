@@ -223,7 +223,10 @@ private struct PlayerHeaderIconButton: View {
     }
 }
 
+/// Opens the player's Settings panel, which starts with audio and subtitles. A dot shows while a subtitle
+/// offset is active, since subtitle sync is reached through this panel.
 struct PlayerSettingsButton: View {
+    var showsIndicator = false
     let action: () -> Void
 
     var body: some View {
@@ -233,19 +236,13 @@ struct PlayerSettingsButton: View {
             action: action
         )
         .accessibilityIdentifier("player.settings")
-    }
-}
-
-struct PlayerMoreActionsButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        PlayerHeaderIconButton(
-            systemName: "ellipsis",
-            accessibilityLabel: String(localized: "quickActions.moreActions", table: "Plinx"),
-            action: action
-        )
-        .accessibilityIdentifier("player.moreActions")
+        .overlay(alignment: .topTrailing) {
+            if showsIndicator {
+                PlaybackOffsetIndicator()
+                    .offset(x: 2, y: -2)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 }
 
@@ -259,34 +256,6 @@ struct PlayerPictureInPictureButton: View {
             action: action
         )
         .accessibilityIdentifier("player.pictureInPicture")
-    }
-}
-
-/// Audio, subtitles and their sync, in the upstream tracks menu behind a Plinx header button.
-struct PlayerTracksMenuButton: View {
-    let model: PlayerTracksMenuModel
-    let actions: PlayerTracksMenuActions
-
-    @ScaledMetric(relativeTo: .headline) private var iconSize =
-        PlinxPlayerControlLayout.headerIconSize
-
-    var body: some View {
-        PlayerTracksMenu(model: model, actions: actions) {
-            Image(systemName: "captions.bubble")
-                .font(.system(size: iconSize, weight: .semibold))
-                .playerHeaderButtonChrome()
-        }
-        .equatable()
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("player.tracks.title"))
-        .accessibilityIdentifier("player.tracks")
-        .overlay(alignment: .topTrailing) {
-            if model.showsIndicator {
-                PlaybackOffsetIndicator()
-                    .offset(x: 2, y: -2)
-                    .allowsHitTesting(false)
-            }
-        }
     }
 }
 

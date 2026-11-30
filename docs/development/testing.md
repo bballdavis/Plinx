@@ -922,9 +922,15 @@ production demo player directly through the `demoPlayer` UI-test screen. It
 switches Fit to Fill and back, checks that Fill survives hidden controls,
 captures both modes for visual inspection, and opens Settings
 (`player.settings`). `BrandingUITests/test_playerChrome_headerOrderAndSizeUnchanged`
-guards the frozen header on the same route in landscape: Back, Tracks,
-Fit/Fill, More Actions and Settings in that order, each at least 63 points,
-and the lock above the timeline. `PlayerOverlayCaptureUITests` captures every
+guards the frozen header on the same route in landscape: Back, Fit/Fill and
+Settings in that order, each at least 63 points, no Tracks or More Actions
+button, and the lock above the timeline. The Fit/Fill test also opens
+Settings and checks that the panel starts with Audio and Subtitles.
+`MediaDetailActionRowUITests` checks the title page's action row on the sample
+library: Restart first only with progress, File Info as its own button, no
+More menu for kids, state labels inside the buttons ("Mark Watched",
+"Watched", "Downloaded" after a real sample download), equal widths spanning
+Play, and tidy wrapping at an accessibility text size, with screenshots. `PlayerOverlayCaptureUITests` captures every
 player overlay and panel on the `playerOverlays` route, in portrait and
 landscape (`player-overlay-<name>-<orientation>`), so a restyle of the
 overlays can be compared screen by screen while the chrome tests above guard

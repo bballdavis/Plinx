@@ -91,14 +91,13 @@ final class VisualAuditUITests: XCTestCase {
     }
 
     func test_capturePlayerSettings() {
-        launch(screen: "playerTracks")
-        let tracks = app.buttons["player.tracks"]
-        XCTAssertTrue(tracks.waitForExistence(timeout: 12))
-        tracks.tap()
-        let audio = app.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH %@ AND identifier != %@", "Audio", "player.tracks")
-        ).firstMatch
+        launch(screen: "playerSettings")
+        let settings = app.buttons["player.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 12))
+        settings.tap()
+        let audio = app.buttons["player.settings.audio"]
         XCTAssertTrue(audio.waitForExistence(timeout: 5))
+        attachScreenshot(name: "player-settings-panel")
         audio.tap()
         XCTAssertTrue(
             app.buttons.matching(

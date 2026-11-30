@@ -79,7 +79,6 @@ struct PlayerView: View {
     @State private var offlineHandoff: LocalPlaybackRequest?
     @State private var isShowingOfflineInterruption = false
     @State private var activeOffsetBar: PlaybackOffsetKind?
-    @State private var isTracksMenuPresented = false
     @State private var isShowingSubtitleAppearance = false
     @State private var doubleTapSeek = DoubleTapSeek()
     @State private var tapAreaWidth = 0.0
@@ -316,8 +315,15 @@ struct PlayerView: View {
             .overlay {
                 IsolatedSheetPresentationHost(
                     presentation: sheetPresentation,
-                    refreshID: playerController.videoZoom,
-                    onDismiss: { showControls(temporarily: true) },
+                    // The panel is rebuilt when the zoom or the audio and subtitle state changes, never on playback
+                    // position.
+                    refreshID: PlayerSettingsRefreshID(videoZoom: playerController.videoZoom, tracks: tracksSettingsModel),
+                    onDismiss: {
+                        // Subtitle appearance hides the controls so the subtitles sit where they will play.
+                        if !isShowingSubtitleAppearance {
+                            showControls(temporarily: true)
+                        }
+                    },
                 ) { sheet in
                     switch sheet {
                     case .settings:
@@ -442,7 +448,6 @@ struct PlayerView: View {
             && !playerController.isPictureInPictureActive
             && !playerController.isPictureInPictureTransitioning
             && sheetPresentation.item == nil
-            && !isTracksMenuPresented
             && !isShowingSubtitleAppearance
             && !isShowingInfoPanel
             && activeOffsetBar == nil
@@ -636,8 +641,7 @@ struct PlayerView: View {
             showsEndsAtTime: settingsManager.playback.showEndsAtTime,
             isScrubbing: isScrubbing,
             onDismiss: { dismissPlayer() },
-            tracksMenu: tracksMenuModel,
-            tracksMenuActions: tracksMenuActions,
+            showsSettingsIndicator: tracksSettingsModel.showsIndicator,
             onShowSettings: showSettings,
             chapters: viewModel.chapters,
             showsChaptersOnTimeline: settingsManager.playback.showChaptersOnTimeline,
@@ -869,8 +873,7 @@ struct PlayerView: View {
             isPictureInPictureEnabled: playerController.isPictureInPictureAvailable
                 && !playerController.isPictureInPictureActive
                 && !playerController.isPictureInPictureTransitioning,
-            tracksMenu: tracksMenuModel,
-            tracksMenuActions: tracksMenuActions,
+            showsSettingsIndicator: tracksSettingsModel.showsIndicator,
             canShowInfo: canShowInfoPanel,
             canPlayNext: nextQueueIndex != nil,
             isLive: viewModel.isLivePlayback,
@@ -970,8 +973,8 @@ struct PlayerView: View {
         }
     }
 
-    private var tracksMenuModel: PlayerTracksMenuModel {
-        PlayerTracksMenuModel(
+    private var tracksSettingsModel: PlayerTracksSettingsModel {
+        PlayerTracksSettingsModel(
             audioTracks: settingsAudioTracks,
             subtitleTracks: settingsSubtitleTracks,
             selectedAudioTrackID: selectedAudioTrackID,
@@ -984,11 +987,11 @@ struct PlayerView: View {
             syncItems: playerController.offsetMenuItems(burnsSubtitles: viewModel.burnsSubtitles),
             subtitleAppearance: subtitleAppearanceAvailability,
         )
+        .kidSafe(isParentUnlocked: ContentSafetyGate.shared.isParentUnlocked)
     }
 
-    private var tracksMenuActions: PlayerTracksMenuActions {
-        PlayerTracksMenuActions(
-            onPresentationChanged: setTracksMenuPresented(_:),
+    private var tracksSettingsActions: PlayerTracksSettingsActions {
+        PlayerTracksSettingsActions(
             onSelectAudio: selectAudioTrack(_:),
             onSelectSubtitle: selectSubtitleTrack(_:),
             onSetNightMode: setNightMode(_:),
@@ -996,12 +999,17 @@ struct PlayerView: View {
             onSearchSubtitles: showSubtitleSearch,
             onResetTrackSelections: { viewModel.resetRememberedTrackSelections() },
             onSelectSync: openOffsetBar(_:),
-            onShowSubtitleAppearance: showSubtitleAppearance,
+            onShowSubtitleAppearance: {
+                sheetPresentation.item = nil
+                showSubtitleAppearance()
+            },
         )
     }
 
     private var playbackSettingsSheet: some View {
         PlaybackSettingsView(
+            tracks: tracksSettingsModel,
+            tracksActions: tracksSettingsActions,
             quality: viewModel.selectedQuality,
             showsQualitySelection: !viewModel.isLocalPlayback,
             versions: viewModel.versionOptions,
@@ -1051,18 +1059,6 @@ struct PlayerView: View {
         showControls(temporarily: true)
     }
 
-    private func setTracksMenuPresented(_ isPresented: Bool) {
-        guard isTracksMenuPresented != isPresented else { return }
-        isTracksMenuPresented = isPresented
-
-        if isPresented {
-            refreshTracks()
-            hideControlsWorkItem?.cancel()
-        } else if sheetPresentation.item == nil, !isShowingSubtitleAppearance {
-            showControls(temporarily: true)
-        }
-    }
-
     /// Hides the controls, since they raise the subtitles and would misrepresent their position.
     private func showSubtitleAppearance() {
         hideControlsWorkItem?.cancel()
@@ -1085,6 +1081,7 @@ struct PlayerView: View {
     }
 
     private func showSettings() {
+        refreshTracks()
         sheetPresentation.item = .settings
         hideControlsWorkItem?.cancel()
     }
@@ -1832,7 +1829,7 @@ struct PlayerView: View {
 
     private func scheduleControlsHide() {
         hideControlsWorkItem?.cancel()
-        guard activeOffsetBar == nil, !isTracksMenuPresented else { return }
+        guard activeOffsetBar == nil else { return }
 
         let workItem = DispatchWorkItem {
             // Paused, the tiles stand in for the pause screen, which the tabletop layout does not show.
@@ -2185,6 +2182,12 @@ struct PlayerView: View {
         showingTerminationAlert = true
         playerController.pause()
     }
+}
+
+/// What rebuilds the open Settings panel.
+private struct PlayerSettingsRefreshID: Hashable {
+    var videoZoom: VideoZoom
+    var tracks: PlayerTracksSettingsModel
 }
 
 private enum PlayerSheet: String, Identifiable {
