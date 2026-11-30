@@ -61,7 +61,10 @@ final class SeerrDiscoverUITests: XCTestCase {
 
     // MARK: - Off
 
-    func test_kidFlowOff_discoverShowsNothingFromSeerr() {
+    /// Seerr ships in Release since 2026-11-29 (`seerrKidRequestsInRelease`), so every build has the kid flow on
+    /// and the preview switch can no longer turn it off. Skipped until the constant is set back to `false`.
+    func test_kidFlowOff_discoverShowsNothingFromSeerr() throws {
+        try XCTSkipIf(true, "Seerr is on in every build while seerrKidRequestsInRelease is true")
         let app = launch(kidRequests: false)
         openDiscover(app)
         XCTAssertTrue(element(app, "youtarr.explore.screen").waitForExistence(timeout: 15))
