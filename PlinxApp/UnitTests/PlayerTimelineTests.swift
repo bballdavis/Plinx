@@ -69,35 +69,42 @@ final class PlayerTimelineTests: XCTestCase {
         let geometry = PlayerTimelineGeometry(width: 320, duration: 100, dotDiameter: 12)
         let halfWidth = PlayerTimelineGeometry.humpHalfWidth(crownRadius: 22, shoulderRadius: 6)
 
-        for position in [0.0, 40, 100] {
-            let played = geometry.playedSpan(position: position, humpHalfWidth: halfWidth)
+        for position in [1.0, 40, 99] {
+            let played = geometry.playedSpan(position: position, capRadius: 3)
             let hump = geometry.humpSpan(position: position, halfWidth: halfWidth)
             let peak = (hump.lowerBound + hump.upperBound) / 2
             XCTAssertEqual(played.upperBound, peak, accuracy: 0.001, "\(position)")
             XCTAssertLessThan(played.upperBound, hump.upperBound)
-            XCTAssertLessThanOrEqual(played.lowerBound, hump.lowerBound)
+            XCTAssertEqual(played.lowerBound, geometry.drawableSpan(capRadius: 3).lowerBound, accuracy: 0.001)
         }
     }
 
-    func test_humpStaysFullyVisibleAtTrackEndpoints() {
+    func test_humpIsClippedToHalfAtTrackEndpoints() {
         let geometry = PlayerTimelineGeometry(width: 320, duration: 100, dotDiameter: 12)
         let halfWidth = PlayerTimelineGeometry.humpHalfWidth(crownRadius: 22, shoulderRadius: 6)
-        let drawable = geometry.drawableSpan(humpHalfWidth: halfWidth)
+        let capRadius: CGFloat = 3
+        let drawable = geometry.drawableSpan(capRadius: capRadius)
 
-        for position in [0.0, 100] {
-            let hump = geometry.humpSpan(position: position, halfWidth: halfWidth)
-            XCTAssertGreaterThanOrEqual(hump.lowerBound, drawable.lowerBound - 0.001)
-            XCTAssertLessThanOrEqual(hump.upperBound, drawable.upperBound + 0.001)
-        }
+        // Only the track and its round caps are drawn.
+        XCTAssertEqual(drawable.lowerBound, -capRadius, accuracy: 0.001)
+        XCTAssertEqual(drawable.upperBound, 320 + capRadius, accuracy: 0.001)
+
+        // At 0 the hump's leading half falls outside; at the duration its trailing half does.
+        let start = geometry.humpSpan(position: 0, halfWidth: halfWidth)
+        XCTAssertLessThan(start.lowerBound, drawable.lowerBound)
+        XCTAssertEqual((start.lowerBound + start.upperBound) / 2, geometry.trackStart, accuracy: 0.001)
+        let end = geometry.humpSpan(position: 100, halfWidth: halfWidth)
+        XCTAssertGreaterThan(end.upperBound, drawable.upperBound)
+        XCTAssertEqual((end.lowerBound + end.upperBound) / 2, geometry.trackEnd, accuracy: 0.001)
     }
 
     func test_bufferedSpanUsesTrackProgressAndSanitizesInput() {
         let geometry = PlayerTimelineGeometry(width: 320, duration: 100, dotDiameter: 12)
         let halfWidth: CGFloat = 20
 
-        XCTAssertEqual(geometry.bufferedSpan(bufferedProgress: 0.5, humpHalfWidth: halfWidth).upperBound, 160, accuracy: 0.001)
-        XCTAssertEqual(geometry.bufferedSpan(bufferedProgress: 2, humpHalfWidth: halfWidth).upperBound, 320, accuracy: 0.001)
-        XCTAssertEqual(geometry.bufferedSpan(bufferedProgress: .nan, humpHalfWidth: halfWidth).upperBound, 0, accuracy: 0.001)
+        XCTAssertEqual(geometry.bufferedSpan(bufferedProgress: 0.5, capRadius: halfWidth).upperBound, 160, accuracy: 0.001)
+        XCTAssertEqual(geometry.bufferedSpan(bufferedProgress: 2, capRadius: halfWidth).upperBound, 320, accuracy: 0.001)
+        XCTAssertEqual(geometry.bufferedSpan(bufferedProgress: .nan, capRadius: halfWidth).upperBound, 0, accuracy: 0.001)
     }
 
     func test_touchMappingClampsOvershootToVideoEndpoints() {
@@ -246,14 +253,18 @@ final class PlayerTimelineTests: XCTestCase {
     func test_playedSpanEndsAtTheDotWhetherRaisedOrFlat() {
         let geometry = PlayerTimelineGeometry(width: 320, duration: 100, dotDiameter: 12)
         let halfWidth = PlayerTimelineGeometry.humpHalfWidth(crownRadius: 22, shoulderRadius: 6)
-        for position in [0.0, 25, 50, 100] {
+        for position in [1.0, 25, 50, 99] {
             // The played span does not depend on the rise: it always ends at the dot, the hump's peak.
             XCTAssertEqual(
-                geometry.playedSpan(position: position, humpHalfWidth: halfWidth).upperBound,
+                geometry.playedSpan(position: position, capRadius: 3).upperBound,
                 geometry.handleCenter(position: position),
                 accuracy: 0.001
             )
         }
+        // At the ends the clipped half's cap takes one color: nothing played at 0, everything at the duration.
+        let start = geometry.playedSpan(position: 0, capRadius: 3)
+        XCTAssertEqual(start.upperBound - start.lowerBound, 0, accuracy: 0.001)
+        XCTAssertEqual(geometry.playedSpan(position: 100, capRadius: 3), geometry.drawableSpan(capRadius: 3))
     }
 
     func test_curveFlattensToTheTrackAtRiseZero() {
@@ -272,5 +283,24 @@ final class PlayerTimelineTests: XCTestCase {
         var curve = PlayerTimelineCurve(trackStart: 0, trackEnd: 320, handleCenter: 160, rise: 1)
         curve.animatableData = 0.25
         XCTAssertEqual(curve.rise, 0.25, "The rise animates")
+    }
+
+    func test_curveIsCutAtTheTrackEndsSoTheStrokeCapRoundsTheHalfHump() {
+        let full = PlayerTimelineCurve.fullHumpHeight
+        let rect = CGRect(x: 0, y: 0, width: 320, height: 100)
+        let start = PlayerTimelineCurve(trackStart: 0, trackEnd: 320, handleCenter: 0, rise: 1, clipRange: 0...320)
+            .path(in: rect).boundingRect
+        XCTAssertEqual(start.minX, 0, accuracy: 0.01, "Nothing is drawn before the track starts")
+        XCTAssertEqual(start.maxX, 320, accuracy: 0.01)
+        XCTAssertEqual(start.height, full, accuracy: 0.01, "The half hump keeps its full height")
+
+        let end = PlayerTimelineCurve(trackStart: 0, trackEnd: 320, handleCenter: 320, rise: 1, clipRange: 0...320)
+            .path(in: rect).boundingRect
+        XCTAssertEqual(end.maxX, 320, accuracy: 0.01, "Nothing is drawn past the track's end")
+        XCTAssertEqual(end.height, full, accuracy: 0.01)
+
+        let unclipped = PlayerTimelineCurve(trackStart: 0, trackEnd: 320, handleCenter: 0, rise: 1)
+            .path(in: rect).boundingRect
+        XCTAssertLessThan(unclipped.minX, 0, "Without a clip the whole hump is drawn")
     }
 }

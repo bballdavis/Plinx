@@ -439,6 +439,7 @@ private struct PlayerRaisedHumpTrack: View {
                 dotDiameter: PlayerTimelineMetrics.dotDiameter
             )
             let handleX = geometry.handleCenter(position: position)
+            let capRadius = PlayerTimelineMetrics.trackThickness / 2
             let humpHalfWidth = PlayerTimelineGeometry.humpHalfWidth(
                 crownRadius: PlayerTimelineMetrics.crownRadius,
                 shoulderRadius: PlayerTimelineMetrics.shoulderRadius
@@ -449,12 +450,12 @@ private struct PlayerRaisedHumpTrack: View {
                     playbackPosition: playbackPosition,
                     duration: duration
                 ),
-                humpHalfWidth: humpHalfWidth
+                capRadius: capRadius
             )
             // Played color stops at the hump's peak: the peak is the playback
             // position, so only the hump's leading half reads as played.
-            let playedSpan = geometry.playedSpan(position: position, humpHalfWidth: humpHalfWidth)
-            let drawableSpan = geometry.drawableSpan(humpHalfWidth: humpHalfWidth)
+            let playedSpan = geometry.playedSpan(position: position, capRadius: capRadius)
+            let drawableSpan = geometry.drawableSpan(capRadius: capRadius)
             let segmentSpans = geometry.segmentSpans(marks)
             // The hump stays one smooth arch: no chapter gap is cut under it.
             let chapterGaps = geometry.chapterGaps(
@@ -492,9 +493,9 @@ private struct PlayerRaisedHumpTrack: View {
                         }
                         .shadow(color: .black.opacity(0.28), radius: 7, x: 0, y: 4)
                 }
-                // The hump may overhang the track ends so it is never cut in
-                // half at the start or end of the video. Chapter starts are
-                // cut out of the curve as small gaps.
+                // The hump is clipped at the track ends: at the start of the
+                // video only its trailing half shows, at the end only its
+                // leading half. Chapter starts are cut out as small gaps.
                 .mask(alignment: .topLeading) {
                     trackMask(drawableSpan, gaps: chapterGaps, height: proxy.size.height)
                 }
@@ -526,7 +527,8 @@ private struct PlayerRaisedHumpTrack: View {
             trackStart: geometry.trackStart,
             trackEnd: geometry.trackEnd,
             handleCenter: handleX,
-            rise: CGFloat(rise)
+            rise: CGFloat(rise),
+            clipRange: geometry.trackStart...geometry.trackEnd
         )
     }
 
@@ -579,6 +581,11 @@ struct PlayerTimelineCurve: Shape {
     let trackEnd: CGFloat
     let handleCenter: CGFloat
     var rise: CGFloat = 1
+    /// Where the curve is cut. At the start or end of a video the hump is cut
+    /// here, and because the cut ends the path the stroke's round cap closes
+    /// it, so a half hump ends rounded rather than sliced flat. `nil` draws
+    /// the whole hump.
+    var clipRange: ClosedRange<CGFloat>? = nil
 
     var animatableData: CGFloat {
         get { rise }
@@ -598,14 +605,26 @@ struct PlayerTimelineCurve: Shape {
             rise: min(max(rise, 0), 1)
         )
 
+        let minX = clipRange?.lowerBound ?? -.infinity
+        let maxX = clipRange?.upperBound ?? .infinity
+
         var path = Path()
-        path.move(to: CGPoint(x: min(trackStart, arch.startX), y: baseline))
-        if trackStart < arch.startX {
-            path.addLine(to: CGPoint(x: arch.startX, y: baseline))
+        let leadingStart = max(min(trackStart, arch.startX), minX)
+        let leadingEnd = min(arch.startX, maxX)
+        if leadingStart < leadingEnd {
+            path.move(to: CGPoint(x: leadingStart, y: baseline))
+            path.addLine(to: CGPoint(x: leadingEnd, y: baseline))
+        } else if clipRange == nil {
+            path.move(to: CGPoint(x: arch.startX, y: baseline))
         }
-        arch.add(to: &path)
-        if trackEnd > arch.endX {
-            path.addLine(to: CGPoint(x: trackEnd, y: baseline))
+        arch.add(to: &path, minX: minX, maxX: maxX)
+        let trailingStart = max(arch.endX, minX)
+        let trailingEnd = min(trackEnd, maxX)
+        if trailingStart < trailingEnd {
+            if path.isEmpty {
+                path.move(to: CGPoint(x: trailingStart, y: baseline))
+            }
+            path.addLine(to: CGPoint(x: trailingEnd, y: baseline))
         }
         return path
     }
@@ -631,40 +650,91 @@ private struct PlayerTimelineArchGeometry {
     var startX: CGFloat { centerX - shoulderOffset }
     var endX: CGFloat { centerX + shoulderOffset }
 
-    func add(to path: inout Path) {
+    func add(to path: inout Path, minX: CGFloat = -.infinity, maxX: CGFloat = .infinity) {
         let leftShoulderCenter = CGPoint(x: startX, y: baseline - shoulderRadius)
         let crownCenter = CGPoint(x: centerX, y: baseline)
         let rightShoulderCenter = CGPoint(x: endX, y: baseline - shoulderRadius)
 
-        addCircularArc(
+        addClippedArc(
             to: &path,
+            minX: minX,
+            maxX: maxX,
             center: leftShoulderCenter,
             radius: shoulderRadius,
             startAngle: .pi / 2,
             endAngle: tangencyAngle
         )
         // Splitting at the crown keeps every cubic span at or below 90 degrees.
-        addCircularArc(
+        addClippedArc(
             to: &path,
+            minX: minX,
+            maxX: maxX,
             center: crownCenter,
             radius: crownRadius,
             startAngle: -.pi + tangencyAngle,
             endAngle: -.pi / 2
         )
-        addCircularArc(
+        addClippedArc(
             to: &path,
+            minX: minX,
+            maxX: maxX,
             center: crownCenter,
             radius: crownRadius,
             startAngle: -.pi / 2,
             endAngle: -tangencyAngle
         )
-        addCircularArc(
+        addClippedArc(
             to: &path,
+            minX: minX,
+            maxX: maxX,
             center: rightShoulderCenter,
             radius: shoulderRadius,
             startAngle: .pi - tangencyAngle,
             endAngle: .pi / 2
         )
+    }
+
+    /// Adds the part of an arc that lies between `minX` and `maxX`. Every arc
+    /// of the hump runs left to right, so its x grows with its sweep and one
+    /// angle marks each cut. Starts a new path at the first visible point.
+    private func addClippedArc(
+        to path: inout Path,
+        minX: CGFloat,
+        maxX: CGFloat,
+        center: CGPoint,
+        radius: CGFloat,
+        startAngle: CGFloat,
+        endAngle: CGFloat
+    ) {
+        let startX = center.x + radius * cos(startAngle)
+        let endX = center.x + radius * cos(endAngle)
+        guard endX > minX, startX < maxX else { return }
+        let from = startX < minX
+            ? angle(atX: minX, center: center, radius: radius, between: startAngle, and: endAngle)
+            : startAngle
+        let to = endX > maxX
+            ? angle(atX: maxX, center: center, radius: radius, between: startAngle, and: endAngle)
+            : endAngle
+        guard to != from else { return }
+        if path.isEmpty {
+            path.move(to: lifted(point(onCircleAt: from, center: center, radius: radius)))
+        }
+        addCircularArc(to: &path, center: center, radius: radius, startAngle: from, endAngle: to)
+    }
+
+    /// The angle within the arc's sweep whose point sits at `x`.
+    private func angle(
+        atX x: CGFloat,
+        center: CGPoint,
+        radius: CGFloat,
+        between a: CGFloat,
+        and b: CGFloat
+    ) -> CGFloat {
+        let cosine = min(max((x - center.x) / radius, -1), 1)
+        let positive = acos(cosine)
+        let low = min(a, b) - 0.0001
+        let high = max(a, b) + 0.0001
+        return (low...high).contains(positive) ? positive : -positive
     }
 
     private func addCircularArc(

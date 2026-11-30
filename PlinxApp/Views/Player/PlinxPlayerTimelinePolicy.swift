@@ -142,24 +142,30 @@ struct PlayerTimelineGeometry: Equatable {
         return humpSpan(position: position, halfWidth: halfWidth)
     }
 
-    /// The horizontal extent the track may draw into. The hump overhangs the
-    /// track ends by its half width, so at 0 and at the duration the full hump
-    /// stays visible with its peak on the track endpoint.
-    func drawableSpan(humpHalfWidth: CGFloat) -> ClosedRange<CGFloat> {
-        (trackStart - humpHalfWidth)...(trackEnd + humpHalfWidth)
+    /// The horizontal extent the track may draw into: the track plus its round
+    /// end caps. The hump is clipped at the track ends, so at 0 only its
+    /// trailing half shows and at the duration only its leading half.
+    func drawableSpan(capRadius: CGFloat) -> ClosedRange<CGFloat> {
+        let cap = capRadius.isFinite ? max(capRadius, 0) : 0
+        return (trackStart - cap)...(trackEnd + cap)
     }
 
     /// The played color runs from the drawn start to the hump's peak, so the
-    /// leading half of the hump is played and the trailing half is not.
-    func playedSpan(position: Double, humpHalfWidth: CGFloat) -> ClosedRange<CGFloat> {
-        let start = drawableSpan(humpHalfWidth: humpHalfWidth).lowerBound
-        return start...max(start, handleCenter(position: position))
+    /// leading half of the hump is played and the trailing half is not. At the
+    /// track ends, where the hump is clipped in half, the round cap takes the
+    /// color of the half that shows: unplayed at 0, played at the duration.
+    func playedSpan(position: Double, capRadius: CGFloat) -> ClosedRange<CGFloat> {
+        let drawable = drawableSpan(capRadius: capRadius)
+        let center = handleCenter(position: position)
+        if center <= trackStart { return drawable.lowerBound...drawable.lowerBound }
+        if center >= trackEnd { return drawable }
+        return drawable.lowerBound...max(drawable.lowerBound, center)
     }
 
     /// The buffered tint runs to the buffered position, measured the same way
     /// as the played span.
-    func bufferedSpan(bufferedProgress: Double, humpHalfWidth: CGFloat) -> ClosedRange<CGFloat> {
-        let start = drawableSpan(humpHalfWidth: humpHalfWidth).lowerBound
+    func bufferedSpan(bufferedProgress: Double, capRadius: CGFloat) -> ClosedRange<CGFloat> {
+        let start = drawableSpan(capRadius: capRadius).lowerBound
         let progress = bufferedProgress.isFinite ? min(max(bufferedProgress, 0), 1) : 0
         let end = trackStart + trackWidth * CGFloat(progress)
         return start...max(start, end)
