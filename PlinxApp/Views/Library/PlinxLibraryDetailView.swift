@@ -52,6 +52,10 @@ struct PlinxLibraryDetailView: View {
         )
         .navigationBarBackButtonHidden(true)
         .toolbarBackground(.hidden, for: .navigationBar)
+        #if !os(tvOS)
+        // The page draws its own header from the top of the safe area, as every Plinx page does.
+        .toolbar(.hidden, for: .navigationBar)
+        #endif
         #if os(tvOS)
         .onChange(of: selectedTab) { _, newTab in
             focusedLibraryFilterTab = newTab
@@ -171,7 +175,9 @@ struct PlinxLibraryDetailView: View {
     }
 
     /// One row that scrolls with each tab's list: back button, library title,
-    /// and the icon-only tab buttons (hidden when there is only one tab).
+    /// and the icon-only tab buttons (hidden when there is only one tab). Each
+    /// tab puts it first in its scroll view, outside its content's padding, so
+    /// it sits in the same place on every tab.
     private var scrollingTopContent: AnyView {
         AnyView(
             PlinxLibraryHeaderRow(
@@ -180,7 +186,6 @@ struct PlinxLibraryDetailView: View {
                 selectedTab: selectedTabBinding,
                 onBack: { dismiss() }
             )
-            .padding(.top, 4)
         )
     }
 

@@ -44,6 +44,8 @@ Tests/PlinxUITests/
   (`PlinxRequestStatusBadge`)
 - fixture integrity before snapshot runs
 - design token values (`Tokens/TokenTests`)
+- the page header's insets, spacing and a row as tall as a chrome button
+  (`Logic/PageHeader_LogicTests`)
 - glass role fallbacks and the Apple TV card focus geometry (`Surfaces/SurfaceTests`)
 
 ### Snapshot tests

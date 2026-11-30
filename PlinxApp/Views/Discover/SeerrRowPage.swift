@@ -8,37 +8,49 @@ struct SeerrRowPage: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    private var rowContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SeerrRowStateView(seerr: seerr, rows: [row])
+            SeerrTitleGrid(seerr: seerr, row: row)
+        }
+    }
+
+    private var title: Text {
+        Text(LocalizedStringKey(SeerrRowCopy.titleKey(for: row)), tableName: "Plinx")
+    }
+
     var body: some View {
         ZStack(alignment: .topLeading) {
             PlinxAmbientBackground()
                 .accessibilityIdentifier("seerr.row.screen")
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 12) {
-                        #if !os(tvOS)
+                #if os(tvOS)
+                    VStack(alignment: .leading, spacing: 16) {
+                        title
+                            .font(.tileTitle)
+                            .foregroundStyle(.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.horizontal, LayoutMetrics.pageMargin)
+                        rowContent
+                    }
+                    // Below the shell header, whose page title (Discover) stands above this one.
+                    .padding(.top, PlinxTVShellMetrics.contentClearance + 8)
+                    .padding(.bottom, 32)
+                #else
+                    VStack(alignment: .leading, spacing: 0) {
+                        PlinxPageHeader {
                             PlinxChromeButton(systemImage: "chevron.left") {
                                 dismiss()
                             }
                             .accessibilityIdentifier("seerr.row.back")
-                        #endif
-                        Text(LocalizedStringKey(SeerrRowCopy.titleKey(for: row)), tableName: "Plinx")
-                            .font(.tileTitle)
-                            .foregroundStyle(.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
+                        } title: {
+                            PlinxPageTitle(title)
+                        }
+                        rowContent
                     }
-                    .padding(.horizontal, LayoutMetrics.pageMargin)
-
-                    SeerrRowStateView(seerr: seerr, rows: [row])
-                    SeerrTitleGrid(seerr: seerr, row: row)
-                }
-                #if os(tvOS)
-                // Below the shell header, whose page title (Discover) stands above this one.
-                .padding(.top, PlinxTVShellMetrics.contentClearance + 8)
-                #else
-                .padding(.top, 8)
+                    .padding(.bottom, 32)
                 #endif
-                .padding(.bottom, 32)
             }
             .scrollClipDisabled()
             #if os(tvOS)

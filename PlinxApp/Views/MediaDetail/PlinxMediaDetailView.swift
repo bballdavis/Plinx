@@ -124,14 +124,12 @@ struct PlinxMediaDetailView: View {
     // MARK: - Plinx back-button chrome
 
     private var detailHeader: some View {
-        HStack(spacing: 10) {
+        PlinxPageHeader {
             PlinxChromeButton(systemImage: "chevron.left") {
                 dismiss()
             }
-            Spacer(minLength: 0)
+            .accessibilityIdentifier("media.detail.back")
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
     }
 
     // MARK: - Blocked

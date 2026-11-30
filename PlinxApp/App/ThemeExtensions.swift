@@ -119,6 +119,24 @@ enum PlinxChromeButtonSizePreference: String, CaseIterable, Identifiable {
     }
 }
 
+extension View {
+    /// Hands the parent's chrome button size to PlinxUI, whose `PlinxPageHeader` makes its row as tall as a chrome
+    /// button. Apply it inside `defaultAppStorage(_:)`, so a demo session reads the demo's own preference.
+    func plinxChromeButtonSizeEnvironment() -> some View {
+        modifier(PlinxChromeButtonSizeEnvironment())
+    }
+}
+
+private struct PlinxChromeButtonSizeEnvironment: ViewModifier {
+    @AppStorage(PlinxChromeButtonSizePreference.storageKey)
+    private var chromeButtonSizeRaw = PlinxChromeButtonSizePreference.defaultValue.rawValue
+
+    func body(content: Content) -> some View {
+        let size = PlinxChromeButtonSizePreference(rawValue: chromeButtonSizeRaw) ?? .defaultValue
+        content.environment(\.plinxChromeControlSideLength, size.sideLength)
+    }
+}
+
 enum PlinxNavigationPreference {
     static let showSearchInMainNavigationStorageKey = "plinx.showSearchInMainNavigation"
     static let defaultShowSearchInMainNavigation = false

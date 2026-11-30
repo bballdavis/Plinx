@@ -97,10 +97,13 @@ struct PlinxLibraryView: View {
 
                 ForEach(Array(libraries.enumerated()), id: \.element.identity) { rowIndex, library in
                     libraryTile(library, rowIndex: rowIndex, libraries: libraries)
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
                 }
             }
+            #if os(tvOS)
             .padding(.top, 8)
+            #endif
+            // On iPhone and iPad the header (`PlinxPageHeader`) brings its own top inset.
             .padding(.bottom, bottomContentPadding)
         }
     }

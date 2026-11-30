@@ -1,8 +1,9 @@
 import SwiftUI
 import PlinxUI
 
-// Page header geometry shared by the Plinx shell screens. Buttons use
-// `PlinxButtonStyle` from PlinxUI.
+// Apple TV page bands, and the onboarding chrome row on iPhone and iPad. Every
+// other iPhone and iPad page header is PlinxUI's `PlinxPageHeader`, whose
+// `PageHeaderMetrics` the onboarding row follows for its top and bottom insets.
 
 enum PlinxPageHeaderMetrics {
     #if os(tvOS)
@@ -10,10 +11,24 @@ enum PlinxPageHeaderMetrics {
     static let topPadding: CGFloat = 26
     static let bottomPadding: CGFloat = 20
     #else
+    /// Onboarding keeps its wider brand-layout inset (sign-in, server and profile choice).
     static let horizontalPadding: CGFloat = 20
-    static let topPadding: CGFloat = 8
-    static let bottomPadding: CGFloat = 10
+    static let topPadding: CGFloat = PageHeaderMetrics.topPadding
+    static let bottomPadding: CGFloat = PageHeaderMetrics.bottomPadding
     #endif
+}
+
+/// Side margin of the Home, Library and Search tabs' content: on iPhone and
+/// iPad the page header's own inset, so the header and the content below it
+/// line up; Apple TV keeps its 20 points.
+enum PlinxRootContentMetrics {
+    static var horizontalMargin: CGFloat {
+        #if os(tvOS)
+        20
+        #else
+        PageHeaderMetrics.horizontalPadding
+        #endif
+    }
 }
 
 #if os(tvOS)

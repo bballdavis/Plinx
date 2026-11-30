@@ -95,26 +95,36 @@ struct YoutarrVideoDetailSheet: View {
     }
 
     private var detailHeader: some View {
-        HStack(spacing: 12) {
-            Text("youtarr.details.title", tableName: "Plinx")
-                .font(.tileTitle)
-                .foregroundStyle(.textPrimary)
-
-            Spacer()
-
-            PlinxChromeButton(systemImage: "xmark") {
-                dismiss()
-            }
-            .accessibilityLabel(Text("common.close", tableName: "Plinx"))
-            .accessibilityIdentifier("youtarr.details.close")
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 10)
-        .padding(.bottom, 12)
         #if os(tvOS)
-        // The header row spans the sheet, so Up from Request reaches Close at the far end.
-        .focusSection()
+            HStack(spacing: 12) {
+                Text("youtarr.details.title", tableName: "Plinx")
+                    .font(.tileTitle)
+                    .foregroundStyle(.textPrimary)
+
+                Spacer()
+
+                closeButton
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
+            .padding(.bottom, 12)
+            // The header row spans the sheet, so Up from Request reaches Close at the far end.
+            .focusSection()
+        #else
+            PlinxPageHeader {
+                PlinxPageTitle(Text("youtarr.details.title", tableName: "Plinx"))
+            } trailing: {
+                closeButton
+            }
         #endif
+    }
+
+    private var closeButton: some View {
+        PlinxChromeButton(systemImage: "xmark") {
+            dismiss()
+        }
+        .accessibilityLabel(Text("common.close", tableName: "Plinx"))
+        .accessibilityIdentifier("youtarr.details.close")
     }
 
     private var primaryInformation: some View {

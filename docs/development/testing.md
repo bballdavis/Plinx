@@ -542,7 +542,9 @@ Component and layout verification:
   card focus geometry, the focus styles, the Apple TV row surface and the video
   scrims (`Surfaces/SurfaceTests`), button behavior, including the card press
   that only dims under Reduce Motion (`Surfaces/ButtonStyleTests`), and card
-  and state rules, including what a card's progress capsule says it measures
+  and state rules, including what a card's progress capsule says it measures,
+  and the page header's insets, spacing and row height
+  (`Logic/PageHeader_LogicTests`)
 - snapshot tests, one suite per shared piece: the media card as the app draws
   it (`MovieCard_`, `TVCard_`, `ClipCard_`, `ContinueWatching_`,
   `SectionRow_`, `CardFocus_`, `CardPlaceholder_`), `PlinxStateView`
@@ -586,8 +588,8 @@ App integration logic such as:
 - the Home library settings' plain library ids gaining stable keys while the
   plain id stays for another profile's same-id library
   (`HomeLibrarySettingKeysTests`)
-- layout policies, including the one-row library header
-  (`LibraryHeaderLayoutPolicyTests`)
+- layout policies, including the one-row library header and its tab buttons
+  stepping down to show the whole title (`LibraryHeaderLayoutPolicyTests`)
 - the sample library's YouTube-shaped Learning Videos, its Plinx rows through
   the production loader, and "see all" pages of rows Plinx assembled, under
   the current policy (`DemoFixtureTests`)
@@ -680,6 +682,14 @@ Critical user path and rendering checks such as:
 - library browsing
 - the one-row library header, the Other Videos recommendation rows, and their
   "see all" page, through the sample library (`LibraryDetailHeaderUITests`)
+- one page header everywhere (`PageHeaderUITests`, iPhone and iPad): it walks
+  the sample library (with the Seerr fixture) through Home, Library, a
+  library's three tabs, a collection, a "see all" page, Search, a title page,
+  Discover, My asks, a Seerr row and title, Settings and the seeded Downloads
+  grid, and checks that each header row sits where Home's does and that every
+  Back button has the same place and size (Settings' only on iPad, where it is
+  a full-screen cover rather than a sheet); each page is attached as
+  `header-<page>`, with the measurements as `header-measurements`
 - before-and-after captures for step 8 of the design-system consolidation
   (`DesignAreaCaptureUITests`, one test per area, attachments named
   `<area>-<screen>`): it only checks that each screen opened, and records a

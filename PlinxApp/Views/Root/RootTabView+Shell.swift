@@ -548,14 +548,14 @@ extension RootTabView {
                     // closure exists so UI-test and future presentation
                     // layers can react without bypassing that state.
                 }
-                .overlay(alignment: .topLeading) {
+                .overlay(alignment: .top) {
                     if settingsUsesFullScreenCover {
-                        PlinxChromeButton(systemImage: "chevron.left") {
-                            closeSettings()
+                        PlinxPageHeader {
+                            PlinxChromeButton(systemImage: "chevron.left") {
+                                closeSettings()
+                            }
+                            .accessibilityIdentifier("settings.close")
                         }
-                        .accessibilityIdentifier("settings.close")
-                        .padding(.horizontal, LayoutMetrics.pageMargin)
-                        .padding(.top, 8)
                     }
                 }
             }

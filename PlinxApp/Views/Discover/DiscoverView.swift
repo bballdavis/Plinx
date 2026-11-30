@@ -112,10 +112,9 @@ struct DiscoverPageTop: View {
     var contentFocusRequest: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             #if !os(tvOS)
                 DiscoverHeader(onSearch: onSearch)
-                    .padding(.horizontal, LayoutMetrics.pageMargin)
             #endif
             DiscoverChipBar(
                 chips: chips,
@@ -126,8 +125,6 @@ struct DiscoverPageTop: View {
         }
         #if os(tvOS)
         .padding(.top, PlinxTVShellMetrics.contentClearance + 8)
-        #else
-        .padding(.top, 8)
         #endif
     }
 }

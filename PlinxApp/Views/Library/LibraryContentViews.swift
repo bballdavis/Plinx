@@ -17,43 +17,10 @@ struct PlinxLibraryRecommendedContentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 0) {
                 topContent
-
-                ForEach(model.hubs) { hub in
-                    if hub.hasItems {
-                        PlinxLibraryHubSection(
-                            title: hub.title,
-                            accessibilityID: hub.id,
-                            onViewAll: hub.canOpenDetail ? { onViewAllHub(hub) } : nil
-                        ) {
-                            carousel(for: hub)
-                        }
-                    }
-                }
-
-                if model.isLoading, !model.hasContent {
-                    PlinxLoadingStateView(
-                        role: .content,
-                        label: LocalizedStringResource(
-                            "library.recommended.loading",
-                            table: "Plinx"
-                        )
-                    )
-                        .frame(maxWidth: .infinity)
-                }
-
-                if model.errorMessage != nil, !model.hasContent {
-                    PlinxStateView(.error, onRetry: { Task { await model.reload() } })
-                } else if !model.hasContent, !model.isLoading, model.errorMessage == nil {
-                    PlinxStateView(.empty)
-                }
+                recommendedContent
             }
-            .padding(.horizontal, 16)
-            // Same top inset as Browse and Collections, so the header does
-            // not shift when switching tabs.
-            .padding(.top, 16)
-            .padding(.bottom, 20)
         }
         .task {
             await model.load()
@@ -67,6 +34,42 @@ struct PlinxLibraryRecommendedContentView: View {
         }
     }
 
+    private var recommendedContent: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            ForEach(model.hubs) { hub in
+                if hub.hasItems {
+                    PlinxLibraryHubSection(
+                        title: hub.title,
+                        accessibilityID: hub.id,
+                        onViewAll: hub.canOpenDetail ? { onViewAllHub(hub) } : nil
+                    ) {
+                        carousel(for: hub)
+                    }
+                }
+            }
+
+            if model.isLoading, !model.hasContent {
+                PlinxLoadingStateView(
+                    role: .content,
+                    label: LocalizedStringResource(
+                        "library.recommended.loading",
+                        table: "Plinx"
+                    )
+                )
+                    .frame(maxWidth: .infinity)
+            }
+
+            if model.errorMessage != nil, !model.hasContent {
+                PlinxStateView(.error, onRetry: { Task { await model.reload() } })
+            } else if !model.hasContent, !model.isLoading, model.errorMessage == nil {
+                PlinxStateView(.empty)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, libraryContentTopInset)
+        .padding(.bottom, 20)
+    }
+
     private func carousel(for hub: Hub) -> some View {
         let resolvedLayout = layout(for: hub)
         return ScrollView(.horizontal, showsIndicators: false) {
@@ -77,6 +80,10 @@ struct PlinxLibraryRecommendedContentView: View {
             }
             .padding(.horizontal, 2)
         }
+        // Like Home's rows, the rail runs to the display edges, under the side
+        // status area of an open iPhone Duo, while its first card keeps the
+        // page margin.
+        .railBleed(pageMargin: 16)
         .mouseDragScrolling()
     }
 
@@ -111,6 +118,11 @@ struct PlinxLibraryRecommendedContentView: View {
 
 let libraryGridHorizontalPadding: CGFloat = 16
 
+/// Gap between the header's bottom padding and a library tab's content. The
+/// header itself comes first in each tab's scroll view, outside this padding,
+/// so it never moves when the child switches tabs.
+let libraryContentTopInset: CGFloat = 6
+
 /// The width left for grid columns inside the scroll view's horizontal padding.
 /// Before the first layout pass reports a width, fall back to the screen width
 /// so the first frame already uses the final column count. Shared by Browse,
@@ -119,6 +131,25 @@ let libraryGridHorizontalPadding: CGFloat = 16
 func libraryGridAvailableWidth(containerWidth: CGFloat) -> CGFloat {
     let width = containerWidth > 0 ? containerWidth : UIScreen.main.bounds.width
     return max(width - libraryGridHorizontalPadding * 2, 0)
+}
+
+extension View {
+    /// Holds a library grid page to the width its container offers and reports
+    /// that width for the grid's columns. A scroll view grows to fit content
+    /// wider than its container, so a grid sized from a guess (such as the
+    /// screen width before the first layout pass) could widen its own scroll
+    /// view and keep measuring that wider width. On an open iPhone Duo, whose
+    /// content sits beside the side status area, that pushed the page header
+    /// and first column off the leading edge.
+    func libraryGridPageWidth(_ width: Binding<CGFloat>) -> some View {
+        GeometryReader { proxy in
+            self
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .onChange(of: proxy.size.width, initial: true) { _, newWidth in
+                    width.wrappedValue = newWidth
+                }
+        }
+    }
 }
 
 func libraryGridColumns(_ metrics: LibraryCardLayoutPolicy.GridMetrics) -> [GridItem] {
@@ -167,58 +198,23 @@ struct PlinxLibraryBrowseContentView: View {
 
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 0) {
                     Color.clear
                         .frame(height: 0)
                         .id(Self.topAnchor)
 
                     topContent
 
-                    if viewModel.canNavigateBack {
-                        PlinxChromeButton(systemImage: "chevron.left") {
-                            viewModel.navigateBack()
-                        }
-                        .accessibilityLabel(Text("library.browse.folders.back"))
-                    }
-
-                    LazyVGrid(columns: libraryGridColumns(gridMetrics), spacing: 16) {
-                        ForEach(listing.items) { item in
-                            browseCard(item)
-                        }
-
-                        if let nextIndex = listing.nextIndex {
-                            PlinxMediaCard.placeholder(shape: usesLandscapeCards ? .landscape : .poster, width: cardWidth)
-                                .task(id: nextIndex) {
-                                    viewModel.itemAppeared(at: nextIndex)
-                                }
-                        }
-                    }
-                    .frame(width: gridMetrics.contentWidth)
-                    .frame(maxWidth: .infinity, alignment: .center)
+                    browseContent(listing)
                 }
-                .padding(.horizontal, libraryGridHorizontalPadding)
-                .padding(.top, 16)
-                .padding(.bottom, 24)
             }
             .onChange(of: viewModel.scrollResetID) { _, _ in
                 proxy.scrollTo(Self.topAnchor, anchor: .top)
             }
         }
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { gridContainerWidth = $0 }
+        .libraryGridPageWidth($gridContainerWidth)
         .overlay {
-            if viewModel.isLoading, listing.items.isEmpty {
-                PlinxLoadingStateView(
-                    role: .content,
-                    label: LocalizedStringResource(
-                        "library.browse.loading",
-                        table: "Plinx"
-                    )
-                )
-            } else if viewModel.errorMessage != nil, listing.items.isEmpty {
-                PlinxStateView(.error, onRetry: { Task { await viewModel.refresh() } })
-            } else if listing.items.isEmpty, listing.nextIndex == nil, !viewModel.isLoading {
-                PlinxStateView(.empty)
-            }
+            browseState(listing)
         }
         .task {
             // Plinx has no folder-tree view; a tree saved on this device falls back to the grid.
@@ -233,6 +229,52 @@ struct PlinxLibraryBrowseContentView: View {
         }
         .onChange(of: viewModel.isServerUnreachable) { _, _ in
             viewModel.connectionChanged()
+        }
+    }
+
+    private func browseContent(_ listing: PlinxLibraryBrowseListing) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if viewModel.canNavigateBack {
+                PlinxChromeButton(systemImage: "chevron.left") {
+                    viewModel.navigateBack()
+                }
+                .accessibilityLabel(Text("library.browse.folders.back"))
+            }
+
+            LazyVGrid(columns: libraryGridColumns(gridMetrics), spacing: 16) {
+                ForEach(listing.items) { item in
+                    browseCard(item)
+                }
+
+                if let nextIndex = listing.nextIndex {
+                    PlinxMediaCard.placeholder(shape: usesLandscapeCards ? .landscape : .poster, width: cardWidth)
+                        .task(id: nextIndex) {
+                            viewModel.itemAppeared(at: nextIndex)
+                        }
+                }
+            }
+            .frame(width: gridMetrics.contentWidth)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, libraryGridHorizontalPadding)
+        .padding(.top, libraryContentTopInset)
+        .padding(.bottom, 24)
+    }
+
+    @ViewBuilder
+    private func browseState(_ listing: PlinxLibraryBrowseListing) -> some View {
+        if viewModel.isLoading, listing.items.isEmpty {
+            PlinxLoadingStateView(
+                role: .content,
+                label: LocalizedStringResource(
+                    "library.browse.loading",
+                    table: "Plinx"
+                )
+            )
+        } else if viewModel.errorMessage != nil, listing.items.isEmpty {
+            PlinxStateView(.error, onRetry: { Task { await viewModel.refresh() } })
+        } else if listing.items.isEmpty, listing.nextIndex == nil, !viewModel.isLoading {
+            PlinxStateView(.empty)
         }
     }
 
@@ -276,7 +318,7 @@ struct PlinxLibraryCollectionsContentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
                 topContent
 
                 LazyVGrid(columns: libraryGridColumns(gridMetrics), spacing: 16) {
@@ -301,12 +343,13 @@ struct PlinxLibraryCollectionsContentView: View {
                     }
                 }
                 .frame(width: gridMetrics.contentWidth)
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, libraryGridHorizontalPadding)
+                .padding(.top, libraryContentTopInset)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, libraryGridHorizontalPadding)
-            .padding(.top, 16)
         }
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { gridContainerWidth = $0 }
+        .libraryGridPageWidth($gridContainerWidth)
         .overlay {
             if viewModel.isLoading, viewModel.items.isEmpty {
                 PlinxLoadingStateView(

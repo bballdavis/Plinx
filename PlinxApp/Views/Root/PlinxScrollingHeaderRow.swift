@@ -3,6 +3,8 @@ import PlinxCore
 import PlinxUI
 
 #if !os(tvOS)
+/// The `PlinxPageHeader` of the Home, Search and Library tabs: Home's logo or
+/// the tab's title, then the Search and Settings buttons the tab shows.
 struct PlinxScrollingHeaderRow: View {
     let title: String
     let showsSettingsButton: Bool
@@ -13,10 +15,9 @@ struct PlinxScrollingHeaderRow: View {
     let onSettings: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        PlinxPageHeader {
             leadingContent
-            Spacer()
-
+        } trailing: {
             if showsSearchButton {
                 PlinxChromeButton(systemImage: "magnifyingglass", action: onSearch)
                     .accessibilityIdentifier("home.header.search")
@@ -25,14 +26,8 @@ struct PlinxScrollingHeaderRow: View {
             if showsSettingsButton {
                 PlinxChromeButton(systemImage: "gearshape.fill", action: onSettings)
                     .accessibilityIdentifier("home.header.settings")
-            } else if !showsSearchButton {
-                Color.clear
-                    .frame(width: chromeButtonSize.sideLength, height: chromeButtonSize.sideLength)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
     }
 
     @ViewBuilder
@@ -49,10 +44,7 @@ struct PlinxScrollingHeaderRow: View {
                 logoHeight: logoHeight
             )
         } else {
-            Text(title.plinxLocalized)
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.textPrimary)
-                .lineLimit(1)
+            PlinxPageTitle(Text(title.plinxLocalized))
         }
     }
 }

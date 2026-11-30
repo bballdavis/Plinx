@@ -289,7 +289,7 @@ struct PlinxHomeView: View {
                     )
                 }
             }
-            .padding(.top, 8)
+            // The header (`PlinxPageHeader`) brings its own top inset.
             .padding(.bottom, bottomContentPadding)
         }
         .id(artworkRefreshToken)
@@ -524,7 +524,7 @@ struct PlinxHomeView: View {
             Text(hub.title)
                 .font(.sectionTitle)
                 .foregroundStyle(.textPrimary)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
                 .accessibilityIdentifier("home.section.\(sectionKey)")
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -657,7 +657,8 @@ struct PlinxHomeView: View {
         let halo = PlinxCardMetrics.focusHalo
         return EdgeInsets(top: 10 + halo, leading: 20 + halo, bottom: 10, trailing: 20 + halo)
         #else
-        return EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20)
+        let margin = PlinxRootContentMetrics.horizontalMargin
+        return EdgeInsets(top: 0, leading: margin, bottom: 0, trailing: margin)
         #endif
     }
 

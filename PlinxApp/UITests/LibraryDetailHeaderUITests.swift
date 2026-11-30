@@ -27,9 +27,12 @@ final class LibraryDetailHeaderUITests: XCTestCase {
         // One row: every control shares the back button's vertical centre.
         XCTAssertEqual(recommended.frame.midY, back.frame.midY, accuracy: 1)
         XCTAssertEqual(browse.frame.midY, back.frame.midY, accuracy: 1)
-        // Tabs match the back button unless the row is too narrow for that.
-        XCTAssertEqual(recommended.frame.width, back.frame.width, accuracy: 1)
-        XCTAssertEqual(recommended.frame.height, back.frame.height, accuracy: 1)
+        // Tabs match the back button unless the whole title would not fit
+        // beside them (`LibraryHeaderLayoutPolicy`); they are never larger,
+        // and every tab has the same size.
+        XCTAssertLessThanOrEqual(recommended.frame.width, back.frame.width + 1)
+        XCTAssertEqual(recommended.frame.width, recommended.frame.height, accuracy: 1)
+        XCTAssertEqual(browse.frame.width, recommended.frame.width, accuracy: 1)
         // Tabs sit to the right of the title and stay on screen.
         XCTAssertGreaterThan(recommended.frame.minX, back.frame.maxX)
         XCTAssertGreaterThan(browse.frame.minX, recommended.frame.maxX)

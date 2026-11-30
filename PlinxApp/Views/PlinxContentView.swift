@@ -783,7 +783,6 @@ extension PlinxContentView {
                         .padding(.horizontal, 20)
                         .accessibilityIdentifier("home.header.preview.firstSection")
                 }
-                .padding(.top, 8)
             }
             .background(Color.appBackground.ignoresSafeArea())
         )

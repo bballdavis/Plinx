@@ -75,12 +75,13 @@ struct SeerrTitleView: View {
             }
 
             #if !os(tvOS)
-                PlinxChromeButton(systemImage: "chevron.left") {
-                    dismiss()
+                // The page header's Back button, over the title's backdrop.
+                PlinxPageHeader {
+                    PlinxChromeButton(systemImage: "chevron.left") {
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("seerr.title.back")
                 }
-                .accessibilityIdentifier("seerr.title.back")
-                .padding(.horizontal, LayoutMetrics.pageMargin)
-                .padding(.top, 8)
             #endif
         }
         .navigationBarBackButtonHidden(true)
@@ -215,9 +216,14 @@ struct SeerrTitleView: View {
         let url = (title.backdropPath ?? title.posterPath).flatMap {
             seerr.services?.catalog.artworkURL(path: $0, width: backdropWidth)
         }
-        return SeerrArtworkImage(url: url, title: title.name, systemImage: "film.fill", showsTitleTile: false)
+        // The artwork fills its box as an overlay, so a wider image never widens the page (and pushes the page header
+        // and text off the page margin).
+        return Color.clear
             .frame(maxWidth: .infinity)
             .frame(height: backdropHeight)
+            .overlay {
+                SeerrArtworkImage(url: url, title: title.name, systemImage: "film.fill", showsTitleTile: false)
+            }
             .clipped()
             .overlay {
                 LinearGradient(

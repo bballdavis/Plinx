@@ -1,6 +1,7 @@
 import PlinxCore
 import PlinxUI
 import SwiftUI
+import UIKit
 
 extension LibraryDetailTab {
     /// SF Symbol name used by the library header tabs and the tvOS filter row.
@@ -19,54 +20,72 @@ extension LibraryDetailTab {
 /// Sizing rules for the single-row library header: back button, library
 /// title, then one icon-only button per library tab.
 ///
-/// The tab buttons match the back button whenever the row can still give the
-/// title a readable width. On narrow phones, or with the large chrome-button
-/// preference, the tab buttons step down a size instead of wrapping to a
-/// second row or squeezing the title out.
+/// The tab buttons match the back button whenever the title still fits in
+/// full beside them, allowing it the slight shrink of `titleFitScale`. When it
+/// would not, the tab buttons step down a size if a smaller size lets the
+/// whole title show. When no size does (a long title on
+/// a narrow phone), they keep the largest size that still leaves the title
+/// `minimumTitleWidth`, and the title shrinks and then truncates. The large
+/// chrome-button preference steps down the same way, so the row never wraps.
 enum LibraryHeaderLayoutPolicy {
     static let minimumTitleWidth: CGFloat = 88
-    static let titleSpacing: CGFloat = 10
-    static let tabSpacing: CGFloat = 8
+    static let titleSpacing: CGFloat = PageHeaderMetrics.itemSpacing
+    static let tabSpacing: CGFloat = PageHeaderMetrics.trailingSpacing
+    /// How far a title may shrink and still count as shown in full: a title a
+    /// few points too wide shrinks slightly rather than costing the tabs a size.
+    static let titleFitScale: CGFloat = 0.9
 
     /// Largest chrome size, no bigger than the back button's, whose tab
-    /// buttons still leave the title its minimum width.
+    /// buttons leave the whole title (`titleWidth`, its one-line width) room,
+    /// else the largest that leaves it `minimumTitleWidth`.
     static func tabButtonSize(
         availableWidth: CGFloat,
         backButtonSize: PlinxChromeButtonSizePreference,
-        tabCount: Int
+        tabCount: Int,
+        titleWidth: CGFloat = 0
     ) -> PlinxChromeButtonSizePreference {
         let candidates = PlinxChromeButtonSizePreference.allCases
             .filter { $0.sideLength <= backButtonSize.sideLength }
             .sorted { $0.sideLength > $1.sideLength }
 
-        let fitting = candidates.first { candidate in
+        func fits(_ candidate: PlinxChromeButtonSizePreference, titleWidth: CGFloat) -> Bool {
             requiredWidth(
                 backButtonSize: backButtonSize,
                 tabButtonSize: candidate,
-                tabCount: tabCount
+                tabCount: tabCount,
+                titleWidth: titleWidth
             ) <= availableWidth
         }
-        return fitting ?? candidates.last ?? .small
+
+        let fittedTitleWidth = (titleWidth * titleFitScale).rounded(.up)
+        if fittedTitleWidth > minimumTitleWidth,
+           let showsWholeTitle = candidates.first(where: { fits($0, titleWidth: fittedTitleWidth) }) {
+            return showsWholeTitle
+        }
+        return candidates.first { fits($0, titleWidth: minimumTitleWidth) } ?? candidates.last ?? .small
     }
 
-    /// Row width needed to show every control with the title at its minimum.
+    /// Row width needed to show every control with the title at `titleWidth`
+    /// (at least its minimum).
     static func requiredWidth(
         backButtonSize: PlinxChromeButtonSizePreference,
         tabButtonSize: PlinxChromeButtonSizePreference,
-        tabCount: Int
+        tabCount: Int,
+        titleWidth: CGFloat = minimumTitleWidth
     ) -> CGFloat {
         let count = CGFloat(max(tabCount, 0))
         let tabsWidth = count * tabButtonSize.sideLength + max(count - 1, 0) * tabSpacing
         let tabsBlock = tabCount > 0 ? titleSpacing + tabsWidth : 0
-        return backButtonSize.sideLength + titleSpacing + minimumTitleWidth + tabsBlock
+        return backButtonSize.sideLength + titleSpacing + max(titleWidth, minimumTitleWidth) + tabsBlock
     }
 }
 
 #if !os(tvOS)
 // MARK: - Library header row
 
-/// One row holding the back button, the library title, and icon-only tab
-/// buttons. Replaces the earlier second row of large labeled tab buttons.
+/// The library page's `PlinxPageHeader`: the back button, the library title,
+/// and one icon-only button per library tab. The "see all" page uses it with
+/// no tabs.
 struct PlinxLibraryHeaderRow: View {
     let title: String
     let tabs: [LibraryDetailTab]
@@ -76,43 +95,58 @@ struct PlinxLibraryHeaderRow: View {
     @AppStorage(PlinxChromeButtonSizePreference.storageKey)
     private var chromeButtonSizeRaw = PlinxChromeButtonSizePreference.defaultValue.rawValue
 
+    /// The header's width, padding included; zero before the first layout pass.
+    @State private var headerWidth: CGFloat = 0
+    /// The title's one-line width at the page-title role and the current
+    /// Dynamic Type size; zero before the first layout pass.
+    @State private var titleWidth: CGFloat = 0
+
     private var backButtonSize: PlinxChromeButtonSizePreference {
         PlinxChromeButtonSizePreference(rawValue: chromeButtonSizeRaw) ?? .defaultValue
     }
 
+    /// The row's width inside the header's padding. Before the first layout
+    /// pass, the screen width, so the first frame already has its final tab size.
+    private var rowWidth: CGFloat {
+        let width = headerWidth > 0 ? headerWidth : UIScreen.main.bounds.width
+        return max(width - PageHeaderMetrics.horizontalPadding * 2, 0)
+    }
+
     var body: some View {
-        GeometryReader { proxy in
-            let tabSize = LibraryHeaderLayoutPolicy.tabButtonSize(
-                availableWidth: proxy.size.width,
-                backButtonSize: backButtonSize,
-                tabCount: tabs.count
-            )
+        let tabSize = LibraryHeaderLayoutPolicy.tabButtonSize(
+            availableWidth: rowWidth,
+            backButtonSize: backButtonSize,
+            tabCount: tabs.count,
+            titleWidth: titleWidth
+        )
 
-            HStack(spacing: LibraryHeaderLayoutPolicy.titleSpacing) {
-                PlinxChromeButton(systemImage: "chevron.left", action: onBack)
-                    .accessibilityIdentifier("library.detail.back")
-
-                Text(title)
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityAddTraits(.isHeader)
-
-                if tabs.count > 1 {
-                    HStack(spacing: LibraryHeaderLayoutPolicy.tabSpacing) {
-                        ForEach(tabs) { tab in
-                            tabButton(tab, size: tabSize)
-                        }
+        PlinxPageHeader {
+            PlinxChromeButton(systemImage: "chevron.left", action: onBack)
+                .accessibilityIdentifier("library.detail.back")
+        } title: {
+            PlinxPageTitle(Text(verbatim: title))
+        } trailing: {
+            if tabs.count > 1 {
+                HStack(spacing: LibraryHeaderLayoutPolicy.tabSpacing) {
+                    ForEach(tabs) { tab in
+                        tabButton(tab, size: tabSize)
                     }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("library.detail.tabPicker")
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("library.detail.tabPicker")
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
         }
-        .frame(height: backButtonSize.sideLength)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { headerWidth = $0 }
+        .background(alignment: .topLeading) {
+            // Measures the whole title on one line without taking part in the layout.
+            Text(verbatim: title)
+                .font(.sectionTitle)
+                .lineLimit(1)
+                .fixedSize()
+                .hidden()
+                .accessibilityHidden(true)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.width.rounded(.up) }) { titleWidth = $0 }
+        }
     }
 
     private func tabButton(

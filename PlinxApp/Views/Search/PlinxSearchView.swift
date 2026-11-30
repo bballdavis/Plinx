@@ -69,7 +69,7 @@ struct PlinxSearchView: View {
                 }
 
                 searchBar
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
                     .padding(.top, 12)
                     .padding(.bottom, 8)
 
@@ -449,7 +449,7 @@ struct PlinxSearchView: View {
                 #endif
 
                 PlinxHairline()
-                    .padding(.leading, 20 + SearchResultThumbnail.posterWidth + 14)
+                    .padding(.leading, PlinxRootContentMetrics.horizontalMargin + SearchResultThumbnail.posterWidth + 14)
             }
         }
     }
@@ -476,7 +476,7 @@ struct PlinxSearchView: View {
                 .font(.cardMetadata.bold())
                 .foregroundStyle(.textTertiary)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
         .padding(.vertical, 12)
         .contentShape(Rectangle())
     }

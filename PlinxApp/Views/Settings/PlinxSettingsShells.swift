@@ -29,28 +29,21 @@ enum PlinxSettingsLayoutPolicy {
 }
 
 #if !os(tvOS)
-/// The title row above every iPhone and iPad layout. The one way out is a
-/// Back button before the title, as on every other Plinx page; it closes
+/// The `PlinxPageHeader` above every iPhone and iPad layout. The one way out
+/// is a Back button before the title, as on every other Plinx page; it closes
 /// Settings, which relocks the gate. It keeps the `settings.close` identifier.
 struct PlinxSettingsHeader: View {
     let onClose: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: PlinxSettingsMetrics.rowSpacing) {
+        PlinxPageHeader {
             if let onClose {
                 PlinxChromeButton(systemImage: "chevron.left", action: onClose)
                     .accessibilityIdentifier("settings.close")
             }
-            Text("tabs.settings".plinxLocalized)
-                .font(.sectionTitle)
-                .foregroundStyle(.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("settings.header.title")
-            Spacer()
+        } title: {
+            PlinxPageTitle(Text("tabs.settings".plinxLocalized), accessibilityIdentifier: "settings.header.title")
         }
-        .padding(.horizontal, LayoutMetrics.pageMargin)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
     }
 }
 

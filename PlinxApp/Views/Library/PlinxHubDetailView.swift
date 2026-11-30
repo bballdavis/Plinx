@@ -41,14 +41,13 @@ struct PlinxHubDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
                 PlinxLibraryHeaderRow(
                     title: hub.title,
                     tabs: [],
                     selectedTab: .constant(.recommended),
                     onBack: { dismiss() }
                 )
-                .padding(.top, 4)
 
                 LazyVGrid(columns: libraryGridColumns(gridMetrics), spacing: 16) {
                     ForEach(viewModel.items) { media in
@@ -64,14 +63,14 @@ struct PlinxHubDetailView: View {
                     }
                 }
                 .frame(width: gridMetrics.contentWidth)
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, libraryGridHorizontalPadding)
+                .padding(.top, libraryContentTopInset)
+                .padding(.bottom, 20)
             }
-            .padding(.horizontal, libraryGridHorizontalPadding)
-            .padding(.top, 16)
-            .padding(.bottom, 20)
         }
         .accessibilityIdentifier("library.hubDetail.scroll")
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { gridContainerWidth = $0 }
+        .libraryGridPageWidth($gridContainerWidth)
         .overlay {
             if viewModel.isLoading, viewModel.items.isEmpty {
                 PlinxLoadingStateView(
@@ -88,7 +87,7 @@ struct PlinxHubDetailView: View {
             }
         }
         .navigationBarBackButtonHidden(true)
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
         .task {
             await viewModel.load()
         }

@@ -42,9 +42,31 @@ enum DiscoverChip: String, CaseIterable, Hashable, Identifiable {
     }
 }
 
-/// Discover's title row: the page title, a search button that switches to the Search tab, and My asks.
+#if !os(tvOS)
+/// Discover's title row: the page title, a search button that switches to the Search tab, and My asks. iPhone and
+/// iPad only: Apple TV names the page in its shell header.
 struct DiscoverHeader: View {
     let onSearch: () -> Void
+
+    var body: some View {
+        PlinxPageHeader {
+            PlinxPageTitle(Text("discover.title", tableName: "Plinx"))
+        } trailing: {
+            Button(action: onSearch) {
+                PlinxChromeIconLabel(systemImage: "magnifyingglass", sizePreference: chromeButtonSize)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("discover.search", tableName: "Plinx"))
+            .accessibilityIdentifier("discover.search")
+
+            NavigationLink(value: DiscoverRoute.asks) {
+                PlinxChromeIconLabel(systemImage: "tray.full", sizePreference: chromeButtonSize)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("requests.myAsks.title", tableName: "Plinx"))
+            .accessibilityIdentifier("discover.myAsks")
+        }
+    }
 
     @AppStorage(PlinxChromeButtonSizePreference.storageKey)
     private var chromeButtonSizeRaw = PlinxChromeButtonSizePreference.defaultValue.rawValue
@@ -52,35 +74,8 @@ struct DiscoverHeader: View {
     private var chromeButtonSize: PlinxChromeButtonSizePreference {
         PlinxChromeButtonSizePreference(rawValue: chromeButtonSizeRaw) ?? .defaultValue
     }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Text("discover.title", tableName: "Plinx")
-                .font(.tileTitle)
-                .foregroundStyle(.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 0)
-
-            #if !os(tvOS)
-                // Apple TV keeps Search in the shell header.
-                Button(action: onSearch) {
-                    PlinxChromeIconLabel(systemImage: "magnifyingglass", sizePreference: chromeButtonSize)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("discover.search", tableName: "Plinx"))
-                .accessibilityIdentifier("discover.search")
-
-                NavigationLink(value: DiscoverRoute.asks) {
-                    PlinxChromeIconLabel(systemImage: "tray.full", sizePreference: chromeButtonSize)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("requests.myAsks.title", tableName: "Plinx"))
-                .accessibilityIdentifier("discover.myAsks")
-            #endif
-        }
-    }
 }
+#endif
 
 /// The filter chips, and on Apple TV the My asks button at their end.
 struct DiscoverChipBar: View {

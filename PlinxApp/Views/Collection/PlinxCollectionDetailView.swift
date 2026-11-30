@@ -99,14 +99,24 @@ struct PlinxCollectionDetailView: View {
                         .padding(collectionGridPadding)
                     }
                     #if !os(tvOS)
-                    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { gridContainerWidth = $0 }
+                    .libraryGridPageWidth($gridContainerWidth)
                     #endif
                 }
             }
         }
         #if !os(tvOS)
-        .navigationTitle(viewModel.collection.title)
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            PlinxPageHeader {
+                PlinxChromeButton(systemImage: "chevron.left") {
+                    dismiss()
+                }
+                .accessibilityIdentifier("collection.back")
+            } title: {
+                PlinxPageTitle(Text(verbatim: viewModel.collection.title), accessibilityIdentifier: "collection.title")
+            }
+        }
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         #endif
         .toolbarBackground(.hidden, for: .navigationBar)
         .task { await viewModel.load() }

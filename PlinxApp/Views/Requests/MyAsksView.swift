@@ -186,22 +186,14 @@ struct MyAsksView: View {
     }
     #else
     private var header: some View {
-        HStack(spacing: 12) {
+        PlinxPageHeader {
             PlinxChromeButton(systemImage: "chevron.left") {
                 dismiss()
             }
             .accessibilityIdentifier("asks.back")
-
-            Text("requests.myAsks.title", tableName: "Plinx")
-                .font(.tileTitle)
-                .foregroundStyle(.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 0)
+        } title: {
+            PlinxPageTitle(Text("requests.myAsks.title", tableName: "Plinx"))
         }
-        .padding(.horizontal, LayoutMetrics.pageMargin)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
     }
     #endif
 

@@ -308,39 +308,29 @@ struct PlinxDownloadsGridView: View {
     // MARK: - Header
 
     private var titleRow: some View {
-        ZStack {
-            Text("tabs.downloads", tableName: "Plinx")
-                .font(.sectionTitle)
-                .foregroundStyle(.textPrimary)
-
-            HStack {
-                if offlineRoot == nil {
-                    chromeButton(systemImage: "chevron.left") {
-                        mainCoordinator.tab = .home
-                    }
-                    .accessibilityIdentifier("downloads.back")
+        PlinxPageHeader {
+            if offlineRoot == nil {
+                chromeButton(systemImage: "chevron.left") {
+                    mainCoordinator.tab = .home
                 }
-
-                Spacer()
-                HStack(spacing: 12) {
-                    chromeButton(systemImage: layoutMode.iconName) {
-                        layoutMode = layoutMode == .grid ? .list : .grid
-                    }
-                    .accessibilityLabel(Text(layoutMode == .grid ? "downloads.layout.list" : "downloads.layout.grid", tableName: "Plinx"))
-                    .accessibilityIdentifier("downloads.layout")
-
-                    chromeButton(systemImage: "pencil") {
-                        parentalAccessCoordinator.lock()
-                        showManage = true
-                    }
-                    .accessibilityLabel(Text("downloads.manage.open", tableName: "Plinx"))
-                    .accessibilityIdentifier("downloads.manage")
-                }
+                .accessibilityIdentifier("downloads.back")
             }
+        } title: {
+            PlinxPageTitle(Text("tabs.downloads", tableName: "Plinx"))
+        } trailing: {
+            chromeButton(systemImage: layoutMode.iconName) {
+                layoutMode = layoutMode == .grid ? .list : .grid
+            }
+            .accessibilityLabel(Text(layoutMode == .grid ? "downloads.layout.list" : "downloads.layout.grid", tableName: "Plinx"))
+            .accessibilityIdentifier("downloads.layout")
+
+            chromeButton(systemImage: "pencil") {
+                parentalAccessCoordinator.lock()
+                showManage = true
+            }
+            .accessibilityLabel(Text("downloads.manage.open", tableName: "Plinx"))
+            .accessibilityIdentifier("downloads.manage")
         }
-        .padding(.horizontal, PlinxPageHeaderMetrics.horizontalPadding)
-        .padding(.top, PlinxPageHeaderMetrics.topPadding)
-        .padding(.bottom, PlinxPageHeaderMetrics.bottomPadding)
     }
 
     // MARK: - Grid cells
@@ -843,15 +833,11 @@ struct PlinxDownloadsManageView: View {
     }
 
     private var manageHeader: some View {
-        HStack(spacing: 12) {
+        PlinxPageHeader {
             PlinxChromeButton(systemImage: "chevron.left") {
                 dismiss()
             }
-            Spacer()
         }
-        .padding(.horizontal, PlinxPageHeaderMetrics.horizontalPadding)
-        .padding(.top, PlinxPageHeaderMetrics.topPadding)
-        .padding(.bottom, PlinxPageHeaderMetrics.bottomPadding)
     }
 
     /// The version and, when it is not the original file, the quality that

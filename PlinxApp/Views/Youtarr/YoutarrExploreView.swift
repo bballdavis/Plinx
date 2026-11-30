@@ -146,22 +146,17 @@ struct YoutarrExploreView: View {
             .padding(.top, PlinxTVShellMetrics.contentClearance + 8)
             .padding(.bottom, 8)
         #else
-            VStack(spacing: 12) {
-                HStack(spacing: 12) {
-                    Text("discover.title", tableName: "Plinx")
-                        .font(.tileTitle)
-                        .foregroundStyle(.textPrimary)
-
-                    Spacer(minLength: 0)
-
+            VStack(spacing: 0) {
+                PlinxPageHeader {
+                    PlinxPageTitle(Text("discover.title", tableName: "Plinx"))
+                } trailing: {
                     myAsksButton
                 }
 
                 searchField
+                    .padding(.horizontal, LayoutMetrics.pageMargin)
+                    .padding(.bottom, 8)
             }
-            .padding(.horizontal, LayoutMetrics.pageMargin)
-            .padding(.top, 8)
-            .padding(.bottom, 8)
         #endif
     }
 

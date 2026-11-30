@@ -31,6 +31,8 @@ When screenshots, old notes, or memory conflict with code, the code-backed sourc
   status line and placeholder)
 - `PlinxApp/Views/Common/MediaItemCard.swift` (the card adapter for app items and its touch contract)
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxStateView.swift` (empty, error, offline and unavailable states)
+- `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxPageHeader.swift` (the one iPhone and iPad page header and
+  its `PageHeaderMetrics`)
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxRequestStatusBadge.swift` (where a child's ask stands; the
   status model is the app's `KidRequestStatus`)
 - `Packages/PlinxUI/Sources/PlinxUI/Components/PlinxHairline.swift` (the one-pixel `strokeSubtle` rule between
@@ -900,6 +902,66 @@ Rules:
 - inactive tabs should stay readable but clearly secondary
 - the bar itself should read as a distinct branded object, not a default system bar
 
+## Page header
+
+Every iPhone and iPad page header is PlinxUI's `PlinxPageHeader`: one row
+with an optional leading Back button, the page title, then the page's chrome
+buttons. Screens never lay out their own header row, so a page and the next
+one, or a library's Recommended, Browse and Collections tabs, put the header
+in exactly the same place.
+
+| Metric (`PageHeaderMetrics`) | Value | Use |
+|---|---:|---|
+| `topPadding` | 8 | from the top of the safe area to the row |
+| `horizontalPadding` | 16 | leading and trailing inset (the page margin) |
+| `bottomPadding` | 10 | under the row, before the page's content |
+| `itemSpacing` | 12 | Back button to title, title to the trailing buttons |
+| `trailingSpacing` | 8 | between two trailing buttons |
+| row height | the chrome button's side: 39, 52 or 78 | the parent's button size (Settings > Appearance) |
+
+Rules:
+
+- The row is as tall as a chrome button whether or not the page shows one,
+  so a title-only page (Library, Search) and a page with buttons (Home,
+  Downloads) line up. The app hands the button size to PlinxUI through the
+  `plinxChromeControlSideLength` environment value
+  (`plinxChromeButtonSizeEnvironment()` at the app root).
+- Leading and trailing controls are `PlinxChromeButton`s (or
+  `PlinxChromeIconLabel` inside a link). The Back button is always the
+  leading control, `chevron.left` in chrome glass.
+- The title is `PlinxPageTitle`: the `sectionTitle` role (title 3, bold), one
+  line, leading-aligned, shrinking to 75% before it truncates. Home shows its
+  lockup in the title slot instead.
+- A page puts the header first in its scroll view (Home, Search, Library, a
+  library's tabs, "see all" pages, a Seerr row) or pins it with
+  `safeAreaInset(edge: .top)` (Downloads, Discover, My asks, a collection,
+  Settings, a title page). Either way it starts at the safe area, never under
+  a visible system navigation bar, so the resting position is the same. A
+  library tab's content padding sits below the header, never around it.
+- A title page (Plinx and Seerr) uses the header with only its Back button,
+  over the backdrop.
+- The title takes all the room between the Back button and the trailing
+  buttons, which end at the page margin inside the safe area. The library
+  header's tab buttons match the Back button while the whole title fits
+  beside them (shrinking at most 10%); otherwise they step down a size when
+  that lets the whole title show, and only when no size does, they keep the largest size that leaves
+  the title 88 points, where it shrinks to 75% and then truncates
+  (`LibraryHeaderLayoutPolicy`).
+- Home, Library and Search lay their content out at the header's 16-point
+  margin (`PlinxRootContentMetrics`), so the header lines up with the rows
+  and tiles below it.
+- Larger Dynamic Type sizes may make the title taller than the buttons; the
+  row then grows, the same on every page.
+- Apple TV keeps its persistent shell header and page bands
+  (`PlinxTVPageContextRow`); onboarding (sign-in, server and profile choice)
+  keeps its own chrome row with the step indicator. Pages that use the system
+  navigation bar (Settings' pushed pages, licenses, a Youtarr channel with
+  its search field, a playlist, a person, sheets with Cancel and Done) keep
+  the system bar.
+
+`PageHeaderUITests` measures the header on every reachable page of the
+sample library, on iPhone and iPad.
+
 ## Header treatment
 
 Section headers in content areas should use:
@@ -1208,6 +1270,18 @@ The navigation capsule keeps its normal button proportions: centering it on
 the display must not stretch it across a wide phone window. Flexible tab widths
 shrink only when the available width requires it.
 
+Horizontal rails run to the display edges, under the side status area of an
+open iPhone Duo, on Home and on a library's Recommended tab alike: the rail
+bleeds past the page margin (`railBleed(pageMargin:)`) while its first card
+keeps the margin. Card grids (a library's Browse and Collections tabs, a
+collection, a "see all" page) stay inside the safe width: they fit as many
+columns as the content width allows and widen the cards to fill it, starting
+at the same 16-point margin as the header and rails. Each grid page holds its
+scroll view to the width its container offers and sizes the columns from that
+width (`libraryGridPageWidth(_:)`): a scroll view grows to fit wider content,
+so a grid sized from a guess could otherwise widen its own scroll view past
+the safe area.
+
 Playback fits the original video aspect ratio into the full display width,
 including the space normally used by the side status area. Letterboxing is
 expected when the screen and video have different proportions. The landscape
@@ -1263,8 +1337,8 @@ every control except the lock itself is hidden in place, so a child cannot
 pause, seek, or leave by accident. While paused the hump settles flat and
 only the dot remains (see [Player controls](#player-controls)). The hump is
 centered on the playback position: its peak is the current time, the played color stops at the peak, and
-at the start or end of a video the hump extends past the track's end instead of
-being cut in half.
+at the start or end of a video the hump is clipped at the track's end, so only its
+trailing half shows at the start and only its leading half at the end.
 
 Open landscape onboarding uses the tablet composition: sign-in copy and the
 primary action sit beside the next-steps summary; profile and server selection

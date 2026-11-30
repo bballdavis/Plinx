@@ -183,6 +183,7 @@ struct PlinxApp: App {
     var body: some Scene {
         WindowGroup {
             PlinxContentView()
+                .plinxChromeButtonSizeEnvironment()
                 .defaultAppStorage(isDemoSession ? DemoPreferences.defaults : .standard)
                 // ── Media stack ─────────────────────────────────────
                 .environment(sessionManager)
