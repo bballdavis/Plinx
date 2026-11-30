@@ -57,8 +57,8 @@ first-load connection failure replaces the catalog with the retry screen.
 Leaving the tab also closes a channel or My asks page opened from it, so
 Discover always opens on its first page.
 
-When the family's Seerr server is also available to the profile (a test build
-feature for now; see the [parent guide](parent-guide.md)), Discover becomes one
+When the family's Seerr server is also available to the profile (see the
+[parent guide](parent-guide.md#seerr-requests)), Discover becomes one
 page with filter chips: **All** mixes the videos with movies and shows,
 **Movies** and **Shows** narrow to Seerr titles, and **Videos** shows the
 Youtarr videos. Its search button opens Search, which finds videos together

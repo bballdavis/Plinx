@@ -68,8 +68,8 @@ which servers it uses), or to the device (the parent PIN).
   this profile uses, adding an account, switching and managing profiles, and
   Log Out.
 - **Requests**: the Youtarr connection. Removing it asks you to confirm
-  first, and stops showing its videos in Discover. Test builds also list
-  **Seerr** here; see [Seerr requests](#seerr-requests-test-builds).
+  first, and stops showing its videos in Discover. Seerr is set up
+  here too; see [Seerr requests](#seerr-requests).
 - **Manage**: server administration for parents who own or administer a
   server. See [Manage](#manage).
 - **Parental controls**: the parent PIN and, on iPhone and iPad, touch lock.
@@ -179,12 +179,12 @@ Plinx shows the parental gate when you come back and you start the sign-in
 over. If the sign-in finishes or is cancelled while you are away, the gate
 locks then.
 
-## Seerr requests (test builds)
+## Seerr requests
 
-Released versions of Plinx don't show Seerr to kids yet. Test builds can
-preview it: turn on **Seerr requests (preview)** in Settings › Requests. Kids
-then see movies and shows from your Seerr server in Discover and in Search's
-**Ask a grown-up** section, and can only **Ask a grown-up**. Every request
+Set up Seerr in Settings › Requests › Seerr (behind the parental gate). A kid
+with a working Seerr link then sees movies and shows from your Seerr server in
+Discover and in Search's **Ask a grown-up** section, and can only **Ask a
+grown-up**. Every request
 waits for you in Seerr, made by the kid's own Seerr user.
 
 Seerr is decided for each profile on its own. A profile sees Seerr only when
@@ -232,9 +232,8 @@ Seerr server.
 
 No external links appear in kid-facing UI. Plinx also keeps parental settings
 separate from the browsing experience and fails closed when content metadata is
-missing or uncertain. Live TV is not offered. Released versions of Plinx don't
-show Seerr to kids yet; test builds can preview it (see
-[Seerr requests](#seerr-requests-test-builds)).
+missing or uncertain. Live TV is not offered. Seerr shows to kids only after you set it
+up (see [Seerr requests](#seerr-requests)).
 
 Some actions change the family's server or account, so Plinx shows them only
 while the parental gate is unlocked: adding to a playlist and renaming or

@@ -172,9 +172,10 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
   Seerr tab setting are gone, and each profile is judged on its own link
   (`SeerrKidAccess`). Live verification remains (step 8): the owner runs
   `scripts/tests/live_seerr_tests.sh` (`SeerrLiveTests`) against a live Seerr
-  3.4 or later server, then checks the kid flow on devices. Seerr stays off
-  for kids until the owner tests the flow on a live Seerr 3.4 or later
-  server; see the checklist below and [Turning Seerr on](#turning-seerr-on).
+  3.4 or later server, then checks the kid flow on devices. On 2026-11-29 the
+  owner turned Seerr on (`seerrKidRequestsInRelease = true`) so the live
+  test runs in internal TestFlight builds, before the checklist below was
+  finished; see [Turning Seerr on](#turning-seerr-on).
 - **Owner's verification checklist.** Seerr stays off for kids until items
   1 to 3 pass. All of it runs on the family's own servers and devices.
   1. **Live Seerr test.** In `test_creds.yaml` at the repository root
@@ -373,10 +374,11 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
 Kid-facing Seerr is behind `PlinxFeatureFlags.seerrKidRequests`
 (`PlinxApp/App/PlinxFeatureFlags.swift`):
 
-- **Release builds:** a compile-time `false`, the constant
-  `seerrKidRequestsInRelease`. No shipped build can show Seerr to a child,
-  and Settings › Requests lists no Seerr.
-- **Debug builds:** the parent-gated **Seerr requests (preview)** switch in
+- **Release builds:** the constant `seerrKidRequestsInRelease`, `true` since
+  2026-11-29 so the owner can set Seerr up and test it in internal
+  TestFlight. Settings › Requests lists Seerr. Setting it back to `false`
+  turns Seerr off in every Release build.
+- **Debug builds:** while the constant is `false`, the parent-gated **Seerr requests (preview)** switch in
   Settings › Requests, off by default, or `PLINX_SEERR_KID_REQUESTS=1` with
   `--ui-testing` for the UI-test fixture (`SeerrUITestFixture`, with
   `PLINX_UI_TEST_SEERR=fixture` in the sample library) and the live test.
@@ -406,8 +408,8 @@ To ship Seerr to kids after the owner's live verification (step 8 of
 `seerrKidRequestsInRelease` to `true`. That one constant turns the flag on in
 every build, lists the Seerr settings in Release and hides the preview
 switch. In the same change, update
-`SeerrParentSettingsTests` (`Release builds never show Seerr to kids` fails
-on purpose until then), the privacy pages and the parent guide.
+`SeerrParentSettingsTests` (`Release builds ship Seerr, still behind each
+profile's own link` checks the constant), the privacy pages and the parent guide.
 
 ## Decision
 

@@ -11,9 +11,10 @@ load site. Playlists are reduced to allowed entries, and a download plays only
 for the profile that owns it and only while the current policy allows it.
 
 The 2026.08 App Store release ships iOS, iPadOS, and tvOS product routes.
-Downloads remain limited to iOS and iPadOS. Seerr discovery and requests stay
-off for kids until they can use the same authorization boundaries, and Live TV
-is not offered.
+Downloads remain limited to iOS and iPadOS. Live TV is not offered. Seerr
+discovery and requests were off for kids in that release; they are on in
+internal TestFlight builds from 2026-11-29, behind each profile's own Seerr
+link.
 
 ## Product Model
 

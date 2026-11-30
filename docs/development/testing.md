@@ -243,10 +243,9 @@ Home admin, and a kid with no Home token of their own (or one equal to the
 account token) get no Seerr identity.
 
 Seerr's parent settings and feature flag are covered by
-`SeerrParentSettingsTests`: `PlinxFeatureFlags.seerrKidRequests` is false in
-Release whatever the preview switch or environment say, off by default in
-Debug, and on in Debug only with the preview or `PLINX_SEERR_KID_REQUESTS=1`
-plus `--ui-testing`; Seerr routes and `SeerrKidAccess` follow it; a parent's
+`SeerrParentSettingsTests`: `PlinxFeatureFlags.seerrKidRequests` is on in
+Release and Debug now that `seerrKidRequestsInRelease` is `true`, Release
+lists the Seerr settings, and no build shows the preview switch; Seerr routes and `SeerrKidAccess` follow it; a parent's
 address is normalized and a public `http` address refused; changing or
 removing the Seerr server logs the active session out and forgets the local
 users, allowances and the old server's certifications, while the same server
@@ -262,7 +261,7 @@ administrator). `SeerrParentSettingsTests` also checks that kid access is
 decided per profile, on that profile's own link; `SettingsManagerPlaybackTests`
 that an earlier build's Seerr tab setting is ignored and dropped on the next
 save (the sanitizer has no Seerr switch); and `SettingsSectionTests` that
-Release lists no Seerr in Requests.
+every build lists Seerr in Requests.
 
 The Discover tab pushes typed routes. `MainCoordinatorTests` checks that
 Youtarr pages (`DiscoverRoute.youtarrChannel`, `.asks`) go on Discover's own
@@ -701,7 +700,7 @@ Critical user path and rendering checks such as:
   on iPhone and the sidebar on iPad); and Youtarr's Remove
   and the per-download delete in Manage Downloads ask first, with Cancel
   keeping the connection or the download
-- Settings › Requests in Debug lists Seerr with its preview switch off, and
+- Settings › Requests lists Seerr with no preview switch, and
   the Seerr page refuses a public `http` address without contacting any
   server; the sample library lists no Seerr (`SettingsNavigationUITests`)
 - the Discover tab in the sample library (`DiscoverTabUITests`): the tab is

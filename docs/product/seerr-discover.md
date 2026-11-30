@@ -113,8 +113,8 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   the next save). Each profile is judged on its own link when it becomes
   active (`DiscoverSeerr.refresh`, `SeerrKidAccess`), so one kid can have
   Seerr while a sibling without a working link has none. The flag still
-  decides first: Release stays off until `seerrKidRequestsInRelease` is set
-  (fork plan, "Turning Seerr on"). The parent guide explains how to set Seerr
+  decides first: `seerrKidRequestsInRelease` is `true` from 2026-11-29, so
+  Release builds have it on (fork plan, "Turning Seerr on"). The parent guide explains how to set Seerr
   up for kids.
 - **Step 8, live verification: harness built, not run.** `SeerrLiveTests`
   (`scripts/tests/live_seerr_tests.sh`) signs a named Plex Home kid in to the
@@ -145,7 +145,7 @@ Choices the implementation made where this page left room:
   logs every profile out and deletes the Seerr local users and allowances, so
   a local password is never sent to another server and an allowance never
   matches another server's user. Removing the server does the same.
-- **Release lists no Seerr settings.** Following decision 10A of the
+- **Release lists Seerr settings now that the kid flow ships.** Following decision 10A of the
   [settings structure](settings-structure.md), Release builds list Seerr in
   Requests only once its kid flow ships there; Debug builds list it with the
   preview switch. The sample library never lists it.

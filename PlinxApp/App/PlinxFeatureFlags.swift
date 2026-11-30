@@ -18,10 +18,11 @@ enum PlinxFeatureFlags {
 
     // MARK: - Seerr requests for kids
 
-    /// Whether Release builds show Seerr to children. It stays `false` until the owner has tested the Seerr flow on a
-    /// live Seerr 3.4 or later server; turning it on is this one constant
+    /// Whether Release builds show Seerr to children. The owner turned it on for internal TestFlight on 2026-11-29 so
+    /// parents can set Seerr up there and test the kid flow on the family's server; a child still sees Seerr only
+    /// with a working link of their own (`SeerrKidAccess`). Setting it back to `false` turns Seerr off everywhere
     /// (docs/maintenance/strimr-hard-fork-plan.md, "Turning Seerr on").
-    static let seerrKidRequestsInRelease = false
+    static let seerrKidRequestsInRelease = true
 
     /// The Debug-only parent switch, Settings › Requests › "Seerr requests (preview)". Off unless a parent turns it on.
     static let seerrPreviewKey = "plinx.debug.seerrKidRequestsPreview"

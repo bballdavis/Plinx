@@ -49,10 +49,10 @@ final class SettingsSectionTests: XCTestCase {
         )
     }
 
-    /// Release builds list no Seerr until its kid flow ships there (decision 10A); Debug builds list it with the
+    /// Seerr's kid flow ships in Release (decision 10A), so every build lists Seerr under Requests and none shows the
     /// preview switch.
-    func test_seerrIsAbsentFromReleaseRequestsUntilItsKidFlowShips() {
-        XCTAssertFalse(PlinxFeatureFlags.seerrParentSettings(in: .release))
+    func test_seerrIsListedUnderRequestsOnceItsKidFlowShips() {
+        XCTAssertTrue(PlinxFeatureFlags.seerrParentSettings(in: .release))
         XCTAssertTrue(PlinxFeatureFlags.seerrParentSettings(in: .debug))
         XCTAssertEqual(RequestsSettingsGroup.visible(seerrListed: false), [.youtarr])
         XCTAssertEqual(RequestsSettingsGroup.visible(seerrListed: true), [.youtarr, .seerr])

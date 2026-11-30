@@ -101,9 +101,9 @@ A section with nothing to show is hidden. A movie or show the library already
 has appears under Watch now only, so a child is never asked to request
 something they can play.
 
-## Asking for movies and shows (test builds)
+## Asking for movies and shows
 
-In test builds, a parent can preview Seerr requests. For a profile with its
+When a parent has set up Seerr, for a profile with its
 own Seerr link, Discover adds movies and shows from the family's Seerr server,
 with filter chips for **All**, **Movies**, **Shows** and **Videos**, and
 Search adds an **Ask a grown-up** section. Every title shown has a known US
@@ -112,8 +112,7 @@ grown-up** asks once, then shows **Waiting for a grown-up** with **Never
 mind**. Cards say **Ask**, **Asked**, **On its way** or **Watch**. **My asks**
 lists what the child asked for, grouped by Ready to watch, On its way, Waiting
 for a grown-up and Not this time. A grown-up approves or declines in Seerr.
-Released versions don't show Seerr yet; see the
-[parent guide](parent-guide.md#seerr-requests-test-builds).
+See the [parent guide](parent-guide.md#seerr-requests) to set it up.
 
 ## Playback
 

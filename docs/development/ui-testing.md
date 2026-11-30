@@ -110,10 +110,12 @@ the capture scripts already use. In a Release build these hooks do nothing:
   pending request of another family member. For unified search, "garden"
   also finds an R movie and Hidden Gardens, which the sample library item
   `hidden-gardens` matches by TMDB ID while the fixture runs (it gains a
-  `tmdb://` Guid). Seerr shows to kids only with
-  `PLINX_SEERR_KID_REQUESTS=1` too (`PlinxFeatureFlags.seerrKidRequests`);
-  `SeerrDiscoverUITests` passes `-plinx.debug.seerrKidRequestsPreview NO` so
-  a preview switch saved by an earlier run can't turn it on;
+  `tmdb://` Guid). `PlinxFeatureFlags.seerrKidRequests` is on in every build
+  now, so a kid sees Seerr wherever the fixture gives them a working link;
+  `PLINX_SEERR_KID_REQUESTS=1` and the
+  `-plinx.debug.seerrKidRequestsPreview NO` argument
+  `SeerrDiscoverUITests` passes only matter if `seerrKidRequestsInRelease`
+  is set back to `false`;
 - the live Plex sign-in used by live smoke tests;
 - screenshot capture mode, its network mutation blocker, and the screenshot
   orientation override;
@@ -445,11 +447,11 @@ before the next batch. The commands:
   (`TEST_RUNNER_PLINX_REMOTE_DRIVER_IDLE` in seconds).
 
 Only Remote presses reach the app. Something a walk changes stays changed on
-that simulator until a walk changes it back, except the Seerr preview switch
-in Settings > Requests: every `--ui-testing` launch keeps that switch in a
-scratch store emptied at launch (`PlinxFeatureFlags.seerrPreviewStore`), so a
-walk or a UI test that turns it on never leaves the simulator's own setting
-on. Turn Seerr on for a walk with the fixture's `PLINX_SEERR_KID_REQUESTS=1`.
+that simulator until a walk changes it back. The Seerr preview switch is
+hidden while `seerrKidRequestsInRelease` is `true`; if it is set back to
+`false`, every `--ui-testing` launch keeps the switch in a scratch store
+emptied at launch (`PlinxFeatureFlags.seerrPreviewStore`), and a walk turns
+Seerr on with the fixture's `PLINX_SEERR_KID_REQUESTS=1`.
 
 The release-candidate visual checklist targets tvOS 4K, iPhone portrait, and
 iPad landscape for authentication, loading, home chrome, browse/detail,

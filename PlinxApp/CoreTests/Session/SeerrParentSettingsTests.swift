@@ -135,23 +135,17 @@ struct SeerrParentSettingsTests {
 
     // MARK: - Feature flag
 
-    @Test func `Release builds never show Seerr to kids`() {
-        #expect(!PlinxFeatureFlags.seerrKidRequestsInRelease, "Turn Release on only after the owner's live test")
-        #expect(!PlinxFeatureFlags.seerrKidRequests(
-            in: .release,
-            previewEnabled: true,
-            arguments: ["--ui-testing"],
-            environment: [PlinxFeatureFlags.seerrEnvironmentKey: "1"],
-        ), "Neither the preview switch nor the test environment reaches a Release build")
+    @Test func `Release builds ship Seerr, still behind each profile's own link`() {
+        #expect(PlinxFeatureFlags.seerrKidRequestsInRelease, "The owner turned Seerr on for TestFlight on 2026-11-29")
+        #expect(PlinxFeatureFlags.seerrKidRequests(in: .release, previewEnabled: false))
+        #expect(PlinxFeatureFlags.seerrParentSettings(in: .release), "Parents can set Seerr up in Release")
         #expect(!PlinxFeatureFlags.showsSeerrPreviewSwitch(in: .release))
-        #expect(!PlinxFeatureFlags.seerrParentSettings(in: .release))
     }
 
-    @Test func `Debug builds keep Seerr off until a parent turns the preview on`() {
-        #expect(!PlinxFeatureFlags.seerrKidRequests(in: .debug, previewEnabled: false))
+    @Test func `Debug builds follow Release and drop the preview switch`() {
+        #expect(PlinxFeatureFlags.seerrKidRequests(in: .debug, previewEnabled: false))
         #expect(!TestDefaults.make().bool(forKey: PlinxFeatureFlags.seerrPreviewKey), "The switch starts off")
-        #expect(PlinxFeatureFlags.seerrKidRequests(in: .debug, previewEnabled: true))
-        #expect(PlinxFeatureFlags.showsSeerrPreviewSwitch(in: .debug))
+        #expect(!PlinxFeatureFlags.showsSeerrPreviewSwitch(in: .debug))
         #expect(PlinxFeatureFlags.seerrParentSettings(in: .debug))
     }
 
@@ -164,7 +158,9 @@ struct SeerrParentSettingsTests {
         #expect(PlinxFeatureFlags.seerrPreviewStore(arguments: []) === UserDefaults.standard)
     }
 
-    @Test func `the test environment turns the preview on only for UI tests`() {
+    /// Only meaningful while Release keeps Seerr off: with `seerrKidRequestsInRelease` on, every build has Seerr on.
+    @Test(.enabled(if: !PlinxFeatureFlags.seerrKidRequestsInRelease))
+    func `the test environment turns the preview on only for UI tests`() {
         let environment = [PlinxFeatureFlags.seerrEnvironmentKey: "1"]
         #expect(PlinxFeatureFlags.seerrKidRequests(
             in: .debug, previewEnabled: false, arguments: ["--ui-testing"], environment: environment,

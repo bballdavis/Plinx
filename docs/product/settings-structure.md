@@ -250,9 +250,8 @@ column.
 - **Youtarr**: connection, additional header, Save, Test, Show Videos in
   Discover toggle,
   Remove (adds a confirmation)
-- **Seerr**: not listed in Release builds until the Seerr kid flow ships (see
-  [decision 10](#10-seerr-before-the-kid-flow)); listed in Debug builds, never
-  in the sample library (`RequestsSettingsGroup.isSeerrListed`). The group is
+- **Seerr**: listed in every build now that the Seerr kid flow ships (see
+  [decision 10](#10-seerr-before-the-kid-flow)), never in the sample library (`RequestsSettingsGroup.isSeerrListed`). The group is
   built ([Seerr in Discover](seerr-discover.md), step 4): a **Seerr** link
   (`SeerrSettingsView`) to the server address, its version and media server,
   plain notes on Seerr settings that matter for kids (image caching off,
@@ -832,7 +831,8 @@ Recommendation: **B**, to keep P6 to the structure and Manage.
   Seerr kid flow (P5) ship.
 - **B. List a disabled "Seerr: not available yet" row.**
 
-Recommendation: **A**.
+Recommendation: **A**. The kid flow shipped to internal TestFlight on
+2026-11-29 (`seerrKidRequestsInRelease`), so Seerr is now listed.
 
 ### 11. Where the kid limits live
 

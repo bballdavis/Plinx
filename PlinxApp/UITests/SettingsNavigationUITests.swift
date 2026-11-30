@@ -192,17 +192,15 @@ final class SettingsNavigationUITests: XCTestCase {
         )
     }
 
-    /// Debug builds list Seerr under Requests with its kid preview switch off (seerr-discover.md, step 4). The Seerr
+    /// Requests lists Seerr, with no preview switch now that its kid flow ships (seerr-discover.md, step 4). The Seerr
     /// page refuses an address App Transport Security could not reach, without contacting any server.
-    func test_requestsListsSeerrWithThePreviewOff() {
+    func test_requestsListsSeerr() {
         let app = launchSettingsRoute()
         select("Requests", section: "requests", in: app)
 
         let seerr = app.buttons["settings.seerr"]
-        XCTAssertTrue(seerr.waitForExistence(timeout: 10), "Debug builds list Seerr under Requests")
-        let preview = app.switches["settings.seerr.preview"]
-        XCTAssertTrue(preview.waitForExistence(timeout: 5), "Debug builds show the Seerr preview switch")
-        XCTAssertEqual(preview.value as? String, "0", "Kid Seerr stays off until a parent turns the preview on")
+        XCTAssertTrue(seerr.waitForExistence(timeout: 10), "Requests lists Seerr")
+        XCTAssertFalse(app.switches["settings.seerr.preview"].exists, "The preview switch is gone once Seerr ships")
         capture(app, "settings-requests-seerr")
 
         seerr.tap()
