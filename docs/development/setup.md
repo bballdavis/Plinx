@@ -135,6 +135,39 @@ In a clean checkout, verify the committed mirror with:
 ./scripts/generate_xcodeproj.sh --check
 ```
 
+## Localized Strings
+
+The app has two string tables. `Resources/en.lproj/Plinx.strings` (the
+`Plinx` table) holds Plinx's own text. `Resources/Localizable.xcstrings`, the
+default table, is the String Catalog that came with the absorbed code.
+
+Xcode syncs the String Catalog with the Swift sources after a build in the
+Xcode app; `xcodebuild` builds do not change it. Both app targets set
+`SWIFT_EMIT_LOC_STRINGS = YES`, so the compiler records each string with its
+real argument types and the sync writes `%lld` for an `Int`. Without it, the
+sync adds `%@` duplicates that the app never looks up.
+
+The sync also adds a key for every literal the compiler reads as a
+localization key and the catalog lacks. Most of those are not catalog strings:
+text in Debug-only UI-test harnesses, English written straight into a view,
+and `Plinx`-table keys whose table the compiler cannot see, such as a key
+chosen with `?:` and then passed to `Text(_:tableName:)`.
+
+The sync's "stale" marks are not reliable here. The iOS and tvOS targets share
+the catalog but compile different files, so a sync can mark strings that only
+the other platform uses as stale. A key built at run time is always marked
+stale. A stale mark is editor metadata: the string still ships and still
+shows.
+
+- Commit catalog changes only when you added or changed strings, and check
+  that the diff holds nothing else.
+- When the diff is only stale marks or keys you did not add, discard it:
+  `git restore PlinxApp/Resources/Localizable.xcstrings`.
+- Never remove stale strings in bulk from Xcode's catalog editor. Remove a key
+  only when no Swift source names it, exactly or through an interpolated or
+  concatenated literal, as the
+  [2026-11-25 pruning](../maintenance/upstream-strimr.md) did.
+
 ## Entitlements
 
 Neither app target is signed with an entitlements file. Add one only for a

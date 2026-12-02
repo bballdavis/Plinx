@@ -6406,6 +6406,7 @@
 				);
 				OTHER_SWIFT_FLAGS = "-Xfrontend -strict-concurrency=minimal -Xfrontend -disable-dynamic-actor-isolation";
 				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -6465,6 +6466,7 @@
 				);
 				OTHER_SWIFT_FLAGS = "-Xfrontend -strict-concurrency=minimal -Xfrontend -disable-dynamic-actor-isolation";
 				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -6552,6 +6554,7 @@
 				);
 				OTHER_SWIFT_FLAGS = "-Xfrontend -strict-concurrency=minimal -Xfrontend -disable-dynamic-actor-isolation";
 				SDKROOT = appletvos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 3;
@@ -6645,6 +6648,7 @@
 				);
 				OTHER_SWIFT_FLAGS = "-Xfrontend -strict-concurrency=minimal -Xfrontend -disable-dynamic-actor-isolation";
 				SDKROOT = appletvos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 3;
