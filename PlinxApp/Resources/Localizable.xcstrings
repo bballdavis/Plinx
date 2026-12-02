@@ -18036,52 +18036,6 @@
         }
       }
     },
-    "serverSelection.empty.description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Make sure your Plex Media Server is online and linked to this account."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Assurez-vous que votre Plex Media Server est en ligne et lié à ce compte."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请确保 Plex 媒体服务器在线并已关联此账户"
-          }
-        }
-      }
-    },
-    "serverSelection.empty.title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No servers found"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun serveur trouvé"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未找到服务器"
-          }
-        }
-      }
-    },
     "serverSelection.loading" : {
       "extractionState" : "manual",
       "localizations" : {
