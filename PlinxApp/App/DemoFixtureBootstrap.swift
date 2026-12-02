@@ -44,6 +44,8 @@ enum DemoFixtureBootstrap {
     private static var active = false
     @MainActor private static var isStarting = false
     @MainActor private static weak var activeSessionManager: SessionManager?
+    /// Reopens the loopback listener whenever the app returns to the foreground (`DemoMediaServer.resume()`).
+    @MainActor private static var foregroundObserver: NSObjectProtocol?
 
     /// True from the moment the sample library starts connecting until `stop()`. Readable from any thread.
     static var isActive: Bool {
@@ -114,9 +116,25 @@ enum DemoFixtureBootstrap {
         setActive(true)
         if await session.activate(on: sessionManager) {
             stopWhenAccountRemoved(from: sessionManager)
+            observeForegroundReturns()
             return
         }
         stop()
+    }
+
+    /// iOS reclaims the listener's socket while the app is suspended; each return to the foreground has the server
+    /// check its listener and reopen it at the same address, so the sample library keeps answering.
+    @MainActor
+    private static func observeForegroundReturns() {
+        guard foregroundObserver == nil else { return }
+        foregroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willEnterForegroundNotification,
+            object: nil,
+            queue: .main,
+        ) { _ in
+            guard isActive else { return }
+            DemoMediaServer.shared.resume()
+        }
     }
 
     /// A parent can also remove the sample account from the account settings; the demo then ends with it, so its
@@ -153,6 +171,10 @@ enum DemoFixtureBootstrap {
         }
         activeSessionManager = nil
         PlexCloudStandIn.unregister(token: serverToken)
+        if let foregroundObserver {
+            NotificationCenter.default.removeObserver(foregroundObserver)
+            self.foregroundObserver = nil
+        }
         DemoMediaServer.shared.stop()
         #if DEBUG
             SeerrUITestFixture.deactivate()

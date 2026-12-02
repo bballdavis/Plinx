@@ -610,7 +610,13 @@ so Settings > Manage only explains that no server can be managed.
 - `DemoMediaServer` listens only on `127.0.0.1` and serves original bundled
   videos and synthetic Plex and Youtarr responses. It never proxies to or
   contacts another host, and sample requests never schedule an external
-  video download.
+  video download. iOS reclaims a listening socket while its app is suspended,
+  so the listener reopens on the same loopback port when it fails and checks
+  itself each time the app returns to the foreground; the session's address
+  never changes while the demo runs. It still binds only to `127.0.0.1`.
+- At first launch, a Plex account that reaches no Plex Media Server can be
+  replaced by the sample library from the server step. The account is removed
+  first, so the sample library still starts only when no account exists.
 - plex.tv requests that carry the sample account's synthetic token are
   answered on the device. Any other plex.tv path with that token gets a local
   404, so the token never leaves the device. Requests with other tokens, or

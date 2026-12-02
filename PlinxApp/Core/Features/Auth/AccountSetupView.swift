@@ -96,6 +96,9 @@ struct AccountSetupView: View {
                 onContinue: { disabled in
                     flow.plexServersChosen(accountID: accountID, userUUID: userUUID, disabledServerIDs: disabled)
                 },
+                exploreSampleLibrary: flow.offersSampleLibrary(replacing: accountID)
+                    ? { await flow.replaceWithSampleLibrary(accountID: accountID) }
+                    : nil,
             ))
         case .addAnotherAccount:
             AddAnotherAccountView(

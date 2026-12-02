@@ -12,24 +12,63 @@ final class ServerSelectionViewModel {
         case unreachable
     }
 
+    /// Why the list is empty once loading ends.
+    enum EmptyReason: Equatable {
+        /// Plex answered: the account reaches no Plex Media Server (a new account, or one nothing is shared with).
+        case noServers
+        /// Plex could not be asked (no network, or plex.tv failed).
+        case loadFailed
+    }
+
     var servers: [PlexCloudResource] = []
     var selectedServerIDs: Set<String> = []
     var isLoading = false
     var loadFailed = false
     var customAddressModel: CustomServerAddressModel?
     private(set) var probes: [String: ProbeState] = [:]
+    private(set) var hasLoaded = false
+    /// The sample library is starting in place of the account.
+    private(set) var isStartingSampleLibrary = false
+    private(set) var sampleLibraryFailed = false
 
     @ObservationIgnored private let loadServers: () async throws -> [PlexCloudResource]
     @ObservationIgnored private let onContinue: (Set<String>) -> Void
-    @ObservationIgnored private var hasLoaded = false
+    @ObservationIgnored private let exploreSampleLibrary: (() async -> Bool)?
+    @ObservationIgnored private var hasChosenDefaultSelection = false
 
-    /// - Parameter onContinue: receives the ids of the unchecked servers.
+    /// - Parameters:
+    ///   - onContinue: receives the ids of the unchecked servers.
+    ///   - exploreSampleLibrary: first launch only. Replaces an account that reaches no server with the sample
+    ///     library and returns whether it started; `nil` when the sample library cannot be offered.
     init(
         loadServers: @escaping () async throws -> [PlexCloudResource],
         onContinue: @escaping (Set<String>) -> Void,
+        exploreSampleLibrary: (() async -> Bool)? = nil,
     ) {
         self.loadServers = loadServers
         self.onContinue = onContinue
+        self.exploreSampleLibrary = exploreSampleLibrary
+    }
+
+    /// `nil` while servers are listed or the first answer is pending.
+    var emptyReason: EmptyReason? {
+        guard servers.isEmpty, !isLoading else { return nil }
+        if loadFailed { return .loadFailed }
+        return hasLoaded ? .noServers : nil
+    }
+
+    /// An account without a server leads nowhere, so at first launch the sample library is offered in its place.
+    var offersSampleLibrary: Bool {
+        exploreSampleLibrary != nil && emptyReason == .noServers
+    }
+
+    func startSampleLibrary() async {
+        guard let exploreSampleLibrary, !isStartingSampleLibrary else { return }
+        isStartingSampleLibrary = true
+        sampleLibraryFailed = false
+        let started = await exploreSampleLibrary()
+        isStartingSampleLibrary = false
+        sampleLibraryFailed = !started
     }
 
     /// Loads the servers, then tests each one so an unreachable or relayed server can get a custom address.
@@ -42,8 +81,9 @@ final class ServerSelectionViewModel {
             isLoading = false
         } catch {
             isLoading = false
-            guard !Task.isCancelled, !error.isCancellation else { return }
-            if !error.isTransportFailure {
+            guard !Task.isCancelled else { return }
+            // A request cancelled underneath (not by leaving the step) still leaves nothing to list: offer a retry.
+            if !error.isTransportFailure, !error.isCancellation {
                 ErrorReporter.capture(error)
             }
             loadFailed = true
@@ -51,9 +91,11 @@ final class ServerSelectionViewModel {
         }
         guard !Task.isCancelled else { return }
         servers = loaded
-        if !hasLoaded {
+        hasLoaded = true
+        // Every server starts checked: the first list that has any, so a server linked after an empty answer is too.
+        if !hasChosenDefaultSelection, !loaded.isEmpty {
             selectedServerIDs = Set(loaded.map(\.clientIdentifier))
-            hasLoaded = true
+            hasChosenDefaultSelection = true
         }
         await probe(loaded)
     }

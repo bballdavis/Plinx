@@ -26,7 +26,12 @@ on Apple TV, **Explore the Demo Library** sits below Continue.
 1. Sign in with the Plex account used to manage your server, or sign in to
    your Jellyfin server (see [Sign in to Jellyfin](#sign-in-to-jellyfin)).
 2. Choose a profile. Protected Plex Home profiles require their Plex PIN.
-3. Choose the servers that profile should use.
+3. Choose the servers that profile should use. If the Plex account reaches no
+   Plex Media Server (for example, an account you just created on plex.tv),
+   Plinx says so instead of listing servers. On first setup it also offers
+   **Explore the Demo Library**, which signs that account out of Plinx and
+   opens the sample library. Going back from the profile or server step also
+   signs the new account out, so you can start again with another account.
 4. Open Settings through the parental gate and set the libraries, rating limits,
    and other controls appropriate for your family.
 5. Return to the main tabs to browse, search, and watch approved media.
@@ -64,7 +69,8 @@ parental rating is above your limit.
 On iPhone or iPad, tap **Sign-in information**, then **Explore the Demo Library**.
 On Apple TV, choose Plex, then select **Explore the Demo Library** on the
 sign-in screen. The sample library is offered only while no account is set
-up.
+up. If you sign in to Plex first and that account has no media server, the
+server step offers the sample library too (iPhone, iPad, and Apple TV).
 The sample library includes movies, episodes, collections, playlists, and a
 sample Youtarr catalog in Discover. Its original 90-second videos support playback,
 seeking, audio tracks, captions, and downloads without an external server.
@@ -85,6 +91,11 @@ to browse and stream; download actions are intentionally unavailable. See the
 [Apple TV guide](apple-tv.md) for remote navigation and troubleshooting.
 
 ## If a server is missing
+
+If the server step says **This Plex account has no media server**, plex.tv
+lists no Plex Media Server for that account: none is linked to it and none is
+shared with it. If it says **Plex didn't answer**, Plinx could not reach
+plex.tv; check the connection and try again.
 
 Confirm that the account can see the server in Plex (or that the Jellyfin
 server address and user are correct), that the server is online, and that the

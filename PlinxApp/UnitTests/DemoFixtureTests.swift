@@ -84,6 +84,98 @@ final class DemoFixtureTests: XCTestCase {
         XCTAssertEqual(session.status, statusBefore)
     }
 
+    /// A Plex account made on the spot (for example with Continue with Apple on plex.tv) reaches no Plex Media Server.
+    /// At first launch its server step offers the sample library, which replaces the account instead of leaving the
+    /// setup on an empty page.
+    func testServerlessFirstAccountCanBeReplacedBySampleLibrary() async throws {
+        defer { DemoFixtureBootstrap.stop() }
+        let session = try makeIsolatedSession()
+        try await waitForHydration(of: session)
+        XCTAssertEqual(session.status, .needsAccount)
+        let flow = AccountSetupFlow(purpose: .firstLaunch, sessionManager: session)
+        let account = try addServerlessPlexAccount(to: session)
+
+        await flow.plexAccountAdded(account.addition, token: account.token)
+        XCTAssertEqual(flow.path.last, .plexServers(accountID: account.id, userUUID: account.uuid))
+        XCTAssertTrue(flow.offersSampleLibrary(replacing: account.id))
+
+        let started = await flow.replaceWithSampleLibrary(accountID: account.id)
+
+        XCTAssertTrue(started)
+        XCTAssertEqual(session.status, .ready)
+        XCTAssertTrue(DemoFixtureBootstrap.isDemoSession(session))
+        XCTAssertEqual(session.accounts.map(\.id), [DemoFixtureBootstrap.accountID])
+    }
+
+    /// Going back from the server step at first launch signs the new account out again, so the sample library (which
+    /// starts only while no account exists) still opens from the sign-in information.
+    func testBackingOutOfFirstLaunchServerStepRemovesTheAccount() async throws {
+        defer { DemoFixtureBootstrap.stop() }
+        let session = try makeIsolatedSession()
+        try await waitForHydration(of: session)
+        let flow = AccountSetupFlow(purpose: .firstLaunch, sessionManager: session)
+        flow.continueToProviderChoice()
+        let account = try addServerlessPlexAccount(to: session)
+        await flow.plexAccountAdded(account.addition, token: account.token)
+        XCTAssertEqual(flow.path.count, 2)
+
+        flow.path.removeLast()
+
+        XCTAssertEqual(flow.path, [.providerChoice])
+        XCTAssertTrue(session.accounts.isEmpty)
+        XCTAssertEqual(session.status, .needsAccount)
+        await DemoFixtureBootstrap.start(sessionManager: session)
+        XCTAssertEqual(session.status, .ready)
+    }
+
+    /// A protected Home user's switch answers after the user went back past the account: the late answer neither
+    /// brings the account's server step back nor leaves its Home token behind.
+    func testLateHomeUserChoiceAfterBackingOutIsIgnored() async throws {
+        let session = try makeIsolatedSession()
+        try await waitForHydration(of: session)
+        let flow = AccountSetupFlow(purpose: .firstLaunch, sessionManager: session)
+        flow.continueToProviderChoice()
+        let account = try addServerlessPlexAccount(to: session)
+        let child = PlexHomeUser(
+            id: 2, uuid: "child-\(UUID().uuidString)", title: "Child", username: nil, email: nil,
+            friendlyName: nil, thumb: nil, protected: true, pin: nil
+        )
+        let addition = SessionManager.PlexAccountAddition(
+            account: account.addition.account,
+            homeUsers: account.addition.homeUsers + [child],
+            ownerUUID: account.uuid,
+            wasAlreadyAdded: false
+        )
+        await flow.plexAccountAdded(addition, token: account.token)
+        XCTAssertEqual(flow.path.last, .plexHomeUser(accountID: account.id))
+
+        flow.path.removeLast()
+        XCTAssertTrue(session.accounts.isEmpty)
+        // The switch finished on plex.tv and stored the child's token before reporting back.
+        session.accountStore.setHomeToken("late-child-token", accountID: account.id, userUUID: child.uuid)
+        await flow.plexHomeUserChosen(accountID: account.id, userUUID: child.uuid, token: "late-child-token")
+
+        XCTAssertEqual(flow.path, [.providerChoice])
+        XCTAssertTrue(session.accounts.isEmpty)
+        XCTAssertNil(session.accountStore.homeToken(accountID: account.id, userUUID: child.uuid))
+    }
+
+    /// Once its servers are chosen, the first account stays when the setup's later steps change.
+    func testChosenFirstLaunchAccountIsKept() async throws {
+        let session = try makeIsolatedSession()
+        try await waitForHydration(of: session)
+        let flow = AccountSetupFlow(purpose: .firstLaunch, sessionManager: session)
+        flow.continueToProviderChoice()
+        let account = try addServerlessPlexAccount(to: session)
+        await flow.plexAccountAdded(account.addition, token: account.token)
+
+        flow.plexServersChosen(accountID: account.id, userUUID: account.uuid, disabledServerIDs: [])
+        XCTAssertEqual(flow.path.last, .addAnotherAccount)
+        flow.path.removeAll()
+
+        XCTAssertEqual(session.accounts.map(\.id), [account.id])
+    }
+
     func testSectionsFixtureIncludesDedicatedRatingLibraries() throws {
         let request = URLRequest(url: URL(string: "\(demoBaseURL)/library/sections/all")!)
         let response = DemoFixtureCatalog.response(for: request)
@@ -464,6 +556,39 @@ final class DemoFixtureTests: XCTestCase {
         XCTAssertEqual(requests.data.first?.status, .pending)
     }
 
+    /// iOS reclaims a suspended app's listening socket. The sample session keeps the server's first address, so the
+    /// server must answer there again once the app returns to the foreground.
+    func testSampleServerReopensAtTheSameAddressAfterItsListenerIsReclaimed() async throws {
+        let baseURL = try await DemoMediaServer.shared.start()
+        defer { DemoMediaServer.shared.stop() }
+        let session = URLSession(configuration: .ephemeral)
+        let root = baseURL.appendingPathComponent("/")
+
+        let (_, before) = try await session.data(from: root)
+        XCTAssertEqual((before as? HTTPURLResponse)?.statusCode, 200)
+
+        await DemoMediaServer.shared.simulateReclaimedListenerForTesting()
+        let isListeningWhileReclaimed = await DemoMediaServer.shared.isListeningForTesting()
+        XCTAssertFalse(isListeningWhileReclaimed)
+        do {
+            _ = try await session.data(from: root)
+            XCTFail("A reclaimed listener must not answer")
+        } catch {}
+
+        DemoMediaServer.shared.resume()
+        var isListening = false
+        for _ in 0..<50 {
+            isListening = await DemoMediaServer.shared.isListeningForTesting()
+            if isListening { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertTrue(isListening)
+        let restartedURL = try await DemoMediaServer.shared.start()
+        XCTAssertEqual(restartedURL, baseURL)
+        let (_, after) = try await session.data(from: root)
+        XCTAssertEqual((after as? HTTPURLResponse)?.statusCode, 200)
+    }
+
     func testDemoPreferencesAndPINAreIsolatedFromFamilySettings() {
         let personalMovieRating = UserDefaults.standard.object(forKey: "plinx.maxMovieRating") as? String
         DemoPreferences.reset()
@@ -549,6 +674,29 @@ final class DemoFixtureTests: XCTestCase {
             versionSelectionStore: MediaVersionSelectionStore(userDefaults: defaults),
             accountStore: accountStore,
             profileStore: ProfileStore(userDefaults: defaults)
+        )
+    }
+
+    /// Stores a Plex account the way `SessionManager.addPlexAccount` does after a plex.tv sign-in, for an account
+    /// with a single Home user and no server.
+    private func addServerlessPlexAccount(
+        to session: SessionManager
+    ) throws -> (addition: SessionManager.PlexAccountAddition, id: String, uuid: String, token: String) {
+        let uuid = "serverless-\(UUID().uuidString)"
+        let token = "serverless-token"
+        let account = MediaAccount.plex(PlexAccount(id: uuid, displayName: "New Account"))
+        let owner = PlexHomeUser(
+            id: 1, uuid: uuid, title: "New Account", username: nil, email: nil, friendlyName: nil, thumb: nil,
+            protected: false, pin: nil
+        )
+        try session.accountStore.save(account, token: token)
+        session.accountStore.setHomeToken(token, accountID: account.id, userUUID: uuid)
+        session.profileStore.updatePlexHomeUsers([owner], accountID: account.id)
+        return (
+            SessionManager.PlexAccountAddition(account: account, homeUsers: [owner], ownerUUID: uuid, wasAlreadyAdded: false),
+            account.id,
+            uuid,
+            token
         )
     }
 

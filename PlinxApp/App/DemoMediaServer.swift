@@ -3,6 +3,15 @@ import Network
 
 /// Serves bundled, original samples to the production HTTP playback/download
 /// clients. The listener binds only to loopback, never the LAN or Internet.
+///
+/// The address never changes while the demo runs: the sample session stores
+/// it as its server's only connection. iOS reclaims a listening socket while
+/// its app is suspended (TN2277), so a demo left in the background would
+/// otherwise come back with every request refused and the home showing
+/// "Your servers did not respond." A listener that fails after it was ready
+/// is opened again on the same port, and `resume()` (called whenever the app
+/// returns to the foreground) reopens one that no longer accepts connections.
+/// Simulators keep the socket, so only a device shows the failure.
 // All mutable state is confined to queue, including Network callbacks.
 final class DemoMediaServer: @unchecked Sendable {
     static let shared = DemoMediaServer()
@@ -10,6 +19,24 @@ final class DemoMediaServer: @unchecked Sendable {
     private var listener: NWListener?
     private var connections: [UUID: NWConnection] = [:]
     private var baseURL: URL?
+    /// Bumped for each listener and by `stop()`, so a replaced listener's callbacks are ignored.
+    private var generation = 0
+    /// Callers of `start()` waiting for the first listener to be ready. `stop()` fails them, so no caller waits
+    /// forever on a listener whose callbacks it ignores.
+    private var startWaiters: [(Result<URL, Error>) -> Void] = []
+    /// Consecutive attempts to reopen on the demo's port; reset once a listener has stayed ready for a while, so a
+    /// listener that keeps failing right after it opens stops being retried.
+    private var reopenAttempts = 0
+    private static let maximumReopenAttempts = 8
+    private static let healthyListenerInterval: TimeInterval = 5
+    /// Self-check of a listener that reports ready, which iOS can leave unable to accept connections.
+    private let probeSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 2
+        configuration.timeoutIntervalForResource = 2
+        configuration.waitsForConnectivity = false
+        return URLSession(configuration: configuration)
+    }()
     #if DEBUG
     /// When the listener became ready; with `PLINX_UI_TEST_DEMO_SERVER_DELAY` (seconds) set, no request is answered
     /// before that delay has passed, like a family server that is slow to answer at launch (UI tests of the launch
@@ -24,65 +51,73 @@ final class DemoMediaServer: @unchecked Sendable {
     }()
     #endif
 
+    /// Starts the listener on a free loopback port, or returns the running demo's address.
     func start() async throws -> URL {
         try await withCheckedThrowingContinuation { continuation in
             queue.async {
                 if let baseURL = self.baseURL {
+                    self.reopenIfClosedOnQueue()
                     continuation.resume(returning: baseURL)
                     return
                 }
-                do {
-                    let parameters = NWParameters.tcp
-                    parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-                    let listener = try NWListener(using: parameters)
-                    self.listener = listener
-                    var pending: CheckedContinuation<URL, Error>? = continuation
-                    listener.stateUpdateHandler = { state in
-                        switch state {
-                        case .ready:
-                            guard let port = listener.port,
-                                  let url = URL(string: "http://127.0.0.1:\(port.rawValue)") else { return }
-                            self.baseURL = url
-                            #if DEBUG
-                            self.startedAt = .now()
-                            #endif
-                            pending?.resume(returning: url)
-                            pending = nil
-                        case .failed(let error):
-                            pending?.resume(throwing: error)
-                            pending = nil
-                            self.stopOnQueue()
-                        case .cancelled:
-                            pending?.resume(throwing: URLError(.cancelled))
-                            pending = nil
-                        default: break
-                        }
-                    }
-                    listener.newConnectionHandler = { connection in
-                        guard self.connections.count < 32 else { connection.cancel(); return }
-                        let id = UUID()
-                        self.connections[id] = connection
-                        connection.stateUpdateHandler = { state in
-                            if case .failed = state { self.close(id) }
-                            if case .cancelled = state { self.connections[id] = nil }
-                        }
-                        connection.start(queue: self.queue)
-                        self.receive(connection, id: id, buffer: Data())
-                        self.queue.asyncAfter(deadline: .now() + 15) { self.close(id) }
-                    }
-                    listener.start(queue: self.queue)
-                } catch {
-                    continuation.resume(throwing: error)
+                let isOpening = !self.startWaiters.isEmpty
+                self.startWaiters.append { continuation.resume(with: $0) }
+                if !isOpening {
+                    self.open(port: .any)
                 }
             }
         }
     }
+
+    /// Called when the app returns to the foreground: makes sure the running demo still accepts connections at its
+    /// address, reopening the listener on the same port when iOS reclaimed it during suspension. Does nothing when
+    /// the demo is not running.
+    func resume() {
+        queue.async {
+            guard self.baseURL != nil else { return }
+            if self.reopenIfClosedOnQueue() { return }
+            self.probeOnQueue(isRetry: false)
+        }
+    }
+
+    #if DEBUG
+    /// Whether a running demo has a listener in the ready state. Tests only.
+    func isListeningForTesting() async -> Bool {
+        await withCheckedContinuation { continuation in
+            queue.async {
+                if let listener = self.listener, case .ready = listener.state {
+                    continuation.resume(returning: true)
+                } else {
+                    continuation.resume(returning: false)
+                }
+            }
+        }
+    }
+
+    /// Closes the listener the way iOS does while the app is suspended: the demo keeps its address, but nothing
+    /// accepts connections there until it reopens. Tests only.
+    func simulateReclaimedListenerForTesting() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queue.async {
+                // Detach the callbacks first, so this is not seen as a failure that reopens at once.
+                self.generation += 1
+                self.listener?.stateUpdateHandler = nil
+                self.listener?.newConnectionHandler = nil
+                self.listener?.cancel()
+                self.listener = nil
+                continuation.resume()
+            }
+        }
+    }
+    #endif
 
     func stop() {
         queue.async { self.stopOnQueue() }
     }
 
     private func stopOnQueue() {
+        generation += 1
+        reopenAttempts = 0
         listener?.cancel()
         listener = nil
         baseURL = nil
@@ -91,6 +126,166 @@ final class DemoMediaServer: @unchecked Sendable {
         #endif
         for connection in connections.values { connection.cancel() }
         connections.removeAll()
+        finishStart(.failure(URLError(.cancelled)))
+    }
+
+    /// The first listener could not open: its callers get the error, and nothing of the demo server remains.
+    private func failFirstStart(_ error: Error) {
+        let waiters = startWaiters
+        startWaiters = []
+        stopOnQueue()
+        for waiter in waiters {
+            waiter(.failure(error))
+        }
+    }
+
+    private func finishStart(_ result: Result<URL, Error>) {
+        let waiters = startWaiters
+        startWaiters = []
+        for waiter in waiters {
+            waiter(result)
+        }
+    }
+
+    /// Opens a listener on `port`: a free one for the first start, which reports to `startWaiters`, or the running
+    /// demo's port for a reopen, whose failure schedules another attempt on the same port instead.
+    private func open(port: NWEndpoint.Port) {
+        generation += 1
+        let generation = generation
+        let isFirstStart = baseURL == nil
+        let listener: NWListener
+        do {
+            let parameters = NWParameters.tcp
+            parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: port)
+            // The reclaimed socket's port can still be held for a moment.
+            parameters.allowLocalEndpointReuse = true
+            listener = try NWListener(using: parameters)
+        } catch {
+            if isFirstStart {
+                failFirstStart(error)
+            } else {
+                scheduleReopenOnQueue()
+            }
+            return
+        }
+        self.listener = listener
+        listener.stateUpdateHandler = { [weak self] state in
+            guard let self, generation == self.generation else { return }
+            switch state {
+            case .ready:
+                if self.baseURL == nil {
+                    guard let port = listener.port,
+                          let url = URL(string: "http://127.0.0.1:\(port.rawValue)") else {
+                        self.stopOnQueue()
+                        return
+                    }
+                    self.baseURL = url
+                    #if DEBUG
+                    self.startedAt = .now()
+                    #endif
+                }
+                if let baseURL = self.baseURL {
+                    self.finishStart(.success(baseURL))
+                }
+                self.queue.asyncAfter(deadline: .now() + Self.healthyListenerInterval) {
+                    guard generation == self.generation else { return }
+                    self.reopenAttempts = 0
+                }
+            case let .failed(error):
+                if isFirstStart {
+                    self.failFirstStart(error)
+                } else {
+                    // The running demo lost its socket: open it again where the session expects it.
+                    listener.cancel()
+                    if self.listener === listener { self.listener = nil }
+                    self.scheduleReopenOnQueue()
+                }
+            default:
+                break
+            }
+        }
+        listener.newConnectionHandler = { [weak self] connection in
+            guard let self, generation == self.generation else { connection.cancel(); return }
+            guard self.connections.count < 32 else { connection.cancel(); return }
+            let id = UUID()
+            self.connections[id] = connection
+            connection.stateUpdateHandler = { state in
+                if case .failed = state { self.close(id) }
+                if case .cancelled = state { self.connections[id] = nil }
+            }
+            connection.start(queue: self.queue)
+            self.receive(connection, id: id, buffer: Data())
+            self.queue.asyncAfter(deadline: .now() + 15) { self.close(id) }
+        }
+        listener.start(queue: queue)
+    }
+
+    /// Reopens the running demo's listener when there is none or it failed. Returns whether it reopened.
+    @discardableResult
+    private func reopenIfClosedOnQueue() -> Bool {
+        guard baseURL != nil else { return false }
+        if let listener {
+            switch listener.state {
+            case .failed, .cancelled:
+                break
+            default:
+                return false
+            }
+        }
+        reopenAttempts = 0
+        reopenOnQueue()
+        return true
+    }
+
+    private func reopenOnQueue() {
+        guard let baseURL, let rawPort = baseURL.port.flatMap(UInt16.init(exactly:)),
+              let port = NWEndpoint.Port(rawValue: rawPort) else { return }
+        if let listener {
+            listener.stateUpdateHandler = nil
+            listener.newConnectionHandler = nil
+            listener.cancel()
+            self.listener = nil
+        }
+        open(port: port)
+    }
+
+    private func scheduleReopenOnQueue() {
+        guard baseURL != nil, reopenAttempts < Self.maximumReopenAttempts else { return }
+        reopenAttempts += 1
+        let generation = generation
+        let delay = min(0.1 * pow(2, Double(reopenAttempts - 1)), 3)
+        queue.asyncAfter(deadline: .now() + delay) {
+            guard generation == self.generation else { return }
+            self.reopenOnQueue()
+        }
+    }
+
+    /// A listener can report ready after iOS reclaimed its socket. Asks it for something it serves. A refused
+    /// connection means nothing listens there, so the listener is replaced on the same port at once; any other
+    /// failure (a timeout, or a busy server turning the connection away) is checked once more before replacing a
+    /// listener that may be serving playback.
+    private func probeOnQueue(isRetry: Bool) {
+        guard let baseURL else { return }
+        let generation = generation
+        var request = URLRequest(url: baseURL.appendingPathComponent("/"))
+        request.httpMethod = "HEAD"
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        probeSession.dataTask(with: request) { [weak self] _, response, error in
+            guard let self else { return }
+            let isRefused = (error as? URLError)?.code == .cannotConnectToHost
+            self.queue.async {
+                guard generation == self.generation, self.baseURL == baseURL, response == nil else { return }
+                if isRefused || isRetry {
+                    self.reopenAttempts = 0
+                    self.reopenOnQueue()
+                } else {
+                    self.queue.asyncAfter(deadline: .now() + 0.5) {
+                        guard generation == self.generation else { return }
+                        self.probeOnQueue(isRetry: true)
+                    }
+                }
+            }
+        }.resume()
     }
 
     private func close(_ id: UUID) {

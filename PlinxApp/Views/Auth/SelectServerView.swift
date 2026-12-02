@@ -38,6 +38,8 @@ struct SelectServerView: View {
             .taskPresentation(item: $viewModel.customAddressModel) { model in
                 CustomServerAddressView(model: model)
             }
+            // Going back while the sample library starts could add a family account beside it.
+            .navigationBarBackButtonHidden(viewModel.isStartingSampleLibrary)
             .accessibilityIdentifier("serverSelection")
     }
 
@@ -85,6 +87,7 @@ struct SelectServerView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack(alignment: .center) {
                 PlinxOnboardingBackButton()
+                    .disabled(viewModel.isStartingSampleLibrary)
                 Spacer(minLength: 0)
                 PlinxOnboardingStepIndicator(step: .server, isExpanded: isExpanded)
             }
@@ -122,7 +125,7 @@ struct SelectServerView: View {
 
     @ViewBuilder
     private var serverContent: some View {
-        if viewModel.isLoading, viewModel.servers.isEmpty {
+        if viewModel.servers.isEmpty, viewModel.isLoading || viewModel.emptyReason == nil {
             PlinxBrandedLoadingView(
                 context: .content,
                 titleKey: "serverSelection.loading"
@@ -159,36 +162,95 @@ struct SelectServerView: View {
         #endif
     }
 
+    /// No server to list. An account that reaches no Plex Media Server explains what Plinx needs and, at first
+    /// launch, offers the sample library in its place, so the setup never ends on a page with nowhere to go. A
+    /// failed request says so instead of claiming the account has no server.
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "server.rack")
-                .font(.system(size: isTV ? 64 : 40, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .padding(.bottom, 4)
-            // A system text style: no type role has its Apple TV size (48 bold), and onboarding keeps its layout.
-            Text("serverSelection.empty.title")
-                .font(.title3.bold())
-                .foregroundStyle(.textPrimary)
-            Text("serverSelection.empty.description")
-                .foregroundStyle(Color.textSupporting)
-                .multilineTextAlignment(.center)
-            Button {
-                Task { await viewModel.load() }
-            } label: {
-                HStack {
-                    if viewModel.isLoading {
-                        ProgressView().tint(.textPrimary)
+        let reason = viewModel.emptyReason ?? .loadFailed
+        return ScrollView {
+            VStack(spacing: 12) {
+                Image(systemName: reason == .loadFailed ? "wifi.exclamationmark" : "server.rack")
+                    .font(.system(size: isTV ? 64 : 40, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .padding(.bottom, 4)
+                    .accessibilityHidden(true)
+                // A system text style: no type role has its Apple TV size (48 bold), and onboarding keeps its layout.
+                Text(reason == .loadFailed ? "serverSelection.loadFailed.title" : "serverSelection.noServers.title",
+                     tableName: "Plinx")
+                    .font(.title3.bold())
+                    .foregroundStyle(.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("serverSelection.empty.title")
+                Text(reason == .loadFailed ? "serverSelection.loadFailed.body" : "serverSelection.noServers.body",
+                     tableName: "Plinx")
+                    .foregroundStyle(Color.textSupporting)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if viewModel.offersSampleLibrary {
+                    Button {
+                        Task { await viewModel.startSampleLibrary() }
+                    } label: {
+                        HStack {
+                            if viewModel.isStartingSampleLibrary {
+                                ProgressView().tint(.textPrimary)
+                            }
+                            Label {
+                                Text("signIn.button.demo", tableName: "Plinx")
+                                    .fontWeight(.semibold)
+                            } icon: {
+                                Image(systemName: "play.rectangle")
+                            }
+                        }
                     }
-                    Text("serverSelection.retry")
-                        .fontWeight(.semibold)
+                    .buttonStyle(PlinxButtonStyle(.primary))
+                    .frame(maxWidth: isTV ? 480 : .infinity)
+                    .padding(.top, 8)
+                    .disabled(viewModel.isStartingSampleLibrary || viewModel.isLoading)
+                    .accessibilityIdentifier("serverSelection.demoButton")
+
+                    Text("serverSelection.noServers.demoNote", tableName: "Plinx")
+                        .font(.footnote)
+                        .foregroundStyle(Color.textSupporting)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if viewModel.sampleLibraryFailed {
+                        Text("signIn.demo.failed", tableName: "Plinx")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.textPrimary)
+                            .multilineTextAlignment(.center)
+                            .accessibilityIdentifier("serverSelection.demoError")
+                    }
                 }
+
+                Button {
+                    Task { await viewModel.load() }
+                } label: {
+                    HStack {
+                        if viewModel.isLoading {
+                            ProgressView().tint(.textPrimary)
+                        }
+                        Text("serverSelection.retry")
+                            .fontWeight(.semibold)
+                    }
+                }
+                .buttonStyle(PlinxButtonStyle(viewModel.offersSampleLibrary ? .secondary : .primary))
+                .frame(maxWidth: isTV ? 480 : .infinity)
+                .padding(.top, 8)
+                .disabled(viewModel.isLoading || viewModel.isStartingSampleLibrary)
+                .accessibilityIdentifier("serverSelection.retry")
             }
-            .buttonStyle(PlinxButtonStyle(.primary))
-            .frame(maxWidth: isTV ? 480 : .infinity)
-            .padding(.top, 8)
-            .disabled(viewModel.isLoading)
-            .accessibilityIdentifier("serverSelection.retry")
+            .frame(maxWidth: .infinity, alignment: .top)
+            #if os(tvOS)
+            .padding(.horizontal, 24)
+            #endif
         }
+        #if os(tvOS)
+        .scrollClipDisabled()
+        #endif
+        .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 

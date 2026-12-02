@@ -25,13 +25,19 @@ final class AccountSetupFlow {
         case addAnotherAccount
     }
 
-    var path: [Step] = []
+    var path: [Step] = [] {
+        didSet { discardAbandonedFirstLaunchAccounts() }
+    }
     private(set) var isFinished = false
 
     let purpose: Purpose
     @ObservationIgnored let sessionManager: SessionManager
     /// Accounts added for a profile's new connection; removed again if the user backs out before choosing a user.
     @ObservationIgnored private var temporaryAccountIDs: Set<String> = []
+    /// First launch: Plex accounts signed in whose servers are not chosen yet. Going back past their steps signs them
+    /// out again, so the setup starts over with no account and the sample library (which starts only while no
+    /// account exists) can still open.
+    @ObservationIgnored private var unconfirmedAccountIDs: Set<String> = []
     /// After the first account, the first launch continues like the settings.
     private var isAddingAnotherAccount = false
 
@@ -63,6 +69,11 @@ final class AccountSetupFlow {
 
     func plexSignedIn(token: String) async throws {
         let addition = try await sessionManager.addPlexAccount(token: token)
+        await plexAccountAdded(addition, token: token)
+    }
+
+    /// The steps that follow a Plex sign-in, once its account is stored.
+    func plexAccountAdded(_ addition: SessionManager.PlexAccountAddition, token: String) async {
         let accountID = addition.account.id
         switch effectivePurpose {
         case .firstLaunch:
@@ -70,6 +81,9 @@ final class AccountSetupFlow {
                 path.append(.plexHomeUser(accountID: accountID))
             } else {
                 await plexHomeUserChosen(accountID: accountID, userUUID: addition.ownerUUID, token: token)
+            }
+            if !addition.wasAlreadyAdded {
+                unconfirmedAccountIDs.insert(accountID)
             }
         case .settings:
             completeSettingsAddition()
@@ -82,6 +96,12 @@ final class AccountSetupFlow {
     }
 
     func plexHomeUserChosen(accountID: String, userUUID: String, token: String) async {
+        // A protected user's switch runs on plex.tv; if the user went back meanwhile, the account was signed out
+        // again (`discardAbandonedFirstLaunchAccounts`) and the late answer must not bring it back.
+        guard sessionManager.accountStore.account(id: accountID) != nil else {
+            sessionManager.accountStore.removeHomeToken(accountID: accountID, userUUID: userUUID)
+            return
+        }
         temporaryAccountIDs.remove(accountID)
         let profileID = PlexHomeProfile.id(userUUID: userUUID)
         switch effectivePurpose {
@@ -104,12 +124,40 @@ final class AccountSetupFlow {
 
     /// Servers of the first account; unchecked ones stay disabled for the active profile only.
     func plexServersChosen(accountID: String, userUUID: String, disabledServerIDs: Set<String>) {
+        unconfirmedAccountIDs.remove(accountID)
         sessionManager.profileStore.setServerSelection(
             .allExcept(disabledServerIDs),
             profileID: PlexHomeProfile.id(userUUID: userUUID),
             accountID: accountID,
         )
         path.append(.addAnotherAccount)
+    }
+
+    /// Whether the server step of `accountID` can offer the sample library: only for the first account of the first
+    /// launch, because the sample library starts only while no account exists and never joins a family's session.
+    func offersSampleLibrary(replacing accountID: String) -> Bool {
+        guard purpose == .firstLaunch, !isAddingAnotherAccount else { return false }
+        let accounts = sessionManager.accountStore.accounts.map(\.id)
+        // Empty once an earlier attempt removed the account but the sample library could not start.
+        return accounts == [accountID] || accounts.isEmpty
+    }
+
+    /// The first account reaches no Plex Media Server (a new Plex account, or one nothing is shared with), so it can
+    /// show nothing. It is removed again and the sample library starts in its place. Returns whether the sample
+    /// library started; otherwise the step stays, with no account, so the sample library can be tried again or the
+    /// user can go back and sign in.
+    func replaceWithSampleLibrary(accountID: String) async -> Bool {
+        guard offersSampleLibrary(replacing: accountID) else { return false }
+        unconfirmedAccountIDs.remove(accountID)
+        sessionManager.removeAccount(accountID)
+        await DemoFixtureBootstrap.start(sessionManager: sessionManager)
+        guard DemoFixtureBootstrap.isDemoSession(sessionManager) else { return false }
+        // The sample library never shares the session with a family account, including one added while it started.
+        guard sessionManager.accountStore.accounts.map(\.id) == [DemoFixtureBootstrap.accountID] else {
+            DemoFixtureBootstrap.stop()
+            return false
+        }
+        return true
     }
 
     func jellyfinSignedIn(session: JellyfinAuthenticatedSession, connection: JellyfinConnection) throws {
@@ -164,11 +212,34 @@ final class AccountSetupFlow {
         isFinished = true
     }
 
+    /// Signs out the first-launch accounts whose steps are no longer on the path (the user went back past them).
+    private func discardAbandonedFirstLaunchAccounts() {
+        guard !unconfirmedAccountIDs.isEmpty else { return }
+        let abandoned = unconfirmedAccountIDs.subtracting(path.compactMap(\.accountID))
+        guard !abandoned.isEmpty else { return }
+        unconfirmedAccountIDs.subtract(abandoned)
+        for accountID in abandoned {
+            sessionManager.removeAccount(accountID)
+        }
+    }
+
     private func completeSettingsAddition() {
         if purpose == .firstLaunch {
             path = [.addAnotherAccount]
         } else {
             isFinished = true
+        }
+    }
+}
+
+extension AccountSetupFlow.Step {
+    /// The account a step belongs to.
+    var accountID: String? {
+        switch self {
+        case let .plexHomeUser(accountID), let .plexServers(accountID, _):
+            accountID
+        case .providerChoice, .plexSignIn, .jellyfin, .addAnotherAccount:
+            nil
         }
     }
 }

@@ -874,7 +874,19 @@ a channel, category and release date per video, three watched, and section
 listings that honor `unwatched=1` and `sort=originallyAvailableAt:desc`), that
 its Plinx rows load through the production loader, that no discovery list
 returns a title the policy blocks, and that a row Plinx assembled pages its own
-items under the current policy.
+items under the current policy. It also closes the sample server's listener the
+way iOS does during suspension and checks that `resume()` reopens it at the
+same address, and it covers the first-launch account setup: a Plex account
+with no server can be replaced by the sample library, going back from its
+server step signs it out (so the sample library can still start), a protected
+Home user's switch that answers after the user went back neither restores the
+account nor leaves its token, and an account whose servers were chosen stays. Simulators keep a suspended app's
+listening socket, so the reclaim itself shows only on a device: on a fresh
+install of the release build, enter the demo, lock the device or switch apps
+for a minute, return, and confirm Home and playback still load.
+`ServerSelectionViewModelTests` checks that the server step tells an account
+without servers apart from a failed request and offers the sample library only
+when it can start.
 
 Run `LaunchSmokeUITests/test_demoModeRendersProductionHomeAndRealPlayback` on
 both iPhone and iPad. It verifies help can be dismissed without starting a session, enters via

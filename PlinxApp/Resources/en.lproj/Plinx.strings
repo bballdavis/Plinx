@@ -434,6 +434,11 @@
 "signIn.info.demo.body" = "Explore a sample library with safe videos, rating controls, playback, and downloads. No Plex account or external server is needed. Demo preferences stay separate from your family settings.";
 "signIn.info.demo.pin" = "Demo parental PIN: 2468";
 "signIn.demo.loading" = "Opening the sample library";
+"serverSelection.noServers.title" = "This Plex account has no media server";
+"serverSelection.noServers.body" = "Plinx plays videos from a Plex Media Server that your family runs or that someone shares with you. This account doesn’t have one yet. Set one up in Plex, or explore the demo library to see how Plinx works.";
+"serverSelection.noServers.demoNote" = "The demo signs this Plex account out of Plinx. Sign out of the demo to connect an account again.";
+"serverSelection.loadFailed.title" = "Plex didn’t answer";
+"serverSelection.loadFailed.body" = "Plinx couldn’t get this account’s servers from plex.tv. Check the internet connection and try again.";
 
 "player.video.fit" = "Fit";
 "player.video.fill" = "Fill";

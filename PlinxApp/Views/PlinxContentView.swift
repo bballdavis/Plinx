@@ -588,10 +588,16 @@ extension PlinxContentView {
             }
         case "selectServer":
             NavigationStack {
+                // Without a Plex account this shows the first launch's "no media server" step and its sample
+                // library offer.
                 SelectServerView(
                     viewModel: ServerSelectionViewModel(
                         loadServers: { try await uiTestPlexServers() },
-                        onContinue: { _ in }
+                        onContinue: { _ in },
+                        exploreSampleLibrary: {
+                            await DemoFixtureBootstrap.start(sessionManager: sessionManager)
+                            return DemoFixtureBootstrap.isDemoSession(sessionManager)
+                        }
                     )
                 )
             }
