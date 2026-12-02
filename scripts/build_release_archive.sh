@@ -118,13 +118,13 @@ case "$PLATFORM" in
     BUNDLE_ID="com.bballdavis.plinx"
     SCHEME="Plinx-iOS"
     DESTINATION="generic/platform=iOS"
-    EXPECTED_MINIMUM_OS="17.5"
+    EXPECTED_MINIMUM_OS="18.0"
     ;;
   tvos)
     BUNDLE_ID="com.bballdavis.plinx"
     SCHEME="Plinx-tvOS"
     DESTINATION="generic/platform=tvOS"
-    EXPECTED_MINIMUM_OS="17.0"
+    EXPECTED_MINIMUM_OS="18.0"
     ;;
   *)
     echo "Unsupported platform: $PLATFORM (expected ios or tvos)." >&2

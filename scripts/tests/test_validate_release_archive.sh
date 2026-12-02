@@ -58,11 +58,11 @@ make_archive() {
   if [[ "$platform" == "ios" ]]; then
     supported="iPhoneOS"
     dt_platform="iphoneos"
-    minimum_os="17.5"
+    minimum_os="18.0"
   else
     supported="AppleTVOS"
     dt_platform="appletvos"
-    minimum_os="17.0"
+    minimum_os="18.0"
   fi
 
   cat >"$app/Info.plist" <<PLIST

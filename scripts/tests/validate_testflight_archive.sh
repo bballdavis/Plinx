@@ -51,12 +51,12 @@ case "$PLATFORM" in
   ios)
     EXPECTED_SUPPORTED_PLATFORM="iPhoneOS"
     EXPECTED_DT_PLATFORM="iphoneos"
-    EXPECTED_MINIMUM_OS="${EXPECTED_MINIMUM_OS:-17.5}"
+    EXPECTED_MINIMUM_OS="${EXPECTED_MINIMUM_OS:-18.0}"
     ;;
   tvos)
     EXPECTED_SUPPORTED_PLATFORM="AppleTVOS"
     EXPECTED_DT_PLATFORM="appletvos"
-    EXPECTED_MINIMUM_OS="${EXPECTED_MINIMUM_OS:-17.0}"
+    EXPECTED_MINIMUM_OS="${EXPECTED_MINIMUM_OS:-18.0}"
     ;;
   *)
     echo "Unsupported platform: $PLATFORM (expected ios or tvos)." >&2
