@@ -101,8 +101,16 @@ complete.
 
 ## Local Delivery
 
-The same archive script supports a deliberate local upload when all API-key
-arguments are supplied:
+The same archive script supports a deliberate local upload. With no API-key
+arguments, signing and upload use the Apple ID signed in under
+**Xcode > Settings > Accounts**, as other local builds on the Mac do:
+
+```bash
+./scripts/build_release_archive.sh --upload-testflight
+```
+
+To use an App Store Connect API key instead, supply all three key arguments
+(a partial key is refused):
 
 ```bash
 ./scripts/build_release_archive.sh \
@@ -111,6 +119,8 @@ arguments are supplied:
   --api-key-id ABC123 \
   --api-key-issuer-id YOUR-ISSUER-ID
 ```
+
+`--dry-run` prints which of the two will sign and upload.
 
 The script uses `scripts/release/testflight_export_options.plist`, which is deliberately
 restricted to internal-only TestFlight distribution. Do not change that file to

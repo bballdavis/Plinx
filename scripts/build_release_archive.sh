@@ -29,6 +29,9 @@ Options:
   --api-key-id ID       App Store Connect API key identifier.
   --api-key-issuer-id ID
                         App Store Connect API issuer identifier.
+                        Give all three or none. Without them, signing and
+                        upload use the Apple ID signed in under
+                        Xcode > Settings > Accounts.
   --dry-run             Print the resolved archive/export plan without
                         generating, building, signing, exporting, or uploading.
 EOF
@@ -172,15 +175,19 @@ if ((api_key_argument_count != 0 && api_key_argument_count != 3)); then
   exit 2
 fi
 
+if ((api_key_argument_count == 3)); then
+  SIGNING_ACCOUNT="App Store Connect API key $API_KEY_ID"
+else
+  SIGNING_ACCOUNT="Xcode signed-in account"
+fi
+
 if [[ "$DISTRIBUTION" != "archive" ]]; then
-  if ((api_key_argument_count != 3)); then
-    echo "--distribution $DISTRIBUTION requires --api-key-path, --api-key-id, and --api-key-issuer-id." >&2
-    exit 2
+  if ((api_key_argument_count == 3)); then
+    [[ "$DRY_RUN" == true || -f "$API_KEY_PATH" ]] || {
+      echo "App Store Connect API key was not found at $API_KEY_PATH." >&2
+      exit 2
+    }
   fi
-  [[ "$DRY_RUN" == true || -f "$API_KEY_PATH" ]] || {
-    echo "App Store Connect API key was not found at $API_KEY_PATH." >&2
-    exit 2
-  }
   if [[ -z "$EXPORT_PATH" ]]; then
     if [[ "$PLATFORM" == "ios" && "$DISTRIBUTION" == "testflight-internal" ]]; then
       # Preserve the legacy TestFlight export path used by existing automation.
@@ -208,6 +215,7 @@ fi
 if [[ "$DISTRIBUTION" != "archive" ]]; then
   echo "   Export options: $EXPORT_OPTIONS_PLIST"
   echo "   Export path: $EXPORT_PATH"
+  echo "   Signing and upload: $SIGNING_ACCOUNT"
 fi
 echo ""
 
@@ -234,13 +242,17 @@ xcodebuild_args=(
   CODE_SIGN_STYLE="Automatic"
 )
 
+auth_args=()
 if ((api_key_argument_count == 3)); then
-  xcodebuild_args+=(
-    -allowProvisioningUpdates
+  auth_args=(
     -authenticationKeyPath "$API_KEY_PATH"
     -authenticationKeyID "$API_KEY_ID"
     -authenticationKeyIssuerID "$API_KEY_ISSUER_ID"
   )
+fi
+# Uploads may create or refresh signing assets, through the API key or Xcode's signed-in account.
+if ((api_key_argument_count == 3)) || [[ "$DISTRIBUTION" != "archive" ]]; then
+  xcodebuild_args+=(-allowProvisioningUpdates ${auth_args[@]+"${auth_args[@]}"})
 fi
 
 if [[ -n "$MARKETING_VERSION_OVERRIDE" ]]; then
@@ -270,9 +282,7 @@ if [[ "$DISTRIBUTION" != "archive" ]]; then
     -exportPath "$EXPORT_PATH" \
     -exportOptionsPlist "$EXPORT_OPTIONS_PLIST" \
     -allowProvisioningUpdates \
-    -authenticationKeyPath "$API_KEY_PATH" \
-    -authenticationKeyID "$API_KEY_ID" \
-    -authenticationKeyIssuerID "$API_KEY_ISSUER_ID"
+    ${auth_args[@]+"${auth_args[@]}"}
 
   echo ""
   echo "✅ $DISTRIBUTION upload submitted. App Store Connect still processes the build asynchronously."

@@ -34,6 +34,16 @@ tvos_internal_plan=$(
 [[ "$tvos_internal_plan" == *"testflight_export_options.plist"* ]] || fail "internal export options were not selected"
 [[ "$tvos_internal_plan" == *"Archive path: $REPO_ROOT/build/Plinx-tvOS.xcarchive"* ]] || fail "tvOS archive path was not platform-specific"
 
+ios_account_plan=$("$SCRIPT" --upload-testflight --dry-run --build-number 103)
+[[ "$ios_account_plan" == *"Distribution: testflight-internal"* ]] || fail "upload without an API key was not planned"
+[[ "$ios_account_plan" == *"Signing and upload: Xcode signed-in account"* ]] \
+  || fail "upload without an API key does not use the Xcode account"
+[[ "$tvos_internal_plan" == *"Signing and upload: App Store Connect API key TESTKEY"* ]] \
+  || fail "upload with an API key does not use the key"
+if "$SCRIPT" --upload-testflight --api-key-id TESTKEY --dry-run >/dev/null 2>&1; then
+  fail "a partial API key was accepted"
+fi
+
 tvos_store_plan=$(
   "$SCRIPT" \
     --platform tvos \
