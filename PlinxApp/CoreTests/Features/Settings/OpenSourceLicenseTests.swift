@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct OpenSourceLicenseTests {
-    @Test(arguments: [OpenSourceLicense.strimr] + OpenSourceLicense.dependencies)
+    @Test(arguments: [OpenSourceLicense.strimr, OpenSourceLicense.sampleArtwork] + OpenSourceLicense.dependencies)
     func `every license text is bundled`(license: OpenSourceLicense) {
         for file in license.textFiles {
             #expect(Bundle.main.url(forResource: "License-\(file)", withExtension: "txt") != nil, "\(file)")

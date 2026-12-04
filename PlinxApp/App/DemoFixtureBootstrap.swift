@@ -571,6 +571,31 @@ enum DemoFixtureCatalog {
         Record(id: "river-trail", title: "The River Trail", rating: "PG", year: 2026, summary: "Friends learn to read a landscape together.", type: "movie", sectionID: 1, viewOffset: nil),
     ]
 
+    // Open movies by the Blender Foundation, shown with their own key art under Creative Commons Attribution
+    // (the notice is in Settings › Licenses). The content ratings are sample labels, not official ones, and
+    // like every other title these play the bundled Plinx sample video, not the film.
+    private static let openFilms = [
+        Record(id: "big-buck-bunny", title: "Big Buck Bunny", rating: "PG", year: 2008, summary: "A gentle giant of a rabbit gets even with three woodland bullies.", type: "movie", sectionID: 1, viewOffset: 40_000),
+        Record(id: "caminandes-gran-dillama", title: "Caminandes: Gran Dillama", rating: "G", year: 2013, summary: "Koro the llama meets a fence that stands between him and the tastiest grass.", type: "movie", sectionID: 1, viewOffset: nil),
+        Record(id: "spring", title: "Spring", rating: "PG", year: 2019, summary: "A shepherd girl and her dog face ancient spirits to keep the seasons turning.", type: "movie", sectionID: 1, viewOffset: nil),
+        Record(id: "wing-it", title: "Wing It!", rating: "G", year: 2023, summary: "A cat and a dog try to launch a homemade rocket, and nothing goes to plan.", type: "movie", sectionID: 1, viewOffset: nil),
+        Record(id: "caminandes-llamigos", title: "Caminandes: Llamigos", rating: "G", year: 2016, summary: "Koro and a hungry penguin both want the last berries of winter.", type: "movie", sectionID: 1, viewOffset: nil),
+        Record(id: "the-daily-dweebs", title: "The Daily Dweebs", rating: "G", year: 2017, summary: "A pet with boundless energy turns an ordinary suburban day upside down.", type: "movie", sectionID: 1, viewOffset: nil),
+        Record(id: "singularity", title: "Singularity", rating: "PG", year: 2026, summary: "A short open movie from Blender Studio.", type: "movie", sectionID: 1, viewOffset: nil),
+    ]
+    private static let openFilmIDs = Set(openFilms.map(\.id))
+
+    /// Family Movies, newest added first: the original titles and the open movies alternate, so both show in
+    /// Recently Added and at the top of the library.
+    private static var familyMovies: [Record] {
+        var result: [Record] = []
+        for index in 0 ..< max(movies.count, openFilms.count) {
+            if index < movies.count { result.append(movies[index]) }
+            if index < openFilms.count { result.append(openFilms[index]) }
+        }
+        return result
+    }
+
     private static let safetyExamples = [
         Record(id: "rating-example", title: "Rating Limit Example", rating: "PG-13", year: 2026, summary: "Safe abstract sample, labeled PG-13 to demonstrate rating controls.", type: "movie", sectionID: 1, viewOffset: nil),
         Record(id: "unrated-example", title: "Unrated Example", rating: "", year: 2026, summary: "Safe abstract sample without a content rating, for testing unrated exclusion.", type: "movie", sectionID: 1, viewOffset: nil),
@@ -638,7 +663,7 @@ enum DemoFixtureCatalog {
     ]
 
     private static var allRecords: [Record] {
-        movies + safetyExamples + allShows + otherVideos + ratingTestMovies
+        movies + openFilms + safetyExamples + allShows + otherVideos + ratingTestMovies
     }
 
     private static let stateLock = NSLock()
@@ -646,26 +671,21 @@ enum DemoFixtureCatalog {
     private static var nextQueueID = 1
     private static var positions: [String: Int] = [:]
 
+    #if DEBUG
+        /// The two libraries that exist to exercise the rating limits.
+        private static let ratingTestSectionKeys: Set<String> = ["4", "5"]
+
+        /// Debug captures only (`PLINX_UI_TEST_DEMO_LIBRARIES=family`): the library list leaves the rating-test
+        /// libraries out, so a store screenshot shows a family's libraries and no test names.
+        static var listsFamilyLibrariesOnly = ProcessInfo.processInfo.environment["PLINX_UI_TEST_DEMO_LIBRARIES"] == "family"
+    #endif
+
     static func resetPlaybackState() {
         stateLock.lock()
         defer { stateLock.unlock() }
         queues.removeAll()
         positions.removeAll()
         nextQueueID = 1
-    }
-
-    static func artworkPNG(path: String) -> Data {
-        let landscape = path.contains("backdrop")
-        let size = landscape ? CGSize(width: 640, height: 360) : CGSize(width: 240, height: 360)
-        return UIGraphicsImageRenderer(size: size).pngData { context in
-            UIColor(red: 0.06, green: 0.22, blue: 0.25, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-            UIColor(red: 0.64, green: 0.82, blue: 0.43, alpha: 1).setFill()
-            context.cgContext.fillEllipse(in: CGRect(x: size.width * 0.25, y: 90, width: 120, height: 120))
-            let title = "PLINX\nSAMPLE LIBRARY" as NSString
-            title.draw(in: CGRect(x: 20, y: 250, width: size.width - 40, height: 90),
-                       withAttributes: [.font: UIFont.boldSystemFont(ofSize: 20), .foregroundColor: UIColor.white])
-        }
     }
 
     static func response(for request: URLRequest) -> DemoFixtureResponse {
@@ -693,23 +713,25 @@ enum DemoFixtureCatalog {
         case (_, "/"):
             return json(["MediaContainer": [:]])
         case (_, "/library/sections/all"):
-            return json([
-                "MediaContainer": [
-                    "size": 5,
-                    "Directory": [
-                        ["agent": "tv.plex.agents.movie", "key": "1", "type": "movie", "title": "Family Movies"],
-                        ["agent": "tv.plex.agents.series", "key": "2", "type": "show", "title": "Family TV"],
-                        ["agent": "tv.plex.agents.none", "key": "3", "type": "movie", "title": "Learning Videos"],
-                        ["agent": "tv.plex.agents.movie", "key": "4", "type": "movie", "title": "Rating Test Movies"],
-                        ["agent": "tv.plex.agents.series", "key": "5", "type": "show", "title": "Rating Test TV"],
-                    ],
-                ],
-            ])
+            var sections: [[String: Any]] = [
+                ["agent": "tv.plex.agents.movie", "key": "1", "type": "movie", "title": "Family Movies"],
+                ["agent": "tv.plex.agents.series", "key": "2", "type": "show", "title": "Family TV"],
+                ["agent": "tv.plex.agents.none", "key": "3", "type": "movie", "title": "Learning Videos"],
+                ["agent": "tv.plex.agents.movie", "key": "4", "type": "movie", "title": "Rating Test Movies"],
+                ["agent": "tv.plex.agents.series", "key": "5", "type": "show", "title": "Rating Test TV"],
+            ]
+            #if DEBUG
+                if listsFamilyLibrariesOnly { sections.removeAll { ratingTestSectionKeys.contains($0["key"] as? String ?? "") } }
+            #endif
+            return json(["MediaContainer": ["size": sections.count, "Directory": sections]])
         case (_, "/hubs/continueWatching"):
-            let continueItems = [shows[0], shows[1], movies[0], shows[2], movies[1], shows[4]].map(itemJSON)
+            let continueItems = [shows[0], shows[1], shows[2], shows[4], movies[0], openFilms[0], movies[1]]
+                // The same item as everywhere else: the app keeps one copy of a title, so a hub cannot give it
+                // another image. A landscape card crops the poster's middle, which the artwork keeps free of text.
+                .map(itemJSON)
             return hubResponse(title: "Continue Watching", identifier: "continueWatching", items: continueItems)
         case (_, "/hubs/promoted"):
-            let items = (Array(movies.prefix(6)) + Array(shows.prefix(6))).map(itemJSON)
+            let items = (Array(familyMovies.prefix(8)) + Array(shows.prefix(6))).map(itemJSON)
             return hubResponse(title: "Recently Added", identifier: "recentlyAdded", items: items)
         case (_, let value) where value.hasPrefix("/hubs/sections/"):
             let sectionID = value.split(separator: "/").last.flatMap { Int($0) } ?? 1
@@ -761,9 +783,9 @@ enum DemoFixtureCatalog {
         case ("HEAD", let value) where value.hasPrefix("/video/"):
             return videoResponse(path: value)
         case (_, "/photo/:/transcode"):
-            return DemoFixtureResponse(statusCode: 200, mimeType: "image/png", data: artworkPNG(path: url.absoluteString))
+            return DemoArtwork.response(forPlexArtwork: url.absoluteString)
         case (_, let value) where value.hasPrefix("/artwork/"):
-            return DemoFixtureResponse(statusCode: 200, mimeType: "image/png", data: artworkPNG(path: url.absoluteString))
+            return DemoArtwork.response(forPlexArtwork: value)
         case ("POST", "/playQueues"):
             let requestedID = query.first(where: { $0.name == "uri" })?.value?.split(separator: "/").last.map(String.init)
             guard let requestedID else { return itemContainer([]) }
@@ -859,7 +881,7 @@ enum DemoFixtureCatalog {
 
     private static func recordsForSection(_ sectionID: Int) -> [Record] {
         switch sectionID {
-        case 1: movies + safetyExamples
+        case 1: familyMovies + safetyExamples
         case 2: shows
         case 3: otherVideos
         case 4: ratingTestMovies
@@ -872,6 +894,10 @@ enum DemoFixtureCatalog {
     /// Records are listed newest-added first, so every other query keeps that order.
     private static func sectionRecords(_ records: [Record], query: [URLQueryItem]) -> [Record] {
         var result = records
+        // The other editions of a title are the section's items with its GUID; every sample title has its own.
+        if let guid = query.first(where: { $0.name == "guid" })?.value {
+            result = result.filter { "plex://fixture/\($0.id)" == guid }
+        }
         if query.contains(where: { $0.name == "unwatched" && $0.value == "1" }) {
             result = result.filter { $0.lastViewedAt == nil }
         }
@@ -894,8 +920,9 @@ enum DemoFixtureCatalog {
             "type": record.type,
             "title": record.title,
             "summary": record.summary,
-            "thumb": "/artwork/poster/\(record.id).png",
-            "art": "/artwork/backdrop/\(record.id).png",
+            // A video library's thumbnails are landscape, like the YouTube thumbnails they come from.
+            "thumb": "/artwork/\(record.sectionID == 3 ? "thumb" : "poster")/\(record.id).jpg",
+            "art": "/artwork/backdrop/\(record.id).jpg",
             "year": record.year,
             "duration": DemoSampleMedia.durationMilliseconds,
             "contentRating": record.rating,
@@ -907,13 +934,13 @@ enum DemoFixtureCatalog {
             "Role": [["id": 1, "tag": "Avery North"], ["id": 2, "tag": "Jordan Vale"]],
             "Media": [[
                 "id": 1,
-                "videoResolution": "sd",
+                "videoResolution": "720",
                 "container": "mp4",
                 "videoCodec": "h264",
                 "audioCodec": "aac",
-                "width": 640,
-                "height": 360,
-                "Part": [["id": 1, "key": "/video/\(record.id).mp4", "size": DemoSampleMedia.byteCount(isEpisode: record.type == "episode")]],
+                "width": 1280,
+                "height": 720,
+                "Part": [["id": 1, "key": "/video/\(record.id).mp4", "size": DemoSampleMedia.byteCount]],
             ]],
         ]
         stateLock.lock()
@@ -921,6 +948,12 @@ enum DemoFixtureCatalog {
         stateLock.unlock()
         if let viewOffset, viewOffset < DemoSampleMedia.durationMilliseconds {
             item["viewOffset"] = viewOffset
+        }
+        if openFilmIDs.contains(record.id) {
+            item["studio"] = "Blender Studio"
+            item["tagline"] = "A Blender Studio open movie."
+            item["Genre"] = [["tag": "Animation"], ["tag": "Family"]]
+            item.removeValue(forKey: "Role")
         }
         if record.rating.isEmpty { item.removeValue(forKey: "contentRating") }
         if let releaseDate = record.releaseDate {
@@ -1013,8 +1046,8 @@ enum DemoFixtureCatalog {
             "parentRatingKey": show.id,
             "parentTitle": show.title,
             "parentIndex": index,
-            "thumb": "/artwork/poster/\(show.id).png",
-            "art": "/artwork/backdrop/\(show.id).png",
+            "thumb": "/artwork/poster/\(show.id).jpg",
+            "art": "/artwork/backdrop/\(show.id).jpg",
             "contentRating": show.rating,
             "childCount": 2,
             "librarySectionID": show.sectionID,
@@ -1039,22 +1072,23 @@ enum DemoFixtureCatalog {
             "parentIndex": season,
             "grandparentRatingKey": showID,
             "grandparentTitle": show.title,
-            "grandparentThumb": "/artwork/poster/\(showID).png",
-            "grandparentArt": "/artwork/backdrop/\(showID).png",
+            "grandparentThumb": "/artwork/poster/\(showID).jpg",
+            "grandparentArt": "/artwork/backdrop/\(showID).jpg",
             "index": episode,
             "duration": DemoSampleMedia.durationMilliseconds,
             "contentRating": show.rating,
-            "thumb": "/artwork/poster/\(showID).png",
-            "art": "/artwork/backdrop/\(showID).png",
+            // An episode's own image is a landscape still.
+            "thumb": "/artwork/backdrop/\(showID).jpg",
+            "art": "/artwork/backdrop/\(showID).jpg",
             "Media": [[
                 "id": 1,
-                "videoResolution": "sd",
+                "videoResolution": "720",
                 "container": "mp4",
                 "videoCodec": "h264",
                 "audioCodec": "aac",
-                "width": 640,
-                "height": 360,
-                "Part": [["id": 1, "key": "/video/\(id).mp4", "size": DemoSampleMedia.byteCount(isEpisode: true)]],
+                "width": 1280,
+                "height": 720,
+                "Part": [["id": 1, "key": "/video/\(id).mp4", "size": DemoSampleMedia.byteCount]],
             ]],
         ]
         if show.rating.isEmpty { item.removeValue(forKey: "contentRating") }
@@ -1065,14 +1099,14 @@ enum DemoFixtureCatalog {
         ["ratingKey": "demo-mix", "key": type == "playlist" ? "/playlists/demo-mix/items" : "/library/collections/demo-mix/children",
          "type": type, "title": "Mixed Ratings Sample", "playlistType": "video", "smart": false,
          "summary": "Includes allowed, PG-13, and unrated examples. All sample videos contain safe abstract graphics.",
-         "leafCount": 4, "childCount": 4, "thumb": "/artwork/poster/moonbound.png"]
+         "leafCount": 4, "childCount": 4, "thumb": "/artwork/poster/moonbound.jpg"]
     }
 
     private static func videoResponse(path: String) -> DemoFixtureResponse {
         let id = String(path.dropFirst("/video/".count).dropLast(4))
         guard path.hasSuffix(".mp4"),
               allRecords.contains(where: { $0.id == id && $0.type != "show" }) || episodeIDParts(id) != nil,
-              let data = DemoSampleMedia.data(isEpisode: episodeIDParts(id) != nil) else {
+              let data = DemoSampleMedia.data else {
             return DemoFixtureResponse(statusCode: 404, mimeType: "application/json", data: jsonData(["error": "unknown demo video"]))
         }
         return DemoFixtureResponse(statusCode: 200, mimeType: "video/mp4", data: data)

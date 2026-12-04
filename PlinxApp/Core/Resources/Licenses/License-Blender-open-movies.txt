@@ -1,0 +1,27 @@
+Sample library credits
+
+The sample library's drawings, video thumbnails, channel pictures, and its sample film "Moonbound" with its sound effects, are original to Plinx. Nothing in the sample library is in the public domain: the Plinx material is part of Plinx, and the movie artwork below is used under Creative Commons Attribution licenses, which require this credit.
+
+Artwork from Blender open movies
+
+The sample library's Family Movies shows artwork from open movies made by the Blender Foundation and Blender Studio. Plinx is not affiliated with or endorsed by Blender.
+
+Big Buck Bunny (2008)
+(c) copyright 2008, Blender Foundation / www.bigbuckbunny.org
+Creative Commons Attribution 3.0
+https://creativecommons.org/licenses/by/3.0/
+
+Caminandes: Gran Dillama (2013)
+Caminandes: Llamigos (2016)
+The Daily Dweebs (2017)
+Spring (2019)
+Wing It! (2023)
+Singularity (2026)
+(c) Blender Foundation / Blender Studio, studio.blender.org
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+Changes made by Plinx: each image is one frame of key art published on studio.blender.org, cropped and resized. Posters add a colored panel and a title set by Plinx in a system font. The movies' own title logos are not used.
+
+The content ratings shown for these movies in the sample library are sample labels chosen by Plinx. They are not official ratings. The sample library plays the Plinx sample film for every title, not the movies themselves.
+

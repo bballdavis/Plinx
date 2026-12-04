@@ -30,6 +30,15 @@ extension OpenSourceLicense {
         textFiles: ["GPL-3.0"],
     )
 
+    /// The open movies whose key art the sample library shows, credited in the licenses list and in About
+    /// (Sample Library Credits) as their Creative Commons Attribution licenses require.
+    static let sampleArtwork = OpenSourceLicense(
+        name: "Blender open movies",
+        license: "CC BY",
+        url: URL(string: "https://studio.blender.org/films/")!,
+        textFiles: ["Blender-open-movies"],
+    )
+
     /// Every third-party component linked into the shipped app targets: the
     /// packages in `project.yml` and the products they pull in. Test-only
     /// packages, unlinked products (AetherEngineSMB's SMBClient) and

@@ -32,7 +32,7 @@ enum DemoYoutarrCatalog {
         }
         if path == "capabilities" { return json(fixture["capabilities"] as? [String: Any] ?? [:]) }
         if path.hasPrefix("assets/") {
-            return DemoFixtureResponse(statusCode: 200, mimeType: "image/png", data: DemoFixtureCatalog.artworkPNG(path: "backdrop"))
+            return DemoArtwork.response(forYoutarrAsset: String(path.dropFirst("assets/".count)))
         }
         if path == "channels" { return page(filterSearch(channels, query: query)) }
         if path == "videos" || (path.hasPrefix("channels/") && path.hasSuffix("/videos")) {

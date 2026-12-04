@@ -68,6 +68,18 @@ The script refuses a dirty tree and any remote Swift package without an exact
   FreeType, HarfBuzz, FriBidi and Fontconfig) arrived with the absorption, so
   review it before the first release that includes it.
 
+### Sample library artwork
+
+The sample library shows key art from seven open movies by the Blender
+Foundation under Creative Commons Attribution (3.0 for Big Buck Bunny, 4.0 for
+the rest). **Sample Library Credits** in Settings > About, and the **Blender open
+movies** entry of the in-app licenses screen
+(`OpenSourceLicense.sampleArtwork`, `License-Blender-open-movies.txt`), give
+the credit, the license links and the changes made, as those licenses
+require. The unmodified sources are in `scripts/demo-art/sources/blender/`.
+Check a movie's license before adding it: a no-derivatives license does not
+allow the crop. Blender's title logos are reserved and are not used.
+
 ### What the license list covers
 
 The list names every component linked into the shipped app targets: the

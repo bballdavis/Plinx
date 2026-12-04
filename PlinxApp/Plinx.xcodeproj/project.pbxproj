@@ -628,6 +628,7 @@
 		6BF9206DBD3F66DADFC0BE6A /* BrandingAssetsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B784F711798A5C9FF8914611 /* BrandingAssetsTests.swift */; };
 		6C2D1DA54BC344750423516C /* DownloadOptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54E872EBFA894B376265862D /* DownloadOptionsView.swift */; };
 		6D39F5067D16629F3A7ABB05 /* ArtworkPickerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1311A2F65104C4954928B160 /* ArtworkPickerViewModel.swift */; };
+		6D3FE6776719B1F4A6028908 /* License-Blender-open-movies.txt in Resources */ = {isa = PBXBuildFile; fileRef = 87DF583A53B1601DE7E0C029 /* License-Blender-open-movies.txt */; };
 		6D60E4AB3BCB6103DA426078 /* PinPollingBackoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941798CEFEC04FA9BB76FEF9 /* PinPollingBackoff.swift */; };
 		6D7FA6BC34A562DFC74216C0 /* HomeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C7BB16031D3ADE116DE9479 /* HomeViewModel.swift */; };
 		6D92F8C1D78541B306E24E6E /* LiveTVView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E3260201A1EC33EAF25E807 /* LiveTVView.swift */; };
@@ -716,6 +717,7 @@
 		7B3F3BC432C9316810C01A97 /* MediaMatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = C166EA9FF2FCD6A1CA8991FE /* MediaMatching.swift */; };
 		7B6DBAB6ADA2175E833B5C59 /* HubDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 239B2F3E3BBC75EDA3DF2ED4 /* HubDetailViewModel.swift */; };
 		7B90612AD39A1F12AFB3FB9E /* ProfileSwitcherView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E053B96A6E43B7E56CE65051 /* ProfileSwitcherView.swift */; };
+		7BAE67EC79D64098917077BA /* License-Blender-open-movies.txt in Resources */ = {isa = PBXBuildFile; fileRef = 87DF583A53B1601DE7E0C029 /* License-Blender-open-movies.txt */; };
 		7BFC964A011AB3195341052C /* PlayerSettingsOptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4718D29C489F7F2B08DE22FD /* PlayerSettingsOptionsView.swift */; };
 		7C042B50E67137E9E3E82F85 /* MediaImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B265E3FA65622FAFD539C03A /* MediaImageView.swift */; };
 		7C4DCE01D21557CCC589DBCE /* LibraryScrubberMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C036E02B00AAD13F959E9FBD /* LibraryScrubberMappingTests.swift */; };
@@ -1898,6 +1900,7 @@
 		8729D0D10186C6C1A4AA9886 /* SeerrSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeerrSettingsView.swift; sourceTree = "<group>"; };
 		875C79A5B9303AA0144C5C0A /* SeasonEpisodesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonEpisodesSection.swift; sourceTree = "<group>"; };
 		878B2B6783D4CECD091FFB50 /* DisplayedLibrariesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayedLibrariesViewModel.swift; sourceTree = "<group>"; };
+		87DF583A53B1601DE7E0C029 /* License-Blender-open-movies.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "License-Blender-open-movies.txt"; sourceTree = "<group>"; };
 		87FE881BEFECA50EBC73940E /* PlexFeaturedMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlexFeaturedMappingTests.swift; sourceTree = "<group>"; };
 		8891E1526D17E74BA8BD0D3C /* LibraryCardLayoutPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryCardLayoutPolicyTests.swift; sourceTree = "<group>"; };
 		88A4E902455F370E30FE37C2 /* DownloadUITestFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadUITestFixtures.swift; sourceTree = "<group>"; };
@@ -2379,6 +2382,7 @@
 			isa = PBXGroup;
 			children = (
 				9174138508E1B70ECF57AC8D /* License-AetherEngine.txt */,
+				87DF583A53B1601DE7E0C029 /* License-Blender-open-movies.txt */,
 				0FF58421D595BEB2DDB48479 /* License-combine-schedulers.txt */,
 				8A42A864EC38A731BF648FC2 /* License-dav1d.txt */,
 				FD9962DB213B0AB943BE36EB /* License-fontconfig.txt */,
@@ -4848,6 +4852,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4DD365237EE14E896D799482 /* License-AetherEngine.txt in Resources */,
+				7BAE67EC79D64098917077BA /* License-Blender-open-movies.txt in Resources */,
 				3E4D85B8C9B7FDFC1C9FFC8D /* License-GPL-3.0.txt in Resources */,
 				A46C82D89E4A59E6298D4103 /* License-GRDB.txt in Resources */,
 				0615A1A386DE53693A0062D9 /* License-LGPL-2.1.txt in Resources */,
@@ -4878,6 +4883,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BE203855B65AE10B583EF14D /* License-AetherEngine.txt in Resources */,
+				6D3FE6776719B1F4A6028908 /* License-Blender-open-movies.txt in Resources */,
 				EF138B81255A5409C183D5C7 /* License-GPL-3.0.txt in Resources */,
 				B31BDB05658D2A64441F32BF /* License-GRDB.txt in Resources */,
 				48492EEB774D9304EDB029CE /* License-LGPL-2.1.txt in Resources */,

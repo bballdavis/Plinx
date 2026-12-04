@@ -492,6 +492,13 @@ struct AboutSettingsPage: View {
                     url: OpenSourceLicense.strimr.url,
                     identifier: "settings.about.strimr"
                 )
+                PlinxSettingsLink(
+                    Text("settings.about.sampleCredits", tableName: "Plinx"),
+                    systemImage: "photo.on.rectangle.angled",
+                    identifier: "settings.about.sampleCredits"
+                ) {
+                    PlinxLicenseDetailView(license: .sampleArtwork)
+                }
                 PlinxSettingsAddressRow(
                     Text("settings.about.privacy", tableName: "Plinx"),
                     systemImage: "hand.raised.fill",

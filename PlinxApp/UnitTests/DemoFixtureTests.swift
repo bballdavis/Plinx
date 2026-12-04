@@ -188,6 +188,16 @@ final class DemoFixtureTests: XCTestCase {
         XCTAssertEqual(sections.compactMap { $0["title"] as? String }, ["Family Movies", "Family TV", "Learning Videos", "Rating Test Movies", "Rating Test TV"])
     }
 
+    func testCaptureRunsCanListOnlyTheFamilyLibraries() throws {
+        DemoFixtureCatalog.listsFamilyLibrariesOnly = true
+        defer { DemoFixtureCatalog.listsFamilyLibrariesOnly = false }
+        let request = URLRequest(url: URL(string: "\(demoBaseURL)/library/sections/all")!)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: DemoFixtureCatalog.response(for: request).data) as? [String: Any])
+        let sections = try XCTUnwrap((object["MediaContainer"] as? [String: Any])?["Directory"] as? [[String: Any]])
+
+        XCTAssertEqual(sections.compactMap { $0["title"] as? String }, ["Family Movies", "Family TV", "Learning Videos"])
+    }
+
     func testDemoHomeContainsContinueWatchingAndEnoughRows() throws {
         let request = URLRequest(url: URL(string: "\(demoBaseURL)/hubs/continueWatching")!)
         let response = DemoFixtureCatalog.response(for: request)
@@ -212,6 +222,74 @@ final class DemoFixtureTests: XCTestCase {
 
         XCTAssertEqual(results.count, 1)
         XCTAssertEqual((results.first?["Metadata"] as? [String: Any])?["title"] as? String, "Moonbound")
+    }
+
+    /// Every title of every sample library has its own bundled poster and backdrop, not the plain fallback card.
+    func testEverySampleTitleHasItsOwnArtwork() throws {
+        let fallbackPoster = DemoArtwork.response(.poster, id: "sample").data
+        let fallbackBackdrop = DemoArtwork.response(.backdrop, id: "sample").data
+        XCTAssertFalse(fallbackPoster.isEmpty)
+        var checked = 0
+        for section in 1...5 {
+            let request = URLRequest(url: URL(string: "\(demoBaseURL)/library/sections/\(section)/all")!)
+            let object = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: DemoFixtureCatalog.response(for: request).data) as? [String: Any]
+            )
+            let items = try XCTUnwrap((object["MediaContainer"] as? [String: Any])?["Metadata"] as? [[String: Any]])
+            for item in items {
+                let title = item["title"] as? String ?? ""
+                for (key, fallback) in [("thumb", fallbackPoster), ("art", fallbackBackdrop)] {
+                    let path = try XCTUnwrap(item[key] as? String, title)
+                    let response = DemoFixtureCatalog.response(for: URLRequest(url: URL(string: demoBaseURL + path)!))
+                    XCTAssertEqual(response.statusCode, 200, "\(title) \(key)")
+                    XCTAssertEqual(response.mimeType, "image/jpeg", "\(title) \(key)")
+                    XCTAssertNotEqual(response.data, fallback, "\(title) \(key) is the fallback card")
+                    checked += 1
+                }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(checked, 90)
+    }
+
+    /// The other-editions lookup asks a section for one GUID; a sample title has no other edition.
+    func testSectionListingFilteredByGUIDReturnsOnlyThatTitle() throws {
+        var components = URLComponents(string: "\(demoBaseURL)/library/sections/1/all")!
+        components.queryItems = [
+            URLQueryItem(name: "type", value: "1"),
+            URLQueryItem(name: "guid", value: "plex://fixture/moonbound"),
+        ]
+        let response = DemoFixtureCatalog.response(for: URLRequest(url: try XCTUnwrap(components.url)))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: response.data) as? [String: Any])
+        let items = try XCTUnwrap((object["MediaContainer"] as? [String: Any])?["Metadata"] as? [[String: Any]])
+
+        XCTAssertEqual(items.compactMap { $0["ratingKey"] as? String }, ["moonbound"])
+    }
+
+    /// An image transcode request carries the artwork path percent-encoded in its `url`.
+    func testTranscodedArtworkRequestServesTheSameImage() throws {
+        var components = URLComponents(string: "\(demoBaseURL)/photo/:/transcode")!
+        components.queryItems = [
+            URLQueryItem(name: "url", value: "/artwork/backdrop/big-buck-bunny.jpg"),
+            URLQueryItem(name: "width", value: "640"),
+        ]
+        let response = DemoFixtureCatalog.response(for: URLRequest(url: try XCTUnwrap(components.url)))
+
+        XCTAssertEqual(response.statusCode, 200)
+        XCTAssertEqual(response.data, DemoArtwork.response(.backdrop, id: "big-buck-bunny").data)
+        XCTAssertNotEqual(response.data, DemoArtwork.response(.backdrop, id: "sample").data)
+    }
+
+    /// Sample Youtarr channels and videos, and a title without a drawing, each get an image.
+    func testYoutarrAssetsAndUnknownTitlesGetAnImage() throws {
+        let channel = DemoArtwork.response(forYoutarrAsset: "channel-sky-club.jpg")
+        let video = DemoArtwork.response(forYoutarrAsset: "video-pond-watch.jpg")
+        let unknown = DemoArtwork.response(forPlexArtwork: "/artwork/poster/not-a-title.jpg")
+
+        XCTAssertEqual(channel.statusCode, 200)
+        XCTAssertEqual(video.statusCode, 200)
+        XCTAssertEqual(video.data, DemoArtwork.response(.thumb, id: "pond-watch").data)
+        XCTAssertNotEqual(video.data, DemoArtwork.response(.backdrop, id: "sample").data)
+        XCTAssertEqual(unknown.data, DemoArtwork.response(.poster, id: "sample").data)
     }
 
     func testDemoRelatedContentReturnsAHub() throws {
@@ -265,18 +343,17 @@ final class DemoFixtureTests: XCTestCase {
         XCTAssertTrue(head.contains("Content-Length: 10"))
     }
 
-    func testBundledSamplesContainRealAudioAndVideo() async throws {
+    func testBundledSampleFilmHasVideoTwoAudioTracksAndCaptions() async throws {
         XCTAssertTrue(DemoSampleMedia.isAvailable)
-        for isEpisode in [false, true] {
-            let url = try XCTUnwrap(DemoSampleMedia.url(isEpisode: isEpisode))
-            let asset = AVURLAsset(url: url)
-            let duration = try await asset.load(.duration)
-            XCTAssertEqual(duration.seconds, 90, accuracy: 0.1)
-            let video = try await asset.loadTracks(withMediaType: .video)
-            let audio = try await asset.loadTracks(withMediaType: .audio)
-            XCTAssertEqual(video.count, 1)
-            XCTAssertEqual(audio.count, 2)
-        }
+        let asset = AVURLAsset(url: try XCTUnwrap(DemoSampleMedia.url))
+        let duration = try await asset.load(.duration)
+        XCTAssertEqual(duration.seconds, Double(DemoSampleMedia.durationMilliseconds) / 1000, accuracy: 0.1)
+        let video = try await asset.loadTracks(withMediaType: .video)
+        let audio = try await asset.loadTracks(withMediaType: .audio)
+        let captions = try await asset.loadTracks(withMediaType: .subtitle)
+        XCTAssertEqual(video.count, 1)
+        XCTAssertEqual(audio.count, 2)
+        XCTAssertEqual(captions.count, 1)
     }
 
     func testEpisodeQueueKeepsTheRequestedEpisode() throws {
@@ -288,7 +365,7 @@ final class DemoFixtureTests: XCTestCase {
         let videoRequest = URLRequest(url: URL(string: "\(demoBaseURL)/video/\(id).mp4")!)
         let video = DemoFixtureCatalog.response(for: videoRequest)
         XCTAssertEqual(video.mimeType, "video/mp4")
-        XCTAssertEqual(video.data.count, DemoSampleMedia.byteCount(isEpisode: true))
+        XCTAssertEqual(video.data.count, DemoSampleMedia.byteCount)
         let unknown = URLRequest(url: URL(string: "\(demoBaseURL)/video/not-an-item.mp4")!)
         XCTAssertEqual(DemoFixtureCatalog.response(for: unknown).statusCode, 404)
     }
@@ -511,7 +588,7 @@ final class DemoFixtureTests: XCTestCase {
             let item = try XCTUnwrap(manager.items.first(where: { $0.id == id }))
             XCTAssertEqual(item.status, .completed, item.errorMessage ?? "Download did not finish")
             let file = try XCTUnwrap(manager.localVideoURL(for: item))
-            XCTAssertEqual(try Data(contentsOf: file), DemoSampleMedia.data(isEpisode: itemID != "hidden-gardens"))
+            XCTAssertEqual(try Data(contentsOf: file), DemoSampleMedia.data)
             // Owned by the sample profile's server user, and only that owner may use it.
             XCTAssertEqual(item.ownerID, owner.id)
             XCTAssertEqual(DownloadAccessPolicy(activeOwnerIDs: [owner.id], gate: gate).decision(for: item), .allowed)

@@ -86,20 +86,28 @@
         }
 
         private static let records: [Record] = [
-            Record(id: 101, kind: "movie", name: "Lantern Valley", year: 2024, certifications: ["G"]),
-            Record(id: 102, kind: "movie", name: "Paper Kites", year: 2023, certifications: ["PG"]),
-            Record(id: 103, kind: "movie", name: "Tidepool Friends", year: 2025, certifications: ["G"]),
-            Record(id: 104, kind: "movie", name: "Comet Garden", year: 2022, certifications: ["PG", "G"]),
+            Record(id: 101, kind: "movie", name: "Lantern Valley", year: 2024, certifications: ["G"],
+                   overview: "A village sends a thousand lanterns into the night sky, and three friends follow one over the mountains."),
+            Record(id: 102, kind: "movie", name: "Paper Kites", year: 2023, certifications: ["PG"],
+                   overview: "A windy summer, a kite contest, and a rivalry that turns into a friendship."),
+            Record(id: 103, kind: "movie", name: "Tidepool Friends", year: 2025, certifications: ["G"],
+                   overview: "A starfish and a crab look after their small pool as the tide comes and goes."),
+            Record(id: 104, kind: "movie", name: "Comet Garden", year: 2022, certifications: ["PG", "G"],
+                   overview: "After a comet passes, strange glowing flowers start growing behind the school."),
             Record(id: 105, kind: "movie", name: "Hidden Gardens", year: 2023, certifications: ["G"]),
             Record(id: 201, kind: "movie", name: "Midnight Harbor", year: 2024, certifications: ["PG-13", "R"]),
             Record(id: 202, kind: "movie", name: "Quiet Field", year: 2021, certifications: ["NR"]),
             Record(id: 203, kind: "movie", name: "Velvet Room", year: 2020, certifications: ["G"], adult: true),
             Record(id: 204, kind: "movie", name: "Garden Heist", year: 2024, certifications: ["R"]),
-            Record(id: 301, kind: "tv", name: "Pebble Patrol", year: 2024, certifications: ["TV-Y7"]),
+            Record(id: 301, kind: "tv", name: "Pebble Patrol", year: 2024, certifications: ["TV-Y7"],
+                   overview: "Four small rocks keep their beach tidy, one big job at a time."),
             Record(id: 302, kind: "tv", name: "Night Shift", year: 2023, certifications: ["TV-MA"]),
-            Record(id: 303, kind: "tv", name: "Moss and Mo", year: 2025, certifications: ["TV-Y"]),
-            Record(id: 304, kind: "tv", name: "Harbor Kids", year: 2022, certifications: ["TV-G"]),
-            Record(id: 305, kind: "tv", name: "Sky Rangers", year: 2021, certifications: ["TV-PG"]),
+            Record(id: 303, kind: "tv", name: "Moss and Mo", year: 2025, certifications: ["TV-Y"],
+                   overview: "A gentle forest giant and a quick little fox explore the big woods together."),
+            Record(id: 304, kind: "tv", name: "Harbor Kids", year: 2022, certifications: ["TV-G"],
+                   overview: "Friends in a seaside town learn the story behind every boat in the harbor."),
+            Record(id: 305, kind: "tv", name: "Sky Rangers", year: 2021, certifications: ["TV-PG"],
+                   overview: "A balloon crew patrols the skies above the clouds, helping wherever they land."),
         ]
 
         private static let lock = NSLock()
@@ -158,11 +166,7 @@
             guard isActive, let url = request.url else { return nil }
             let path = url.path
             if path.hasPrefix("/imageproxy/") {
-                return DemoFixtureResponse(
-                    statusCode: 200,
-                    mimeType: "image/png",
-                    data: DemoFixtureCatalog.artworkPNG(path: path),
-                )
+                return DemoArtwork.response(forSeerrImage: path)
             }
             guard path.hasPrefix("/api/v1/") else { return nil }
             let route = String(path.dropFirst("/api/v1/".count))
@@ -310,8 +314,8 @@
                 "id": record.id,
                 "mediaType": record.kind,
                 "overview": record.overview,
-                "posterPath": "/poster-\(record.id).png",
-                "backdropPath": "/backdrop-\(record.id).png",
+                "posterPath": "/poster-\(record.id).jpg",
+                "backdropPath": "/backdrop-\(record.id).jpg",
             ]
             if record.kind == "movie" {
                 object["title"] = record.name
@@ -331,8 +335,8 @@
             var object = listingJSON(record)
             object["genres"] = [["id": 16, "name": "Animation"], ["id": 10751, "name": "Family"]]
             object["credits"] = ["cast": [
-                ["id": 1, "name": "Avery Sample", "order": 0],
-                ["id": 2, "name": "Jordan Example", "order": 1],
+                ["id": 1, "name": "Avery North", "order": 0],
+                ["id": 2, "name": "Jordan Vale", "order": 1],
             ]]
             object["mediaInfo"] = mediaInfo(for: record, viewer: viewer)
             if record.kind == "movie" {

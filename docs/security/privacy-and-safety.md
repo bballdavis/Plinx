@@ -608,7 +608,10 @@ and content boundary as a family account. Its server is marked as not owned,
 so Settings > Manage only explains that no server can be managed.
 
 - `DemoMediaServer` listens only on `127.0.0.1` and serves original bundled
-  videos and synthetic Plex and Youtarr responses. It never proxies to or
+  videos, bundled artwork, and synthetic Plex and Youtarr responses. The
+  artwork is original, except the key art of seven openly licensed Blender
+  movies, each checked for young children before it was bundled
+  ([testing](../development/testing.md#app-review-demo-fixtures)). It never proxies to or
   contacts another host, and sample requests never schedule an external
   video download. iOS reclaims a listening socket while its app is suspended,
   so the listener reopens on the same loopback port when it fails and checks
