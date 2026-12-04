@@ -13,6 +13,7 @@
     "clear": "docusaurus clear",
     "branding:generate": "node ../scripts/branding/generate-assets.mjs",
     "branding:check": "node ../scripts/branding/generate-assets.mjs --check",
+    "demo-art:generate": "node ../scripts/demo-art/generate.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test src/plugins/__tests__/*.test.mjs"
   },

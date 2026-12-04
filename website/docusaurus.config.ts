@@ -47,6 +47,11 @@ const config: Config = {
 
   themeConfig: {
     image: 'plinx-social-card-1200x630.png',
+    // The app's dark shell is the brand's look, so the site opens in it; the toggle still offers light.
+    colorMode: {
+      defaultMode: 'dark',
+      respectPrefersColorScheme: false,
+    },
     navbar: {
       logo: {
         alt: 'Plinx',

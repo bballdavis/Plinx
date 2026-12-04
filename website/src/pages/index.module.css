@@ -1,109 +1,229 @@
+/* The home page is a brand page: the app's dark shell in both color modes, with the wall of sample drawings behind
+   the hero, heavy rounded headlines and lime tags, as in the App Store frames. */
+.page {
+  --shell: #0b120e;
+  --surface: #18211d;
+  --lime: #9eee73;
+  --teal: #399e91;
+  --ink: #ffffff;
+  --ink-soft: rgba(255, 255, 255, 0.76);
+  --gutter: max(1.5rem, calc((100vw - 72rem) / 2));
+  background: var(--shell);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.page h1,
+.page h2 {
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.page p { color: var(--ink-soft); }
+
+/* Hero */
 .hero {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(24rem, 0.9fr);
-  gap: 3rem;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 2rem;
   align-items: center;
-  min-height: 38rem;
-  padding: 5rem max(1.5rem, calc((100vw - 72rem) / 2));
-  overflow: hidden;
-  background: #0b120e;
+  min-height: 42rem;
+  padding: 4.5rem var(--gutter) 0;
+  isolation: isolate;
 }
 
-.heroBackground {
+.wall {
   position: absolute;
   inset: 0;
+  z-index: -2;
   width: 100%;
   height: 100%;
   object-fit: cover;
   pointer-events: none;
 }
 
-.heroContent, .heroScreenshot { z-index: 1; }
+/* The wall is dark where the words are and shows through beside the phone; it ends in the page's own color. */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 30rem at 22% 0%, rgba(57, 158, 145, 0.32), transparent 70%),
+    linear-gradient(180deg, transparent 62%, var(--shell) 100%),
+    linear-gradient(90deg, rgba(11, 18, 14, 0.96) 0%, rgba(11, 18, 14, 0.9) 42%, rgba(11, 18, 14, 0.5) 100%);
+}
 
-.logo { width: min(17.5rem, 72vw); margin-bottom: 1.25rem; }
+.heroContent { padding-bottom: 4.5rem; }
 
-.eyebrow {
+.logo { width: min(15rem, 64vw); margin-bottom: 1.75rem; }
+
+.tag {
   display: inline-block;
-  margin-bottom: 0.65rem;
-  padding: 0.28rem 0.55rem;
+  margin-bottom: 1.1rem;
+  padding: 0.38rem 0.85rem;
   border-radius: 999px;
-  background: #9eee73;
-  color: #0b120e;
-  font-size: 0.82rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  background: linear-gradient(90deg, var(--lime), #6fd3a0);
+  color: #10201a !important;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.25;
 }
 
-.hero .eyebrow {
-  padding: 0;
-  background: transparent;
-  color: #9eee73;
+.hero h1 {
+  max-width: 12ch;
+  margin-bottom: 1.1rem;
+  font-size: clamp(2.8rem, 6.4vw, 5rem);
+  line-height: 0.98;
 }
 
-.hero h1 { max-width: 13ch; margin-bottom: 1rem; color: #fff; font-size: clamp(2.8rem, 7vw, 5rem); line-height: 0.98; }
-.lede { max-width: 37rem; color: rgba(255, 255, 255, 0.78); font-size: 1.2rem; }
+.lede { max-width: 36rem; font-size: 1.2rem; line-height: 1.5; }
+
 .actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 2rem; }
-.actions :global(.button--primary) {
-  border-color: #9eee73;
-  background: #9eee73;
-  color: #0b120e;
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.1rem;
+  padding: 0 1.5rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.actions :global(.button--primary:hover) {
-  border-color: #399e91;
-  background: #399e91;
-  color: #fff;
+
+.button:hover { text-decoration: none; }
+
+.primary { background: var(--lime); color: #10201a; }
+.primary:hover { background: #b6f594; color: #10201a; }
+
+.secondary { border-color: rgba(255, 255, 255, 0.5); color: var(--ink); }
+.secondary:hover { border-color: var(--ink); background: rgba(255, 255, 255, 0.1); color: var(--ink); }
+
+.button:focus-visible,
+.more:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 3px;
 }
-.actions :global(.button--secondary) {
-  border-color: rgba(255, 255, 255, 0.52);
-  color: #fff;
-}
-.actions :global(.button--secondary:hover) {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-.heroScreenshot {
+
+.heroDevice {
   justify-self: center;
-  width: min(100%, 42rem);
-  border-radius: 1.25rem;
-  filter: drop-shadow(0 1.2rem 1.2rem rgba(0, 0, 0, 0.42));
+  align-self: end;
+  width: min(100%, 25rem);
+  height: auto;
+  margin-bottom: -7rem;
+  filter: drop-shadow(0 2rem 3rem rgba(0, 0, 0, 0.6));
 }
-.section { max-width: 72rem; margin: 0 auto; padding: 4.5rem 1.5rem; }
-.cards, .split { display: grid; gap: 1.25rem; grid-template-columns: repeat(3, 1fr); }
-.card { padding: 1.65rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 1.4rem; background: var(--plinx-surface); box-shadow: 0 1rem 2.5rem rgba(11, 18, 14, 0.08); }
-.card h2, .split h2 { margin-bottom: 0.6rem; }
+
+/* Bands */
+.band {
+  position: relative;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 4.5rem 1.5rem;
+}
+
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+
+.card {
+  padding: 1.65rem;
+  border: 1px solid rgba(158, 238, 115, 0.16);
+  border-radius: 1.5rem;
+  background: var(--surface);
+}
+
+.card h2 { margin-bottom: 0.5rem; font-size: 1.35rem; }
+.card p { margin: 0; }
+
+/* The demo video: one wide picture, with its heading above and a note below. */
+.watch { padding-top: 1rem; text-align: center; }
+.watch h2 { margin-bottom: 1.75rem; font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.04; }
+
+.video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(158, 238, 115, 0.16);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.5);
+}
+
+.note { margin: 1rem 0 0; font-size: 0.95rem; }
+
 .feature {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.42fr);
-  gap: 4rem;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 3.5rem;
   align-items: center;
-  padding-top: 2rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
 }
-.feature h2 { max-width: 18ch; font-size: clamp(2rem, 4vw, 3.25rem); }
-.feature a {
-  border-bottom: 2px solid #399e91;
-  color: var(--ifm-font-color-base);
+
+.reversed .featureDevice { order: 2; }
+
+/* A glow of the brand colors sits behind each device, as it does behind the framed screenshots. */
+.featureDevice {
+  justify-self: center;
+  width: min(100%, 22rem);
+  height: auto;
+  background: radial-gradient(closest-side, rgba(57, 158, 145, 0.34), transparent 100%);
+  filter: drop-shadow(0 1.5rem 2.5rem rgba(0, 0, 0, 0.55));
+}
+
+.featureText h2,
+.wideText h2 {
+  max-width: 17ch;
+  margin-bottom: 1rem;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  line-height: 1.04;
+}
+
+.featureText p:not(.tag),
+.wideText p:not(.tag) { max-width: 34rem; font-size: 1.08rem; }
+
+.more {
+  display: inline-block;
+  margin-top: 0.5rem;
+  border-bottom: 2px solid var(--teal);
+  color: var(--ink);
   font-weight: 700;
   text-decoration: none;
 }
-.feature a:hover {
-  border-bottom-color: #9eee73;
-  color: var(--ifm-font-color-base);
-}
-.featureImage {
-  justify-self: center;
-  width: min(100%, 36rem);
-  border-radius: 2rem;
-  box-shadow: 0 1.5rem 3.5rem rgba(11, 18, 14, 0.24);
-}
-.split { grid-template-columns: 1fr 1fr; gap: 4rem; padding-top: 0; }
 
-@media screen and (max-width: 760px) {
-  .hero { grid-template-columns: 1fr; gap: 1.5rem; padding-top: 3.5rem; }
-  .heroScreenshot { width: 100%; }
-  .cards, .feature, .split { grid-template-columns: 1fr; }
-  .feature { gap: 2rem; }
-  .featureImage { max-height: 30rem; }
-  .split { gap: 2rem; }
+.more:hover { border-bottom-color: var(--lime); color: var(--lime); text-decoration: none; }
+
+.wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 3rem;
+  align-items: center;
+  padding-bottom: 6rem;
+}
+
+.wideDevice {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 1.5rem 2.5rem rgba(0, 0, 0, 0.55));
+}
+
+@media screen and (max-width: 996px) {
+  .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 3.5rem; }
+  .hero::before {
+    background:
+      radial-gradient(40rem 24rem at 30% 0%, rgba(57, 158, 145, 0.32), transparent 70%),
+      linear-gradient(180deg, rgba(11, 18, 14, 0.95) 0%, rgba(11, 18, 14, 0.9) 62%, rgba(11, 18, 14, 0.6) 86%, var(--shell) 100%);
+  }
+  .heroContent { padding-bottom: 1rem; }
+  .heroDevice { width: min(78%, 21rem); margin-bottom: -5rem; }
+  .band { padding: 3.5rem 1.5rem; }
+  .cards, .feature, .wide { grid-template-columns: 1fr; }
+  .feature, .wide { gap: 2rem; }
+  .cards { padding-top: 3rem; }
+  .featureDevice { width: min(70%, 19rem); }
+  .reversed .featureDevice { order: 0; }
 }

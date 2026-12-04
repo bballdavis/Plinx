@@ -9,7 +9,7 @@ experience. The app connects to Plex accounts and servers chosen by the family;
 it does not provide media or a hosted server.
 
 The screenshots below show the built-in iPhone/iPad demo, using original
-sample artwork and bundled abstract videos. They demonstrate the interface;
+sample artwork and a bundled sample film. They demonstrate the interface;
 the titles are sample metadata, not a hosted movie catalog.
 
 ## Connect and explore
