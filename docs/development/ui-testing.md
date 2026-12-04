@@ -96,6 +96,10 @@ the capture scripts already use. In a Release build these hooks do nothing:
   `test_launch_serverNotAnswering_leavesLoadingAfterTheGracePeriod`
   (14 seconds) checks that the loading screen ends at the five-second grace
   period;
+- `PLINX_UI_TEST_DEMO_LIBRARIES=family` (Debug, with the sample library),
+  which leaves the two rating-test libraries out of the library list.
+  `AppStoreCaptureUITests` sets it so a store screenshot shows a family's
+  three libraries; reviewers and every other test see all five;
 - `PLINX_UI_TEST_MANAGE=admin`, the Manage fixture: with `--ui-testing` and
   the sample library, the sample account owns its server, so Settings >
   Manage lists it with administrator rights (media deletion allowed), and the
@@ -519,14 +523,15 @@ xcodebuild test \
   -destination "platform=iOS Simulator,id=$PLINX_CAPTURE_DEVICE_ID" \
   -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
   -resultBundlePath /tmp/plinx-demo-capture.xcresult \
-  -only-testing:Plinx-iOS-UITests/LaunchSmokeUITests/test_demoModeRendersProductionHomeAndRealPlayback \
-  CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UITests/LaunchSmokeUITests/test_demoModeRendersProductionHomeAndRealPlayback
 xcrun xcresulttool export attachments \
   --path /tmp/plinx-demo-capture.xcresult \
   --output-path /tmp/plinx-demo-attachments
 ```
 
-Use a fresh result path for each run. After the test passes, inspect the named
+Let the build sign the app for the simulator: an unsigned build
+(`CODE_SIGNING_ALLOWED=NO`) quits when it enters the sample library. Use a
+fresh result path for each run. After the test passes, inspect the named
 images and copy the selected captures to the shared documentation directory.
 The attachments use the full display to avoid rotated app-window crops on
 iPad. Normalize image orientation before stripping metadata; otherwise removing

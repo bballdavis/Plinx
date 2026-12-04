@@ -851,12 +851,35 @@ no Plex account or external media dependency. Leaving the sample library
 removes the account; an account left behind by a killed app is removed at the
 next launch.
 
-The sample movie/episode are 90 seconds with visible motion/time, two quiet
-audio tracks, and captions. Regenerate them on macOS using
-`python3 scripts/release/generate_demo_media.py /path/to/ffmpeg`.
-FFmpeg is a development tool only; the app bundles the generated media.
+Every sample movie, episode and video plays one bundled film, "Moonbound"
+(`movie.mp4`): a thirty-second original animation looped to 90 seconds at
+1280x720, with two audio tracks (its sound effects, and the same quieter)
+and captions. It has no music. `scripts/demo-art/film.mjs` draws its frames
+with the kit the sample posters use and `scripts/demo-art/sound.mjs`
+synthesizes the rocket's rumble and the landing chime, so it contains nothing
+sampled or downloaded. Rebuild it on macOS with
+`python3 scripts/release/generate_demo_media.py /path/to/ffmpeg`; look at
+`node scripts/demo-art/film.mjs --sheet <out.jpg>` first when changing the
+drawing. FFmpeg is a development tool only; the app bundles the generated
+media.
 The sample JSON Youtarr catalog is in the same resource directory, with
 in-memory request mutations and no external download scheduling.
+
+The sample library's posters, backdrops, video thumbnails and channel avatars
+are JPEGs in `PlinxApp/Resources/DemoMedia/Artwork`, served by `DemoArtwork`.
+`scripts/demo-art/generate.mjs` makes them (`npm run demo-art:generate --prefix
+website`; add `-- --sheet <folder>` for review sheets). Most are original
+drawings written as SVG in `scripts/demo-art/`. Seven titles in Family Movies
+are open movies by the Blender Foundation, shown with their own key art under
+Creative Commons Attribution: the sources and their licenses are in
+`scripts/demo-art/sources/blender/`, and the notice the licenses require is
+**Sample Library Credits** in Settings > About (also the **Blender open
+movies** entry of the in-app licenses list). Their content
+ratings are sample labels, and they play the same bundled sample video as
+every other title. The generator sets text in a system font, so its output is
+not byte-stable across Macs; the committed images are the source of truth. A
+title without a drawing gets the plain `sample` card. A video has a clean
+backdrop and a `thumb` with its title drawn on it.
 
 The XcodeGen resource patcher must include the `DemoMedia` folder in the iOS
 and tvOS resource phases. Regenerate the project after resource/source changes.

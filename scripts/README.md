@@ -54,6 +54,166 @@ The palette and export contract live in
 `assets/branding/brand-manifest.json`. Do not edit a generated logo or icon
 directly; update the approved source or manifest and regenerate.
 
+### `demo-art/generate.mjs` — Draw the Sample Library Artwork
+
+Writes the sample library's posters, backdrops, video thumbnails and channel
+avatars to `PlinxApp/Resources/DemoMedia/Artwork`. The drawings are SVG written
+in `demo-art/scenes-*.mjs` and `demo-art/badges.mjs`; `demo-art/films.mjs`
+crops the openly licensed Blender key art in `demo-art/sources/blender/`.
+
+```bash
+# Redraw every image.
+npm run demo-art:generate --prefix website
+
+# Also write contact sheets to look at, or redraw only some ids.
+npm run demo-art:generate --prefix website -- --sheet /tmp/demo-art --only moonbound,spring
+```
+
+Text is set in a rounded system font, so output differs slightly between Macs.
+The committed images are the source of truth; rerun this only to change the
+artwork, and look at the sheets before committing. A poster's title sits in
+one band of the image, below the middle that a landscape Continue Watching
+card crops to and above the foot where the app draws a rating chip and a
+progress bar; keep a title to two lines so it fits there. An image id is the sample
+item's id (`moonbound`), `seerr-<TMDB id>` for a Seerr fixture title, or
+`channel-<name>` for a Youtarr channel.
+
+### `demo-art/film.mjs`, `demo-art/sound.mjs` — The Sample Film
+
+"Moonbound" is the sample library's one playable film: thirty seconds of
+original animation that loop. `film.mjs` draws it frame by frame with the same
+kit as the posters, and `sound.mjs` synthesizes its two sound effects (the
+rocket's rumble and a chime) from sine waves and noise; it has no music. `release/generate_demo_media.py` runs both and encodes
+`PlinxApp/Resources/DemoMedia/movie.mp4` with ffmpeg: three loops, two audio
+tracks and a caption track.
+
+```bash
+# Look at the film as a contact sheet, one frame every two seconds.
+node scripts/demo-art/film.mjs --sheet /tmp/moonbound.jpg
+
+# Rebuild the bundled film.
+python3 scripts/release/generate_demo_media.py
+```
+
+Keep every periodic motion a divisor of the thirty seconds, so the loop has
+no seam. The sound effects are placed by the film's times; change them
+together.
+
+### `capture_demo_screenshots.sh` — Capture the Sample Library Screens
+
+Runs `AppStoreCaptureUITests` on one simulator and writes its screenshots as
+numbered PNGs: Home, Library, a movie and a show page, Discover (Seerr and
+Youtarr), search, the parent gate, parental controls and the credits in About.
+The walk launches the in-app sample library with the Debug Seerr fixture, so
+every image is fictional sample data or credited open-movie artwork. It lists
+only the three family libraries (`PLINX_UI_TEST_DEMO_LIBRARIES=family`), not
+the two rating-test libraries reviewers use.
+
+```bash
+./scripts/capture_demo_screenshots.sh --device "Plinx Review iPhone 17 Pro Max" --name iphone-6.9
+./scripts/capture_demo_screenshots.sh --device "iPhone Duo" --name iphone-duo-open
+
+# Frame each capture for the App Store, at the same pixel size.
+node scripts/release/frame_demo_screenshots.mjs <captures folder> <output folder>
+```
+
+Captures go to `demo-screenshots/<name>` in the build root, outside the source
+tree. Set an iPhone Duo's posture (open or closed) in the Simulator before the
+run; an iPad is captured in landscape. Where a screen is about one control
+(the Ask a grown-up button, the rating limits), the walk records where that
+control sits, in a `<NN>-<name>.json` beside the capture.
+
+`release/frame_demo_screenshots.mjs` puts each capture inside a drawn device
+on a tilted wall of the sample library's own drawings, under a headline and a
+tag line. The words are in `release/app_store_captions.json`: `head` is two
+short lines (one line on a landscape canvas), `sub` is the tag line, and
+`callout` enlarges the control the capture recorded. A capture without a
+caption is left out, which keeps a set at the ten images App Store Connect
+takes. One headline size is used for a whole set, the largest at which its
+longest headline fits, so keep each line short. Text is set in the system
+rounded face by `release/frame_text.swift`, which the script compiles on first
+use; it needs macOS with Xcode's command-line tools. The framed sets last made
+are in `screenshots/app-store-demo/<device>/`. Look at every image before
+using it.
+
+### `record_demo_video.sh`, `release/render_demo_video.mjs` — The Demo Video
+
+A landscape video of the app in use: the sample library inside a drawn phone
+on the wall of sample drawings, a headline beside it for each beat, and a
+closing card. It is silent.
+
+`record_demo_video.sh` records the simulator's screen while
+`AppStorePreviewUITests` uses the sample library, one test and one recording a
+beat: Home, a title playing, the Library, a child's ask in Discover, search,
+and the parent gate with the rating limits. A beat does one thing at a
+person's pace (one slow glide along a row, or one tap and what it opens),
+because the video plays it at the speed it was recorded. No beat drags a page
+up or down: the sample library's pages fit the screen, so a drag only
+stretches them. Words are typed on the on-screen keyboard a key at a time.
+`release/demo_video.json` chooses which beats are in the video; the Library
+beat is recorded but left out, to keep the rest unhurried inside 30 seconds.
+
+```bash
+./scripts/record_demo_video.sh --device "Plinx Review iPhone 17 Pro Max" --name iphone
+./scripts/record_demo_video.sh --device "Plinx Review iPhone 17 Pro Max" --name iphone --only test_3_library
+node scripts/release/render_demo_video.mjs build/demo-video/iphone <output.mp4>
+node scripts/release/render_demo_video.mjs build/demo-video/iphone <output.mp4> --size 1920x886
+```
+
+`release/render_demo_video.mjs` composes every frame from
+`release/demo_video.json` (each beat's two marks, its words, its length, and
+where on the tall phone the picture rests) and pipes them to ffmpeg. A beat
+plays at the speed it was used: `fastest` (1.1 unless set) is the most it is
+sped up to fit, and the render prints each beat's timing and says when a beat
+loses its end. To change the pace, change what the test does or the beat's
+`seconds`, not the speed. The player is landscape,
+so its beat turns the phone on its side. 1920x1080 is for the web; 1920x886 is
+the landscape size App Store Connect takes for an iPhone or iPhone Duo preview
+(H.264 High level 4.0, 30 frames a second, a silent stereo track, under 30
+seconds).
+
+The documentation site's home page plays a smaller copy with no sound track,
+and shows one frame of it until it is played:
+
+```bash
+ffmpeg -i <1920x1080 output.mp4> -vf scale=1280:720:flags=lanczos -c:v libx264 -preset slow -crf 25 -pix_fmt yuv420p -movflags +faststart -an website/static/home/demo.mp4
+ffmpeg -ss 2.6 -i <1920x1080 output.mp4> -frames:v 1 -vf scale=1280:720:flags=lanczos -q:v 4 website/static/home/demo-poster.jpg
+```
+
+The simulator's recorder does not keep real time: its clock runs slow while
+the screen is busy. Each beat's test therefore goes to the Home Screen and
+back before the beat and to the Home Screen after it, at moments it prints,
+and the script places the beat's marks between the two frames where the Home
+Screen comes up. Watch every render, and look at it a frame a second
+(`ffmpeg -i <output.mp4> -vf fps=1 frame-%02d.png`), before using it. If a
+recording is interrupted the simulator can keep "a recording in progress";
+restart that simulator.
+
+Apple's guidance for App Store previews asks for footage of the app itself,
+with copy and simple transitions; a device drawn on a backdrop goes further
+than that, so treat an App Store submission of this video as unproven.
+
+### `release/upload_app_store_screenshots.py` — Replace a Version's Screenshots
+
+Replaces the screenshots of the one editable App Store version with the
+framed sets in `screenshots/app-store-demo/`, through the App Store Connect
+API. Without `--apply` it only reads and prints what would be removed and
+added. It uses the local credential config of `xcode_cloud_monitor.py`
+(`~/.config/plinx/xcode-cloud.env`), with a key whose role may edit app
+metadata. A folder is uploaded only when its display type is known:
+`iphone-6.9` and `ipad-13` are built in, others need
+`--set <folder>=<DISPLAY_TYPE>`. Nothing is submitted for review.
+
+```bash
+./scripts/release/upload_app_store_screenshots.py            # dry run
+./scripts/release/upload_app_store_screenshots.py --apply
+```
+
+The run signs the app for the simulator (do not pass
+`CODE_SIGNING_ALLOWED=NO`): with an unsigned build the app opened on the
+welcome screen instead of the sample library on the iPhone Duo simulator,
+most likely because the sample sign-in could not be kept in the Keychain.
+
 ### `generate_xcodeproj.sh` — Generate the App Project
 
 Runs XcodeGen. The project's post-generation step
