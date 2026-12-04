@@ -7,6 +7,9 @@
     "%lld" : {
       "shouldTranslate" : false
     },
+    "Already Downloaded" : {
+
+    },
     "auth.profile.empty" : {
       "localizations" : {
         "en" : {
@@ -118,7 +121,6 @@
       }
     },
     "auth.profile.pin.placeholder" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -183,6 +185,9 @@
           }
         }
       }
+    },
+    "Cancel" : {
+
     },
     "common.actions.back" : {
       "localizations" : {
@@ -646,6 +651,12 @@
         }
       }
     },
+    "common.status.off" : {
+
+    },
+    "common.status.on" : {
+
+    },
     "downloads.action" : {
       "localizations" : {
         "en" : {
@@ -669,6 +680,7 @@
       }
     },
     "downloads.empty.message" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -691,6 +703,7 @@
       }
     },
     "downloads.empty.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -711,6 +724,12 @@
           }
         }
       }
+    },
+    "downloads.layout.grid" : {
+
+    },
+    "downloads.layout.list" : {
+
     },
     "downloads.options.audio" : {
       "localizations" : {
@@ -1131,6 +1150,7 @@
       }
     },
     "downloads.status.downloading %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1241,6 +1261,7 @@
       }
     },
     "downloads.status.preparing %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1593,6 +1614,7 @@
       }
     },
     "hub.empty" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1659,6 +1681,7 @@
       }
     },
     "integrations.seerr.login.local" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5904,6 +5927,18 @@
         }
       }
     },
+    "manage.title.episodes" : {
+
+    },
+    "manage.title.pinFooter" : {
+
+    },
+    "manage.title.pinNeeded" : {
+
+    },
+    "manage.title.seasons" : {
+
+    },
     "media.advancedSettings.empty" : {
       "localizations" : {
         "en" : {
@@ -6729,6 +6764,7 @@
       }
     },
     "media.detail.playFromStart" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10398,6 +10434,9 @@
         }
       }
     },
+    "More Info" : {
+
+    },
     "offline.badge.downloaded" : {
       "localizations" : {
         "en" : {
@@ -10575,6 +10614,7 @@
       }
     },
     "offline.detail.playDownloaded" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -11296,6 +11336,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解锁控制"
+          }
+        }
+      }
+    },
+    "player.feedback.videoScale.custom %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld %%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        }
+      }
+    },
+    "player.feedback.videoScale.fill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill Screen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plein écran"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全屏填充"
+          }
+        }
+      }
+    },
+    "player.feedback.videoScale.fit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Picture"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image entière"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整画面"
           }
         }
       }
@@ -12396,74 +12504,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "版本"
-          }
-        }
-      }
-    },
-    "player.feedback.videoScale.custom %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld%%"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld %%"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld%%"
-          }
-        }
-      }
-    },
-    "player.feedback.videoScale.fill" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fill Screen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plein écran"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全屏填充"
-          }
-        }
-      }
-    },
-    "player.feedback.videoScale.fit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full Picture"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Image entière"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完整画面"
           }
         }
       }
@@ -14273,6 +14313,7 @@
       }
     },
     "player.status.buffering" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -14381,6 +14422,18 @@
           }
         }
       }
+    },
+    "player.video.fill" : {
+
+    },
+    "player.video.fill.action" : {
+
+    },
+    "player.video.fit" : {
+
+    },
+    "player.video.fit.action" : {
+
     },
     "playlist.actions.playFromHere" : {
       "localizations" : {
@@ -14931,6 +14984,9 @@
           }
         }
       }
+    },
+    "Plinx" : {
+
     },
     "profiles.addConnection" : {
       "localizations" : {
@@ -15747,6 +15803,7 @@
       }
     },
     "provider.selection.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -15833,6 +15890,21 @@
           }
         }
       }
+    },
+    "Request" : {
+
+    },
+    "Request Unavailable" : {
+
+    },
+    "Requested" : {
+
+    },
+    "Requesting…" : {
+
+    },
+    "Retry Request" : {
+
     },
     "search.error.unavailable" : {
       "localizations" : {
@@ -15945,6 +16017,7 @@
       }
     },
     "seerr.collection.quotaLimited %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -15961,6 +16034,7 @@
       }
     },
     "seerr.collection.requestAll %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -15977,6 +16051,7 @@
       }
     },
     "seerr.collection.requestAll.confirmTitle" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -15993,6 +16068,7 @@
       }
     },
     "seerr.collection.requestResult %lld %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16009,6 +16085,7 @@
       }
     },
     "seerr.detail.collection" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16025,6 +16102,7 @@
       }
     },
     "seerr.detail.countries" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16047,6 +16125,7 @@
       }
     },
     "seerr.detail.createdBy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16069,6 +16148,7 @@
       }
     },
     "seerr.detail.production" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16091,6 +16171,7 @@
       }
     },
     "seerr.detail.recommendations" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16113,6 +16194,7 @@
       }
     },
     "seerr.detail.similar" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16135,6 +16217,7 @@
       }
     },
     "seerr.detail.status" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16157,6 +16240,7 @@
       }
     },
     "seerr.detail.watchTrailer" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16179,6 +16263,7 @@
       }
     },
     "seerr.manageRequests.action %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16201,6 +16286,7 @@
       }
     },
     "seerr.manageRequests.action.accept" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16223,6 +16309,7 @@
       }
     },
     "seerr.manageRequests.action.decline" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16245,6 +16332,7 @@
       }
     },
     "seerr.manageRequests.badge.4k" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16267,6 +16355,7 @@
       }
     },
     "seerr.manageRequests.empty" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16289,6 +16378,7 @@
       }
     },
     "seerr.manageRequests.profile %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16311,6 +16401,7 @@
       }
     },
     "seerr.manageRequests.requestedAt %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16333,6 +16424,7 @@
       }
     },
     "seerr.manageRequests.season.badge %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16355,6 +16447,7 @@
       }
     },
     "seerr.manageRequests.seasons.all" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16377,6 +16470,7 @@
       }
     },
     "seerr.manageRequests.short %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16399,6 +16493,7 @@
       }
     },
     "seerr.manageRequests.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16421,6 +16516,7 @@
       }
     },
     "seerr.manageRequests.unknownUser" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16443,6 +16539,7 @@
       }
     },
     "seerr.manageRequests.userId %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16465,6 +16562,7 @@
       }
     },
     "seerr.media.availability.available" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16487,6 +16585,7 @@
       }
     },
     "seerr.media.availability.blacklisted" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16503,6 +16602,7 @@
       }
     },
     "seerr.media.availability.partiallyAvailable" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16525,6 +16625,7 @@
       }
     },
     "seerr.media.availability.pending" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16547,6 +16648,7 @@
       }
     },
     "seerr.media.availability.processing" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16569,6 +16671,7 @@
       }
     },
     "seerr.media.availability.requested" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16591,6 +16694,7 @@
       }
     },
     "seerr.media.availability.unavailable" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16613,6 +16717,7 @@
       }
     },
     "seerr.media.badge.movie" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16635,6 +16740,7 @@
       }
     },
     "seerr.media.badge.tv" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16651,6 +16757,7 @@
       }
     },
     "seerr.request.action.cancel" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16673,6 +16780,7 @@
       }
     },
     "seerr.request.action.modify" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16695,6 +16803,7 @@
       }
     },
     "seerr.request.action.request" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16717,6 +16826,7 @@
       }
     },
     "seerr.request.action.submit" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16739,6 +16849,7 @@
       }
     },
     "seerr.request.action.update" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16761,6 +16872,7 @@
       }
     },
     "seerr.request.disabled.missingTvdb" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16783,6 +16895,7 @@
       }
     },
     "seerr.request.disabled.noPermission" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16805,6 +16918,7 @@
       }
     },
     "seerr.request.disabled.noQuota" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16827,6 +16941,7 @@
       }
     },
     "seerr.request.error.missingOptions" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16849,6 +16964,7 @@
       }
     },
     "seerr.request.error.missingTvdb" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16871,6 +16987,7 @@
       }
     },
     "seerr.request.error.noSeasons" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16893,6 +17010,7 @@
       }
     },
     "seerr.request.movie.confirmation" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16915,6 +17033,7 @@
       }
     },
     "seerr.request.options.profile" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16937,6 +17056,7 @@
       }
     },
     "seerr.request.options.rootFolder" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16959,6 +17079,7 @@
       }
     },
     "seerr.request.options.server" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -16981,6 +17102,7 @@
       }
     },
     "seerr.request.options.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17003,6 +17125,7 @@
       }
     },
     "seerr.request.seasons.empty" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17025,6 +17148,7 @@
       }
     },
     "seerr.request.seasons.partialDisabled" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17047,6 +17171,7 @@
       }
     },
     "seerr.request.seasons.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17069,6 +17194,7 @@
       }
     },
     "seerr.request.services.loading" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17091,6 +17217,7 @@
       }
     },
     "seerr.request.services.unavailable" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17113,6 +17240,7 @@
       }
     },
     "seerr.request.status.declined" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17129,6 +17257,7 @@
       }
     },
     "seerr.request.status.deleted" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17145,6 +17274,7 @@
       }
     },
     "seerr.request.status.failed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17161,6 +17291,7 @@
       }
     },
     "seerr.request.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17183,6 +17314,7 @@
       }
     },
     "seerr.request.title.modify" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17205,6 +17337,7 @@
       }
     },
     "seerr.request.type.fourK" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17227,6 +17360,7 @@
       }
     },
     "seerr.request.type.fourK.description" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17249,6 +17383,7 @@
       }
     },
     "seerr.request.type.standard" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17271,6 +17406,7 @@
       }
     },
     "seerr.request.type.standard.description" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17293,6 +17429,7 @@
       }
     },
     "seerr.request.type.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17315,6 +17452,7 @@
       }
     },
     "seerr.requests.action.approve" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17331,6 +17469,7 @@
       }
     },
     "seerr.requests.action.decline" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17347,6 +17486,7 @@
       }
     },
     "seerr.requests.action.delete" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17363,6 +17503,7 @@
       }
     },
     "seerr.requests.action.edit" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17379,6 +17520,7 @@
       }
     },
     "seerr.requests.action.more" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17395,6 +17537,7 @@
       }
     },
     "seerr.requests.action.retry" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17411,6 +17554,7 @@
       }
     },
     "seerr.requests.delete.confirm" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17427,6 +17571,7 @@
       }
     },
     "seerr.requests.delete.message" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17443,6 +17588,7 @@
       }
     },
     "seerr.requests.delete.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17459,6 +17605,7 @@
       }
     },
     "seerr.requests.empty" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17475,6 +17622,7 @@
       }
     },
     "seerr.requests.empty.description" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17491,6 +17639,7 @@
       }
     },
     "seerr.requests.filter.all" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17507,6 +17656,7 @@
       }
     },
     "seerr.requests.filter.approved" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17523,6 +17673,7 @@
       }
     },
     "seerr.requests.filter.completed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17539,6 +17690,7 @@
       }
     },
     "seerr.requests.filter.movies" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17555,6 +17707,7 @@
       }
     },
     "seerr.requests.filter.series" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17571,6 +17724,7 @@
       }
     },
     "seerr.requests.modifiedBy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17587,6 +17741,7 @@
       }
     },
     "seerr.requests.options.oldestFirst" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17603,6 +17758,7 @@
       }
     },
     "seerr.requests.options.sort" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17619,6 +17775,7 @@
       }
     },
     "seerr.requests.options.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17635,6 +17792,7 @@
       }
     },
     "seerr.requests.options.type" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17651,6 +17809,7 @@
       }
     },
     "seerr.requests.pendingCount %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17667,6 +17826,7 @@
       }
     },
     "seerr.requests.requestedBy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17683,6 +17843,7 @@
       }
     },
     "seerr.requests.seasons.summary %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17699,6 +17860,7 @@
       }
     },
     "seerr.requests.sort.added" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17715,6 +17877,7 @@
       }
     },
     "seerr.requests.sort.modified" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17731,6 +17894,7 @@
       }
     },
     "seerr.requests.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -17747,6 +17911,7 @@
       }
     },
     "seerr.requests.unavailableTitle" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -18036,6 +18201,12 @@
         }
       }
     },
+    "serverSelection.loadFailed.body" : {
+
+    },
+    "serverSelection.loadFailed.title" : {
+
+    },
     "serverSelection.loading" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18080,6 +18251,12 @@
           }
         }
       }
+    },
+    "serverSelection.noServers.body" : {
+
+    },
+    "serverSelection.noServers.title" : {
+
     },
     "serverSelection.probe.testing" : {
       "extractionState" : "manual",
@@ -18151,6 +18328,7 @@
       }
     },
     "settings.about.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -18835,6 +19013,7 @@
       }
     },
     "settings.downloads.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -18879,6 +19058,7 @@
       }
     },
     "settings.downloads.wifiOnly.footer" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -20651,6 +20831,7 @@
       }
     },
     "settings.playback.subtitles.automaticSearch" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -21002,28 +21183,6 @@
         }
       }
     },
-    "settings.playback.subtitles.color.lightGray" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Light gray"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gris clair"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "浅灰色"
-          }
-        }
-      }
-    },
     "settings.playback.subtitles.color.green" : {
       "localizations" : {
         "en" : {
@@ -21042,6 +21201,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "绿色"
+          }
+        }
+      }
+    },
+    "settings.playback.subtitles.color.lightGray" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light gray"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gris clair"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浅灰色"
           }
         }
       }
@@ -21595,6 +21776,15 @@
           }
         }
       }
+    },
+    "settings.scope.activeProfile" : {
+
+    },
+    "settings.scope.device" : {
+
+    },
+    "settings.scope.everyProfile" : {
+
     },
     "settings.server.connection" : {
       "extractionState" : "manual",
@@ -22930,6 +23120,12 @@
           }
         }
       }
+    },
+    "youtarr.settings.explore.configureFirst" : {
+
+    },
+    "youtarr.settings.explore.help" : {
+
     }
   },
   "version" : "1.1"

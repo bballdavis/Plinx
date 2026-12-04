@@ -59,15 +59,15 @@
 "discover.chip.all" = "All";
 "discover.chip.movies" = "Movies";
 "discover.chip.shows" = "Shows";
-"discover.chip.videos" = "Videos";
+"discover.chip.videos" = "Youtarr";
 "discover.seeAll" = "See all";
-"discover.row.popularMovies" = "Popular movies";
-"discover.row.popularShows" = "Popular shows";
+"discover.row.popularMovies" = "Popular Movies";
+"discover.row.popularShows" = "Popular Shows";
 "discover.row.trending" = "Trending";
-"discover.row.trendingMovies" = "Trending movies";
-"discover.row.trendingShows" = "Trending shows";
-"discover.row.comingSoonMovies" = "Coming soon";
-"discover.row.comingSoonShows" = "Coming soon";
+"discover.row.trendingMovies" = "Trending Movies";
+"discover.row.trendingShows" = "Trending Shows";
+"discover.row.comingSoonMovies" = "Coming Soon";
+"discover.row.comingSoonShows" = "Coming Soon";
 "discover.seerr.loading" = "Loading movies and shows";
 "discover.seerr.error" = "Movies and Shows Couldn’t Load";
 "discover.seerr.error.help" = "Plinx couldn’t reach your family’s request server. Try again in a little while.";
@@ -87,7 +87,7 @@
 "discover.title.othersAsked" = "A grown-up is already checking";
 "discover.title.onItsWay" = "On its way";
 "discover.title.quotaReached" = "You’ve asked for a lot. Ask a grown-up later.";
-"discover.title.moreLikeThis" = "More like this";
+"discover.title.moreLikeThis" = "More Like This";
 "discover.title.cast %@" = "With %@";
 "discover.title.seasons %lld" = "Seasons: %lld";
 "discover.ask.confirm.title" = "Ask a grown-up?";
@@ -168,9 +168,9 @@
 "search.loading" = "Searching your library…";
 "search.no_results %@" = "No results for \"%@\"";
 "search.clear" = "Clear search";
-"search.section.watchNow" = "Watch now";
-"search.section.ask" = "Ask a grown-up";
-"search.section.videos" = "Videos";
+"search.section.watchNow" = "Watch Now";
+"search.section.ask" = "Ask a Grown-Up";
+"search.section.videos" = "Youtarr";
 
 /* Settings — Content */
 "settings.libraries.description" = "Only selected libraries appear in the Plinx home and library screens.";
@@ -382,7 +382,8 @@
 "settings.about.plinx" = "Plinx Main Repository (GPL-3.0)";
 "settings.about.privacy" = "Privacy Policy";
 "settings.about.support" = "Support";
-"settings.about.description" = "Plinx and Strimr are licensed under GPL-3.0. Source code and license text are available at the links above. This software is provided without any warranty.";
+"settings.about.sampleCredits" = "Sample Library Credits";
+"settings.about.description" = "Plinx and Strimr are licensed under GPL-3.0. Source code and license text are available at the links above. This software is provided without any warranty.\n\nThe sample library's drawings and sample video are original to Plinx. Its movie artwork comes from Blender open movies and is used under Creative Commons Attribution licenses; Sample Library Credits lists them.";
 
 /* Player */
 "player.status.loading" = "Loading video…";

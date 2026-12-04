@@ -1,3 +1,4 @@
+import PlinxUI
 import SwiftUI
 
 /// Platform-neutral sizing policy shared by the iOS and tvOS player chrome.
@@ -52,11 +53,8 @@ enum PlinxPlayerControlLayout {
     /// inset during playback. Reclaim it in landscape while retaining normal
     /// camera/notch insets and all vertical safe areas.
     static func reclaimedStatusInsets(size: CGSize, safeArea: EdgeInsets) -> EdgeInsets {
-        guard size.width > size.height,
-              max(safeArea.leading, safeArea.trailing) >= 80,
-              min(safeArea.leading, safeArea.trailing) < 20
-        else { return EdgeInsets() }
-        return EdgeInsets(top: 0, leading: safeArea.leading, bottom: 0, trailing: safeArea.trailing)
+        guard size.width > size.height else { return EdgeInsets() }
+        return LayoutMetrics.sideStatusAreaInsets(safeArea)
     }
 
     /// Uses the live safe container, so opening, closing, and rotating a Duo

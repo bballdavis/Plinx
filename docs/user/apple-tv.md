@@ -21,10 +21,10 @@ child.
 Youtarr remains optional and parent-configured. Apple TV never opens external
 YouTube links from a kid-facing surface. When Discover also shows Seerr titles
 (only for a profile with a working Seerr link), press
-Down from the header to reach the filter chips (All, Movies, Shows, Videos)
+Down from the header to reach the filter chips (All, Movies, Shows, Youtarr)
 and My asks, and Down again for the rows; Up from the chips returns to the
 header. A Seerr title page opens with **Ask a grown-up** focused. Search then
-shows its results in rows: **Watch now**, **Ask a grown-up** and **Videos**;
+shows its results in rows: **Watch Now**, **Ask a Grown-Up** and **Youtarr**;
 press Down from the search field to reach them. Set Seerr up for each kid as
 the [parent guide](parent-guide.md#seerr-requests) describes;
 **Approve Requests in Seerr** on Apple TV shows the address to open on

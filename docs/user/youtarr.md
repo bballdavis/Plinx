@@ -60,12 +60,12 @@ Discover always opens on its first page.
 When the family's Seerr server is also available to the profile (see the
 [parent guide](parent-guide.md#seerr-requests)), Discover becomes one
 page with filter chips: **All** mixes the videos with movies and shows,
-**Movies** and **Shows** narrow to Seerr titles, and **Videos** shows the
+**Movies** and **Shows** narrow to Seerr titles, and **Youtarr** shows the
 Youtarr videos. Its search button opens Search, which finds videos together
 with library titles and Seerr titles.
 
 Search finds Youtarr videos whenever Discover shows them: they appear in a
-**Videos** section under the library's results.
+**Youtarr** section under the library's results.
 
 ## Requests and video details
 

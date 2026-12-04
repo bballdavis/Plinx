@@ -140,9 +140,18 @@ final class MediaDetailActionRowUITests: XCTestCase {
     }
 
     private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
+        // A full swipe can carry a tall row (an episode with its landscape still) past the screen in one go, so
+        // once the row exists it is brought in with short drags, back down if it went past the top.
         var attempts = 0
-        while !(element.exists && app.frame.contains(element.frame)), attempts < 8 {
-            app.swipeUp()
+        while !(element.exists && app.frame.contains(element.frame)), attempts < 16 {
+            if element.exists {
+                let above = element.frame.minY < app.frame.minY
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.4 : 0.6))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.6 : 0.4))
+                start.press(forDuration: 0.05, thenDragTo: end)
+            } else {
+                app.swipeUp()
+            }
             attempts += 1
         }
         XCTAssertTrue(element.waitForExistence(timeout: 5), "Expected \(element) on screen")

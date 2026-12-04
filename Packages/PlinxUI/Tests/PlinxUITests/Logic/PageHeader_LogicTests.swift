@@ -38,6 +38,25 @@ struct PageHeaderMetricsTests {
     @Test func `the default chrome side is the medium button`() {
         #expect(EnvironmentValues().plinxChromeControlSideLength == 52)
     }
+
+    @Test func `a tab's identity follows the row up to the lockup's cap`() {
+        #expect(PageHeaderMetrics.tabIdentityHeight(rowHeight: 39) == 39)
+        #expect(PageHeaderMetrics.tabIdentityHeight(rowHeight: 52) == 52)
+        #expect(PageHeaderMetrics.tabIdentityHeight(rowHeight: 78) == 56)
+    }
+
+    @Test func `a tab's title starts where Home's Plinx mark does`() {
+        // The mark sits 47.4 of its 260 canvas units into the lockup.
+        let inset = PageHeaderMetrics.tabIdentityLeadingInset(identityHeight: 52)
+        #expect(abs(inset - 52 * 47.40579710144927 / 260) < 0.0001)
+        #expect(abs(inset - 9.48) < 0.01)
+    }
+
+    @Test func `a tab's title is as tall as the wordmark at every button size`() {
+        #expect(PageHeaderMetrics.tabTitleFontSize(rowHeight: 39) == 34)
+        #expect(PageHeaderMetrics.tabTitleFontSize(rowHeight: 52) == 46)
+        #expect(PageHeaderMetrics.tabTitleFontSize(rowHeight: 78) == 49)
+    }
 }
 
 @MainActor
@@ -56,6 +75,28 @@ struct PageHeaderLayoutTests {
         let withButtons = renderedSize(PlinxPageHeader(title: { control(20) }, trailing: { control(52) }))
         #expect(titled.height == withButtons.height)
         #expect(titled.height == PageHeaderMetrics.height(rowHeight: 52))
+    }
+
+    @Test func `a tab's large title keeps the row a button tall`() {
+        // Home's lockup and a tab's title share the row: neither makes the top bar taller than the buttons.
+        for side: CGFloat in [39, 52, 78] {
+            let tab = renderedSize(
+                PlinxPageHeader(title: { PlinxPageTitle(Text(verbatim: "Library"), role: .tab) }, trailing: { control(side) }),
+                controlSideLength: side
+            )
+            #expect(tab.height == PageHeaderMetrics.height(rowHeight: side))
+        }
+    }
+
+    @Test func `a tab's title draws at its full size inside the lockup's box`() {
+        // The line is taller than the lockup's 52 points; fitting it to that height would shrink the letters below
+        // the wordmark's. Only the width may shrink it, so with room to spare it is as wide as the plain text.
+        let fontSize = PageHeaderMetrics.tabTitleFontSize(rowHeight: 52)
+        let title = renderedSize(PlinxPageTitle(Text(verbatim: "Library"), role: .tab))
+        let plain = renderedSize(Text(verbatim: "Library").font(.system(size: fontSize, weight: .bold)).fixedSize())
+        let inset = PageHeaderMetrics.tabIdentityLeadingInset(identityHeight: 52)
+        #expect(abs(title.width - inset.rounded(.up) - plain.width) <= 1)
+        #expect(title.height == 52)
     }
 
     @Test func `the row follows the parent's button size`() {

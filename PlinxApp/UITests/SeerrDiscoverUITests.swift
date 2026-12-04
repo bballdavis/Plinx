@@ -159,6 +159,52 @@ final class SeerrDiscoverUITests: XCTestCase {
         attach(app, "seerr-my-asks")
     }
 
+    // MARK: - Rail titles
+
+    /// A rail's title and its chevron are one button that opens everything in the rail: a Seerr row's paged grid, every
+    /// Youtarr video (New Videos, and All Videos, a rail under All) and every channel (Browse Channels).
+    func test_kidFlowOn_railTitlesOpenTheirPages() {
+        let app = launch(kidRequests: true)
+        openDiscover(app)
+        XCTAssertTrue(element(app, "discover.chip.all").waitForExistence(timeout: 20))
+        XCTAssertEqual(element(app, "discover.chip.videos").label, "Youtarr", "The videos chip is named for its source")
+
+        let popularMovies = app.buttons["discover.seerr.row.popularMovies.seeAll"]
+        XCTAssertTrue(popularMovies.waitForExistence(timeout: 20), "Popular Movies' title is a button")
+        XCTAssertEqual(popularMovies.label, "Popular Movies")
+        popularMovies.tap()
+        XCTAssertTrue(element(app, "discover.seerr.grid.popularMovies").waitForExistence(timeout: 15))
+        attach(app, "rail-page-popular-movies")
+        element(app, "seerr.row.back").tap()
+
+        let newVideos = app.buttons["youtarr.explore.newVideos.seeAll"]
+        XCTAssertTrue(newVideos.waitForExistence(timeout: 15), "New Videos' title is a button")
+        newVideos.tap()
+        XCTAssertTrue(element(app, "youtarr.videos.grid").waitForExistence(timeout: 20), "It opens every video")
+        attach(app, "rail-page-all-videos")
+        element(app, "youtarr.videos.back").tap()
+
+        let channels = app.buttons["youtarr.explore.channels.seeAll"]
+        for _ in 0..<6 where !(channels.exists && channels.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(channels.isHittable, "Browse Channels' title is a button")
+        channels.tap()
+        XCTAssertTrue(element(app, "youtarr.channels.grid").waitForExistence(timeout: 20), "It opens every channel")
+        attach(app, "rail-page-channels")
+        element(app, "youtarr.channels.back").tap()
+
+        // Under All, All Videos is a rail, not the grid of every video.
+        let allVideos = app.buttons["youtarr.explore.allVideos.seeAll"]
+        for _ in 0..<8 where !(allVideos.exists && allVideos.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(allVideos.isHittable, "All Videos' title is a button")
+        attach(app, "rail-all-videos")
+        allVideos.tap()
+        XCTAssertTrue(element(app, "youtarr.videos.grid").waitForExistence(timeout: 20), "It opens every video")
+    }
+
     private func attach(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

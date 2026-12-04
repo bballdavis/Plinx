@@ -210,6 +210,19 @@ struct LayoutMetricTokenTests {
         #expect(LayoutMetrics.castCardWidth == LayoutMetrics.castAvatarSize + 24)
     }
 
+    @Test func sideStatusAreaIsAWideInsetOnOneSideOnly() {
+        // An open iPhone Duo's status column on either side; vertical insets are never part of it.
+        let trailing = LayoutMetrics.sideStatusAreaInsets(EdgeInsets(top: 24, leading: 0, bottom: 20, trailing: 150))
+        #expect(trailing == EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 150))
+        let leading = LayoutMetrics.sideStatusAreaInsets(EdgeInsets(top: 0, leading: 100, bottom: 20, trailing: 4))
+        #expect(leading == EdgeInsets(top: 0, leading: 100, bottom: 0, trailing: 4))
+        // A landscape phone's camera housing insets both sides alike; portrait phones and iPads inset neither.
+        #expect(LayoutMetrics.sideStatusAreaInsets(EdgeInsets(top: 0, leading: 62, bottom: 21, trailing: 62)) == EdgeInsets())
+        #expect(LayoutMetrics.sideStatusAreaInsets(EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0)) == EdgeInsets())
+        // A narrow one-sided inset is not a status area.
+        #expect(LayoutMetrics.sideStatusAreaInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 40)) == EdgeInsets())
+    }
+
     @Test func detailHeroHeightFollowsSixteenByNine() {
         let wide = LayoutMetrics.detailHeroHeight(for: CGSize(width: 800, height: 2000))
         #expect(wide == 450)

@@ -929,9 +929,24 @@ Rules:
 - Leading and trailing controls are `PlinxChromeButton`s (or
   `PlinxChromeIconLabel` inside a link). The Back button is always the
   leading control, `chevron.left` in chrome glass.
-- The title is `PlinxPageTitle`: the `sectionTitle` role (title 3, bold), one
-  line, leading-aligned, shrinking to 75% before it truncates. Home shows its
-  lockup in the title slot instead.
+- A tab's own page (Library, Search, Discover, the offline Downloads root)
+  uses `PlinxPageTitle(_:role: .tab)`, so its top bar matches Home's: the
+  title takes the place and size of Home's Plinx lockup. It starts where the
+  Plinx mark does, 16 points plus the mark's own inset in the lockup
+  (`tabIdentityLeadingInset`, 9.5 points at the default button size), which
+  also keeps it clear of a display's rounded corner. Its capitals stand as tall
+  as the wordmark's "P" (`tabTitleFontSize`: 46 points at the default button
+  size, 34 small, 49 large; bold rounded). Its line keeps its natural height,
+  centered in a box of the lockup's height
+  (`tabIdentityHeight`, the row capped at 56), so the row stays a chrome button
+  tall and the title sits on the trailing buttons' center line. A long title
+  or a narrow window shrinks it to 60% before it truncates. The size follows
+  the parent's button size, as the lockup does, not Dynamic Type.
+- A page opened from a tab, beside its Back button (a library, a collection,
+  Downloads from Home, Settings), uses `PlinxPageTitle` in its default `.page`
+  role: the `sectionTitle` role (title 3, bold), one line, leading-aligned,
+  shrinking to 75% before it truncates. Home shows its lockup in the title
+  slot, at the same height and leading inset as a tab's title.
 - A page puts the header first in its scroll view (Home, Search, Library, a
   library's tabs, "see all" pages, a Seerr row) or pins it with
   `safeAreaInset(edge: .top)` (Downloads, Discover, My asks, a collection,
@@ -950,8 +965,8 @@ Rules:
 - Home, Library and Search lay their content out at the header's 16-point
   margin (`PlinxRootContentMetrics`), so the header lines up with the rows
   and tiles below it.
-- Larger Dynamic Type sizes may make the title taller than the buttons; the
-  row then grows, the same on every page.
+- Larger Dynamic Type sizes may make a page title taller than the buttons;
+  the row then grows, the same on every page.
 - Apple TV keeps its persistent shell header and page bands
   (`PlinxTVPageContextRow`); onboarding (sign-in, server and profile choice)
   keeps its own chrome row with the step indicator. Pages that use the system
@@ -1269,6 +1284,15 @@ safe insets. Do not identify a device model to choose a layout.
 The navigation capsule keeps its normal button proportions: centering it on
 the display must not stretch it across a wide phone window. Flexible tab widths
 shrink only when the available width requires it.
+
+The Library tab's list of libraries runs its banners across the whole display
+on an iPhone Duo, open or closed, under the side status area, with the
+16-point margin counted from the display edges; the page header keeps its safe
+inset. A window has a side status area when its safe area is wide on one side
+and nearly zero on the other (`LayoutMetrics.sideStatusAreaInsets(_:)`, which
+the player's landscape chrome also uses), so a landscape iPhone's camera
+housing, which insets both sides, stays clear, and iPads and portrait iPhones
+lay the list out as before.
 
 Horizontal rails run to the display edges, under the side status area of an
 open iPhone Duo, on Home and on a library's Recommended tab alike: the rail

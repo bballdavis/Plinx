@@ -66,11 +66,16 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   `SeerrServices` only when `SeerrKidAccess` allows, and reads Seerr only
   through `SeerrServices.catalog` (the safe wrapper). Discover shows when
   Youtarr is set up or Seerr is available. With Seerr it is one page with
-  chips (`DiscoverChip`: All, Movies, Shows, and Videos with Youtarr), hosted
+  chips (`DiscoverChip`: All, Movies, Shows, and Youtarr with Youtarr), hosted
   by `YoutarrExploreView` with Youtarr or `SeerrDiscoverPage` without it:
   rails of four titles or more under All (`SeerrRowSection`), Trending and
-  Coming soon plus a paged grid under Movies and Shows (`SeerrKindContent`),
-  and See all (`SeerrRowPage`). Seerr titles draw on `PlinxMediaCard` through
+  Coming Soon plus a paged grid under Movies and Shows (`SeerrKindContent`).
+  Section titles are in Title Case. A rail's title and its chevron are one
+  button (`DiscoverSectionHeader`) that opens the page of everything in it
+  (`DiscoverSectionPage`): a Seerr row's paged grid (`SeerrRowPage`), every
+  Youtarr video (`YoutarrVideosPage`, from New Videos and All Videos) or every
+  Youtarr channel (`YoutarrChannelsPage`, from Browse Channels); Apple TV ends
+  each rail with a See all card instead. Seerr titles draw on `PlinxMediaCard` through
   `SeerrTitleCard` with the rating chip and the state line (Watch, Ask, Asked,
   On its way; `SeerrKidTitleState`), posters only through Seerr's image proxy
   (`SeerrArtworkImage`, plain title tiles without image caching). A title
@@ -94,16 +99,16 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   cookie from `HTTPCookieStorage.shared` (`SeerrLegacyCookieCleanup`).
 - **Step 6, unified search: built.** The Search tab (`PlinxSearchView`,
   `Views/Search/UnifiedSearch.swift`) searches every source the profile has at
-  once and shows each in its own section, in a fixed order: **Watch now** (the
-  libraries, `SearchViewModel` through `MediaServices`), **Ask a grown-up**
+  once and shows each in its own section, in a fixed order: **Watch Now** (the
+  libraries, `SearchViewModel` through `MediaServices`), **Ask a Grown-Up**
   (`DiscoverSeerr.search(_:)` through the profile's safe catalog, only while
-  the flag is on and the profile has a working Seerr link) and **Videos**
-  (Youtarr, through `YoutarrExploreViewModel` without its channels, only while
+  the flag is on and the profile has a working Seerr link) and **Youtarr**
+  (videos, through `YoutarrExploreViewModel` without its channels, only while
   a parent shows Youtarr videos in Discover). Each section is a rail of
   `PlinxMediaCard`s (`MediaItemCard`, `SeerrTitleCard`, `YoutarrVideoCard`),
   loads on its own and is hidden when empty or failed. A Seerr title the
-  library already has (same kind and TMDB ID as a Watch now result,
-  `SeerrLibraryMatcher.isSameTitle`) shows under Watch now only
+  library already has (same kind and TMDB ID as a Watch Now result,
+  `SeerrLibraryMatcher.isSameTitle`) shows under Watch Now only
   (`UnifiedSearchSections`). A Seerr card opens its title page on the Search
   tab's own stack (`DiscoverRoute.opensFromSearch`); a video opens Video
   Details. With the library alone, Search is the one result list it was.
@@ -168,14 +173,14 @@ Choices the implementation made where this page left room:
   Outstanding and All filters and its search; a cancelled Youtarr request is
   not listed.
 - **One search with Seerr.** With Seerr, the Discover header's search button
-  opens the Search tab, which searches Youtarr's videos too, so the Videos
+  opens the Search tab, which searches Youtarr's videos too, so the Youtarr
   chip has no search of its own. The Youtarr page without Seerr keeps its
   video and channel search.
 - **Search sections need a second source.** With the library alone, Search
   stays one list; section titles and rails appear only when Seerr or Youtarr
   adds a section.
-- **Available titles stay under Watch now.** A Seerr title Seerr reports as
-  available shows under Watch now when the library search found it, and not
+- **Available titles stay under Watch Now.** A Seerr title Seerr reports as
+  available shows under Watch Now when the library search found it, and not
   at all otherwise: Search does not look it up separately, as Discover does.
   A title the boundary no longer allows (`DiscoverSeerr.passesBoundary`) is
   dropped before it draws.
@@ -211,9 +216,9 @@ Choices the implementation made where this page left room:
 
 - **One Discover page, one search.** Discover becomes a single page that mixes
   Seerr movies and shows with Youtarr videos, with filter chips (All, Movies,
-  Shows, Videos) instead of separate sub-tabs. The Search tab becomes one search
-  with three sections: **Watch now** (library), **Ask a grown-up** (Seerr) and
-  **Videos** (Youtarr).
+  Shows, Youtarr) instead of separate sub-tabs. The Search tab becomes one search
+  with three sections: **Watch Now** (library), **Ask a Grown-Up** (Seerr) and
+  **Youtarr** (Youtarr videos).
 - **One Seerr user per profile.** Plinx signs in to Seerr as the active
   profile: the kid's Plex Home token, or the kid's Jellyfin user through Seerr's
   Quick Connect. It never falls back to the owner's token. Each profile
@@ -339,7 +344,7 @@ Seerr and Youtarr at once and groups the results.
 Seerr and Youtarr next to each other without a second level of navigation,
 which matters most with the Siri Remote. The chips keep (a)'s focus when a kid
 wants only movies. One search also fixes a real problem: a kid who types a title
-should see **Watch now** first when the library already has it, rather than an
+should see **Watch Now** first when the library already has it, rather than an
 **Ask** card for something they could play.
 
 ### Discover On iPhone
@@ -376,11 +381,14 @@ kid can always see the rating that let the title through.
 └──────────────────────────────────┘
 ```
 
-Row order under **All**: New videos (Youtarr), Popular movies, Popular shows,
-Channels (Youtarr), Trending, Coming soon, All videos (Youtarr grid). A row with
-fewer than four allowed titles is hidden. **Movies** and **Shows** show
-Popular, Trending (filtered to that kind) and Coming soon, then a paged grid.
-**Videos** is today's Youtarr Explore content. Chips for a missing source are
+Row order under **All**: New Videos (Youtarr), Popular Movies, Popular Shows,
+Browse Channels (Youtarr), Trending, Coming Soon, All Videos (Youtarr). Every
+row under All is a rail that scrolls sideways, All Videos included; its title,
+with a chevron, opens the page of everything in it. A row with fewer than four
+allowed titles is hidden. **Movies** and **Shows** show Popular, Trending
+(filtered to that kind) and Coming Soon, then a paged grid. **Youtarr** (the
+chip named for the videos' source) is today's Youtarr Explore content, ending in
+the paged grid of every video. Chips for a missing source are
 not shown, and Discover itself is hidden when neither Seerr nor Youtarr is set
 up for the profile.
 
@@ -389,16 +397,16 @@ up for the profile.
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
 │ Discover                                               ⌕ Search  ▤ Asks │
-│ (All) (Movies) (Shows) (Videos)                                        │
+│ (All) (Movies) (Shows) (Youtarr)                                       │
 │                                                                        │
-│ Popular movies                                                 See all │
+│ Popular Movies ›                                                       │
 │ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌──────┐ ┌───   │
 │ │      │ │      │ │      │ │      │ │      │ │      │ │      │ │      │
 │ │  PG  │ │  G   │ │  PG  │ │  G   │ │  PG  │ │  G   │ │  PG  │ │      │
 │ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └──────┘ └───   │
 │  Ask      ▶ Watch  Asked    Ask      On its way                        │
 │                                                                        │
-│ New videos                                                     See all │
+│ New Videos ›                                                           │
 │ ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌─────     │
 │ └────────────┘ └────────────┘ └────────────┘ └────────────┘ └─────     │
 │                                                                        │
@@ -408,7 +416,8 @@ up for the profile.
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-**See all** pushes a paged grid for that row. A Seerr title opens a full page
+Tapping a row's title (**Popular Movies ›**) pushes the page of everything in
+that row: a paged grid of a Seerr row, every Youtarr video, or every channel. A Seerr title opens a full page
 (pushed, like library detail), not a sheet.
 
 ### Discover On Apple TV
@@ -417,23 +426,24 @@ up for the profile.
 ┌──────────────────────────────────────────────────────────────────────────┐
 │  plinx        Home   Library  [Discover]  Search   Settings              │
 │                                                                          │
-│  ( All )  ( Movies )  ( Shows )  ( Videos )                 [ My asks ]  │
+│  ( All )  ( Movies )  ( Shows )  ( Youtarr )                [ My asks ]  │
 │                                                                          │
-│  Popular movies                                                          │
+│  Popular Movies                                                          │
 │  ┏━━━━━━━━┓ ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐ ┌───            │
 │  ┃        ┃ │        │ │        │ │        │ │        │ │               │
 │  ┃   PG   ┃ │   G    │ │   PG   │ │   G    │ │   PG   │ │               │
 │  ┗━━━━━━━━┛ └────────┘ └────────┘ └────────┘ └────────┘ └───            │
 │   Ask        ▶ Watch    Asked      On its way  Ask                       │
 │                                                                          │
-│  New videos                                                              │
+│  New Videos                                                              │
 │  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────              │
 │  └──────────────┘ └──────────────┘ └──────────────┘ └──────              │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 Down from the shell header lands on the first chip; Down again lands on the
-first card of the first row. Up from the first row returns to the chips, and Up
+first card of the first row. A section title takes no focus on Apple TV, so each
+rail ends with a **See all** card that opens the same page. Up from the first row returns to the chips, and Up
 from the chips returns to the header, through the existing
 `onRequestShellNavigationFocus` path. Search stays the Search tab.
 
@@ -501,23 +511,23 @@ at all would hint at a hidden library.
 │ ┌──────────────────────────────┐ │
 │ │ ⌕ dinosaurs                  │ │
 │ └──────────────────────────────┘ │
-│ Watch now                        │
+│ Watch Now                        │
 │ ┌────┐ ┌────┐ ┌────┐ ┌──         │
 │ └────┘ └────┘ └────┘ └──         │
-│ Ask a grown-up                   │
+│ Ask a Grown-Up                   │
 │ ┌────┐ ┌────┐ ┌────┐ ┌──         │
 │ └────┘ └────┘ └────┘ └──         │
-│ Videos                           │
+│ Youtarr                          │
 │ ┌────────┐ ┌────────┐ ┌──        │
 │ └────────┘ └────────┘ └──        │
 └──────────────────────────────────┘
 ```
 
-- **Watch now** is today's `PlinxSearchView` result, through `MediaServices`.
-- **Ask a grown-up** is `SeerrCatalogService.search`, minus any title matched
-  to a Watch now result by TMDB ID (`MediaMatching`, as
+- **Watch Now** is today's `PlinxSearchView` result, through `MediaServices`.
+- **Ask a Grown-Up** is `SeerrCatalogService.search`, minus any title matched
+  to a Watch Now result by TMDB ID (`MediaMatching`, as
   `FeaturedTrendingLoader.copies(of:)` does today).
-- **Videos** is Youtarr search through `YoutarrExploreSafetyPolicy`.
+- **Youtarr** is Youtarr search through `YoutarrExploreSafetyPolicy`.
 - Each section loads on its own, an empty or failed section is hidden, and the
   order never changes, so library titles always come first.
 - The Discover header's search button switches to the Search tab.

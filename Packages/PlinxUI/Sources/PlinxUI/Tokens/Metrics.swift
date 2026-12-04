@@ -58,6 +58,17 @@ public enum LayoutMetrics {
         max(320, min(containerSize.width * 9 / 16, containerSize.height * 0.55))
     }
 
+    /// The side insets of a side status area, such as the status column beside the content of an iPhone Duo, open or
+    /// closed: a wide inset on one side and almost none on the other. Zero when there is none. A phone's camera
+    /// housing insets both sides alike in landscape, so it never counts, and neither do vertical insets. Decided from
+    /// the safe area alone, so folding, opening and rotating update it without identifying a device model.
+    public static func sideStatusAreaInsets(_ safeArea: EdgeInsets) -> EdgeInsets {
+        guard max(safeArea.leading, safeArea.trailing) >= 80,
+              min(safeArea.leading, safeArea.trailing) < 20
+        else { return EdgeInsets() }
+        return EdgeInsets(top: 0, leading: safeArea.leading, bottom: 0, trailing: safeArea.trailing)
+    }
+
     public static var castAvatarSize: CGFloat {
         #if os(tvOS)
             176

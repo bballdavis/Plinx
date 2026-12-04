@@ -51,25 +51,18 @@ struct SeerrRowSection: View {
         let titles = seerr.titles(in: row, kind: kind)
         if titles.count >= DiscoverSeerr.minimumRowCount {
             VStack(alignment: .leading, spacing: 12) {
-                DiscoverSectionHeader(titleKey: SeerrRowCopy.titleKey(for: row, kind: kind)) {
-                    #if !os(tvOS)
-                        Button {
-                            coordinator.showDiscover(.seerrRow(row))
-                        } label: {
-                            Text("discover.seeAll", tableName: "Plinx")
-                        }
-                        .buttonStyle(.plinx(.secondary, width: .fit))
-                        .controlSize(.small)
-                        .accessibilityIdentifier("discover.seerr.row.\(row.rawValue).seeAll")
-                    #endif
-                }
+                DiscoverSectionHeader(
+                    titleKey: SeerrRowCopy.titleKey(for: row, kind: kind),
+                    seeAll: seeAll,
+                    seeAllIdentifier: seeAllIdentifier
+                )
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: SeerrCardMetrics.railSpacing) {
                         ForEach(titles) { title in
                             card(title)
                         }
                         #if os(tvOS)
-                            seeAllCard
+                            DiscoverSeeAllCard(seeAll: seeAll, accessibilityIdentifier: seeAllIdentifier)
                         #endif
                     }
                     .padding(.horizontal, LayoutMetrics.pageMargin)
@@ -80,6 +73,8 @@ struct SeerrRowSection: View {
                     .focusSection()
                 #endif
             }
+            // A container, so the row's identifier names the section without replacing its title button's.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("discover.seerr.row.\(row.rawValue)")
         }
     }
@@ -91,23 +86,14 @@ struct SeerrRowSection: View {
         }
     }
 
-    #if os(tvOS)
-        /// Apple TV has no button in the section header: See all is the rail's last stop.
-        private var seeAllCard: some View {
-            Button {
-                coordinator.showDiscover(.seerrRow(row))
-            } label: {
-                Label {
-                    Text("discover.seeAll", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "chevron.right")
-                }
-            }
-            .buttonStyle(.plinx(.secondary, width: .fit))
-            .frame(maxHeight: .infinity, alignment: .center)
-            .accessibilityIdentifier("discover.seerr.row.\(row.rawValue).seeAll")
-        }
-    #endif
+    /// The row's page, through the coordinator, which refuses Seerr pages while Seerr's kid flow is off.
+    private var seeAll: DiscoverSeeAll {
+        .action { coordinator.showDiscover(.seerrRow(row)) }
+    }
+
+    private var seeAllIdentifier: String {
+        "discover.seerr.row.\(row.rawValue).seeAll"
+    }
 }
 
 /// A paged grid of one Seerr row: Movies, Shows and See all.

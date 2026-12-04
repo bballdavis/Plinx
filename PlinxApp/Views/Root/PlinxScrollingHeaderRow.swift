@@ -44,7 +44,7 @@ struct PlinxScrollingHeaderRow: View {
                 logoHeight: logoHeight
             )
         } else {
-            PlinxPageTitle(Text(title.plinxLocalized))
+            PlinxPageTitle(Text(title.plinxLocalized), role: .tab)
         }
     }
 }

@@ -95,18 +95,20 @@ more than one server, Plinx opens the best allowed copy without asking.
 
 When Discover has Youtarr videos, or (in test builds for now) the family's
 Seerr, Search looks there too and shows the results in sections, always in
-this order: **Watch now** for what the libraries already have, **Ask a
-grown-up** for movies and shows from Seerr, and **Videos** for Youtarr videos.
+this order: **Watch Now** for what the libraries already have, **Ask a
+Grown-Up** for movies and shows from Seerr, and **Youtarr** for Youtarr videos.
 A section with nothing to show is hidden. A movie or show the library already
-has appears under Watch now only, so a child is never asked to request
+has appears under Watch Now only, so a child is never asked to request
 something they can play.
 
 ## Asking for movies and shows
 
 When a parent has set up Seerr, for a profile with its
 own Seerr link, Discover adds movies and shows from the family's Seerr server,
-with filter chips for **All**, **Movies**, **Shows** and **Videos**, and
-Search adds an **Ask a grown-up** section. Every title shown has a known US
+with filter chips for **All**, **Movies**, **Shows** and **Youtarr**, and
+Search adds an **Ask a Grown-Up** section. Each row scrolls sideways; tapping
+a row's title (it has a **›**) opens everything in that row, such as every
+popular movie, every Youtarr video or every channel. Every title shown has a known US
 rating within the family's limits. A title's page has one button: **Ask a
 grown-up** asks once, then shows **Waiting for a grown-up** with **Never
 mind**. Cards say **Ask**, **Asked**, **On its way** or **Watch**. **My asks**

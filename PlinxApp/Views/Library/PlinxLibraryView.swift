@@ -25,6 +25,9 @@ struct PlinxLibraryView: View {
     @EnvironmentObject private var tvFocusCoordinator: PlinxTVFocusCoordinator
     @FocusState private var focusedLibraryID: LibraryIdentity?
     @State private var contentFocusGeneration = 0
+    #else
+    /// Whether the window has a side status area (an iPhone Duo, open or closed), which the banners run under.
+    @State private var hasSideStatusArea = false
     #endif
 
     /// Hidden libraries (the parent's "Visible Libraries" setting) never reach this list.
@@ -98,6 +101,12 @@ struct PlinxLibraryView: View {
                 ForEach(Array(libraries.enumerated()), id: \.element.identity) { rowIndex, library in
                     libraryTile(library, rowIndex: rowIndex, libraries: libraries)
                         .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
+                        #if !os(tvOS)
+                        // On an iPhone Duo the banners span the whole display, under its side status area, with the
+                        // margin counted from the display edges. The header above keeps its safe inset, and a
+                        // phone's camera housing never counts as a side status area.
+                        .ignoresSafeArea(.container, edges: hasSideStatusArea ? .horizontal : [])
+                        #endif
                 }
             }
             #if os(tvOS)
@@ -106,6 +115,11 @@ struct PlinxLibraryView: View {
             // On iPhone and iPad the header (`PlinxPageHeader`) brings its own top inset.
             .padding(.bottom, bottomContentPadding)
         }
+        #if !os(tvOS)
+        .onGeometryChange(for: Bool.self) { proxy in
+            LayoutMetrics.sideStatusAreaInsets(proxy.safeAreaInsets) != EdgeInsets()
+        } action: { hasSideStatusArea = $0 }
+        #endif
     }
 
     @ViewBuilder

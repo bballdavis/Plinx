@@ -316,7 +316,8 @@ struct PlinxDownloadsGridView: View {
                 .accessibilityIdentifier("downloads.back")
             }
         } title: {
-            PlinxPageTitle(Text("tabs.downloads", tableName: "Plinx"))
+            // The offline root is a tab of its own; otherwise Downloads opens with a Back button, as a page.
+            PlinxPageTitle(Text("tabs.downloads", tableName: "Plinx"), role: offlineRoot == nil ? .page : .tab)
         } trailing: {
             chromeButton(systemImage: layoutMode.iconName) {
                 layoutMode = layoutMode == .grid ? .list : .grid

@@ -5,6 +5,10 @@ import PlinxUI
 /// Discover with Youtarr: the family's videos, and, when the profile may see Seerr (`DiscoverSeerr`), the whole
 /// Discover page with its chips, Seerr rails between the Youtarr sections (`DiscoverAllContent`); its search is then the
 /// Search tab, which searches Youtarr's videos too. Without Seerr it is the Youtarr page alone, with its own search.
+///
+/// The New Videos and Browse Channels titles open every video (`YoutarrVideosPage`) and every channel
+/// (`YoutarrChannelsPage`). Under the All chip, All Videos is a rail whose title opens every video too; under the
+/// Youtarr chip and on the Youtarr page alone it is the paged grid of every video.
 struct YoutarrExploreView: View {
     @StateObject private var viewModel: YoutarrExploreViewModel
     @State private var chip: DiscoverChip = .all
@@ -148,7 +152,7 @@ struct YoutarrExploreView: View {
         #else
             VStack(spacing: 0) {
                 PlinxPageHeader {
-                    PlinxPageTitle(Text("discover.title", tableName: "Plinx"))
+                    PlinxPageTitle(Text("discover.title", tableName: "Plinx"), role: .tab)
                 } trailing: {
                     myAsksButton
                 }
@@ -313,12 +317,7 @@ struct YoutarrExploreView: View {
                     seerr: seerr,
                     newVideos: { if isYoutarrReady { newVideosSection } },
                     channels: { if isYoutarrReady { channelsSection } },
-                    allVideos: {
-                        if isYoutarrReady {
-                            allVideosSection
-                            loadingMoreSection
-                        }
-                    }
+                    allVideos: { if isYoutarrReady { allVideosRail } }
                 )
                 .padding(.vertical, 16)
             }
@@ -347,26 +346,62 @@ struct YoutarrExploreView: View {
     @ViewBuilder
     private var newVideosSection: some View {
         if !featuredVideos.isEmpty {
-            let width = YoutarrCardMetrics.videoWidth(featured: true, sizeClass: sizeClass)
-            VStack(alignment: .leading, spacing: 12) {
-                sectionTitle("youtarr.explore.newToExplore")
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: YoutarrCardMetrics.spacing) {
-                        ForEach(featuredVideos) { video in
-                            videoCard(video, width: width)
-                                .task {
-                                    await viewModel.loadMoreVideosIfNeeded(after: video)
-                                }
-                        }
+            videoRail(
+                titleKey: "youtarr.explore.newToExplore",
+                videos: featuredVideos,
+                featured: true,
+                seeAllIdentifier: "youtarr.explore.newVideos.seeAll"
+            )
+        }
+    }
+
+    /// All Videos under the All chip: a rail of the videos after New Videos, whose title opens every video.
+    @ViewBuilder
+    private var allVideosRail: some View {
+        if !remainingVideos.isEmpty {
+            videoRail(
+                titleKey: "youtarr.explore.allVideos",
+                videos: Array(remainingVideos.prefix(Self.allVideosRailCount)),
+                featured: false,
+                seeAllIdentifier: "youtarr.explore.allVideos.seeAll"
+            )
+        }
+    }
+
+    /// A rail of videos whose title opens the page of every video (`DiscoverRoute.youtarrVideos`).
+    private func videoRail(
+        titleKey: String,
+        videos: [YoutarrVideo],
+        featured: Bool,
+        seeAllIdentifier: String
+    ) -> some View {
+        let width = YoutarrCardMetrics.videoWidth(featured: featured, sizeClass: sizeClass)
+        return VStack(alignment: .leading, spacing: 12) {
+            DiscoverSectionHeader(
+                titleKey: titleKey,
+                seeAll: .route(.youtarrVideos),
+                seeAllIdentifier: seeAllIdentifier
+            )
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: YoutarrCardMetrics.spacing) {
+                    ForEach(videos) { video in
+                        videoCard(video, width: width)
+                            .task {
+                                // A rail that holds the last video read so far reads the next page, as before.
+                                await viewModel.loadMoreVideosIfNeeded(after: video)
+                            }
                     }
-                    .padding(.horizontal, LayoutMetrics.pageMargin)
-                    .padding(.vertical, PlinxCardMetrics.focusHalo)
+                    #if os(tvOS)
+                        DiscoverSeeAllCard(seeAll: .route(.youtarrVideos), accessibilityIdentifier: seeAllIdentifier)
+                    #endif
                 }
-                .scrollClipDisabled()
-                #if os(tvOS)
-                .focusSection()
-                #endif
+                .padding(.horizontal, LayoutMetrics.pageMargin)
+                .padding(.vertical, PlinxCardMetrics.focusHalo)
             }
+            .scrollClipDisabled()
+            #if os(tvOS)
+            .focusSection()
+            #endif
         }
     }
 
@@ -375,12 +410,27 @@ struct YoutarrExploreView: View {
         if !viewModel.channels.isEmpty {
             let width = YoutarrCardMetrics.channelWidth(sizeClass: sizeClass)
             VStack(alignment: .leading, spacing: 12) {
-                sectionTitle("youtarr.explore.browseChannels")
+                DiscoverSectionHeader(
+                    titleKey: "youtarr.explore.browseChannels",
+                    seeAll: .route(.youtarrChannels),
+                    seeAllIdentifier: "youtarr.explore.channels.seeAll"
+                )
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: YoutarrCardMetrics.spacing) {
                         ForEach(viewModel.channels) { channel in
-                            channelLink(channel, width: width)
+                            YoutarrChannelLink(
+                                channel: channel,
+                                configuration: viewModel.configuration,
+                                capabilities: viewModel.capabilities,
+                                width: width
+                            )
                         }
+                        #if os(tvOS)
+                            DiscoverSeeAllCard(
+                                seeAll: .route(.youtarrChannels),
+                                accessibilityIdentifier: "youtarr.explore.channels.seeAll"
+                            )
+                        #endif
                     }
                     .padding(.horizontal, LayoutMetrics.pageMargin)
                     .padding(.vertical, PlinxCardMetrics.focusHalo)
@@ -400,7 +450,7 @@ struct YoutarrExploreView: View {
         if !remainingVideos.isEmpty {
             let grid = YoutarrCardMetrics.videoGrid(availableWidth: videoGridWidth, sizeClass: sizeClass)
             VStack(alignment: .leading, spacing: 12) {
-                sectionTitle("youtarr.explore.allVideos")
+                DiscoverSectionHeader(titleKey: "youtarr.explore.allVideos")
                 LazyVGrid(
                     columns: grid.columns,
                     alignment: .leading,
@@ -498,30 +548,8 @@ struct YoutarrExploreView: View {
         Array(viewModel.videos.dropFirst(10))
     }
 
-    private func sectionTitle(_ key: String) -> some View {
-        Text(LocalizedStringKey(key), tableName: "Plinx")
-            .font(.sectionTitle)
-            .foregroundStyle(.textPrimary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, LayoutMetrics.pageMargin)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    /// A channel opens as a typed Discover page (`DiscoverRoute.youtarrChannel`), once Youtarr's permissions are read.
-    private func channelLink(_ channel: YoutarrChannel, width: CGFloat) -> some View {
-        NavigationLink(value: viewModel.capabilities.map { DiscoverRoute.youtarrChannel(channel, $0) }) {
-            YoutarrChannelCard(
-                channel: channel,
-                configuration: viewModel.configuration,
-                width: width
-            )
-        }
-        .buttonStyle(PlinkButtonStyle())
-        #if os(tvOS)
-        .focusEffectDisabled()
-        #endif
-        .accessibilityIdentifier("youtarr.explore.channel.\(channel.id)")
-    }
+    /// Videos in the All Videos rail under the All chip; its title opens the rest.
+    private static let allVideosRailCount = 20
 
     private func videoCard(_ video: YoutarrVideo, width: CGFloat) -> some View {
         YoutarrVideoCard(

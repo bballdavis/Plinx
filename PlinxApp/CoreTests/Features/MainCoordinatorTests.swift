@@ -146,6 +146,19 @@ struct MainCoordinatorTests {
         #expect(!DiscoverRoute.youtarrChannel(youtarrChannel, youtarrCapabilities).isSeerr)
     }
 
+    @Test func `opens Youtarr's videos and channels pages while Seerr's kid flow is off`() {
+        let coordinator = coordinator(startupScreen: .home)
+        coordinator.tab = .discover
+
+        coordinator.showDiscover(.youtarrVideos, allowsSeerr: false)
+        coordinator.showDiscover(.youtarrChannels, allowsSeerr: false)
+
+        #expect(coordinator.discoverPath.count == 2)
+        #expect(!DiscoverRoute.youtarrVideos.isSeerr)
+        #expect(!DiscoverRoute.youtarrChannels.isSeerr)
+        #expect(!DiscoverRoute.youtarrVideos.opensFromSearch)
+    }
+
     @Test func `opens a Seerr title from Search on Search's own stack`() {
         let coordinator = coordinator(startupScreen: .home)
         coordinator.tab = .search

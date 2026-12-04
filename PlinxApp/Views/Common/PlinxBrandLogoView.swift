@@ -85,8 +85,9 @@ enum PlinxBrandLayoutMetrics {
         )
     }
 
+    /// The lockup is the Home tab's identity, so it takes the height every tab's identity has (`PageHeaderMetrics`).
     static func homeHeaderLogoHeight(chromeButtonSideLength: CGFloat) -> CGFloat {
-        min(chromeButtonSideLength, 56)
+        PageHeaderMetrics.tabIdentityHeight(rowHeight: chromeButtonSideLength)
     }
 
     static func homeHeaderLogoWidth(chromeButtonSideLength: CGFloat) -> CGFloat {
@@ -154,7 +155,8 @@ struct PlinxHomeHeaderLogoView: View {
                 .scaledToFit()
                 .frame(width: wordmarkSize.width, height: wordmarkSize.height)
         }
-        .padding(.leading, logoHeight * 47.40579710144927 / PlinxBrandLayoutMetrics.homeHeaderMarkHeight)
+        // The mark's own inset in the lockup, which every tab's title shares.
+        .padding(.leading, PageHeaderMetrics.tabIdentityLeadingInset(identityHeight: logoHeight))
         .frame(
             width: min(
                 maxWidth,

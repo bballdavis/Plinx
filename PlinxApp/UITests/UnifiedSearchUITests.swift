@@ -6,8 +6,8 @@ import XCTest
 ///
 /// "garden" finds, in the library, Hidden Gardens and Make a Tiny Garden; in Seerr, Comet Garden (G), Hidden Gardens
 /// (G, which the library has under the same TMDB ID) and Garden Heist (R); in Youtarr, the Make a Tiny Garden video.
-/// Search must show Hidden Gardens under Watch now only, Comet Garden under Ask a grown-up, never Garden Heist, and the
-/// video under Videos. With the kid flow off, nothing from Seerr shows.
+/// Search must show Hidden Gardens under Watch Now only, Comet Garden under Ask a Grown-Up, never Garden Heist, and the
+/// video under Youtarr. With the kid flow off, nothing from Seerr shows.
 final class UnifiedSearchUITests: XCTestCase {
     private enum Fixture {
         static let query = "garden"
@@ -76,7 +76,7 @@ final class UnifiedSearchUITests: XCTestCase {
         )
         XCTAssertFalse(element(app, Fixture.blockedSeerrTitle).exists, "An R title never reaches a child")
 
-        // The sections keep their order: Watch now, Ask a grown-up, Videos.
+        // The sections keep their order: Watch Now, Ask a Grown-Up, Youtarr.
         let watchNow = element(app, "search.section.watchNow").frame
         let ask = element(app, "search.section.ask").frame
         let videos = element(app, "search.section.videos").frame

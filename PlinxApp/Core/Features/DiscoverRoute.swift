@@ -13,6 +13,10 @@ enum DiscoverRoute: Hashable {
     case seerrRow(SeerrDiscoverRow)
     /// A Youtarr channel's videos, with the Youtarr permissions Discover read when it loaded.
     case youtarrChannel(YoutarrChannel, YoutarrCapabilities)
+    /// Every Youtarr video the profile may see, in a paged grid: what New Videos and All Videos open.
+    case youtarrVideos
+    /// Every Youtarr channel the profile may see: what Browse Channels opens.
+    case youtarrChannels
     /// The child's own requests ("My asks").
     case asks
 
@@ -21,7 +25,7 @@ enum DiscoverRoute: Hashable {
         switch self {
         case .seerrTitle, .seerrRow:
             true
-        case .youtarrChannel, .asks:
+        case .youtarrChannel, .youtarrVideos, .youtarrChannels, .asks:
             false
         }
     }

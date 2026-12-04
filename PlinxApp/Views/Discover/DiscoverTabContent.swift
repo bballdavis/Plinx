@@ -60,7 +60,8 @@ struct DiscoverTabContent: View {
                 route: route,
                 youtarrConfiguration: youtarrConfiguration,
                 safetyPolicy: safetyPolicy,
-                seerr: availableSeerr
+                seerr: availableSeerr,
+                youtarrClient: youtarrClient
             )
         }
     }
@@ -72,6 +73,7 @@ struct DiscoverDestination: View {
     let youtarrConfiguration: YoutarrConfiguration?
     let safetyPolicy: SafetyPolicy
     let seerr: DiscoverSeerr?
+    var youtarrClient: YoutarrClient?
 
     var body: some View {
         switch route {
@@ -82,6 +84,22 @@ struct DiscoverDestination: View {
                     configuration: youtarrConfiguration,
                     capabilities: capabilities,
                     safetyPolicy: safetyPolicy
+                )
+            } else {
+                PlinxStateView(.unavailable)
+            }
+        case .youtarrVideos:
+            if let youtarrConfiguration {
+                YoutarrVideosPage(configuration: youtarrConfiguration, safetyPolicy: safetyPolicy, client: youtarrClient)
+            } else {
+                PlinxStateView(.unavailable)
+            }
+        case .youtarrChannels:
+            if let youtarrConfiguration {
+                YoutarrChannelsPage(
+                    configuration: youtarrConfiguration,
+                    safetyPolicy: safetyPolicy,
+                    client: youtarrClient
                 )
             } else {
                 PlinxStateView(.unavailable)

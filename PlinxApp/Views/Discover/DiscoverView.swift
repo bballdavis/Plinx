@@ -7,12 +7,15 @@ import SwiftUI
 //
 // One scrolling page of rows from every source, narrowed by chips:
 //
-//   All     New videos (Youtarr), Popular movies, Popular shows, Channels
-//           (Youtarr), Trending, Coming soon, All videos (Youtarr grid)
-//   Movies  Trending and Coming soon movies, then a paged grid
-//   Shows   Trending and Coming soon shows, then a paged grid
-//   Videos  the Youtarr videos; the Search tab searches them with the
-//           library and Seerr (unified search, step 6)
+//   All      New Videos (Youtarr), Popular Movies, Popular Shows, Browse
+//            Channels (Youtarr), Trending, Coming Soon, All Videos (Youtarr)
+//   Movies   Trending and Coming Soon movies, then a paged grid
+//   Shows    Trending and Coming Soon shows, then a paged grid
+//   Youtarr  the Youtarr videos; the Search tab searches them with the
+//            library and Seerr (unified search, step 6)
+//
+// Every rail is a row that scrolls sideways; its title, with a chevron, opens
+// the page of everything in it (`DiscoverSectionPage`).
 //
 // With Youtarr, `YoutarrExploreView` hosts the page and supplies its sections;
 // with Seerr alone, `SeerrDiscoverPage` does. Without Seerr (the kid flow off,
