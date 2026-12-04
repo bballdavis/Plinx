@@ -13,7 +13,7 @@ struct SeerrRowPage: View {
             backIdentifier: "seerr.row.back"
         ) {
             VStack(alignment: .leading, spacing: 16) {
-                SeerrRowStateView(seerr: seerr, rows: [row])
+                SeerrRowStateView(seerr: seerr, rows: [row], minimumCount: 1)
                 SeerrTitleGrid(seerr: seerr, row: row)
             }
         }

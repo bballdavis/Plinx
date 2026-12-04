@@ -34,7 +34,8 @@ struct SeerrTitleOpener {
     }
 }
 
-/// One Seerr row as a rail, shown once it has enough titles (`DiscoverSeerr.minimumRowCount`).
+/// One Seerr row as a rail: a placeholder while the row reads, the rail once it has enough titles
+/// (`DiscoverSeerr.minimumRowCount`), and nothing once it finished with fewer.
 struct SeerrRowSection: View {
     let seerr: DiscoverSeerr
     let row: SeerrDiscoverRow
@@ -48,35 +49,47 @@ struct SeerrRowSection: View {
     #endif
 
     var body: some View {
-        let titles = seerr.titles(in: row, kind: kind)
-        if titles.count >= DiscoverSeerr.minimumRowCount {
-            VStack(alignment: .leading, spacing: 12) {
-                DiscoverSectionHeader(
-                    titleKey: SeerrRowCopy.titleKey(for: row, kind: kind),
-                    seeAll: seeAll,
-                    seeAllIdentifier: seeAllIdentifier
-                )
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: SeerrCardMetrics.railSpacing) {
-                        ForEach(titles) { title in
-                            card(title)
-                        }
-                        #if os(tvOS)
-                            DiscoverSeeAllCard(seeAll: seeAll, accessibilityIdentifier: seeAllIdentifier)
-                        #endif
-                    }
-                    .padding(.horizontal, LayoutMetrics.pageMargin)
-                    .padding(.vertical, PlinxCardMetrics.focusHalo)
-                }
-                .scrollClipDisabled()
-                #if os(tvOS)
-                    .focusSection()
-                #endif
-            }
-            // A container, so the row's identifier names the section without replacing its title button's.
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("discover.seerr.row.\(row.rawValue)")
+        DiscoverExpectedSection(
+            presence: seerr.presence(of: row, kind: kind),
+            placeholder: DiscoverRailPlaceholder(
+                titleKey: SeerrRowCopy.titleKey(for: row, kind: kind),
+                shape: .poster,
+                cardWidth: SeerrCardMetrics.width(sizeClass: sizeClass),
+                spacing: SeerrCardMetrics.railSpacing
+            ),
+            placeholderIdentifier: "discover.seerr.row.\(row.rawValue).loading"
+        ) {
+            rail(seerr.titles(in: row, kind: kind))
         }
+    }
+
+    private func rail(_ titles: [SeerrTitle]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            DiscoverSectionHeader(
+                titleKey: SeerrRowCopy.titleKey(for: row, kind: kind),
+                seeAll: seeAll,
+                seeAllIdentifier: seeAllIdentifier
+            )
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: SeerrCardMetrics.railSpacing) {
+                    ForEach(titles) { title in
+                        card(title)
+                    }
+                    #if os(tvOS)
+                        DiscoverSeeAllCard(seeAll: seeAll, accessibilityIdentifier: seeAllIdentifier)
+                    #endif
+                }
+                .padding(.horizontal, LayoutMetrics.pageMargin)
+                .padding(.vertical, PlinxCardMetrics.focusHalo)
+            }
+            .scrollClipDisabled()
+            #if os(tvOS)
+                .focusSection()
+            #endif
+        }
+        // A container, so the row's identifier names the section without replacing its title button's.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("discover.seerr.row.\(row.rawValue)")
     }
 
     private func card(_ title: SeerrTitle) -> some View {
@@ -96,7 +109,8 @@ struct SeerrRowSection: View {
     }
 }
 
-/// A paged grid of one Seerr row: Movies, Shows and See all.
+/// A paged grid of one Seerr row: Movies, Shows and See all. Card placeholders hold its place while its first page
+/// reads.
 struct SeerrTitleGrid: View {
     let seerr: DiscoverSeerr
     let row: SeerrDiscoverRow
@@ -127,6 +141,11 @@ struct SeerrTitleGrid: View {
                     await seerr.loadMore(row)
                 }
             }
+            if titles.isEmpty, seerr.phase(of: row).isPending {
+                ForEach(0 ..< Self.placeholderCount, id: \.self) { _ in
+                    PlinxMediaCard.placeholder(shape: .poster, width: width)
+                }
+            }
         }
         .padding(.horizontal, LayoutMetrics.pageMargin)
         .padding(.vertical, PlinxCardMetrics.focusHalo)
@@ -135,6 +154,8 @@ struct SeerrTitleGrid: View {
             .focusSection()
         #endif
     }
+
+    private static let placeholderCount = 12
 }
 
 /// What the Movies or Shows chip shows: Trending and Coming soon of that kind, then a paged grid of the popular ones.
@@ -155,47 +176,43 @@ struct SeerrKindContent: View {
             SeerrRowSection(seerr: seerr, row: .trending, kind: kind)
             SeerrRowSection(seerr: seerr, row: upcomingRow, kind: kind)
             DiscoverSectionHeader(titleKey: SeerrRowCopy.titleKey(for: gridRow, kind: kind))
-            SeerrRowStateView(seerr: seerr, rows: [gridRow], kind: kind)
+            SeerrRowStateView(seerr: seerr, rows: [gridRow], kind: kind, minimumCount: 1)
             SeerrTitleGrid(seerr: seerr, row: gridRow, kind: kind)
         }
+        .discoverSectionsSettle([.trending, upcomingRow].map { seerr.presence(of: $0, kind: kind) })
         .task(id: kind) {
             await seerr.loadRows([gridRow, .trending, upcomingRow])
         }
     }
 }
 
-/// Loading, failure and nothing-to-show for Seerr rows, drawn once and only while none of them shows a title.
+/// Failure and nothing-to-show for Seerr rows, drawn once and only when every row has finished reading and none shows.
+/// While a row reads, its placeholder rail or grid stands in for it.
 struct SeerrRowStateView: View {
     let seerr: DiscoverSeerr
     let rows: [SeerrDiscoverRow]
     var kind: SeerrTitleRef.Kind?
+    /// Titles a row needs to show: four for a rail under All (`DiscoverSeerr.minimumRowCount`), one for a grid.
+    let minimumCount: Int
 
     var body: some View {
-        let phases = rows.map(seerr.phase(of:))
-        let hasTitles = rows.contains { !seerr.titles(in: $0, kind: kind).isEmpty }
-        if !hasTitles {
-            if phases.contains(where: { $0 == .loading || $0 == .idle }) {
-                PlinxLoadingStateView(
-                    role: .content,
-                    label: LocalizedStringResource("discover.seerr.loading", table: "Plinx"),
-                    accessibilityIdentifier: "discover.seerr.loading"
-                )
-                .frame(maxWidth: .infinity, minHeight: 200)
-            } else if phases.allSatisfy({ $0 == .failed }) {
-                PlinxStateView(
-                    .error,
-                    title: LocalizedStringResource("discover.seerr.error", table: "Plinx"),
-                    message: LocalizedStringResource("discover.seerr.error.help", table: "Plinx"),
-                    titleIdentifier: "discover.seerr.error"
-                )
-            } else {
-                PlinxStateView(
-                    .empty,
-                    title: LocalizedStringResource("discover.seerr.empty", table: "Plinx"),
-                    message: LocalizedStringResource("discover.seerr.empty.help", table: "Plinx"),
-                    titleIdentifier: "discover.seerr.empty"
-                )
-            }
+        switch seerr.shortfall(of: rows, kind: kind, minimumCount: minimumCount) {
+        case .failed:
+            PlinxStateView(
+                .error,
+                title: LocalizedStringResource("discover.seerr.error", table: "Plinx"),
+                message: LocalizedStringResource("discover.seerr.error.help", table: "Plinx"),
+                titleIdentifier: "discover.seerr.error"
+            )
+        case .empty:
+            PlinxStateView(
+                .empty,
+                title: LocalizedStringResource("discover.seerr.empty", table: "Plinx"),
+                message: LocalizedStringResource("discover.seerr.empty.help", table: "Plinx"),
+                titleIdentifier: "discover.seerr.empty"
+            )
+        case nil:
+            EmptyView()
         }
     }
 }

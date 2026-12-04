@@ -608,6 +608,37 @@ final class YoutarrExploreTests: XCTestCase {
         XCTAssertFalse(viewModel.isRefreshing)
     }
 
+    /// Discover holds the Youtarr sections' places with placeholders only while the catalog first reads.
+    @MainActor
+    func test_exploreCatalogCountsAsLoadingOnlyUntilItsFirstRead() async throws {
+        let configuration = try YoutarrConfiguration(
+            baseURL: URL(string: "https://family.example/family")!,
+            apiKey: "top-secret"
+        )
+        let session = ExploreRaceSession()
+        let viewModel = YoutarrExploreViewModel(
+            configuration: configuration,
+            localSafetyPolicy: .ratingOnly(max: .r, allowUnrated: true),
+            client: YoutarrClient(configuration: configuration, session: session)
+        )
+        XCTAssertTrue(viewModel.isLoadingCatalog)
+
+        viewModel.searchText = "slow"
+        let firstRead = Task { @MainActor in await viewModel.activate() }
+        try await Task.sleep(nanoseconds: 25_000_000)
+        XCTAssertTrue(viewModel.isLoadingCatalog)
+        await firstRead.value
+        XCTAssertEqual(viewModel.phase, .ready)
+        XCTAssertFalse(viewModel.isLoadingCatalog)
+
+        // A refresh keeps the catalog on screen instead of bringing the placeholders back.
+        let refresh = Task { @MainActor in await viewModel.reload() }
+        try await Task.sleep(nanoseconds: 25_000_000)
+        XCTAssertTrue(viewModel.isRefreshing)
+        XCTAssertFalse(viewModel.isLoadingCatalog)
+        await refresh.value
+    }
+
     @MainActor
     func test_exploreCancelledInitialActivationReturnsToIdle() async throws {
         let configuration = try YoutarrConfiguration(

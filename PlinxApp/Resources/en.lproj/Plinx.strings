@@ -68,7 +68,6 @@
 "discover.row.trendingShows" = "Trending Shows";
 "discover.row.comingSoonMovies" = "Coming Soon";
 "discover.row.comingSoonShows" = "Coming Soon";
-"discover.seerr.loading" = "Loading movies and shows";
 "discover.seerr.error" = "Movies and Shows Couldn’t Load";
 "discover.seerr.error.help" = "Plinx couldn’t reach your family’s request server. Try again in a little while.";
 "discover.seerr.empty" = "Nothing Here Yet";

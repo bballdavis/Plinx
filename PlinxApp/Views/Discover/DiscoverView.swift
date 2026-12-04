@@ -24,7 +24,8 @@ import SwiftUI
 //
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The All chip: Seerr rails between the Youtarr sections. A rail shows once it has four titles.
+/// The All chip: Seerr rails between the Youtarr sections. Each holds its place with a placeholder rail while it reads,
+/// shows once it has four titles, and is dropped when it finishes with fewer (`DiscoverExpectedSection`).
 struct DiscoverAllContent<NewVideos: View, Channels: View, AllVideos: View>: View {
     let seerr: DiscoverSeerr
     @ViewBuilder let newVideos: () -> NewVideos
@@ -45,6 +46,7 @@ struct DiscoverAllContent<NewVideos: View, Channels: View, AllVideos: View>: Vie
             SeerrRowSection(seerr: seerr, row: .upcomingMovies)
             allVideos()
         }
+        .discoverSectionsSettle(Self.rows.map { seerr.presence(of: $0) })
         .task {
             await seerr.loadRows(Self.rows)
         }
@@ -87,11 +89,11 @@ struct SeerrDiscoverPage: View {
                                 channels: { EmptyView() },
                                 allVideos: { EmptyView() }
                             )
-                            if !DiscoverAllContent<EmptyView, EmptyView, EmptyView>.rows.contains(where: {
-                                seerr.showsRow($0)
-                            }) {
-                                SeerrRowStateView(seerr: seerr, rows: DiscoverAllContent<EmptyView, EmptyView, EmptyView>.rows)
-                            }
+                            SeerrRowStateView(
+                                seerr: seerr,
+                                rows: DiscoverAllContent<EmptyView, EmptyView, EmptyView>.rows,
+                                minimumCount: DiscoverSeerr.minimumRowCount
+                            )
                         }
                         .padding(.vertical, 16)
                     }

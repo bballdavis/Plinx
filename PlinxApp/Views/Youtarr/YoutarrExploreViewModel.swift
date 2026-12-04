@@ -57,6 +57,11 @@ final class YoutarrExploreViewModel: ObservableObject {
         self.requestService = requestService ?? resolvedClient
     }
 
+    /// Not read yet, or reading for the first time. A reload of a ready catalog keeps it `.ready` and does not count.
+    var isLoadingCatalog: Bool {
+        phase == .idle || phase == .loading
+    }
+
     func load() async {
         guard phase == .idle else { return }
         await reload()

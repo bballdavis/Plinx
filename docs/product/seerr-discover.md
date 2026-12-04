@@ -70,6 +70,8 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   by `YoutarrExploreView` with Youtarr or `SeerrDiscoverPage` without it:
   rails of four titles or more under All (`SeerrRowSection`), Trending and
   Coming Soon plus a paged grid under Movies and Shows (`SeerrKindContent`).
+  Sections Discover expects hold their places with placeholder rails while
+  they load (`DiscoverExpectedSection`, "Rows fill before they show").
   Section titles are in Title Case. A rail's title and its chevron are one
   button (`DiscoverSectionHeader`) that opens the page of everything in it
   (`DiscoverSectionPage`): a Seerr row's paged grid (`SeerrRowPage`), every
@@ -155,9 +157,17 @@ Choices the implementation made where this page left room:
   Requests only once its kid flow ships there; Debug builds list it with the
   preview switch. The sample library never lists it.
 - **Rows fill before they show.** Each Seerr row reads up to three pages to
-  reach ten titles; under All a row shows once it has four. Movies and Shows
-  show their paged grid whatever its size, so a strict policy still shows the
-  titles that pass.
+  reach ten titles; under All a row shows once it has four. Until then a
+  placeholder holds the row's place: its title over card placeholders the size
+  of its cards (`DiscoverRailSkeleton`). A row that finishes with fewer than
+  four titles, or fails, is dropped. Under All, Youtarr's New Videos, Browse
+  Channels and All Videos hold their places the same way while the catalog
+  first reads, and are dropped if they come back empty; a refresh keeps what
+  is on screen. Every section settles on its own and the page scrolls
+  meanwhile; the empty and error states show only once every row has finished
+  (`DiscoverSeerr.shortfall`). Movies and Shows show their paged grid whatever
+  its size, so a strict policy still shows the titles that pass, with card
+  placeholders while its first page reads.
 - **An available title waits for the library.** A title Seerr reports as
   available stays hidden until `SeerrLibraryMatcher` finds it in the
   profile's own filtered library (then it shows Watch) and stays hidden when
@@ -384,8 +394,9 @@ kid can always see the rating that let the title through.
 Row order under **All**: New Videos (Youtarr), Popular Movies, Popular Shows,
 Browse Channels (Youtarr), Trending, Coming Soon, All Videos (Youtarr). Every
 row under All is a rail that scrolls sideways, All Videos included; its title,
-with a chevron, opens the page of everything in it. A row with fewer than four
-allowed titles is hidden. **Movies** and **Shows** show Popular, Trending
+with a chevron, opens the page of everything in it. While a row loads, a
+placeholder rail under its title holds its place; a row that ends with fewer
+than four allowed titles is dropped. **Movies** and **Shows** show Popular, Trending
 (filtered to that kind) and Coming Soon, then a paged grid. **Youtarr** (the
 chip named for the videos' source) is today's Youtarr Explore content, ending in
 the paged grid of every video. Chips for a missing source are

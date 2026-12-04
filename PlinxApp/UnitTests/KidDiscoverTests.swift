@@ -227,12 +227,47 @@ struct DiscoverSeerrTests {
         #expect(discover.cardModel(for: discover.titles(in: .popularMovies)[0], width: 120).rating == "G")
     }
 
-    @Test func `a row shows under All only with four titles`() async {
+    @Test func `a row holds its place until it reads, then shows with four titles or is dropped`() async {
         let catalog = KidSeerrCatalog()
         let discover = discover(catalog)
+        // Expected but not read yet: the placeholder rail holds its place.
+        #expect(discover.presence(of: .popularMovies) == .loading)
+        #expect(discover.shortfall(of: [.popularMovies]) == nil)
+
         await discover.loadRows([.popularMovies])
-        #expect(discover.showsRow(.popularMovies))
-        #expect(!discover.showsRow(.popularMovies, kind: .tv))
+        #expect(discover.presence(of: .popularMovies) == .shown)
+        // The four movies leave no shows: once read, the rail is dropped rather than drawn short.
+        #expect(discover.presence(of: .popularMovies, kind: .tv) == .hidden)
+        // A grid shows from one title.
+        #expect(discover.presence(of: .popularMovies, kind: .tv, minimumCount: 1) == .hidden)
+        #expect(discover.presence(of: .popularMovies, minimumCount: 1) == .shown)
+        #expect(discover.shortfall(of: [.popularMovies]) == nil)
+        #expect(discover.shortfall(of: [.popularMovies], kind: .tv) == .empty)
+    }
+
+    @Test func `a row with too few titles is dropped, and the page says so once every row has read`() async {
+        // Three allowed titles make too short a rail under All.
+        let short = discover(KidSeerrCatalog(limit: 3))
+        await short.loadRows([.popularShows])
+        #expect(short.presence(of: .popularShows) == .hidden)
+        #expect(short.shortfall(of: [.popularShows]) == .empty)
+
+        // A failed row is dropped; the page shows the error only when every row failed.
+        let failing = discover(KidSeerrCatalog(failingRows: [.trending]))
+        await failing.loadRows([.popularMovies, .trending])
+        #expect(failing.phase(of: .trending) == .failed)
+        #expect(failing.presence(of: .trending) == .hidden)
+        #expect(failing.shortfall(of: [.trending]) == .failed)
+        #expect(failing.shortfall(of: [.popularMovies, .trending]) == nil)
+        // A row not read yet keeps the page from saying anything.
+        #expect(failing.shortfall(of: [.trending, .upcomingMovies]) == nil)
+    }
+
+    @Test func `a section with content shows, one still reading holds its place, and one that finished empty is dropped`() {
+        #expect(DiscoverSectionPresence(hasContent: true, isLoading: true) == .shown)
+        #expect(DiscoverSectionPresence(hasContent: true, isLoading: false) == .shown)
+        #expect(DiscoverSectionPresence(hasContent: false, isLoading: true) == .loading)
+        #expect(DiscoverSectionPresence(hasContent: false, isLoading: false) == .hidden)
     }
 
     @Test func `an available title shows Watch once the library has it, and is hidden otherwise`() async {
@@ -337,15 +372,21 @@ final class KidSeerrCatalog: SeerrCatalogService {
     static let createdRequestID = 77
 
     private let availableID: Int?
+    /// Rows whose listing fails.
+    private let failingRows: Set<SeerrDiscoverRow>
+    /// Lists only the first this many allowed movies.
+    private let limit: Int?
     private(set) var asked: [SeerrTitleRef] = []
     private(set) var cancelled: [Int] = []
 
-    init(availableID: Int? = nil) {
+    init(availableID: Int? = nil, failingRows: Set<SeerrDiscoverRow> = [], limit: Int? = nil) {
         self.availableID = availableID
+        self.failingRows = failingRows
+        self.limit = limit
     }
 
     private var titles: [SeerrTitle] {
-        KidSeerrFixtures.allowedMovieIDs.map { id in
+        KidSeerrFixtures.allowedMovieIDs.prefix(limit ?? .max).map { id in
             KidSeerrFixtures.title(id: id, name: "Allowed \(id)", availability: id == availableID ? .available : nil)
         } + [
             KidSeerrFixtures.title(id: KidSeerrFixtures.overCeilingID, name: "Over the ceiling"),
@@ -386,8 +427,11 @@ final class KidSeerrCatalog: SeerrCatalogService {
         return SeerrUserQuota(movie: open, tv: open)
     }
 
-    func discover(_: SeerrDiscoverRow, page: Int) async throws -> SeerrTitlePage {
-        SeerrTitlePage(page: page, totalPages: 1, totalResults: titles.count, titles: titles)
+    func discover(_ row: SeerrDiscoverRow, page: Int) async throws -> SeerrTitlePage {
+        if failingRows.contains(row) {
+            throw SeerrAPIError.requestFailed(statusCode: 500)
+        }
+        return SeerrTitlePage(page: page, totalPages: 1, totalResults: titles.count, titles: titles)
     }
 
     func search(query _: String, page: Int) async throws -> SeerrTitlePage {

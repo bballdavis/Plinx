@@ -351,12 +351,14 @@ public extension PlinxMediaCard where Artwork == EmptyView {
     }
 
     /// The card's footprint while its page loads: the artwork block and label bars in `surfaceSubtle`.
+    /// `artworkHeight` overrides the shape's height, as it does on the card (a square channel tile, say).
     static func placeholder(
         shape: PlinxCardShape,
         width: CGFloat,
+        artworkHeight: CGFloat? = nil,
         showsLabels: Bool = true
     ) -> PlinxMediaCardPlaceholder {
-        PlinxMediaCardPlaceholder(shape: shape, width: width, showsLabels: showsLabels)
+        PlinxMediaCardPlaceholder(shape: shape, width: width, artworkHeight: artworkHeight, showsLabels: showsLabels)
     }
 }
 
@@ -364,11 +366,14 @@ public extension PlinxMediaCard where Artwork == EmptyView {
 public struct PlinxMediaCardPlaceholder: View {
     public let shape: PlinxCardShape
     public let width: CGFloat
+    /// Overrides the shape's height, as `PlinxMediaCard.artworkHeight` does.
+    public let artworkHeight: CGFloat?
     public let showsLabels: Bool
 
-    public init(shape: PlinxCardShape, width: CGFloat, showsLabels: Bool = true) {
+    public init(shape: PlinxCardShape, width: CGFloat, artworkHeight: CGFloat? = nil, showsLabels: Bool = true) {
         self.shape = shape
         self.width = width
+        self.artworkHeight = artworkHeight
         self.showsLabels = showsLabels
     }
 
@@ -376,7 +381,7 @@ public struct PlinxMediaCardPlaceholder: View {
         VStack(alignment: .leading, spacing: PlinxCardMetrics.labelSpacing) {
             RoundedRectangle(cornerRadius: PlinxCardMetrics.cornerRadius, style: .continuous)
                 .fill(.surfaceSubtle)
-                .frame(width: width, height: shape.artworkHeight(forWidth: width))
+                .frame(width: width, height: artworkHeight ?? shape.artworkHeight(forWidth: width))
 
             if showsLabels, shape != .folder {
                 VStack(alignment: .leading, spacing: PlinxCardMetrics.lineSpacing) {

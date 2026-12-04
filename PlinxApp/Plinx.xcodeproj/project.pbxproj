@@ -1049,6 +1049,7 @@
 		B99CE36A67B5CFE66651DD78 /* PlaybackProgressRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48945CB30717F864A76A5A80 /* PlaybackProgressRecorder.swift */; };
 		BA177B9B28B6E0D7A69A1066 /* MediaDeletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D89C8DF481060ECD98444B6 /* MediaDeletionView.swift */; };
 		BA1A4C2411C5C8045CF4DABC /* JellyfinServerDiscoveryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E14D99E31D796F73E773934B /* JellyfinServerDiscoveryService.swift */; };
+		BA3AA89B8596A008EBA31A76 /* DiscoverSectionPlaceholder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD42B577C6C2F9CCD7FAE8C /* DiscoverSectionPlaceholder.swift */; };
 		BA7768ABD90E3385463B60E2 /* PinPollingBackoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70EABDB27C2344A13F3235D /* PinPollingBackoffTests.swift */; };
 		BAC71D27587184916162AD6C /* PlaybackQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19E8AB08123102BCE5BA3436 /* PlaybackQueueTests.swift */; };
 		BB135B80EF9342338B03B6EA /* LiveTVStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0215A82C1215C8DF24A528 /* LiveTVStore.swift */; };
@@ -1069,6 +1070,7 @@
 		BDD6204484BE85AF27C49BFC /* PersonRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 576CFAD6D8FE9A2E4E792963 /* PersonRepository.swift */; };
 		BE140CCDD7EDDA6C55DB5000 /* LiveTVGuideModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16BB563D682740A2F078F60F /* LiveTVGuideModelTests.swift */; };
 		BE203855B65AE10B583EF14D /* License-AetherEngine.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9174138508E1B70ECF57AC8D /* License-AetherEngine.txt */; };
+		BE2B23F7368D8E49D7FB442D /* DiscoverSectionPlaceholder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD42B577C6C2F9CCD7FAE8C /* DiscoverSectionPlaceholder.swift */; };
 		BE461641652B2D889979197D /* PlaybackStatistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = D148B517C49921611B87C421 /* PlaybackStatistics.swift */; };
 		BE5BF6202060516651DCFBFA /* PlaybackSettingsTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 246BD9100E3533AFB2D593B9 /* PlaybackSettingsTrack.swift */; };
 		BE70E2A5851739F9BEB95701 /* LibraryScrubberMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5302C4996C8F5A88A2E5855A /* LibraryScrubberMapping.swift */; };
@@ -2310,6 +2312,7 @@
 		FA385E389A22A9523DD45259 /* ServerSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerSession.swift; sourceTree = "<group>"; };
 		FA7EB0C8E0DF7D091CED40A8 /* MatchModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchModels.swift; sourceTree = "<group>"; };
 		FAC54A981C71C1DFC4C85608 /* plex-featured-shows.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "plex-featured-shows.json"; sourceTree = "<group>"; };
+		FAD42B577C6C2F9CCD7FAE8C /* DiscoverSectionPlaceholder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverSectionPlaceholder.swift; sourceTree = "<group>"; };
 		FAEA73A3D72685E54A2485D9 /* ASSRenderCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ASSRenderCoordinatorTests.swift; sourceTree = "<group>"; };
 		FAECAEFC7FBB2F15DC58F968 /* MainTabLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabLayoutTests.swift; sourceTree = "<group>"; };
 		FB53C3D7DC9CAF6CA35701F6 /* PlinxSignOut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlinxSignOut.swift; sourceTree = "<group>"; };
@@ -4337,6 +4340,7 @@
 			children = (
 				0C3C0A2FD05FE1030DA1014F /* DiscoverChrome.swift */,
 				D1661CF3E9FF7A18B2A27F84 /* DiscoverSectionPage.swift */,
+				FAD42B577C6C2F9CCD7FAE8C /* DiscoverSectionPlaceholder.swift */,
 				950B193BE94EAD1D08E5E661 /* DiscoverSeerr.swift */,
 				C38B7BB862DABE5D654F9E49 /* DiscoverTabContent.swift */,
 				C4A35334B5B606C443F83DB3 /* DiscoverView.swift */,
@@ -5096,6 +5100,7 @@
 				0A44C268D429D41E778B8878 /* DiscoverChrome.swift in Sources */,
 				4DB5B3E6F12B73AC376BA8F6 /* DiscoverRoute.swift in Sources */,
 				79B82294751E8384B52AFCDD /* DiscoverSectionPage.swift in Sources */,
+				BA3AA89B8596A008EBA31A76 /* DiscoverSectionPlaceholder.swift in Sources */,
 				DE9E05747B7747064F1D6350 /* DiscoverSeerr.swift in Sources */,
 				7F10A96E271CB88C0F5B574B /* DiscoverTabContent.swift in Sources */,
 				7151473124C8E62987936B0D /* DiscoverView.swift in Sources */,
@@ -5850,6 +5855,7 @@
 				928FE1797E28B233453BAF0E /* DiscoverChrome.swift in Sources */,
 				B33A421C87D48A1B57F0D388 /* DiscoverRoute.swift in Sources */,
 				95A88BB183BEDDE232304BEB /* DiscoverSectionPage.swift in Sources */,
+				BE2B23F7368D8E49D7FB442D /* DiscoverSectionPlaceholder.swift in Sources */,
 				A687186B4A45096F337242E8 /* DiscoverSeerr.swift in Sources */,
 				920538D410D735A94C78B4FA /* DiscoverTabContent.swift in Sources */,
 				4F956C18179DBADAA33AADED /* DiscoverView.swift in Sources */,

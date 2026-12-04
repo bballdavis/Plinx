@@ -29,6 +29,11 @@ final class DiscoverSeerr {
             case loading
             case loaded
             case failed
+
+            /// Not read yet, or reading: a row Discover expects still holds its place.
+            var isPending: Bool {
+                self == .idle || self == .loading
+            }
         }
 
         var titles: [SeerrTitle] = []
@@ -38,7 +43,7 @@ final class DiscoverSeerr {
     }
 
     /// A row under All shows only once it has this many titles to show.
-    static let minimumRowCount = 4
+    nonisolated static let minimumRowCount = 4
     /// Rows fill to this many titles, reading at most `maximumPagesPerRow` pages.
     static let rowTarget = 10
     static let maximumPagesPerRow = 3
@@ -232,9 +237,39 @@ final class DiscoverSeerr {
         rows[row]?.hasMore ?? true
     }
 
-    /// Under All, a row shows once it has `minimumRowCount` titles.
-    func showsRow(_ row: SeerrDiscoverRow, kind: SeerrTitleRef.Kind? = nil) -> Bool {
-        titles(in: row, kind: kind).count >= Self.minimumRowCount
+    /// How a row's rail shows: its placeholder while the row still reads, the rail once it has `minimumCount` titles
+    /// (`minimumRowCount` for a rail), and nothing once it finished with fewer.
+    func presence(
+        of row: SeerrDiscoverRow,
+        kind: SeerrTitleRef.Kind? = nil,
+        minimumCount: Int = minimumRowCount
+    ) -> DiscoverSectionPresence {
+        DiscoverSectionPresence(
+            hasContent: titles(in: row, kind: kind).count >= minimumCount,
+            isLoading: phase(of: row).isPending
+        )
+    }
+
+    /// What rows that show nothing come to once none still reads.
+    enum Shortfall: Equatable {
+        /// Every row failed to read.
+        case failed
+        /// The rows read, and none had enough to show.
+        case empty
+    }
+
+    /// Why `rows` show nothing at all, once every one has finished reading: `nil` while one shows or still reads.
+    func shortfall(
+        of rows: [SeerrDiscoverRow],
+        kind: SeerrTitleRef.Kind? = nil,
+        minimumCount: Int = minimumRowCount
+    ) -> Shortfall? {
+        guard !rows.isEmpty,
+              rows.allSatisfy({ presence(of: $0, kind: kind, minimumCount: minimumCount) == .hidden })
+        else {
+            return nil
+        }
+        return rows.allSatisfy { phase(of: $0) == .failed } ? .failed : .empty
     }
 
     private func shownCount(of titles: [SeerrTitle]) -> Int {

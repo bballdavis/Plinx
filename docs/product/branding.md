@@ -225,9 +225,13 @@ and choose one role:
 | `playback` | High-contrast medium beacon on black video for preparation and buffering |
 
 Card rails and grids show the card placeholder
-(`PlinxMediaCard.placeholder(shape:width:showsLabels:)`, the card's footprint
-in `surfaceSubtle`) while their first page or next page loads; whole screens
-use the `content` beacon.
+(`PlinxMediaCard.placeholder(shape:width:artworkHeight:showsLabels:)`, the
+card's footprint in `surfaceSubtle`) while their first page or next page
+loads; whole screens use the `content` beacon. A page of rails from several
+sources, such as Discover, gives each expected rail its own placeholder under
+its real title rather than one beacon for the page, so sections settle one by
+one and the page scrolls meanwhile; a rail that comes back empty fades out
+(`Motion.crossfade`).
 
 Visible and spoken labels must arrive as caller-resolved
 `LocalizedStringResource` values. Never pass a localization key as ordinary

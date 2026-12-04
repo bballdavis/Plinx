@@ -315,10 +315,11 @@ struct YoutarrExploreView: View {
             ScrollView {
                 DiscoverAllContent(
                     seerr: seerr,
-                    newVideos: { if isYoutarrReady { newVideosSection } },
-                    channels: { if isYoutarrReady { channelsSection } },
-                    allVideos: { if isYoutarrReady { allVideosRail } }
+                    newVideos: { expectedNewVideos },
+                    channels: { expectedChannels },
+                    allVideos: { expectedAllVideosRail }
                 )
+                .discoverSectionsSettle(viewModel.isLoadingCatalog)
                 .padding(.vertical, 16)
             }
             .plinxRefreshable {
@@ -341,6 +342,66 @@ struct YoutarrExploreView: View {
 
     private var isYoutarrReady: Bool {
         viewModel.phase == .ready
+    }
+
+    // MARK: - Youtarr sections under All
+
+    // While the catalog first reads, each Youtarr section under All holds its place with a placeholder rail
+    // (`DiscoverExpectedSection`); once it has read, a section without videos or channels is dropped. An unavailable
+    // or failed catalog drops them all, as before.
+
+    private var expectedNewVideos: some View {
+        DiscoverExpectedSection(
+            presence: DiscoverSectionPresence(
+                hasContent: isYoutarrReady && !featuredVideos.isEmpty,
+                isLoading: viewModel.isLoadingCatalog
+            ),
+            placeholder: DiscoverRailPlaceholder(
+                titleKey: "youtarr.explore.newToExplore",
+                shape: .landscape,
+                cardWidth: YoutarrCardMetrics.videoWidth(featured: true, sizeClass: sizeClass),
+                spacing: YoutarrCardMetrics.spacing
+            ),
+            placeholderIdentifier: "youtarr.explore.newVideos.loading"
+        ) {
+            newVideosSection
+        }
+    }
+
+    /// Browse Channels, or the channels' error with Retry when only they failed.
+    private var expectedChannels: some View {
+        let width = YoutarrCardMetrics.channelWidth(sizeClass: sizeClass)
+        return DiscoverExpectedSection(
+            presence: DiscoverSectionPresence(hasContent: isYoutarrReady, isLoading: viewModel.isLoadingCatalog),
+            placeholder: DiscoverRailPlaceholder(
+                titleKey: "youtarr.explore.browseChannels",
+                shape: .poster,
+                cardWidth: width,
+                artworkHeight: width,
+                spacing: YoutarrCardMetrics.spacing
+            ),
+            placeholderIdentifier: "youtarr.explore.channels.loading"
+        ) {
+            channelsSection
+        }
+    }
+
+    private var expectedAllVideosRail: some View {
+        DiscoverExpectedSection(
+            presence: DiscoverSectionPresence(
+                hasContent: isYoutarrReady && !remainingVideos.isEmpty,
+                isLoading: viewModel.isLoadingCatalog
+            ),
+            placeholder: DiscoverRailPlaceholder(
+                titleKey: "youtarr.explore.allVideos",
+                shape: .landscape,
+                cardWidth: YoutarrCardMetrics.videoWidth(featured: false, sizeClass: sizeClass),
+                spacing: YoutarrCardMetrics.spacing
+            ),
+            placeholderIdentifier: "youtarr.explore.allVideos.loading"
+        ) {
+            allVideosRail
+        }
     }
 
     @ViewBuilder
