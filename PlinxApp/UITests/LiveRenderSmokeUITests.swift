@@ -7,18 +7,13 @@ final class LiveRenderSmokeUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
 
         app.launchArguments += ["--ui-testing", "--disable-animations"]
         app.launchEnvironment["PLINX_UI_TEST_MODE"] = "live"
 
         // Forward live Plex vars from test runner env → app env (if provided)
-        let keys = [
-            "PLINX_PLEX_SERVER_URL",
-            "PLINX_PLEX_TOKEN",
-            "PLINX_PLEX_USER",
-            "PLINX_PLEX_PASSWORD",
-            "PLINX_PLEX_PIN"
-        ]
+        let keys = ["PLINX_PLEX_SERVER_URL", "PLINX_PLEX_TOKEN"]
         for key in keys {
             if let value = resolvedCredential(named: key), !value.isEmpty {
                 app.launchEnvironment[key] = value
@@ -163,10 +158,16 @@ final class LiveRenderSmokeUITests: XCTestCase {
                 "Expected retained media-detail action \(identifier)"
             )
         }
-        XCTAssertFalse(app.buttons["media.detail.watchlist"].exists,
-                       "Watchlist must not appear in Plinx media details")
+        // Watchlist and Shuffle sit in the More menu and are parent-only: with the parental gate locked the menu
+        // only appears for a series' copies on other servers, and must not offer them then either.
+        let more = app.buttons["media.detail.more"].firstMatch
+        if more.waitForExistence(timeout: 5) {
+            more.tap()
+        }
+        XCTAssertFalse(app.buttons["media.detail.watchlist"].waitForExistence(timeout: 2),
+                       "Watchlist must not appear for kids in Plinx media details")
         XCTAssertFalse(app.buttons["media.detail.shuffle"].exists,
-                       "Shuffle must not appear in Plinx media details")
+                       "Shuffle must not appear for kids in Plinx media details")
 
         let actionFailedAlert = app.alerts["Action Failed"]
         XCTAssertFalse(actionFailedAlert.exists,
@@ -176,78 +177,11 @@ final class LiveRenderSmokeUITests: XCTestCase {
     private var isLiveEnvironmentConfigured: Bool {
         let hasServer = !(resolvedCredential(named: "PLINX_PLEX_SERVER_URL") ?? "").isEmpty
         let hasToken = !(resolvedCredential(named: "PLINX_PLEX_TOKEN") ?? "").isEmpty
-        let hasUserPass = !(resolvedCredential(named: "PLINX_PLEX_USER") ?? "").isEmpty
-            && !(resolvedCredential(named: "PLINX_PLEX_PASSWORD") ?? "").isEmpty
-        let hasPin = !(resolvedCredential(named: "PLINX_PLEX_PIN") ?? "").isEmpty
-        return hasServer && (hasToken || hasUserPass || hasPin)
+        return hasServer && hasToken
     }
 
     private func resolvedCredential(named key: String) -> String? {
-        let env = ProcessInfo.processInfo.environment
-        if let value = env[key], !value.isEmpty {
-            return value
-        }
-        return yamlCredential(named: key)
-    }
-
-    private func yamlCredential(named key: String) -> String? {
-        guard
-            let yamlPath = locateTestCredsYAML(),
-            let content = try? String(contentsOfFile: yamlPath, encoding: .utf8)
-        else {
-            return nil
-        }
-
-        for rawLine in content.split(whereSeparator: \.isNewline) {
-            let line = rawLine.trimmingCharacters(in: .whitespaces)
-            guard !line.isEmpty, !line.hasPrefix("#") else { continue }
-            guard let separator = line.firstIndex(of: ":") else { continue }
-
-            let parsedKey = line[..<separator].trimmingCharacters(in: .whitespaces)
-            guard parsedKey == key else { continue }
-
-            var value = line[line.index(after: separator)...].trimmingCharacters(in: .whitespaces)
-            if value.hasPrefix("\""), value.hasSuffix("\""), value.count >= 2 {
-                value.removeFirst()
-                value.removeLast()
-            } else if value.hasPrefix("'"), value.hasSuffix("'"), value.count >= 2 {
-                value.removeFirst()
-                value.removeLast()
-            }
-            return value.isEmpty ? nil : value
-        }
-        return nil
-    }
-
-    private func locateTestCredsYAML() -> String? {
-        if let bundledPath = Bundle(for: Self.self)
-            .url(forResource: "test_creds", withExtension: "yaml")?
-            .path {
-            return bundledPath
-        }
-
-        let fm = FileManager.default
-        var current = URL(fileURLWithPath: fm.currentDirectoryPath)
-
-        for _ in 0..<6 {
-            let candidate = current.appendingPathComponent("test_creds.yaml").path
-            if fm.fileExists(atPath: candidate) {
-                return candidate
-            }
-            current.deleteLastPathComponent()
-        }
-
-        // Fallback from source path:
-        // <repo>/PlinxApp/UITests/LiveRenderSmokeUITests.swift
-        // -> <repo>/test_creds.yaml
-        var sourceURL = URL(fileURLWithPath: #filePath)
-        for _ in 0..<4 { sourceURL.deleteLastPathComponent() }
-        let sourceCandidate = sourceURL.appendingPathComponent("test_creds.yaml").path
-        if fm.fileExists(atPath: sourceCandidate) {
-            return sourceCandidate
-        }
-
-        return nil
+        LiveTestCredentials.value(named: key)
     }
 
     private func waitForAny(_ elements: [XCUIElement], timeout: TimeInterval) -> Bool {

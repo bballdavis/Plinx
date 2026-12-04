@@ -12,7 +12,48 @@
   --ifm-font-family-base: ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif;
   --ifm-heading-font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif;
   --ifm-code-font-size: 92%;
+  --ifm-heading-font-weight: 800;
+  --ifm-global-radius: 0.85rem;
+  --ifm-button-border-radius: 999px;
+  --ifm-code-border-radius: 0.5rem;
+  --ifm-pre-border-radius: 1rem;
+  --ifm-alert-border-radius: 1rem;
+  --ifm-menu-link-padding-horizontal: 0.85rem;
   --plinx-surface: #ffffff;
+}
+
+/* Headlines are set tight and heavy, as on the home page and the App Store frames. */
+h1, h2, h3 { letter-spacing: -0.02em; }
+
+/* Phone captures stay readable beside the guide without filling a desktop
+   viewport; tablet captures continue to use the article width. */
+.theme-doc-markdown img[src*="/iphone-"] {
+  width: min(100%, 360px);
+  height: auto;
+}
+
+/* Captures in the guide get the soft corners and hairline of the app's own surfaces. */
+.theme-doc-markdown img {
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 1.25rem;
+}
+.theme-doc-markdown img[src*="/iphone-"] { border-radius: 2rem; }
+
+/* The sidebar's current page is a pill in the brand color. */
+.menu__link { border-radius: 999px; }
+.menu__link--active:not(.menu__link--sublist) {
+  background: rgba(57, 158, 145, 0.14);
+  font-weight: 700;
+}
+[data-theme='dark'] .menu__link--active:not(.menu__link--sublist) {
+  background: rgba(158, 238, 115, 0.14);
+}
+
+/* The footer is the app's shell in both color modes. */
+.footer--dark {
+  --ifm-footer-background-color: #0b120e;
+  --ifm-footer-link-hover-color: #9eee73;
+  border-top: 1px solid rgba(158, 238, 115, 0.18);
 }
 
 [data-theme='dark'] {

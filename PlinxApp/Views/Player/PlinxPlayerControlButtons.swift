@@ -1,22 +1,9 @@
 import SwiftUI
+import PlinxUI
 
-enum PlinxPlayerControlLayout {
-    static func scale(
-        horizontalSizeClass: UserInterfaceSizeClass?,
-        verticalSizeClass: UserInterfaceSizeClass?
-    ) -> CGFloat {
-        switch (horizontalSizeClass, verticalSizeClass) {
-        case (.regular, .regular):
-            2
-        case (.regular, .compact):
-            1.65
-        case (.compact, .compact):
-            1.45
-        default:
-            1.3
-        }
-    }
-}
+// iOS player buttons with Plinx chrome: the rounded-square
+// `PlinxPlayerSeekButton` and `PlinxPlayPauseButton` below. The tabletop layout
+// draws its own tiles with `PlinxButtonStyle`.
 
 private struct PlinxPlayerControlMetrics {
     let scale: CGFloat
@@ -30,7 +17,8 @@ private struct PlinxPlayerControlMetrics {
     var borderWidth: CGFloat { max(2, scale) }
 }
 
-struct PlayerIconButton: View {
+/// Seek and channel buttons beside play.
+struct PlinxPlayerSeekButton: View {
     let systemName: String
     var accessibilityLabel: String?
     let action: () -> Void
@@ -38,6 +26,7 @@ struct PlayerIconButton: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.isEnabled) private var isEnabled
 
     private var metrics: PlinxPlayerControlMetrics {
         PlinxPlayerControlMetrics(
@@ -56,14 +45,14 @@ struct PlayerIconButton: View {
             )
             Image(systemName: systemName)
                 .font(.system(size: metrics.seekIconSize, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.white.opacity(isEnabled ? 1 : 0.4))
                 .frame(width: metrics.seekButtonSize, height: metrics.seekButtonSize)
                 .background(
                     chrome.fill(Color.black.opacity(reduceTransparency ? 1 : 0.84))
                 )
                 .overlay(
                     chrome.stroke(
-                        Color.white.opacity(0.78),
+                        Color.white.opacity(isEnabled ? 0.78 : 0.3),
                         lineWidth: metrics.borderWidth
                     )
                 )
@@ -79,7 +68,7 @@ struct PlayerIconButton: View {
     }
 }
 
-struct PlayPauseButton: View {
+struct PlinxPlayPauseButton: View {
     var isPaused: Bool
     let action: () -> Void
 
@@ -112,7 +101,7 @@ struct PlayPauseButton: View {
                             Color.black.opacity(reduceTransparency ? 1 : 0.9)
                         )
                         chrome.fill(
-                            Color.brandPrimary.opacity(reduceTransparency ? 0.72 : 0.62)
+                            Color.selectionAccent.opacity(reduceTransparency ? 0.72 : 0.62)
                         )
                     }
                 }
@@ -156,10 +145,10 @@ struct SkipMarkerButton: View {
             .padding(.vertical, 12)
             .background(chrome.fill(.thinMaterial))
             .overlay(
-                chrome.stroke(Color.brandPrimary.opacity(0.42), lineWidth: 1)
+                chrome.stroke(Color.selectionAccent.opacity(0.42), lineWidth: 1)
             )
             .shadow(
-                color: Color.brandPrimary.opacity(0.12),
+                color: Color.selectionAccent.opacity(0.12),
                 radius: 8,
                 x: 0,
                 y: 6
@@ -170,33 +159,108 @@ struct SkipMarkerButton: View {
     }
 }
 
-struct PlayerSettingsButton: View {
+/// The back button's chrome, shared by every header button so they all read
+/// at the same opacity over bright and dark video. Its numbers are the
+/// `.chrome` glass constants (`PlinxGlassMetrics`, identical values), so the
+/// shell's chrome buttons cannot drift from it. Unlike `.chrome`, it keeps the
+/// thin material under Reduce Transparency.
+struct PlayerHeaderButtonChrome: ViewModifier {
+    var isActive = false
+
+    func body(content: Content) -> some View {
+        let chrome = RoundedRectangle(
+            cornerRadius: PlinxPlayerControlLayout.headerCornerRadius,
+            style: .continuous
+        )
+        content
+            .foregroundStyle(.white)
+            .frame(
+                width: PlinxPlayerControlLayout.headerButtonSize,
+                height: PlinxPlayerControlLayout.headerButtonSize
+            )
+            .background(chrome.fill(.thinMaterial))
+            .overlay(
+                chrome.stroke(
+                    Color.selectionAccent.opacity(
+                        isActive ? PlinxGlassMetrics.chromeActiveStrokeOpacity : PlinxGlassMetrics.chromeStrokeOpacity
+                    ),
+                    lineWidth: 1
+                )
+            )
+            .shadow(
+                color: Color.selectionAccent.opacity(PlinxGlassMetrics.chromeShadowOpacity),
+                radius: PlinxGlassMetrics.chromeShadowRadius,
+                x: 0,
+                y: PlinxGlassMetrics.chromeShadowY
+            )
+    }
+}
+
+extension View {
+    func playerHeaderButtonChrome(isActive: Bool = false) -> some View {
+        modifier(PlayerHeaderButtonChrome(isActive: isActive))
+    }
+}
+
+/// A header icon button with the shared chrome.
+private struct PlayerHeaderIconButton: View {
+    let systemName: String
+    let accessibilityLabel: String
+    var isActive = false
     let action: () -> Void
+
+    @ScaledMetric(relativeTo: .headline) private var iconSize =
+        PlinxPlayerControlLayout.headerIconSize
 
     var body: some View {
         Button(action: action) {
-            let chrome = RoundedRectangle(cornerRadius: 14, style: .continuous)
-            Image(systemName: "gearshape")
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 42, height: 42)
-                .background(chrome.fill(Color.brandPrimary.opacity(0.14)))
-                .overlay(
-                    chrome.stroke(Color.brandPrimary.opacity(0.42), lineWidth: 1)
-                )
-                .shadow(
-                    color: Color.brandPrimary.opacity(0.1),
-                    radius: 8,
-                    x: 0,
-                    y: 5
-                )
+            Image(systemName: systemName)
+                .font(.system(size: iconSize, weight: .semibold))
+                .playerHeaderButtonChrome(isActive: isActive)
         }
-        .accessibilityLabel(String(localized: "settings.title"))
+        .accessibilityLabel(accessibilityLabel)
         .buttonStyle(.plain)
     }
 }
 
-struct RotationLockButton: View {
+/// Opens the player's Settings panel, which starts with audio and subtitles. A dot shows while a subtitle
+/// offset is active, since subtitle sync is reached through this panel.
+struct PlayerSettingsButton: View {
+    var showsIndicator = false
+    let action: () -> Void
+
+    var body: some View {
+        PlayerHeaderIconButton(
+            systemName: "gearshape",
+            accessibilityLabel: String(localized: "settings.title"),
+            action: action
+        )
+        .accessibilityIdentifier("player.settings")
+        .overlay(alignment: .topTrailing) {
+            if showsIndicator {
+                PlaybackOffsetIndicator()
+                    .offset(x: 2, y: -2)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+struct PlayerPictureInPictureButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        PlayerHeaderIconButton(
+            systemName: "pip.enter",
+            accessibilityLabel: String(localized: "player.controls.pictureInPicture"),
+            action: action
+        )
+        .accessibilityIdentifier("player.pictureInPicture")
+    }
+}
+
+/// Touch lock: while locked, every other control hides and stops responding, and the screen keeps its orientation.
+struct ControlsLockButton: View {
     var isLocked: Bool
     let action: () -> Void
 
@@ -208,25 +272,25 @@ struct RotationLockButton: View {
                 .foregroundStyle(.white)
                 .frame(width: 42, height: 42)
                 .background(
-                    chrome.fill(Color.brandPrimary.opacity(isLocked ? 0.24 : 0.14))
+                    chrome.fill(Color.selectionAccent.opacity(isLocked ? 0.24 : 0.14))
                 )
                 .overlay(
-                    chrome.stroke(Color.brandPrimary.opacity(0.42), lineWidth: 1)
+                    chrome.stroke(Color.selectionAccent.opacity(isLocked ? 0.7 : 0.42), lineWidth: 1)
                 )
                 .shadow(
-                    color: Color.brandPrimary.opacity(0.1),
+                    color: Color.selectionAccent.opacity(0.1),
                     radius: 8,
                     x: 0,
                     y: 5
                 )
         }
         .accessibilityLabel(
-            String(
-                localized: isLocked
-                    ? "player.controls.rotation.unlock"
-                    : "player.controls.rotation.lock"
-            )
+            isLocked
+                ? String(localized: "player.controls.touchLock.unlock")
+                : String(localized: "player.controls.touchLock.lock")
         )
+        .accessibilityIdentifier("player.controlsLock")
+        .accessibilityAddTraits(isLocked ? .isSelected : [])
         .buttonStyle(.plain)
     }
 }

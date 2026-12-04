@@ -1,186 +1,197 @@
-import SwiftUI
 import PlinxCore
 import PlinxUI
+import SwiftUI
 
-enum QuickActionFocusDirection {
-    case up
-    case down
-}
-
-enum QuickActionFocusOrder {
-    static let cancelID = "cancel"
-
-    static func focusIDs(optionIDs: [String]) -> [String] {
-        optionIDs + [cancelID]
-    }
-
-    static func nextFocusedID(
-        current: String?,
-        optionIDs: [String],
-        direction: QuickActionFocusDirection
-    ) -> String? {
-        let ids = focusIDs(optionIDs: optionIDs)
-        guard !ids.isEmpty else { return nil }
-        guard let current, let currentIndex = ids.firstIndex(of: current) else {
-            return ids.first
-        }
-
-        switch direction {
-        case .up:
-            return ids[(currentIndex - 1 + ids.count) % ids.count]
-        case .down:
-            return ids[(currentIndex + 1) % ids.count]
-        }
-    }
-}
-
-enum HeaderFocusOrder {
-    static func returnTarget(
-        visibleTabs: [KidsMainTabPicker.TabItem]
-    ) -> MainCoordinator.Tab? {
-        visibleTabs
-            .compactMap(\.tab)
-            .first(where: { $0 == .home })
-            ?? visibleTabs.compactMap(\.tab).first
-    }
-}
-
+/// The kid-facing tab shell of a ready session: Home, Library, Search,
+/// Downloads (iOS) and Discover (Youtarr), with protected Settings behind the
+/// parental gate. Every screen reads its server's services from
+/// `ServerRegistry`; content was already filtered by the safety boundary, and
+/// `PlaybackLauncher` re-checks every playback.
+///
+/// `PlinxContentView` rebuilds this view for each profile activation and for
+/// each newly applied content policy.
 struct RootTabView: View {
-    private struct QuickActionOption: Identifiable {
-        let id: String
-        let title: String
-        let systemImage: String
-        let role: ButtonRole?
-        let action: () -> Void
+    @Environment(SessionManager.self) var sessionManager
+    @Environment(ServerRegistry.self) var registry
+    @Environment(SettingsManager.self) var settingsManager
+    @Environment(LibraryStore.self) var libraryStore
+    @Environment(SeerrStore.self) var seerrStore
+    #if !os(tvOS)
+    @Environment(DownloadManager.self) var downloadManager
+    @Environment(OfflineCoordinator.self) var offlineCoordinator
+    #endif
+    @Environment(ParentalAccessCoordinator.self) var parentalAccessCoordinator
+    @Environment(SharePlayCoordinator.self) var sharePlayCoordinator
+    @Environment(PlinxWatchStatusStore.self) var watchStatusStore
+    @EnvironmentObject var mainCoordinator: MainCoordinator
+    @EnvironmentObject var playbackLaunchCoordinator: PlaybackLaunchCoordinator
+    @Environment(\.safetyPolicy) var safetyPolicy
+
+    @State var homeViewModel: HomeViewModel
+    /// Server of the item in the player, kept past `resetPlayer()` (which
+    /// clears the player's services before the cover is dismissed) so closing
+    /// the player can reload that server's home.
+    @State var playedServer: ServerIdentity?
+    @State var showSettings = false
+    /// The tab to return to when the offline Downloads root ends.
+    @State var offlineRootTabMemory = OfflineRootTabMemory()
+    #if !os(tvOS)
+    /// Fixed when Settings opens: a full-screen cover on iPad in regular width.
+    @State var settingsUsesFullScreenCover = false
+    @Environment(\.horizontalSizeClass) var horizontalSizeClass
+    #endif
+    @State var youtarrExploreConfiguration: YoutarrConfiguration?
+    /// The profile's Seerr for Discover: empty unless the kid flow is on and the profile has a working Seerr link.
+    @State var discoverSeerr = DiscoverSeerr()
+    @State var isYoutarrConfigured = false
+    @State var selectedQuickActionMedia: MediaDisplayItem?
+    @State var quickActionShowsPrimary = true
+    @State var quickActionErrorMessage: String?
+    @State var homeContentFocusRequest = 0
+    @State var libraryContentFocusRequest = 0
+    @State var searchContentFocusRequest = 0
+    @State var libraryDetailContentFocusRequest = 0
+    @State var detailContentFocusRequest = 0
+    @State var settingsContentFocusRequest = 0
+    @State var discoverContentFocusRequest = 0
+    #if os(tvOS)
+    @State var mediaFocusModel = MediaFocusModel()
+    @StateObject var tvFocusCoordinator = PlinxTVFocusCoordinator()
+    @State var settingsExitDestination: MainCoordinator.Tab?
+    @State var tvLibraryShellTitle: String?
+    /// The global y where page content starts below the shell header (`plinxTVShellContentTop`).
+    @State var tvShellContentTop: CGFloat = 0
+    @FocusState var focusedShellTarget: PlinxTVShellFocusTarget?
+    #endif
+    @AppStorage(PlinxChromeButtonSizePreference.storageKey)
+    var chromeButtonSizeRaw = PlinxChromeButtonSizePreference.defaultValue.rawValue
+    @AppStorage(PlinxNavigationPreference.showSearchInMainNavigationStorageKey)
+    var showSearchInMainNavigation = PlinxNavigationPreference.defaultShowSearchInMainNavigation
+    @AppStorage(YoutarrExplorePreference.storageKey)
+    var isYoutarrExploreEnabled = YoutarrExplorePreference.defaultEnabled
+    @AppStorage(YoutarrConfigurationStore.baseURLKey)
+    var youtarrStoredBaseURL = ""
+
+    /// - Parameter homeViewModel: the active profile's home, created by the session root.
+    init(homeViewModel: HomeViewModel) {
+        _homeViewModel = State(initialValue: homeViewModel)
     }
 
-    @Environment(SessionManager.self) private var sessionManager
-    @Environment(PlexAPIContext.self) private var plexApiContext
-    @Environment(SettingsManager.self) private var settingsManager
-    @Environment(LibraryStore.self) private var libraryStore
-    @Environment(DownloadManager.self) private var downloadManager
-    @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
-    @Environment(DownloadOwnershipStore.self) private var downloadOwnershipStore
-    @Environment(SharePlayCoordinator.self) private var sharePlayCoordinator
-    @EnvironmentObject private var mainCoordinator: MainCoordinator
-    @Environment(\.safetyPolicy) private var safetyPolicy
-
-    @State private var showSettings = false
-    @State private var youtarrExploreConfiguration: YoutarrConfiguration?
-    @State private var isYoutarrConfigured = false
-    @State private var selectedQuickActionMedia: MediaDisplayItem?
-    @State private var quickActionErrorMessage: String?
-    @State private var homeViewModel: SafeHomeViewModel?
-    @State private var homeContentFocusRequest = 0
-    @State private var libraryContentFocusRequest = 0
-    #if os(tvOS)
-    @State private var mediaFocusModel = MediaFocusModel()
-    @FocusState private var focusedHeaderTab: MainCoordinator.Tab?
-    @FocusState private var focusedQuickActionID: String?
-    #endif
-    /// Local overrides for watched status, keyed by media item id.
-    /// Updated instantly on toggle; cleared when home data reloads.
-    @State private var watchedOverrides: [String: Bool] = [:]
-    @AppStorage(PlinxChromeButtonSizePreference.storageKey)
-    private var chromeButtonSizeRaw = PlinxChromeButtonSizePreference.defaultValue.rawValue
-    @AppStorage(PlinxNavigationPreference.showSearchInMainNavigationStorageKey)
-    private var showSearchInMainNavigation = PlinxNavigationPreference.defaultShowSearchInMainNavigation
-    @AppStorage(YoutarrExplorePreference.storageKey)
-    private var isYoutarrExploreEnabled = YoutarrExplorePreference.defaultEnabled
-    @AppStorage(YoutarrConfigurationStore.baseURLKey)
-    private var youtarrStoredBaseURL = ""
-
-    private var chromeButtonSize: PlinxChromeButtonSizePreference {
+    var chromeButtonSize: PlinxChromeButtonSizePreference {
         PlinxChromeButtonSizePreference(rawValue: chromeButtonSizeRaw) ?? .medium
     }
 
-    private var quickActionCornerRadius: CGFloat {
-        #if os(tvOS)
-        22
-        #else
-        14
-        #endif
-    }
-
-    private var quickActionOptionMinHeight: CGFloat {
-        #if os(tvOS)
-        78
-        #else
-        52
-        #endif
-    }
-
-    private var quickActionCancelMinHeight: CGFloat {
-        #if os(tvOS)
-        75
-        #else
-        50
-        #endif
-    }
-
-    private var quickActionIconSize: CGFloat {
-        #if os(tvOS)
-        24
-        #else
-        16
-        #endif
-    }
-
-    private var quickActionHorizontalPadding: CGFloat {
-        #if os(tvOS)
-        21
-        #else
-        14
-        #endif
-    }
-
-    private var showsYoutarrExplore: Bool {
+    /// Discover shows while Youtarr is set up and enabled for it, or while the profile may see Seerr: the kid flow is
+    /// on (`PlinxFeatureFlags.seerrKidRequests`) and the profile has a working Seerr link (`DiscoverSeerr`).
+    var showsDiscover: Bool {
         if YoutarrLiveTestBootstrap.mainTabConfiguration() != nil {
             return true
         }
-        return YoutarrExploreVisibility.shouldShow(
+        return showsSeerrInDiscover || YoutarrExploreVisibility.shouldShow(
             isEnabled: isYoutarrExploreEnabled,
             isConfigured: isYoutarrConfigured
         )
     }
 
-    private var launcher: PlaybackLauncher {
-        PlaybackLauncher(
-            context: plexApiContext,
-            coordinator: mainCoordinator,
-            safetyPolicy: safetyPolicy
+    var showsSeerrInDiscover: Bool {
+        DiscoverRoute.allowsSeerr && discoverSeerr.isAvailable
+    }
+
+    /// The family's Youtarr server whose videos kids see, in Discover and in Search: set up, and shown in Discover by
+    /// a parent ("Show Videos in Discover").
+    var visibleYoutarrConfiguration: YoutarrConfiguration? {
+        if YoutarrLiveTestBootstrap.mainTabConfiguration() != nil {
+            return youtarrExploreConfiguration
+        }
+        guard YoutarrExploreVisibility.shouldShow(
+            isEnabled: isYoutarrExploreEnabled,
+            isConfigured: isYoutarrConfigured
+        ) else { return nil }
+        return youtarrExploreConfiguration
+    }
+
+    /// What the Search tab searches besides the libraries (`SearchSources`).
+    var searchSources: SearchSources {
+        SearchSources(
+            seerr: showsSeerrInDiscover ? discoverSeerr : nil,
+            youtarrConfiguration: visibleYoutarrConfiguration
         )
     }
 
-    private var activeRootTab: MainCoordinator.Tab {
-        switch mainCoordinator.tab {
-        case .search:
-            return .search
-        case .library, .libraryDetail(_):
-            return .library
-        case .more:
-            return .more
-        case .seerrDiscover:
-            return .seerrDiscover
-        case .home:
-            return .home
+    /// The family's Seerr server for the kid flow. Debug UI tests of the sample library use the Seerr fixture
+    /// (`SeerrUITestFixture`) instead.
+    var seerrBaseURL: URL? {
+        #if DEBUG
+        if SeerrUITestFixture.isActive, DemoFixtureBootstrap.isDemoSession(sessionManager) {
+            return SeerrUITestFixture.baseURL
         }
+        #endif
+        return seerrStore.baseURL
     }
 
-    private var hasDownloadActivity: Bool {
+    /// The final playback check for an item of `services`' server.
+    func launcher(for services: MediaServices) -> PlaybackLauncher {
+        PlaybackLauncher(services: services, coordinator: mainCoordinator)
+    }
+
+    /// The tab on screen (`RootTabSelectionPolicy.visibleTab`): Downloads
+    /// while the offline Downloads root shows, otherwise the nearest Plinx
+    /// destination of the stored tab.
+    var activeRootTab: MainCoordinator.Tab {
+        RootTabSelectionPolicy.visibleTab(
+            stored: mainCoordinator.tab,
+            showsOfflineDownloadsRoot: showsOfflineDownloadsRoot
+        )
+    }
+
+    /// Hidden libraries of the active profile; changing them pops Library and refreshes Home.
+    var hiddenLibraries: [LibraryIdentity] {
+        settingsManager.libraryPreferences(profileID: sessionManager.activeProfile?.id ?? "").hiddenLibraries
+    }
+
+    var hasDownloadActivity: Bool {
         #if os(tvOS)
         false
         #else
-        // CRITICAL: Check for ANY download items (queued, downloading, completed, failed)
-        // NOT just completedItems. The downloads tab should show if there's any
-        // download activity in progress, failed, or already completed.
-        // See: Known regression where this checked only completedItems (commit 4357449)
-        !downloadManager.items.isEmpty
+        // Any of this profile's downloads (queued, downloading, completed or
+        // failed) keeps the Downloads tab, not only completed ones; titles the
+        // current content policy hides do not count.
+        !DownloadAccessPolicy(downloadManager: downloadManager).filter(downloadManager.ownedItems).isEmpty
+        #endif
+    }
+
+    /// Without a network path, the family's downloads become the whole shell.
+    var showsOfflineDownloadsRoot: Bool {
+        #if os(tvOS)
+        false
+        #else
+        hasDownloadActivity
+            && (!offlineCoordinator.availability.hasNetworkPath || offlineCoordinator.isFullyOffline)
+        #endif
+    }
+
+    /// Apple TV has no downloads: when every server of the profile is
+    /// unreachable, or an account link found no servers at all (not while
+    /// anything is still connecting), the content tabs show the connection
+    /// recovery card instead of empty rows (`PlinxSessionRecovery`). Discover
+    /// (Youtarr, its own server) and Settings stay available.
+    var showsServerRecoveryCard: Bool {
+        #if os(tvOS)
+        return activeRootTab != .discover
+            && PlinxSessionRecovery.showsServerRecovery(for: registry)
+        #else
+        false
         #endif
     }
 
     /// Tabs shown in the picker.
-    private var visibleTabs: [KidsMainTabPicker.TabItem] {
+    var visibleTabs: [KidsMainTabPicker.TabItem] {
+        if showsOfflineDownloadsRoot {
+            return KidsMainTabPicker.TabItem.mainTabs(
+                includeDownloads: true,
+                showSearchInMainNavigation: false
+            ).filter { $0.tab == .more }
+        }
         #if os(tvOS)
         let showsSearch = true
         let includesSettings = true
@@ -194,13 +205,13 @@ struct RootTabView: View {
         return KidsMainTabPicker.TabItem.mainTabs(
             includeDownloads: includeDownloads,
             showSearchInMainNavigation: showsSearch,
-            includeExplore: showsYoutarrExplore,
+            includeDiscover: showsDiscover,
             includeSettings: includesSettings
         )
     }
 
     /// Maps coordinator tab to tab-bar selection.
-    private var tabBinding: Binding<MainCoordinator.Tab> {
+    var tabBinding: Binding<MainCoordinator.Tab> {
         Binding(
             get: { activeRootTab },
             set: { newValue in
@@ -211,995 +222,163 @@ struct RootTabView: View {
 
     var body: some View {
         mainTabView
-            .onAppear {
-                sharePlayCoordinator.configurePlaybackLauncher(launcher)
+            .task {
+                // Incoming SharePlay sessions present through the same
+                // coordinator and go through PlaybackLauncher's checks.
+                sharePlayCoordinator.configurePlaybackPresenter(mainCoordinator)
+                try? await libraryStore.loadLibraries()
             }
-            #if os(tvOS)
-            .allowsHitTesting(selectedQuickActionMedia == nil)
-            #endif
-            #if os(tvOS)
-            .onAppear {
-                focusedHeaderTab = activeRootTab
+            .task(id: registry.readyServers) {
+                // Servers joining or leaving the profile update Home in place.
+                await homeViewModel.syncServers()
             }
-            .onChange(of: activeRootTab) { _, newTab in
-                focusedHeaderTab = newTab
-            }
-            #endif
-            .onChange(of: hasDownloadActivity) { _, hasDownloads in
-                guard !hasDownloads, activeRootTab == .more else { return }
-                mainCoordinator.resetToRoot(for: .more)
-                mainCoordinator.tab = .home
-            }
-            .onChange(of: showSearchInMainNavigation) { _, isVisible in
-                guard !isVisible, activeRootTab == .search else { return }
-                mainCoordinator.resetToRoot(for: .home)
-                mainCoordinator.tab = .home
-            }
-            .onChange(of: settingsManager.interface.hiddenLibraryIds) { _, _ in
-                mainCoordinator.resetToRoot(for: .library)
-                Task {
-                    await homeViewModel?.reload()
+            .onChange(of: mainCoordinator.selectedMediaServices?.identity) { _, server in
+                if let server {
+                    playedServer = server
                 }
             }
-            .onChange(of: youtarrStoredBaseURL) { _, _ in
-                refreshYoutarrConfigurationState()
+            .onChange(of: mainCoordinator.isPresentingPlayer, initial: true) { _, isPresenting in
+                homeViewModel.isPlaybackActive = isPresenting
+                guard !isPresenting, let server = playedServer else { return }
+                // Closing the player reloads only the played
+                // server's home, to update Continue Watching and Next Up.
+                playedServer = nil
+                Task { await homeViewModel.refresh(server: server) }
             }
-            .onChange(of: isYoutarrExploreEnabled) { _, _ in
-                refreshYoutarrConfigurationState()
+            .onChange(of: mainCoordinator.tab, initial: true) { _, tab in
+                // A saved startup screen (Favorites, Live TV, a pinned
+                // library) is not a Plinx tab: navigate within the Plinx one.
+                if tab != activeRootTab {
+                    mainCoordinator.tab = activeRootTab
+                }
             }
-            .task {
-                refreshYoutarrConfigurationState()
+            .onChange(of: activeRootTab) { oldTab, _ in
+                // Discover is mounted only while it is on screen (`DiscoverTabContent`), so its pages close with it.
+                if oldTab == .discover {
+                    mainCoordinator.resetToRoot(for: .discover)
+                }
             }
-            .overlay(alignment: .bottom) {
+            .onChange(of: playbackLaunchCoordinator.lastResult) { _, result in
+                guard let result else { return }
+                handlePlaybackResult(result)
+            }
+        #if os(tvOS)
+            .allowsHitTesting(selectedQuickActionMedia == nil)
+        #endif
+        #if os(tvOS)
+            .onAppear {
+            tvFocusCoordinator.activate(contentRegion(for: activeRootTab))
+            focusedShellTarget = .tab(activeRootTab)
+        }
+        .onChange(of: activeRootTab) { _, newTab in
+            tvFocusCoordinator.activate(contentRegion(for: newTab))
+            focusedShellTarget = tvFocusCoordinator.shellTarget(
+                activeTab: newTab,
+                showsSettings: showSettings,
+                visibleTabs: visibleTabs
+            )
+        }
+        #endif
+        .onChange(of: showsOfflineDownloadsRoot) { wasOffline, isOffline in
+            // A server reachable again brings the full app back on its own, on
+            // the tab the child was on before the connection dropped
+            // (`OfflineRootTabMemory`). A playing video stays on screen.
+            if let destination = offlineRootTabMemory.offlineRootChanged(
+                wasOffline: wasOffline,
+                isOffline: isOffline,
+                storedTab: mainCoordinator.tab,
+                hasDownloadActivity: hasDownloadActivity
+            ) {
+                mainCoordinator.tab = destination
+            }
+        }
+        .onChange(of: hasDownloadActivity) { _, hasDownloads in
+            guard !hasDownloads, activeRootTab == .more else { return }
+            mainCoordinator.resetToRoot(for: .more)
+            mainCoordinator.tab = .home
+        }
+        .onChange(of: showSearchInMainNavigation) { _, isVisible in
+            guard !isVisible, activeRootTab == .search else { return }
+            mainCoordinator.resetToRoot(for: .home)
+            mainCoordinator.tab = .home
+        }
+        .onChange(of: hiddenLibraries) { _, _ in
+            mainCoordinator.resetToRoot(for: .library)
+            Task {
+                await homeViewModel.reload()
+            }
+        }
+        .onChange(of: youtarrStoredBaseURL) { _, _ in
+            refreshYoutarrConfigurationState()
+        }
+        .task(id: seerrBaseURL) {
+            await refreshSeerrAccess()
+        }
+        .onChange(of: showsSeerrInDiscover) { _, _ in
+            leaveDiscoverIfHidden()
+        }
+        .onChange(of: isYoutarrExploreEnabled) { _, _ in
+            refreshYoutarrConfigurationState()
+        }
+        .task {
+            refreshYoutarrConfigurationState()
+        }
+        .onChange(of: showSettings) { _, isPresented in
+            if isPresented {
+                #if os(tvOS)
+                tvFocusCoordinator.beginModal(
+                    from: tvFocusCoordinator.activeContentRegion,
+                    shellTarget: focusedShellTarget ?? .tab(activeRootTab)
+                )
+                tvFocusCoordinator.activate(.settings)
+                focusedShellTarget = .settings
+                #endif
+            } else {
+                parentalAccessCoordinator.lock()
+                refreshYoutarrConfigurationState()
+                // The parent may have changed the Seerr preview switch or the server.
+                Task { await refreshSeerrAccess() }
+                #if os(tvOS)
+                let restoration = tvFocusCoordinator.endModal()
+                if let destination = settingsExitDestination {
+                    settingsExitDestination = nil
+                    tvFocusCoordinator.activate(contentRegion(for: destination))
+                    focusedShellTarget = .tab(destination)
+                } else {
+                    tvFocusCoordinator.activate(
+                        restoration?.contentRegion ?? contentRegion(for: activeRootTab)
+                    )
+                    focusedShellTarget = restoration?.shellTarget ?? .tab(activeRootTab)
+                }
+                #endif
+            }
+        }
+        .overlay(alignment: .bottom) {
+            ZStack(alignment: .bottom) {
                 if let item = selectedQuickActionMedia {
                     quickActionSheet(for: item)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.spring(response: 0.25, dampingFraction: 0.86), value: selectedQuickActionMedia != nil)
-            .alert(
-                Text("common.error.actionFailed", tableName: "Plinx"),
-                isPresented: Binding(
+            .animation(.easeOut(duration: 0.2), value: selectedQuickActionMedia != nil)
+        }
+        .alert(
+            Text("common.error.actionFailed", tableName: "Plinx"),
+            isPresented: Binding(
                 get: { quickActionErrorMessage != nil },
-                set: { if !$0 { quickActionErrorMessage = nil } }
-            )) {
-                Button(
-                    String(localized: "common.actions.ok", table: "Plinx"),
-                    role: .cancel
-                ) {}
-            } message: {
-                Text(quickActionErrorMessage ?? "")
-            }
-    }
-
-    private func quickActionSheet(for item: MediaDisplayItem) -> some View {
-        let options = quickActionOptions(for: item)
-        let optionIDs = options.map(\.id)
-        return ZStack(alignment: .bottom) {
-            Color.black.opacity(0.45)
-                .ignoresSafeArea()
-                .accessibilityIdentifier("quickAction.backdrop")
-                .onTapGesture {
-                    selectedQuickActionMedia = nil
+                set: {
+                    if !$0 {
+                        quickActionErrorMessage = nil
+                    }
                 }
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text(item.title)
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .lineLimit(2)
-
-                ForEach(options) { option in
-                    quickActionButton(option)
-                }
-
-                quickActionCancelButton
-            }
-            .padding(14)
-            .liquidGlassBackground(style: PlinxTheme.Glass(cornerRadius: quickActionCornerRadius))
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-            .accessibilityIdentifier("quickAction.sheet")
-            #if os(tvOS)
-            .focusSection()
-            #endif
-        }
-        #if os(tvOS)
-        .onAppear {
-            Task { @MainActor in
-                await Task.yield()
-                focusedQuickActionID = optionIDs.first ?? QuickActionFocusOrder.cancelID
-            }
-        }
-        .onDisappear {
-            focusedQuickActionID = nil
-        }
-        .onMoveCommand { direction in
-            handleQuickActionMove(direction, optionIDs: optionIDs)
-        }
-        .onPlayPauseCommand {
-            performFocusedQuickAction(options)
-        }
-        .onExitCommand {
-            selectedQuickActionMedia = nil
-        }
-        #endif
-    }
-
-    private var quickActionCancelButton: some View {
-        #if os(tvOS)
-        let isFocused = focusedQuickActionID == QuickActionFocusOrder.cancelID
-        #else
-        let isFocused = false
-        #endif
-
-        return Button {
-            selectedQuickActionMedia = nil
-        } label: {
-            Text(String(localized: "common.actions.cancel"))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.95))
-                .frame(maxWidth: .infinity, minHeight: quickActionCancelMinHeight)
-                .background(
-                    RoundedRectangle(cornerRadius: quickActionCornerRadius, style: .continuous)
-                        .fill(Color.white.opacity(isFocused ? 0.15 : 0.08))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: quickActionCornerRadius, style: .continuous)
-                        .stroke(isFocused ? Color.accentColor.opacity(0.92) : .clear, lineWidth: isFocused ? 3 : 0)
-                )
-        }
-        .buttonStyle(.plain)
-        #if os(tvOS)
-        .focused($focusedQuickActionID, equals: QuickActionFocusOrder.cancelID)
-        #endif
-        .accessibilityIdentifier("quickAction.cancel")
-    }
-
-    private func quickActionButton(_ option: QuickActionOption) -> some View {
-        #if os(tvOS)
-        let isFocused = focusedQuickActionID == option.id
-        #else
-        let isFocused = false
-        #endif
-
-        return Button(role: option.role) {
-            performQuickAction(option.action)
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: option.systemImage)
-                    .font(.system(size: quickActionIconSize, weight: .semibold))
-                Text(option.title)
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-            }
-            .foregroundStyle(.white.opacity(0.95))
-            .padding(.horizontal, quickActionHorizontalPadding)
-            .frame(maxWidth: .infinity, minHeight: quickActionOptionMinHeight)
-            .background(
-                RoundedRectangle(cornerRadius: quickActionCornerRadius, style: .continuous)
-                    .fill(Color.accentColor.opacity(isFocused ? 0.26 : 0.18))
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: quickActionCornerRadius, style: .continuous)
-                    .stroke(Color.accentColor.opacity(isFocused ? 0.96 : 0.32), lineWidth: isFocused ? 3 : 1)
-            )
-        }
-        .buttonStyle(PlinkButtonStyle())
-        #if os(tvOS)
-        .focused($focusedQuickActionID, equals: option.id)
-        #endif
-        .accessibilityIdentifier("quickAction.option.\(option.id)")
-    }
-
-    #if os(tvOS)
-    private func handleQuickActionMove(_ direction: MoveCommandDirection, optionIDs: [String]) {
-        let focusDirection: QuickActionFocusDirection
-        switch direction {
-        case .up:
-            focusDirection = .up
-        case .down:
-            focusDirection = .down
-        default:
-            return
-        }
-
-        focusedQuickActionID = QuickActionFocusOrder.nextFocusedID(
-            current: focusedQuickActionID,
-            optionIDs: optionIDs,
-            direction: focusDirection
-        )
-    }
-
-    private func performFocusedQuickAction(_ options: [QuickActionOption]) {
-        guard let focusedQuickActionID else { return }
-        if focusedQuickActionID == QuickActionFocusOrder.cancelID {
-            selectedQuickActionMedia = nil
-            return
-        }
-
-        guard let option = options.first(where: { $0.id == focusedQuickActionID }) else { return }
-        performQuickAction(option.action)
-    }
-    #endif
-
-    private func performQuickAction(_ action: @escaping () -> Void) {
-        selectedQuickActionMedia = nil
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 220_000_000)
-            action()
-        }
-    }
-
-    @ViewBuilder
-    private var mainTabView: some View {
-        let base = tabContainer
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .toolbar(.hidden, for: .tabBar)
-            .environment(\.watchedOverrides, watchedOverrides)
-            #if os(tvOS)
-            .environment(mediaFocusModel)
-            #endif
-
-        #if os(tvOS)
-        base
-        #else
-        base
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                KidsMainTabPicker(
-                    tabs: visibleTabs,
-                    selectedTab: tabBinding,
-                    onSelect: handleTabSelection,
-                    onAction: handleBottomAction
-                )
-            }
-        #endif
-    }
-
-    private var tabContainer: some View {
-        ZStack {
-            tabStack(for: .home)
-            tabStack(for: .search)
-            tabStack(for: .more)
-            tabStack(for: .library)
-            tabStack(for: .seerrDiscover)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .sheet(isPresented: $showSettings) {
-            Group {
-                if parentalAccessCoordinator.isUnlocked {
-                    NavigationStack {
-                        PlinxSettingsView()
-                            .toolbar(.hidden, for: .navigationBar)
-                            .safeAreaInset(edge: .top, spacing: 0) {
-                                settingsHeaderRow
-                            }
-                    }
-                } else {
-                    ParentalGateView {
-                        // The coordinator owns the authorization state. This
-                        // closure exists so UI-test and future presentation
-                        // layers can react without bypassing that state.
-                    }
-                }
-            }
-            #if !os(tvOS)
-            .presentationDetents([.large])
-            #else
-            .frame(width: 1_440, height: 900)
-            .background(Color.appBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
-            #endif
-        }
-        .onChange(of: showSettings) { _, isPresented in
-            if !isPresented {
-                parentalAccessCoordinator.lock()
-                refreshYoutarrConfigurationState()
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func tabStack(for tab: MainCoordinator.Tab) -> some View {
-        switch tab {
-        case .home:
-            let viewModel = homeViewModel ?? SafeHomeViewModel(
-                context: plexApiContext,
-                settingsManager: settingsManager,
-                libraryStore: libraryStore,
-                policy: safetyPolicy
-            )
-            
-            NavigationStack(path: mainCoordinator.pathBinding(for: .home)) {
-                PlinxHomeView(
-                    viewModel: viewModel,
-                    topContent: scrollingHeaderContent(
-                        title: "tabs.home",
-                        showsSettingsButton: true,
-                        showsSearchButton: !showSearchInMainNavigation,
-                        showsLogo: true
-                    ),
-                    onSelectMedia: { displayItem in
-                        handlePrimarySelection(displayItem)
-                    },
-                    onLongPressMedia: { displayItem in
-                        selectedQuickActionMedia = displayItem
-                    },
-                    onRequestHomeNavigationFocus: {
-                        requestHeaderFocus(from: .home)
-                    },
-                    contentFocusRequest: homeContentFocusRequest,
-                    isItemWatched: { displayItem in
-                        isWatchedDisplay(displayItem)
-                    }
-                )
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: MainCoordinator.Route.self) { route in
-                    destination(for: route)
-                }
-            }
-            .opacity(activeRootTab == .home ? 1 : 0)
-            .allowsHitTesting(activeRootTab == .home)
-            .accessibilityHidden(activeRootTab != .home)
-            .onAppear {
-                if homeViewModel == nil {
-                    homeViewModel = viewModel
-                }
-            }
-
-        case .search:
-            NavigationStack(path: mainCoordinator.pathBinding(for: .search)) {
-                PlinxSearchView(
-                    viewModel: SafeSearchViewModel(
-                        inner: SearchViewModel(
-                            context: plexApiContext,
-                            settingsManager: settingsManager,
-                            libraryStore: libraryStore
-                        ),
-                        policy: safetyPolicy
-                    ),
-                    topContent: scrollingHeaderContent(title: "tabs.search", showsSettingsButton: false),
-                    onSelectMedia: { displayItem in
-                        handlePrimarySelection(displayItem)
-                    },
-                    onLongPressMedia: { displayItem in
-                        selectedQuickActionMedia = displayItem
-                    }
-                )
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: MainCoordinator.Route.self) { route in
-                    destination(for: route)
-                }
-            }
-            .opacity(activeRootTab == .search ? 1 : 0)
-            .allowsHitTesting(activeRootTab == .search)
-            .accessibilityHidden(activeRootTab != .search)
-
-        case .library:
-            NavigationStack(path: mainCoordinator.pathBinding(for: .library)) {
-                PlinxLibraryView(
-                    viewModel: SafeLibraryViewModel(
-                        inner: LibraryViewModel(
-                            context: plexApiContext,
-                            libraryStore: libraryStore
-                        ),
-                        policy: safetyPolicy,
-                        hiddenLibraryIDs: Set(settingsManager.interface.hiddenLibraryIds),
-                        context: plexApiContext
-                    ),
-                    topContent: scrollingHeaderContent(title: "tabs.library".plinxLocalized, showsSettingsButton: false),
-                    onSelectLibrary: { library in
-                        mainCoordinator.libraryPath.append(library)
-                    },
-                    onRequestHomeNavigationFocus: {
-                        requestHeaderFocus(from: .library)
-                    },
-                    contentFocusRequest: libraryContentFocusRequest
-                )
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: Library.self) { library in
-                    PlinxLibraryDetailView(
-                        library: library,
-                        onSelectMedia: { displayItem in
-                            handlePrimarySelection(displayItem)
-                        },
-                        onLongPressMedia: { displayItem in
-                            selectedQuickActionMedia = displayItem
-                        }
-                    )
-                }
-                .navigationDestination(for: MainCoordinator.Route.self) { route in
-                    destination(for: route)
-                }
-            }
-            .opacity(activeRootTab == .library ? 1 : 0)
-            .allowsHitTesting(activeRootTab == .library)
-            .accessibilityHidden(activeRootTab != .library)
-
-        case .more:
-            NavigationStack(path: mainCoordinator.pathBinding(for: .more)) {
-                #if os(tvOS)
-                EmptyView()
-                    .onAppear {
-                        mainCoordinator.resetToRoot(for: .home)
-                        mainCoordinator.tab = .home
-                    }
-                #else
-                PlinxDownloadsGridView()
-                    .toolbar(.hidden, for: .navigationBar)
-                    .navigationDestination(for: MainCoordinator.Route.self) { route in
-                        destination(for: route)
-                    }
-                #endif
-            }
-            .opacity(activeRootTab == .more ? 1 : 0)
-            .allowsHitTesting(activeRootTab == .more)
-            .accessibilityHidden(activeRootTab != .more)
-
-        case .seerrDiscover:
-            if let configuration = youtarrExploreConfiguration {
-                NavigationStack(
-                    path: mainCoordinator.pathBinding(for: .seerrDiscover)
-                ) {
-                    YoutarrExploreTabContent(
-                        configuration: configuration,
-                        safetyPolicy: safetyPolicy,
-                        isActive: activeRootTab == .seerrDiscover
-                    )
-                }
-                .id(youtarrStoredBaseURL)
-                .opacity(activeRootTab == .seerrDiscover ? 1 : 0)
-                .allowsHitTesting(activeRootTab == .seerrDiscover)
-                .accessibilityHidden(activeRootTab != .seerrDiscover)
-            }
-
-        case .libraryDetail(_):
-            EmptyView()
-        }
-    }
-
-    private func handleTabSelection(_ newValue: MainCoordinator.Tab) {
-        mainCoordinator.resetToRoot(for: newValue)
-        mainCoordinator.tab = newValue
-    }
-
-    private func handleBottomAction(_ action: KidsMainTabPicker.TabItem.Action) {
-        switch action {
-        case .settings:
-            parentalAccessCoordinator.lock()
-            showSettings = true
-        }
-    }
-
-    private func requestHeaderFocus(from currentTab: MainCoordinator.Tab) {
-        #if os(tvOS)
-        focusedHeaderTab = HeaderFocusOrder.returnTarget(visibleTabs: visibleTabs) ?? currentTab
-        #endif
-    }
-
-    private func requestFirstContentFocus() {
-        #if os(tvOS)
-        switch activeRootTab {
-        case .home:
-            homeContentFocusRequest &+= 1
-        case .library:
-            libraryContentFocusRequest &+= 1
-        default:
-            break
-        }
-        #endif
-    }
-
-    private var settingsHeaderRow: some View {
-        HStack(spacing: 12) {
-            Text("tabs.settings".plinxLocalized)
-                #if os(tvOS)
-                .font(.system(size: 46, weight: .bold, design: .rounded))
-                #else
-                .font(.title3.weight(.bold))
-                #endif
-                .foregroundStyle(.white.opacity(0.95))
-            Spacer()
-            PlinxChromeButton(systemImage: "xmark") {
-                showSettings = false
-            }
-        }
-        #if os(tvOS)
-        .padding(.horizontal, 42)
-        .padding(.top, 26)
-        .padding(.bottom, 20)
-        #else
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-        #endif
-    }
-
-    private func scrollingHeaderContent(
-        title: String,
-        showsSettingsButton: Bool,
-        showsSearchButton: Bool = false,
-        showsLogo: Bool = false
-    ) -> AnyView? {
-        AnyView(
-            topTitleRow(
-                title: title,
-                showsSettingsButton: showsSettingsButton,
-                showsSearchButton: showsSearchButton,
-                showsLogo: showsLogo
-            )
-        )
-    }
-
-    private func topTitleRow(
-        title: String,
-        showsSettingsButton: Bool,
-        showsSearchButton: Bool = false,
-        showsLogo: Bool = false
-    ) -> some View {
-        #if os(tvOS)
-        KidsMainTabPicker(
-            tabs: visibleTabs,
-            selectedTab: tabBinding,
-            focusedTab: $focusedHeaderTab,
-            onSelect: handleTabSelection,
-            onAction: handleBottomAction,
-            onMoveDown: requestFirstContentFocus,
-            placement: .header
-        )
-        .overlay(alignment: .leading) {
-            headerLeadingContent(title: title, showsLogo: showsLogo)
-                .frame(maxWidth: tvOSHeaderOverlayWidth, alignment: .leading)
-                .padding(.leading, tvOSHeaderOverlayLeadingPadding)
-                .allowsHitTesting(false)
-        }
-        .padding(.horizontal, 4)
-        .padding(.top, 1)
-        .padding(.bottom, 4)
-        #else
-        PlinxScrollingHeaderRow(
-            title: title,
-            showsSettingsButton: showsSettingsButton,
-            showsSearchButton: showsSearchButton,
-            showsLogo: showsLogo,
-            chromeButtonSize: chromeButtonSize,
-            onSearch: { handleTabSelection(.search) },
-            onSettings: {
-                parentalAccessCoordinator.lock()
-                showSettings = true
-            }
-        )
-        #endif
-    }
-
-    @ViewBuilder
-    private func headerLeadingContent(title: String, showsLogo: Bool) -> some View {
-        if showsLogo {
-            PlinxHomeHeaderLogoView(
-                accessibilityIdentifier: "home.header.logo",
-                maxWidth: 220,
-                logoHeight: 52
-            )
-        } else {
-            Text(title.plinxLocalized)
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.white.opacity(0.95))
-                .lineLimit(1)
-        }
-    }
-
-    private var tvOSHeaderOverlayWidth: CGFloat {
-        320
-    }
-
-    private var tvOSHeaderOverlayLeadingPadding: CGFloat {
-        14
-    }
-
-    private func refreshYoutarrConfigurationState() {
-        if let testConfiguration = YoutarrLiveTestBootstrap.mainTabConfiguration() {
-            isYoutarrConfigured = true
-            youtarrExploreConfiguration = testConfiguration
-            return
-        }
-        let store = YoutarrConfigurationStore()
-        let configuration = try? store.load()
-        isYoutarrConfigured = configuration != nil
-        youtarrExploreConfiguration = configuration
-        if !YoutarrExploreVisibility.shouldShow(
-            isEnabled: isYoutarrExploreEnabled,
-            isConfigured: isYoutarrConfigured
         ) {
-            if activeRootTab == .seerrDiscover {
-                mainCoordinator.resetToRoot(for: .seerrDiscover)
-                mainCoordinator.tab = .home
-            }
+            Button(
+                String(localized: "common.actions.ok", table: "Plinx"),
+                role: .cancel
+            ) {}
+        } message: {
+            Text(quickActionErrorMessage ?? "")
         }
-    }
-
-    @ViewBuilder
-    private func destination(for route: MainCoordinator.Route) -> some View {
-        switch route {
-        case let .mediaDetail(media):
-            PlinxMediaDetailView(
-                viewModel: SafeMediaDetailViewModel(
-                    inner: MediaDetailViewModel(
-                        media: media,
-                        context: plexApiContext,
-                        resolutionMode: .selectedMedia
-                    ),
-                    policy: safetyPolicy
-                ),
-                onPlay: { ratingKey, type in
-                    startPlayback(ratingKey: ratingKey, type: type)
-                },
-                onShuffle: { ratingKey, type in
-                    startPlayback(ratingKey: ratingKey, type: type, shuffle: true)
-                },
-                onSelectRelated: { displayItem in
-                    mainCoordinator.showMediaDetail(displayItem)
-                },
-                onSelectParentSeries: { series in
-                    mainCoordinator.returnToSeries(series)
-                }
-            )
-        case let .collectionDetail(collection):
-            PlinxCollectionDetailView(
-                viewModel: SafeCollectionDetailViewModel(
-                    inner: CollectionDetailViewModel(
-                        collection: collection,
-                        context: plexApiContext
-                    ),
-                    policy: safetyPolicy
-                ),
-                onSelectMedia: { displayItem in
-                    mainCoordinator.showMediaDetail(displayItem)
-                },
-                onLongPressMedia: { displayItem in
-                    selectedQuickActionMedia = displayItem
-                }
-            )
-        case let .playlistDetail(playlist):
-            PlinxPlaylistDetailView(
-                viewModel: SafePlaylistDetailViewModel(
-                    inner: PlaylistDetailViewModel(
-                        playlist: playlist,
-                        context: plexApiContext
-                    ),
-                    policy: safetyPolicy
-                ),
-                onSelectMedia: { displayItem in
-                    mainCoordinator.showMediaDetail(displayItem)
-                },
-                onPlay: { media in
-                    startPlayback(ratingKey: media.id, type: media.type)
-                }
-            )
-        case let .hubDetail(hub):
-            HubDetailView(
-                viewModel: makeHubDetailViewModel(hub: hub),
-                onSelectMedia: { displayItem in
-                    mainCoordinator.showMediaDetail(displayItem)
-                }
-            )
-        }
-    }
-
-    private func makeHubDetailViewModel(hub: Hub) -> HubDetailViewModel {
-        let viewModel = HubDetailViewModel(hub: hub, context: plexApiContext)
-        let policy = safetyPolicy
-        viewModel.itemFilter = {
-            PlinxContentAuthorization.isAllowed($0, policy: policy)
-        }
-        return viewModel
-    }
-
-    private func handlePrimarySelection(_ displayItem: MediaDisplayItem) {
-        switch displayItem {
-        case let .playable(media):
-            startPlayback(ratingKey: media.id, type: media.type)
-        case let .collection(collection):
-            mainCoordinator.showCollectionDetail(collection)
-        case let .playlist(playlist):
-            mainCoordinator.showPlaylistDetail(playlist)
-        }
-    }
-
-    private func startPlayback(
-        ratingKey: String,
-        type: PlexItemType,
-        shuffle: Bool = false,
-        shouldResumeFromOffset: Bool = true
-    ) {
-        Task { @MainActor in
-            let result = await launcher.play(
-                ratingKey: ratingKey,
-                type: type,
-                shuffle: shuffle,
-                shouldResumeFromOffset: shouldResumeFromOffset
-            )
-            switch result {
-            case .started:
-                break
-            case .blocked:
-                quickActionErrorMessage = NSLocalizedString(
-                    "playback.blockedByContentControls",
-                    tableName: "Plinx",
-                    comment: ""
-                )
-            case .failed:
-                quickActionErrorMessage = NSLocalizedString(
-                    "playback.unavailable",
-                    tableName: "Plinx",
-                    comment: ""
-                )
-            }
-        }
-    }
-
-    private func quickActionOptions(for item: MediaDisplayItem) -> [QuickActionOption] {
-        switch item {
-        case let .playable(media):
-            var actions: [QuickActionOption] = [
-                QuickActionOption(
-                    id: "play",
-                    title: String(localized: "common.actions.play"),
-                    systemImage: "play.fill",
-                    role: nil,
-                    action: {
-                        handlePrimarySelection(item)
-                    }
-                ),
-                QuickActionOption(
-                    id: "toggle-watched",
-                    title: isWatched(media) ? "Mark as unwatched" : "Mark as watched",
-                    systemImage: isWatched(media) ? "checkmark.circle.fill" : "checkmark.circle",
-                    role: nil,
-                    action: {
-                        Task { await toggleWatched(media) }
-                    }
-                )
-            ]
-
-            #if !os(tvOS)
-            switch QuickActionDownloadActionPolicy.action(for: media, downloadItems: downloadManager.items) {
-            case .download:
-                let downloadTitle: String
-                switch media.type {
-                case .show:
-                    downloadTitle = "Download All Episodes"
-                case .season:
-                    downloadTitle = "Download Season"
-                default:
-                    downloadTitle = "Download Video"
-                }
-
-                actions.append(
-                    QuickActionOption(
-                        id: "download-\(media.id)",
-                        title: downloadTitle,
-                        systemImage: "arrow.down.circle",
-                        role: nil,
-                        action: {
-                            guard PlinxContentAuthorization.isAllowed(media, policy: safetyPolicy) else {
-                                quickActionErrorMessage = NSLocalizedString(
-                                    "downloads.blockedByContentControls",
-                                    tableName: "Plinx",
-                                    comment: ""
-                                )
-                                return
-                            }
-                            Task {
-                                guard let ownerIdentity = sessionManager.plinxDownloadOwnerIdentity else {
-                                    quickActionErrorMessage = NSLocalizedString(
-                                        "downloads.ownerUnavailable",
-                                        tableName: "Plinx",
-                                        comment: ""
-                                    )
-                                    return
-                                }
-                                let newDownloadIDs: [String]
-                                switch media.type {
-                                case .show:
-                                    newDownloadIDs = await downloadManager.enqueueShow(
-                                        ratingKey: media.id,
-                                        context: plexApiContext
-                                    )
-                                case .season:
-                                    newDownloadIDs = await downloadManager.enqueueSeason(
-                                        ratingKey: media.id,
-                                        context: plexApiContext
-                                    )
-                                default:
-                                    newDownloadIDs = await downloadManager.enqueueItem(
-                                        ratingKey: media.id,
-                                        context: plexApiContext
-                                    )
-                                }
-                                downloadOwnershipStore.claim(
-                                    downloadIDs: newDownloadIDs,
-                                    as: ownerIdentity
-                                )
-                            }
-                        }
-                    )
-                )
-            case .goToDownloads:
-                actions.append(
-                    QuickActionOption(
-                        id: "go-downloads-\(media.id)",
-                        title: "Go to downloads",
-                        systemImage: "arrow.down.circle.fill",
-                        role: nil,
-                        action: {
-                            mainCoordinator.resetToRoot(for: .more)
-                            mainCoordinator.tab = .more
-                        }
-                    )
-                )
-            }
-            #endif
-
-            actions.append(
-                QuickActionOption(
-                    id: "go-details",
-                    title: "Go to details",
-                    systemImage: "info.circle",
-                    role: nil,
-                    action: {
-                        mainCoordinator.showMediaDetail(media)
-                    }
-                )
-            )
-
-            return actions
-
-        case let .collection(collection):
-            return [
-                QuickActionOption(
-                    id: "collection-details-\(collection.id)",
-                    title: "Go to details",
-                    systemImage: "info.circle",
-                    role: nil,
-                    action: {
-                        mainCoordinator.showCollectionDetail(collection)
-                    }
-                )
-            ]
-
-        case let .playlist(playlist):
-            return [
-                QuickActionOption(
-                    id: "playlist-play-\(playlist.id)",
-                    title: String(localized: "common.actions.play"),
-                    systemImage: "play.fill",
-                    role: nil,
-                    action: {
-                        handlePrimarySelection(item)
-                    }
-                ),
-                QuickActionOption(
-                    id: "playlist-details-\(playlist.id)",
-                    title: "Go to details",
-                    systemImage: "info.circle",
-                    role: nil,
-                    action: {
-                        mainCoordinator.showPlaylistDetail(playlist)
-                    }
-                )
-            ]
-        }
-    }
-
-    private func toggleWatched(_ item: MediaItem) async {
-        let wasWatched = isWatched(item)
-        
-        // Optimistic local update — instant UI feedback
-        watchedOverrides[item.id] = !wasWatched
-        selectedQuickActionMedia = nil
-        
-        do {
-            let scrobbleRepository = try ScrobbleRepository(context: plexApiContext)
-            if wasWatched {
-                try await scrobbleRepository.markUnwatched(key: item.id)
-            } else {
-                try await scrobbleRepository.markWatched(key: item.id)
-            }
-            // Reload from server to refresh home data. Keep the successful
-            // local override in place so independently owned library view
-            // models cannot briefly revert to stale watch state.
-            await homeViewModel?.reload()
-        } catch {
-            // Revert optimistic update on failure
-            watchedOverrides.removeValue(forKey: item.id)
-            quickActionErrorMessage = error.localizedDescription
-        }
-    }
-
-    private func isWatched(_ item: MediaItem) -> Bool {
-        // Check local override first (instant feedback)
-        if let override = watchedOverrides[item.id] {
-            return override
-        }
-        guard let playableType = PlayableItemType(plexType: item.type) else { return false }
-
-        switch playableType {
-        case .movie, .episode, .clip:
-            return (item.viewCount ?? 0) > 0
-        case .show, .season:
-            guard let leafCount = item.leafCount, let viewedLeafCount = item.viewedLeafCount else {
-                return false
-            }
-            guard leafCount > 0 else { return false }
-            return leafCount == viewedLeafCount
-        }
-    }
-
-    private func isWatchedDisplay(_ item: MediaDisplayItem) -> Bool {
-        guard let media = item.playableItem else { return false }
-        return isWatched(media)
-    }
-
-}
-
-#if !os(tvOS)
-struct PlinxScrollingHeaderRow: View {
-    let title: String
-    let showsSettingsButton: Bool
-    let showsSearchButton: Bool
-    let showsLogo: Bool
-    let chromeButtonSize: PlinxChromeButtonSizePreference
-    let onSearch: () -> Void
-    let onSettings: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            leadingContent
-            Spacer()
-
-            if showsSearchButton {
-                PlinxChromeButton(systemImage: "magnifyingglass", action: onSearch)
-                    .accessibilityIdentifier("home.header.search")
-            }
-
-            if showsSettingsButton {
-                PlinxChromeButton(systemImage: "gearshape.fill", action: onSettings)
-                    .accessibilityIdentifier("home.header.settings")
-            } else if !showsSearchButton {
-                Color.clear
-                    .frame(width: chromeButtonSize.sideLength, height: chromeButtonSize.sideLength)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-    }
-
-    @ViewBuilder
-    private var leadingContent: some View {
-        if showsLogo {
-            let logoHeight = PlinxBrandLayoutMetrics.homeHeaderLogoHeight(
-                chromeButtonSideLength: chromeButtonSize.sideLength
-            )
-            PlinxHomeHeaderLogoView(
-                accessibilityIdentifier: "home.header.logo",
-                maxWidth: PlinxBrandLayoutMetrics.homeHeaderLogoWidth(
-                    chromeButtonSideLength: chromeButtonSize.sideLength
-                ),
-                logoHeight: logoHeight
-            )
-        } else {
-            Text(title.plinxLocalized)
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.white.opacity(0.95))
-                .lineLimit(1)
-        }
-    }
-}
-#endif
-
-extension String {
-    var plinxLocalized: String {
-        NSLocalizedString(self, tableName: "Plinx", bundle: .main, comment: "")
     }
 }

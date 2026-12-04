@@ -2,35 +2,34 @@
 # Plinx — XcodeGen Project Configuration
 # ─────────────────────────────────────────────────────────────────────────────
 #
-# Architecture: "Skin, Don't Fork"
-#
-# Strimr sibling-repo sources compile INTO the Plinx-iOS app target (not as a
-# separate framework). This is required because Strimr uses `internal` access
-# on many types — compiling in the same module is the current way to access
-# them without broadening upstream access control.
+# Plinx is one codebase. `Core/` and `Platform/` hold the media, provider,
+# session and feature code Plinx absorbed from Strimr (see
+# docs/maintenance/upstream-strimr.md); the remaining folders are the Plinx
+# app layer. Everything compiles into one app module per platform.
 #
 # Dependency flow:
-#   PlinxApp (this target)
-#     ├── Strimr sources (compiled inline, internal access)
+#   Plinx app target
+#     ├── App, Views, Adapters, ViewModels (Plinx layer)
+#     ├── Core + Platform/<platform> (absorbed media stack)
 #     ├── PlinxUI (SPM) → PlinxCore (SPM)
-#     └── AetherEngine (SPM)
+#     └── AetherEngine, GRDB, SwiftAssRenderer (SPM)
 #
-# Note: Sentry (crash reporting SDK) has been removed entirely as part of the
-# zero-collection privacy commitment. Plinx provides its own no-op ErrorReporter
-# (PlinxApp/App/ErrorReporter.swift) to satisfy Strimr's dependencies.
+# Zero collection: no crash-reporting or analytics SDK is linked. The no-op
+# ErrorReporter lives in App/ErrorReporter.swift.
 #
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: Plinx
 
 options:
-  minimumXcodeGenVersion: 2.37.0
+  minimumXcodeGenVersion: 2.46.0
+  xcodeVersion: "27.2"
   deploymentTarget:
-    iOS: 17.5
-    tvOS: 17.0
+    iOS: 18.0
+    tvOS: 18.0
   postGenCommand: >-
-    if [ -f ../scripts/patch_resources.py ]; then
-      python3 ../scripts/patch_resources.py;
+    if [ -f ../scripts/support/patch_resources.py ]; then
+      python3 ../scripts/support/patch_resources.py;
     else
       echo "Skipping local resource patch script in non-local environment.";
     fi
@@ -42,7 +41,13 @@ packages:
     path: ../Packages/PlinxUI
   AetherEngine:
     url: https://github.com/wunax/AetherEngine
-    revision: d882f47811757f8ebbf44e791abf96416262b49a
+    revision: b5695ba39215a9751031c93089494eb1b4241fdd
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    exactVersion: 7.12.0
+  SwiftAssRenderer:
+    url: https://github.com/wunax/swift-ass-renderer
+    revision: 5cbdf215fa149ca12685bb7d19ee18aa231e55bf
 
 settings:
   base:
@@ -50,82 +55,49 @@ settings:
     # Team ID for code signing (do NOT include this in the bundle identifier)
     DEVELOPMENT_TEAM: Z8F9MLDQGX
     CURRENT_PROJECT_VERSION: 1
-    MARKETING_VERSION: 2026.08.00
+    MARKETING_VERSION: 2026.11.00
     SWIFT_OBJC_INTEROP_MODE: objcxx
-    # Plinx branding — no Strimr references leak into the binary
+    # Plinx branding: the product and display name is Plinx
     PRODUCT_NAME: Plinx
 
 targets:
   Plinx-iOS:
     type: application
     platform: iOS
+    productName: Plinx
 
     sources:
       # ── Plinx application code ──────────────────────────────────────
       - path: App
       - path: Views
-      - path: Decorators
       - path: Adapters
       - path: ViewModels
 
-      # ── Strimr sibling-repo sources (compiled into app module) ──────
-      # These compile as part of the Plinx-iOS module, giving our
-      # decorators and adapters access to Strimr's internal types.
-      - path: ../../strimr/Shared
-        name: StrimrShared
-        excludes:
-          # Plinx replaces the generic launcher with a final fail-closed
-          # authorization boundary immediately before queue creation.
-          - "Features/Player/PlaybackLauncher.swift"
-          # MediaBackdropGradient uses Color.background which is ambiguous
-          # in iOS 26 SDK (resolves to BackgroundStyle, not Color).
-          # Replaced by Adapters/PlinxMediaBackdropGradient.swift.
-          - "Views/Media/MediaBackdropGradient.swift"
-          # Plinx ships its own rating artwork names and renders the same
-          # upstream model through a local label adapter.
-          - "Views/Media/MediaRatingLabel.swift"
-          # ErrorReporter would initialize Sentry. Plinx has zero data collection,
-          # so we provide our own no-op ErrorReporter instead (App/ErrorReporter.swift).
-          # See docs/security/privacy-and-safety.md for the privacy rationale.
-          - "Monitoring/ErrorReporter.swift"
-      - path: ../../strimr/Strimr-iOS/Features
-        name: StrimrIOSFeatures
-        excludes:
-          # Strimr's own app entry point — we use PlinxApp.swift
-          - "../StrimrApp.swift"
-          # These views reference Strimr's asset catalog (Image(.icon) etc.)
-          # and are replaced by Plinx-branded stubs in Views/Auth/.
-          # Their ViewModels in Shared/ and Auth/SignInViewModel.swift still compile.
-          - "Auth/SignInView.swift"
-          - "Auth/ProfileSelection/ProfileSwitcherView.swift"
-          - "Auth/ServerSelection/SelectServerView.swift"
-          # Strimr's MainTabView uses iOS 18+ Tab API; Plinx has its own
-          # RootTabView with Liquid Glass tab bar.
-          - "Tab/MainTabView.swift"
-          # Plinx owns the downloads settings surface. Keeping both files in
-          # the same module produces a duplicate Swift filename error.
-          - "Settings/SettingsDownloadsView.swift"
-          # Strimr's ContentView — replaced by PlinxContentView.swift
-          - "ContentView.swift"
-          # Plinx uses larger, higher-contrast primary playback controls that
-          # scale for phone, split-screen, and full-size iPad layouts.
-          - "Player/Controls/PlayerControlButtons.swift"
+      # ── Absorbed media stack ────────────────────────────────────────
+      - path: Core
+      - path: Platform/iOS
 
     resources:
       # Privacy manifest (required for App Store)
       - path: Resources/PrivacyInfo.xcprivacy
       - path: Resources/Assets.xcassets
       - path: Resources/LaunchScreen.storyboard
+      - path: Resources/DemoMedia
+        type: folder
       # Localized strings — listed explicitly because xcodegen skips xcstrings
       # and needs lproj bundles spelled out.
       - path: Resources/en.lproj/Plinx.strings
-      - path: ../../strimr/Localizable.xcstrings
+      - path: Resources/Localizable.xcstrings
 
     dependencies:
       - package: PlinxCore
       - package: PlinxUI
       - package: AetherEngine
         product: AetherEngine
+      - package: GRDB
+        product: GRDB
+      - package: SwiftAssRenderer
+        product: SwiftAssRenderer
 
     info:
       path: Resources/Info.plist
@@ -133,10 +105,18 @@ targets:
         CFBundleDisplayName: Plinx
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Standard platform and network encryption only; see the TestFlight
+        # delivery runbook before changing this compliance declaration.
+        ITSAppUsesNonExemptEncryption: false
         PlinxBuildConfiguration: $(CONFIGURATION)
-        NSLocalNetworkUsageDescription: Plinx connects to Plex Media Servers and a parent-configured Youtarr server on your local network.
+        NSLocalNetworkUsageDescription: Plinx connects to your Plex and Jellyfin media servers and an optional parent-configured Youtarr service on your local network.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # Picture in Picture and background audio need the audio background
+        # mode. Both are parent settings, off by default; otherwise the player
+        # closes when the app backgrounds (PlayerBackgroundPolicy).
+        UIBackgroundModes:
+          - audio
         UILaunchStoryboardName: LaunchScreen
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -152,46 +132,34 @@ targets:
     settings:
       base:
         CODE_SIGN_STYLE: Automatic
-        # Ensure Strimr code compiles with our Swift version
         SWIFT_VERSION: 5.0
-        # Strimr code has actor-isolation violations that are
-        # errors in the Swift 6 compiler even with Swift 5 language mode.
-        # Minimal concurrency turns them into warnings until vendor fixes.
+        # The compiler records each localized string with its real argument
+        # types, so Xcode's String Catalog sync writes "%lld" for an Int
+        # instead of adding a "%@" duplicate the app never looks up.
+        SWIFT_EMIT_LOC_STRINGS: YES
+        # The absorbed media stack still has actor-isolation violations that
+        # are errors in the Swift 6 compiler even in Swift 5 language mode.
+        # Minimal concurrency keeps them as warnings until they are fixed.
         SWIFT_STRICT_CONCURRENCY: minimal
         # Override: force the frontend to treat concurrency as minimal.
         # This is needed because Xcode 26's toolchain promotes some
         # isolation checks to errors even under Swift 5 + minimal mode.
-        # Remove once Strimr fixes its actor isolation (file upstream PR).
+        # Remove once the media stack's actor isolation is fixed.
         OTHER_SWIFT_FLAGS: "-Xfrontend -strict-concurrency=minimal -Xfrontend -disable-dynamic-actor-isolation"
-
-    scheme:
-      shared: true
-      build:
-        targets:
-          Plinx-iOS: all
-      testTargets:
-        - Plinx-iOS-UITests
-        - Plinx-iOS-UnitTests
-      run:
-        config: Debug
-      test:
-        config: Debug
 
   Plinx-iOS-UnitTests:
     type: bundle.unit-test
     platform: iOS
+    productName: PlinxUnitTests
 
     sources:
       - path: UnitTests
+      # Tests of the absorbed media stack (Swift Testing). Their JSON fixtures
+      # under CoreTests/Fixtures are copied flat into the test bundle, where
+      # `Fixtures.data(_:)` finds them by name.
+      - path: CoreTests
 
-    # Bundle the live-test credentials file so tests running inside the iOS Simulator
-    # can load it via Bundle(for: Self.self) — the host filesystem is inaccessible
-    # from inside the simulator sandbox.
-    # The file is copied to PlinxApp/UnitTests/test_creds.yaml (gitignored)
-    # so XcodeGen can include it as an in-tree resource.
     resources:
-      - path: UnitTests/test_creds.yaml
-        optional: true
       - path: UnitTests/Fixtures/YoutarrExternalAPIV1
 
     dependencies:
@@ -205,20 +173,18 @@ targets:
         SWIFT_STRICT_CONCURRENCY: minimal
         OTHER_SWIFT_FLAGS: "-Xfrontend -strict-concurrency=minimal"
         # Host the unit tests inside the running app process so they can access
-        # all internal types (vendor + Plinx) via @testable import Plinx_iOS.
+        # all internal app types via @testable import Plinx.
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Plinx.app/Plinx"
         BUNDLE_LOADER: "$(TEST_HOST)"
 
   Plinx-iOS-UITests:
     type: bundle.ui-testing
     platform: iOS
+    productName: PlinxUITests
 
     sources:
       - path: UITests
-
-    resources:
-      - path: UITests/test_creds.yaml
-        optional: true
+      - path: UnitTests/LiveTestCredentials.swift
 
     dependencies:
       - target: Plinx-iOS
@@ -230,16 +196,16 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Apple TV target — diagnostic: surfaces what iOS-specific code needs tvOS
-# adaptation. First build may fail on Plinx-owned layers; errors are expected
-# and tracked as follow-up work.
+# Apple TV application target. It shares Plinx-owned policy and presentation
+# layers with iOS and compiles the tvOS platform layer.
 # ─────────────────────────────────────────────────────────────────────────────
   Plinx-tvOS:
     type: application
     platform: tvOS
+    productName: Plinx
 
     sources:
-      # ── Plinx application code (iOS-specific layers included for diagnostics)
+      # ── Plinx application code ─────────────────────────────────────
       - path: App
         excludes:
           - "AppDelegate.swift"
@@ -248,49 +214,69 @@ targets:
         excludes:
           - "Downloads/**"
           - "Player/PlinxPlayerControlButtons.swift"
-      - path: Decorators
+          - "Player/PlinxPlayerControlsView.swift"
       - path: Adapters
       - path: ViewModels
 
-      # ── Strimr shared sources (same excludes as iOS target) ─────────────
-      - path: ../../strimr/Shared
-        name: StrimrShared
+      # ── Absorbed media stack ────────────────────────────────────────
+      - path: Core
         excludes:
-          - "Features/Player/PlaybackLauncher.swift"
-          - "Views/Media/MediaBackdropGradient.swift"
-          - "Views/Media/MediaRatingLabel.swift"
-          - "Monitoring/ErrorReporter.swift"
-          # tvOS ships paged focus-aware implementations with the same type
-          # names as the sequential shared iOS view models.
+          # Upstream's tvOS target membership: tvOS has its own versions of
+          # these views, and offline storage and downloads are iOS-only.
+          - "Features/Downloads/DownloadManager.swift"
+          - "Features/Downloads/DownloadModels.swift"
+          - "Features/Downloads/DownloadOptionsView.swift"
+          - "Features/Downloads/DownloadRowViews.swift"
           - "Features/Library/LibraryBrowseViewModel.swift"
           - "Features/Library/LibraryCollectionsViewModel.swift"
-
-      # ── Strimr tvOS-specific UI features ────────────────────────────────
-      - path: ../../strimr/Strimr-tvOS/Features
-        name: StrimrTVOSFeatures
-        excludes:
-          # Strimr's own entry points — Plinx provides its own
-          - "../StrimrApp.swift"
-          - "../ContentView.swift"
-          # Plinx uses its own tab root; Strimr's tvOS Tab uses tvOS 18-only APIs.
-          - "Tab/**"
-          # Plinx uses its own sign-in and does not need Strimr's tvOS sign-in view.
-          - "Auth/SignInTVView.swift"
-
-      # ── Strimr tvOS shared UI components ────────────────────────────────
-      - path: ../../strimr/Strimr-tvOS/Shared
-        name: StrimrTVOSShared
+          - "Features/MediaDetail/DetailFactsSection.swift"
+          - "Features/MediaDetail/DetailHeroTitle.swift"
+          - "Features/MediaDetail/DetailPlaybackCard.swift"
+          - "Features/MediaDetail/DetailRoundActionLabel.swift"
+          - "Features/MediaDetail/SeasonEpisodeComponents.swift"
+          - "Features/Player/DoubleTapSeek.swift"
+          - "Features/Player/PlayerLayoutMode.swift"
+          - "Features/Settings/SubtitleAppearanceSections.swift"
+          - "Library/Player/PictureInPictureCoordinator.swift"
+          - "Offline/Artwork/CachedArtworkService.swift"
+          - "Offline/OfflineCoordinator.swift"
+          - "Offline/Pinning/OfflineEnrichmentService.swift"
+          - "Offline/Progress/PlaybackProgressRecorder.swift"
+          - "Offline/Progress/ProgressSynchronizer.swift"
+          - "Offline/Services/CachedDetailService.swift"
+          - "Offline/Services/CachedHomeService.swift"
+          - "Offline/Services/CachedLibraryService.swift"
+          - "Offline/Services/CachedPlaylistService.swift"
+          - "Offline/Services/CachedSearchService.swift"
+          - "Offline/Services/OfflineCachePolicy.swift"
+          - "Offline/Services/OfflineServiceDecorators.swift"
+          - "Offline/Session/AccountRemovalFlow.swift"
+          - "Offline/Session/OfflineSessionStore.swift"
+          - "Offline/Store/OfflineDatabase.swift"
+          - "Offline/Store/OfflineRecords.swift"
+          - "Offline/Store/OfflineStore.swift"
+          - "Offline/Views/OfflineMediaState.swift"
+          - "Offline/Views/OfflineViews.swift"
+          - "Views/InsetListStyle.swift"
+      - path: Platform/tvOS
 
     resources:
       - path: Resources/PrivacyInfo.xcprivacy
       - path: Resources/Assets.xcassets
-      - path: ../../strimr/Localizable.xcstrings
+      - path: Resources/Localizable.xcstrings
+      - path: Resources/en.lproj/Plinx.strings
+      - path: Resources/DemoMedia
+        type: folder
 
     dependencies:
       - package: PlinxCore
       - package: PlinxUI
       - package: AetherEngine
         product: AetherEngine
+      - package: GRDB
+        product: GRDB
+      - package: SwiftAssRenderer
+        product: SwiftAssRenderer
 
     info:
       path: Resources/Info-tvOS.plist
@@ -298,8 +284,9 @@ targets:
         CFBundleDisplayName: Plinx
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         PlinxBuildConfiguration: $(CONFIGURATION)
-        NSLocalNetworkUsageDescription: Plinx connects to Plex Media Servers on your local network when you choose a local server connection.
+        NSLocalNetworkUsageDescription: Plinx connects to your Plex and Jellyfin media servers and an optional parent-configured Youtarr service on your local network.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
 
@@ -308,32 +295,20 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIconTV
         SWIFT_VERSION: 5.0
+        # See Plinx-iOS: typed string extraction for the String Catalog sync.
+        SWIFT_EMIT_LOC_STRINGS: YES
         SWIFT_STRICT_CONCURRENCY: minimal
         OTHER_SWIFT_FLAGS: "-Xfrontend -strict-concurrency=minimal -Xfrontend -disable-dynamic-actor-isolation"
-
-    scheme:
-      shared: true
-      build:
-        targets:
-          Plinx-tvOS: all
-      testTargets:
-        - Plinx-tvOS-UnitTests
-        - Plinx-tvOS-UITests
-      run:
-        config: Debug
-      test:
-        config: Debug
 
   Plinx-tvOS-UnitTests:
     type: bundle.unit-test
     platform: tvOS
+    productName: PlinxTVUnitTests
 
     sources:
       - path: UnitTestsTV
-
-    resources:
-      - path: UnitTestsTV/test_creds.yaml
-        optional: true
+      - path: UnitTests/LiveTestCredentials.swift
+      - path: UnitTests/PlayerTimelineTests.swift
 
     dependencies:
       - target: Plinx-tvOS
@@ -351,9 +326,11 @@ targets:
   Plinx-tvOS-UITests:
     type: bundle.ui-testing
     platform: tvOS
+    productName: PlinxTVUITests
 
     sources:
       - path: UITestsTV
+      - path: UITests/PlayerTimelineUITests.swift
 
     dependencies:
       - target: Plinx-tvOS
@@ -363,3 +340,70 @@ targets:
         PRODUCT_NAME: PlinxTVUITests
         PRODUCT_BUNDLE_IDENTIFIER: com.bballdavis.plinx.tvos.uitests
         GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Plinx-iOS:
+    shared: true
+    build:
+      targets:
+        Plinx-iOS: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - Plinx-iOS-UITests
+        - name: Plinx-iOS-UnitTests
+          parallelizable: false
+      environmentVariables:
+        - variable: PLINX_PLEX_SERVER_URL
+          value: $(PLINX_PLEX_SERVER_URL)
+        - variable: PLINX_PLEX_TOKEN
+          value: $(PLINX_PLEX_TOKEN)
+        # The live Seerr test (`SeerrLiveTests`, scripts/tests/live_seerr_tests.sh). It skips without them.
+        - variable: PLINX_SEERR_URL
+          value: $(PLINX_SEERR_URL)
+        - variable: PLINX_SEERR_KID_PROFILE
+          value: $(PLINX_SEERR_KID_PROFILE)
+        - variable: PLINX_SEERR_KID_PIN
+          value: $(PLINX_SEERR_KID_PIN)
+        # A real request needs both: only `live_seerr_tests.sh --request` sets them.
+        - variable: PLINX_SEERR_REQUEST_TMDB_ID
+          value: $(PLINX_SEERR_REQUEST_TMDB_ID)
+        - variable: PLINX_SEERR_SEND_REQUEST
+          value: $(PLINX_SEERR_SEND_REQUEST)
+    archive:
+      config: Release
+
+  Plinx-tvOS:
+    shared: true
+    build:
+      targets:
+        Plinx-tvOS: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - name: Plinx-tvOS-UnitTests
+          parallelizable: false
+        - Plinx-tvOS-UITests
+      environmentVariables:
+        - variable: PLINX_PLEX_SERVER_URL
+          value: $(PLINX_PLEX_SERVER_URL)
+        - variable: PLINX_PLEX_TOKEN
+          value: $(PLINX_PLEX_TOKEN)
+        # The live Seerr test (`SeerrLiveTests`, scripts/tests/live_seerr_tests.sh). It skips without them.
+        - variable: PLINX_SEERR_URL
+          value: $(PLINX_SEERR_URL)
+        - variable: PLINX_SEERR_KID_PROFILE
+          value: $(PLINX_SEERR_KID_PROFILE)
+        - variable: PLINX_SEERR_KID_PIN
+          value: $(PLINX_SEERR_KID_PIN)
+        # A real request needs both: only `live_seerr_tests.sh --request` sets them.
+        - variable: PLINX_SEERR_REQUEST_TMDB_ID
+          value: $(PLINX_SEERR_REQUEST_TMDB_ID)
+        - variable: PLINX_SEERR_SEND_REQUEST
+          value: $(PLINX_SEERR_SEND_REQUEST)
+    archive:
+      config: Release

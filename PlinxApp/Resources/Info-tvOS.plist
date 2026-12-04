@@ -20,13 +20,15 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Plinx connects to Plex Media Servers on your local network when you choose a local server connection.</string>
+	<string>Plinx connects to your Plex and Jellyfin media servers and an optional parent-configured Youtarr service on your local network.</string>
 	<key>PlinxBuildConfiguration</key>
 	<string>$(CONFIGURATION)</string>
 </dict>

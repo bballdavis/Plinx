@@ -63,4 +63,42 @@ enum YoutarrVideoActionState: Equatable {
             return true
         }
     }
+
+    /// A video's state from its request's status. A request Youtarr marked failed can be asked for again; a request
+    /// without a known status is still requested.
+    init(requestStatus status: YoutarrRequestStatus?) {
+        if status == .failed {
+            self = .failed(YoutarrStrings.value("youtarr.request.failed"))
+        } else {
+            self = .requested(status)
+        }
+    }
+
+    /// The state Youtarr's answer to a video request leaves the video in, so Video Details, the card's state line and
+    /// My asks agree. A new request is pending unless the answer says more. A duplicate points at an earlier request
+    /// that may already be approved or downloading, and Youtarr may send it without the request (`request: null`), so
+    /// without one its state is unknown: requested, shown as Asked, never guessed as pending. An answer Plinx does not
+    /// know is a failure the child can retry, never a success.
+    init(requestResponse response: YoutarrVideoRequestResponse) {
+        switch response.outcome {
+        case .created:
+            self.init(requestStatus: response.request?.status ?? .pending)
+        case .duplicate:
+            self.init(requestStatus: response.request?.status)
+        case .alreadyDownloaded:
+            self = .downloaded
+        case .unknown:
+            self = .failed(YoutarrStrings.value("youtarr.request.failed"))
+        }
+    }
+
+    /// Youtarr confirmed the video is requested or already downloaded.
+    var isConfirmedByServer: Bool {
+        switch self {
+        case .requested, .downloaded:
+            return true
+        case .eligible, .unavailable, .submitting, .failed:
+            return false
+        }
+    }
 }

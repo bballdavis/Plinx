@@ -1,5 +1,6 @@
 import XCTest
 import PlinxCore
+import PlinxUI
 @testable import Plinx
 
 final class YoutarrRequestTests: XCTestCase {
@@ -318,6 +319,155 @@ final class YoutarrRequestTests: XCTestCase {
         XCTAssertEqual(viewModel.requestState(for: video), .eligible)
     }
 
+    // MARK: Discover (YoutarrExploreViewModel)
+
+    /// Video Details holds its own copy of the video: after Youtarr confirms the request, that copy must read the
+    /// requested state, not fall back to the copy's catalog state (Ask), and a second tap must send nothing.
+    @MainActor
+    func test_exploreKeepsRequestedStateAfterConfirmedRequest() async throws {
+        let service = RequestServiceMock(
+            videoResponse: .init(outcome: .created, request: decodedRequest(id: 7, status: .pending))
+        )
+        let (viewModel, _) = try makeLoadedExploreViewModel(service: service)
+        await viewModel.load()
+        let sheetCopy = try XCTUnwrap(viewModel.videos.first)
+        XCTAssertEqual(viewModel.requestState(for: sheetCopy), .eligible)
+
+        await viewModel.requestVideo(sheetCopy)
+
+        XCTAssertFalse(viewModel.videos.contains { $0.youtubeId == sheetCopy.youtubeId })
+        XCTAssertEqual(viewModel.requestState(for: sheetCopy), .requested(.pending))
+        XCTAssertEqual(viewModel.requestState(for: sheetCopy).cardStatus, .asked)
+        XCTAssertTrue(viewModel.requestState(for: sheetCopy).preventsSubmission)
+
+        await viewModel.requestVideo(sheetCopy)
+        XCTAssertEqual(service.videoCalls.count, 1, "A second tap must not send a duplicate request.")
+        XCTAssertEqual(service.videoCalls.first?.youtubeID, "explore0001")
+        XCTAssertEqual(service.videoCalls.first?.channelID, 42)
+    }
+
+    @MainActor
+    func test_exploreRequestWithoutStatusIsPendingAndDuplicateKeepsServerStatus() async throws {
+        let created = RequestServiceMock(videoResponse: .init(outcome: .created, request: nil))
+        let (createdModel, _) = try makeLoadedExploreViewModel(service: created)
+        await createdModel.load()
+        let createdVideo = try XCTUnwrap(createdModel.videos.first)
+        await createdModel.requestVideo(createdVideo)
+        XCTAssertEqual(createdModel.requestState(for: createdVideo), .requested(.pending))
+
+        let duplicate = RequestServiceMock(
+            videoResponse: .init(outcome: .duplicate, request: decodedRequest(id: 8, status: .processing))
+        )
+        let (duplicateModel, _) = try makeLoadedExploreViewModel(service: duplicate)
+        await duplicateModel.load()
+        let duplicateVideo = try XCTUnwrap(duplicateModel.videos.first)
+        await duplicateModel.requestVideo(duplicateVideo)
+        XCTAssertEqual(duplicateModel.requestState(for: duplicateVideo), .requested(.processing))
+        XCTAssertTrue(duplicateModel.videos.isEmpty)
+    }
+
+    /// Youtarr's own contract answers a duplicate with `"request": null`. The earlier request may already be approved
+    /// or downloading, so Video Details says Asked, as the card does, instead of guessing Waiting for a grown-up.
+    @MainActor
+    func test_exploreDuplicateWithoutItsRequestIsAskedNotWaiting() async throws {
+        let service = RequestServiceMock(videoResponse: .init(outcome: .duplicate, request: nil))
+        let (viewModel, _) = try makeLoadedExploreViewModel(service: service)
+        await viewModel.load()
+        let video = try XCTUnwrap(viewModel.videos.first)
+
+        await viewModel.requestVideo(video)
+
+        let state = viewModel.requestState(for: video)
+        XCTAssertEqual(state, .requested(nil))
+        XCTAssertNil(state.requestedKidStatus, "Video Details must not read Waiting for a grown-up")
+        XCTAssertEqual(state.cardStatus, .asked)
+        XCTAssertTrue(state.preventsSubmission, "Asked must not offer Ask again")
+        XCTAssertTrue(viewModel.videos.isEmpty)
+    }
+
+    @MainActor
+    func test_detailsShowTheSharedStatusWhenYoutarrSaysIt() {
+        XCTAssertEqual(YoutarrVideoActionState.requested(.pending).requestedKidStatus, .waiting)
+        XCTAssertEqual(YoutarrVideoActionState.requested(.processing).requestedKidStatus, .onItsWay)
+        XCTAssertNil(YoutarrVideoActionState.requested(nil).requestedKidStatus)
+        XCTAssertNil(YoutarrVideoActionState.eligible.requestedKidStatus)
+    }
+
+    @MainActor
+    func test_exploreAlreadyDownloadedAnswerReadsDownloaded() async throws {
+        let service = RequestServiceMock(videoResponse: .init(outcome: .alreadyDownloaded, request: nil))
+        let (viewModel, _) = try makeLoadedExploreViewModel(service: service)
+        await viewModel.load()
+        let video = try XCTUnwrap(viewModel.videos.first)
+
+        await viewModel.requestVideo(video)
+
+        XCTAssertEqual(viewModel.requestState(for: video), .downloaded)
+        XCTAssertTrue(viewModel.videos.isEmpty)
+    }
+
+    /// An answer Plinx does not know is not a success: the video stays, reads as failed, and can be asked again.
+    @MainActor
+    func test_exploreUnknownOrFailedAnswerKeepsVideoAndAllowsRetry() async throws {
+        for response in [
+            YoutarrVideoRequestResponse(outcome: .unknown("future_outcome"), request: nil),
+            YoutarrVideoRequestResponse(outcome: .created, request: decodedRequest(id: 10, status: .failed)),
+        ] {
+            let service = RequestServiceMock(videoResponse: response)
+            let (viewModel, _) = try makeLoadedExploreViewModel(service: service)
+            await viewModel.load()
+            let video = try XCTUnwrap(viewModel.videos.first)
+
+            await viewModel.requestVideo(video)
+
+            XCTAssertEqual(viewModel.requestState(for: video), .failed(YoutarrStrings.value("youtarr.request.failed")))
+            XCTAssertEqual(viewModel.videos.map(\.youtubeId), ["explore0001"])
+            await viewModel.requestVideo(video)
+            XCTAssertEqual(service.videoCalls.count, 2)
+        }
+    }
+
+    /// A refresh that no longer lists the requested video keeps its requested state; a refresh that lists it again
+    /// (a grown-up cancelled the request, say) shows the catalog's state.
+    @MainActor
+    func test_exploreRefreshKeepsConfirmedStateOnlyForVideosItNoLongerLists() async throws {
+        let service = RequestServiceMock(
+            videoResponse: .init(outcome: .created, request: decodedRequest(id: 7, status: .pending))
+        )
+        let (viewModel, session) = try makeLoadedExploreViewModel(service: service)
+        await viewModel.load()
+        let video = try XCTUnwrap(viewModel.videos.first)
+        await viewModel.requestVideo(video)
+
+        session.setListsVideo(false)
+        await viewModel.reload()
+        XCTAssertTrue(viewModel.videos.isEmpty)
+        XCTAssertEqual(viewModel.requestState(for: video), .requested(.pending))
+
+        session.setListsVideo(true)
+        await viewModel.reload()
+        XCTAssertEqual(viewModel.videos.map(\.youtubeId), ["explore0001"])
+        XCTAssertEqual(viewModel.requestState(for: video), .eligible)
+    }
+
+    @MainActor
+    func test_exploreDuplicateTapIsIgnoredWhileRequestIsInFlight() async throws {
+        let service = SuspendedRequestService()
+        let (viewModel, _) = try makeLoadedExploreViewModel(service: service)
+        await viewModel.load()
+        let video = try XCTUnwrap(viewModel.videos.first)
+
+        let first = Task { @MainActor in await viewModel.requestVideo(video) }
+        await service.waitUntilStarted()
+        XCTAssertEqual(viewModel.requestState(for: video), .submitting)
+        await viewModel.requestVideo(video)
+        XCTAssertEqual(service.callCount, 1)
+
+        service.resolve(.init(outcome: .created, request: decodedRequest(id: 9, status: .pending)))
+        await first.value
+        XCTAssertEqual(viewModel.requestState(for: video), .requested(.pending))
+    }
+
     func test_pollingOnlyRunsWhileVisibleWithActiveStatuses() {
         XCTAssertGreaterThanOrEqual(
             YoutarrRequestPollingPolicy.intervalNanoseconds,
@@ -355,104 +505,10 @@ final class YoutarrRequestTests: XCTestCase {
         )
     }
 
-    func test_requestPresentationIsNewestFirstAndRecentKeepsOutstandingItems() throws {
-        let now = try XCTUnwrap(
-            ISO8601DateFormatter().date(from: "2026-07-29T12:00:00Z")
-        )
-        let oldOutstanding = request(
-            id: "old-outstanding",
-            youtubeID: "pending00001",
-            status: .pending,
-            createdAt: "2026-06-01T09:00:00Z",
-            updatedAt: "2026-06-01T09:00:00Z"
-        )
-        let recentRejected = request(
-            id: "recent-rejected",
-            youtubeID: "rejected001",
-            status: .rejected,
-            createdAt: "2026-07-28T11:00:00Z",
-            updatedAt: "2026-07-28T12:00:00Z"
-        )
-        let oldRejected = request(
-            id: "old-rejected",
-            youtubeID: "rejected002",
-            status: .rejected,
-            createdAt: "2026-06-02T11:00:00Z",
-            updatedAt: "2026-06-02T12:00:00Z"
-        )
-
-        let presented = YoutarrRequestListPolicy.presented(
-            [oldRejected, oldOutstanding, recentRejected],
-            details: [:],
-            filter: .recent,
-            searchText: "",
-            now: now
-        )
-
-        XCTAssertEqual(presented.map(\.id), ["recent-rejected", "old-outstanding"])
-    }
-
-    func test_outstandingFilterIncludesEveryActiveLifecycleStatus() {
-        let requests = [
-            request(id: "pending", youtubeID: "pending00001", status: .pending),
-            request(id: "approved", youtubeID: "approved001", status: .approved),
-            request(id: "processing", youtubeID: "process0001", status: .processing),
-            request(id: "completed", youtubeID: "complete001", status: .completed)
-        ]
-
-        let presented = YoutarrRequestListPolicy.presented(
-            requests,
-            details: [:],
-            filter: .outstanding,
-            searchText: ""
-        )
-
-        XCTAssertEqual(Set(presented.map(\.id)), Set(["pending", "approved", "processing"]))
-    }
-
-    func test_requestSearchMatchesEnrichedVideoTitleAndChannel() throws {
-        let science = request(
-            id: "science",
-            youtubeID: "science0001",
-            status: .completed
-        )
-        let stories = request(
-            id: "stories",
-            youtubeID: "stories0001",
-            status: .completed
-        )
-        let detail = try JSONDecoder().decode(
-            YoutarrVideoDetail.self,
-            from: Data(
-                """
-                {
-                  "youtubeId": "science0001",
-                  "title": "A Safe Science Experiment",
-                  "isDownloaded": true,
-                  "isRequested": false,
-                  "channelId": "UC-safe",
-                  "channelTitle": "Learning Lab",
-                  "mediaType": "video"
-                }
-                """.utf8
-            )
-        )
-
-        let byTitle = YoutarrRequestListPolicy.presented(
-            [stories, science],
-            details: ["science0001": detail],
-            filter: .all,
-            searchText: "science"
-        )
-        let byChannel = YoutarrRequestListPolicy.presented(
-            [stories, science],
-            details: ["science0001": detail],
-            filter: .all,
-            searchText: "learning"
-        )
-
-        XCTAssertEqual(byTitle.map(\.id), ["science"])
-        XCTAssertEqual(byChannel.map(\.id), ["science"])
+    func test_requestsAreListedNewestFirst() {
+        let older = request(id: "older", youtubeID: "pending00001", status: .pending, createdAt: "2026-06-01T09:00:00Z")
+        let newer = request(id: "newer", youtubeID: "rejected001", status: .rejected, createdAt: "2026-07-28T11:00:00Z")
+        XCTAssertEqual(YoutarrRequestListPolicy.sorted([older, newer]).map(\.id), ["newer", "older"])
     }
 
     private func makeClient(session: any YoutarrHTTPSession) throws -> YoutarrClient {
@@ -499,6 +555,24 @@ final class YoutarrRequestTests: XCTestCase {
             client: YoutarrClient(configuration: configuration, session: session),
             requestService: service
         )
+    }
+
+    @MainActor
+    private func makeLoadedExploreViewModel(
+        service: any YoutarrRequestServing
+    ) throws -> (YoutarrExploreViewModel, ExploreRequestSession) {
+        let configuration = try YoutarrConfiguration(
+            baseURL: URL(string: "https://family.example/family")!,
+            apiKey: "top-secret"
+        )
+        let session = ExploreRequestSession()
+        let viewModel = YoutarrExploreViewModel(
+            configuration: configuration,
+            localSafetyPolicy: .ratingOnly(max: .r, allowUnrated: true),
+            client: YoutarrClient(configuration: configuration, session: session),
+            requestService: service
+        )
+        return (viewModel, session)
     }
 
     private func capabilities(
@@ -582,6 +656,105 @@ private final class RequestRecordingSession: YoutarrHTTPSession {
                 httpVersion: nil,
                 headerFields: nil
             )!
+        )
+    }
+}
+
+/// A Youtarr server for Discover: a key that may request videos, no channels, and a requestable catalog that lists
+/// one video until `setListsVideo(false)`.
+private final class ExploreRequestSession: YoutarrHTTPSession, @unchecked Sendable {
+    private let lock = NSLock()
+    private var listsVideo = true
+
+    func setListsVideo(_ value: Bool) {
+        lock.lock()
+        listsVideo = value
+        lock.unlock()
+    }
+
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        let url = try XCTUnwrap(request.url)
+        let data: Data
+        if url.path.hasSuffix("/capabilities") {
+            data = Self.capabilities
+        } else if url.path.hasSuffix("/videos") {
+            lock.lock()
+            let lists = listsVideo
+            lock.unlock()
+            data = Self.catalog(listsVideo: lists)
+        } else {
+            data = Self.noChannels
+        }
+        return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+
+    private static let capabilities = Data(
+        """
+        {
+          "apiVersion": "1",
+          "serverVersion": "1.77.0",
+          "role": "request",
+          "scopes": ["catalog:read", "requests:read", "video:request"],
+          "policy": {
+            "autoApproveVideoRequests": false,
+            "autoApproveChannelRequests": false,
+            "autoApproveDeleteRequests": false,
+            "maxRatingLevel": 4,
+            "allowUnrated": true,
+            "allowedMediaTypes": ["video"]
+          },
+          "features": {
+            "catalog": true,
+            "requests": true,
+            "channelRequests": false,
+            "deleteRequests": false,
+            "recommendations": false,
+            "authenticatedAssets": true
+          }
+        }
+        """.utf8
+    )
+
+    private static let noChannels = Data(
+        """
+        {
+          "data": [],
+          "pagination": {"page": 1, "pageSize": 100, "total": 0, "totalPages": 0},
+          "dataSource": "cache"
+        }
+        """.utf8
+    )
+
+    private static func catalog(listsVideo: Bool) -> Data {
+        let video = """
+        {
+          "youtubeId": "explore0001",
+          "title": "Safe experiment",
+          "thumbnailUrl": null,
+          "publishedAt": null,
+          "duration": 60,
+          "description": null,
+          "isDownloaded": false,
+          "isRequested": false,
+          "requestStatus": null,
+          "rating": "G",
+          "channelDatabaseId": 42,
+          "channelId": "UC-safe",
+          "channelTitle": "Science Club",
+          "mediaType": "video"
+        }
+        """
+        return Data(
+            """
+            {
+              "data": [\(listsVideo ? video : "")],
+              "pagination": {"page": 1, "pageSize": 40, "total": \(listsVideo ? 1 : 0), "totalPages": 1, "nextCursor": null},
+              "dataSource": "cache",
+              "isFullyIndexed": true,
+              "lastIndexedAt": null,
+              "indexingHint": null
+            }
+            """.utf8
         )
     }
 }

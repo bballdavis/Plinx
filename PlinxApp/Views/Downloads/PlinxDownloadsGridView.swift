@@ -1,40 +1,52 @@
-import SwiftUI
 import Foundation
+import PlinxUI
+import SwiftUI
 
 #if canImport(UIKit)
 import UIKit
+
 private typealias PlatformImage = UIImage
 #elseif canImport(AppKit)
 import AppKit
+
 private typealias PlatformImage = NSImage
 #endif
 
-/// The main downloads tab: a 5-column poster grid with an Edit button that
-/// opens the download management list (storage info, delete, etc.).
+/// The main downloads tab: a poster grid (or list) of the active profile's
+/// downloads, with an Edit button that opens the parent-gated management list
+/// (storage, every download on the device, delete).
+///
+/// Only downloads `DownloadAccessPolicy` allows are shown: owned by the active
+/// profile (`ownerID`) and allowed by the current content policy
+/// through `ContentSafetyGate`. Playback goes through the app's single player
+/// presentation (`MainCoordinator.showLocalPlayer`), whose player re-checks the
+/// title before it loads.
 @MainActor
 struct PlinxDownloadsGridView: View {
     @Environment(DownloadManager.self) private var downloadManager
-    @Environment(PlexAPIContext.self) private var context
-    @Environment(SessionManager.self) private var sessionManager
+    @Environment(ServerRegistry.self) private var registry
+    @Environment(SettingsManager.self) private var settingsManager
     @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
-    @Environment(DownloadOwnershipStore.self) private var downloadOwnershipStore
-    @Environment(\.safetyPolicy) private var safetyPolicy
     @EnvironmentObject private var mainCoordinator: MainCoordinator
-    @State private var selectedDownload: DownloadItem?
+    @State private var failedDownloadForActions: DownloadItem?
+    @State private var failedDownloadActionError: String?
+    @State private var showsUnavailableDownload = false
     @State private var showManage = false
     @State private var layoutMode: LayoutMode = .grid
     @State private var viewportSize: CGSize = .zero
 
+    /// Set while Downloads is the whole app (the offline Downloads root): the
+    /// connection banner sits above the title row and there is no Back
+    /// button, because there is no Home to go back to until the connection
+    /// returns. `nil` for the ordinary Downloads tab.
+    var offlineRoot: PlinxConnectionRecoveryView.Context?
+
     private var accessPolicy: DownloadAccessPolicy {
-        DownloadAccessPolicy(
-            safetyPolicy: safetyPolicy,
-            currentIdentity: sessionManager.plinxDownloadOwnerIdentity,
-            ownershipStore: downloadOwnershipStore
-        )
+        DownloadAccessPolicy(downloadManager: downloadManager)
     }
 
     private var visibleDownloads: [DownloadItem] {
-        accessPolicy.filter(downloadManager.sortedItems)
+        accessPolicy.filter(downloadManager.sortedOwnedItems)
     }
 
     private enum LayoutMode {
@@ -128,7 +140,7 @@ struct PlinxDownloadsGridView: View {
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, LayoutMetrics.pageMargin)
                         .padding(.top, 8)
                         .padding(.bottom, 120)
                     } else {
@@ -137,7 +149,7 @@ struct PlinxDownloadsGridView: View {
                                 listRow(item)
                             }
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, LayoutMetrics.pageMargin)
                         .padding(.top, 8)
                         .padding(.bottom, 120)
                     }
@@ -156,7 +168,16 @@ struct PlinxDownloadsGridView: View {
             viewportSize = newSize
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            titleRow
+            VStack(spacing: 0) {
+                if let offlineRoot {
+                    PlinxConnectionRecoveryView(
+                        context: offlineRoot,
+                        downloadsAvailable: true,
+                        style: .banner
+                    )
+                }
+                titleRow
+            }
         }
         .sheet(isPresented: $showManage) {
             Group {
@@ -172,56 +193,145 @@ struct PlinxDownloadsGridView: View {
                 parentalAccessCoordinator.lock()
             }
         }
-        .fullScreenCover(item: $selectedDownload) { item in
-            OfflineDownloadPlayerView(item: item)
+        .confirmationDialog(
+            Text(failedDownloadForActions?.metadata.title ?? ""),
+            isPresented: Binding(
+                get: { failedDownloadForActions != nil },
+                set: { if !$0 { failedDownloadForActions = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: failedDownloadForActions
+        ) { item in
+            Button(String(localized: "downloads.failed.redownload", table: "Plinx")) {
+                Task { await redownload(item) }
+            }
+            .accessibilityIdentifier("downloads.failed.redownload")
+            Button(String(localized: "downloads.failed.remove", table: "Plinx"), role: .destructive) {
+                Task { await remove(item) }
+            }
+            .accessibilityIdentifier("downloads.failed.remove")
+            Button(String(localized: "common.actions.cancel", table: "Plinx"), role: .cancel) {}
+        } message: { _ in
+            Text("downloads.failed.message", tableName: "Plinx")
         }
-        .task(id: artworkReconciliationID) {
-            downloadOwnershipStore.prune(keeping: Set(downloadManager.items.map(\.id)))
-            downloadManager.resumePendingDownloads(
-                context: context,
-                eligibleDownloadIDs: Set(visibleDownloads.map(\.id))
+        .alert(
+            Text("downloads.failed.redownloadError.title", tableName: "Plinx"),
+            isPresented: Binding(
+                get: { failedDownloadActionError != nil },
+                set: { if !$0 { failedDownloadActionError = nil } }
             )
-            await downloadManager.reconcileArtworkMetadataIfNeeded(context: context)
+        ) {
+            Button(String(localized: "common.actions.ok", table: "Plinx"), role: .cancel) {}
+        } message: {
+            Text(failedDownloadActionError ?? "")
+        }
+        .alert(
+            Text("downloads.offline.unavailable.title", tableName: "Plinx"),
+            isPresented: $showsUnavailableDownload
+        ) {
+            Button(String(localized: "common.actions.ok", table: "Plinx"), role: .cancel) {}
+        } message: {
+            Text("downloads.offline.unavailable.message", tableName: "Plinx")
         }
     }
 
-    private var artworkReconciliationID: String {
-        return visibleDownloads
-            .map { item in
-                "\(item.id):\(item.metadata.artworkLayoutStyle?.rawValue ?? "unknown")"
-            }
-            .joined(separator: "|")
+    // MARK: - Tap handling
+
+    private func handleTap(on item: DownloadItem) {
+        switch DownloadTapAction.resolve(for: item, decision: accessPolicy.decision(for: item)) {
+        case .play:
+            play(item)
+        case .showFailureActions:
+            failedDownloadForActions = item
+        case .none:
+            break
+        }
+    }
+
+    /// Plays the local file through the app's player presentation. The
+    /// request carries the download's owner, so watch progress is recorded
+    /// for that profile and synchronized once its server is reachable.
+    private func play(_ item: DownloadItem) {
+        guard accessPolicy.decision(for: item) == .allowed,
+              let request = downloadManager.localPlaybackRequest(for: item),
+              ContentSafetyGate.shared.isAllowed(request.media)
+        else {
+            showsUnavailableDownload = true
+            return
+        }
+        mainCoordinator.showLocalPlayer(request)
+    }
+
+    private func remove(_ item: DownloadItem) async {
+        guard accessPolicy.decision(for: item) == .allowed, item.status == .failed else { return }
+        await downloadManager.delete(item)
+    }
+
+    /// Restarts a failed download. `DownloadManager`'s retry resumes from the partial
+    /// file when iOS kept one, else prepares it again on the server, which goes
+    /// through the safety boundary and re-checks the title against the
+    /// server's current metadata. When the download cannot be retried in place
+    /// (its server's services are not registered yet), a fresh download is
+    /// enqueued first and the failed entry removed only once it started, so
+    /// nothing is lost while offline.
+    private func redownload(_ item: DownloadItem) async {
+        guard accessPolicy.decision(for: item) == .allowed, item.status == .failed,
+              let current = downloadManager.items.first(where: { $0.id == item.id })
+        else { return }
+
+        if downloadManager.canRetry(current) {
+            downloadManager.retry(current)
+            return
+        }
+        // A newer copy of the same title is already scheduled or finished:
+        // that copy is the redownload, so only the failed entry goes.
+        guard current.canRetry(among: downloadManager.items) else {
+            await downloadManager.delete(current)
+            return
+        }
+        guard let server = current.identity?.server,
+              let services = registry.services(for: server)
+        else {
+            failedDownloadActionError = String(localized: "downloads.failed.redownloadError.message", table: "Plinx")
+            return
+        }
+        let newDownloadIDs = await downloadManager.enqueueItem(itemID: current.itemID, services: services)
+        guard !newDownloadIDs.isEmpty else {
+            failedDownloadActionError = String(localized: "downloads.failed.redownloadError.message", table: "Plinx")
+            return
+        }
+        if let stale = downloadManager.items.first(where: { $0.id == item.id }) {
+            await downloadManager.delete(stale)
+        }
     }
 
     // MARK: - Header
 
     private var titleRow: some View {
-        ZStack {
-            Text("tabs.downloads", tableName: "Plinx")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.white.opacity(0.95))
-
-            HStack {
+        PlinxPageHeader {
+            if offlineRoot == nil {
                 chromeButton(systemImage: "chevron.left") {
                     mainCoordinator.tab = .home
                 }
-
-                Spacer()
-                HStack(spacing: 12) {
-                    chromeButton(systemImage: layoutMode.iconName) {
-                        layoutMode = layoutMode == .grid ? .list : .grid
-                    }
-
-                    chromeButton(systemImage: "pencil") {
-                        parentalAccessCoordinator.lock()
-                        showManage = true
-                    }
-                }
+                .accessibilityIdentifier("downloads.back")
             }
+        } title: {
+            // The offline root is a tab of its own; otherwise Downloads opens with a Back button, as a page.
+            PlinxPageTitle(Text("tabs.downloads", tableName: "Plinx"), role: offlineRoot == nil ? .page : .tab)
+        } trailing: {
+            chromeButton(systemImage: layoutMode.iconName) {
+                layoutMode = layoutMode == .grid ? .list : .grid
+            }
+            .accessibilityLabel(Text(layoutMode == .grid ? "downloads.layout.list" : "downloads.layout.grid", tableName: "Plinx"))
+            .accessibilityIdentifier("downloads.layout")
+
+            chromeButton(systemImage: "pencil") {
+                parentalAccessCoordinator.lock()
+                showManage = true
+            }
+            .accessibilityLabel(Text("downloads.manage.open", tableName: "Plinx"))
+            .accessibilityIdentifier("downloads.manage")
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
     }
 
     // MARK: - Grid cells
@@ -270,13 +380,12 @@ struct PlinxDownloadsGridView: View {
         _ item: DownloadItem,
         poster: PlatformImage?,
         posterSize: CGSize,
-        posterWidth: CGFloat,
-        posterHeight: CGFloat,
+        posterWidth _: CGFloat,
+        posterHeight _: CGFloat,
         cardWidth: CGFloat
     ) -> some View {
         return Button {
-            guard item.isPlayable, accessPolicy.decision(for: item) == .allowed else { return }
-            selectedDownload = item
+            handleTap(on: item)
         } label: {
             // Always use gridPosterHeight so text labels align across mixed portrait/landscape rows.
             // The artwork is centered within the fixed-height area.
@@ -291,7 +400,8 @@ struct PlinxDownloadsGridView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
         }
-        .buttonStyle(.plain)
+        // The card's press, as on every other media card.
+        .buttonStyle(PlinkButtonStyle())
         .opacity(item.isPlayable ? 1 : 0.85)
     }
 
@@ -300,13 +410,12 @@ struct PlinxDownloadsGridView: View {
         let posterSize = isPortrait ? CGSize(width: 45, height: 68) : CGSize(width: 78, height: 44)
 
         return Button {
-            guard item.isPlayable, accessPolicy.decision(for: item) == .allowed else { return }
-            selectedDownload = item
+            handleTap(on: item)
         } label: {
             HStack(alignment: .center, spacing: 12) {
                 posterImage(for: item)
                     .frame(width: posterSize.width, height: posterSize.height)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.badge, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 4) {
                     metadataLabels(for: item, titleLineLimit: 2)
@@ -316,34 +425,31 @@ struct PlinxDownloadsGridView: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     if let downloadedSize = downloadedSize(for: item) {
                         Text(formattedBytes(downloadedSize))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.cardMetadata)
+                            .foregroundStyle(.textSecondary)
                             .lineLimit(1)
                     }
 
                     if item.isPlayable {
                         Image(systemName: "play.circle.fill")
-                            .font(.system(size: 40, weight: .semibold))
+                            .font(.system(size: IconSize.rowAction, weight: .semibold))
                             .foregroundStyle(Color.accentColor)
                     }
                 }
                 .frame(minWidth: item.isPlayable ? 40 : nil, maxHeight: .infinity, alignment: .center)
             }
             .padding(10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            )
+            .background(.surfaceSubtle, in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlinkButtonStyle())
         .opacity(item.isPlayable ? 1 : 0.85)
     }
 
     private func metadataLabels(for item: DownloadItem, titleLineLimit: Int) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(item.metadata.title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .font(.cardTitle)
+                .foregroundStyle(.textPrimary)
                 .lineLimit(titleLineLimit)
 
             if secondaryLeadingLabel(for: item) != nil || secondaryTrailingLabel(for: item) != nil {
@@ -361,13 +467,13 @@ struct PlinxDownloadsGridView: View {
                     }
                 }
                 .font(.headline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.textSecondary)
             }
 
             if let tertiary = tertiaryLabel(for: item) {
                 Text(tertiary)
                     .font(.headline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.textSecondary)
                     .lineLimit(1)
             }
         }
@@ -382,11 +488,11 @@ struct PlinxDownloadsGridView: View {
             return joinedMeta([item.metadata.year.map(String.init), item.metadata.contentRating])
         case .season:
             return item.metadata.parentTitle
-        case .show:
+        case .series:
             return joinedMeta([item.metadata.contentRating, item.metadata.year.map(String.init)])
         case .clip:
             return item.metadata.year.map(String.init)
-        default:
+        case .collection, .playlist, .folder, .unknown:
             return item.metadata.subtitle
         }
     }
@@ -400,32 +506,21 @@ struct PlinxDownloadsGridView: View {
     }
 
     private func tertiaryLabel(for item: DownloadItem) -> String? {
-        switch item.status {
-        case .queued:
-            return NSLocalizedString("downloads.status.queued", tableName: "Plinx", comment: "")
-        case .deciding:
-            return NSLocalizedString("downloads.status.deciding", tableName: "Plinx", comment: "")
-        case .preparing:
-            return String.localizedStringWithFormat(
-                NSLocalizedString(
-                    item.preparationProgress == nil
-                        ? "downloads.status.preparing %lld"
-                        : "downloads.status.transcoding %lld",
-                    tableName: "Plinx",
-                    comment: "",
-                ),
-                Int64(((item.preparationProgress ?? 0) * 100).rounded())
-            )
-        case .downloading:
-            return String.localizedStringWithFormat(
-                NSLocalizedString("downloads.status.downloading %lld", tableName: "Plinx", comment: ""),
-                Int64((item.progress * 100).rounded())
-            )
-        case .completed:
-            return nil
-        case .failed:
-            return NSLocalizedString("downloads.status.failed", tableName: "Plinx", comment: "")
-        }
+        DownloadStatusText.label(
+            for: item,
+            isWaitingForWiFi: isWaitingForWiFi(item)
+        )
+    }
+
+    /// Same rule as the shared downloads list: a transfer that has not
+    /// received a byte while Wi-Fi only applies and the device is off Wi-Fi.
+    private func isWaitingForWiFi(_ item: DownloadItem) -> Bool {
+        item.status == .downloading
+            && (item.allowsCellularAccess.map { !$0 } ?? settingsManager.downloads.wifiOnly)
+            && downloadManager.isOnWiFi == false
+            && item.progress == 0
+            && item.bytesWritten == 0
+            && item.taskIdentifier != nil
     }
 
     private func joinedMeta(_ parts: [String?]) -> String? {
@@ -453,39 +548,34 @@ struct PlinxDownloadsGridView: View {
         PlinxChromeButton(systemImage: systemImage, action: action)
     }
 
+    /// The shared card's artwork (`DownloadPosterCardModel`), with the transfer's capsule and the accent outline of a
+    /// running download.
     private func posterArtwork(
         for item: DownloadItem,
         poster: PlatformImage?,
         posterSize: CGSize
     ) -> some View {
-        return ZStack(alignment: .bottom) {
-            posterImageView(poster)
-
-            if item.status == .downloading || item.status == .preparing {
-                VStack {
-                    Spacer()
-                    ProgressView(
-                        value: item.status == .preparing
-                            ? item.preparationProgress
-                            : item.progress
-                    )
-                        .progressViewStyle(.linear)
-                        .tint(Color.accentColor)
-                        .padding(.horizontal, 4)
-                        .padding(.bottom, 4)
-                }
+        PlinxMediaCard(
+            shape: posterSize.width > posterSize.height ? .landscape : .poster,
+            width: posterSize.width,
+            artworkHeight: posterSize.height,
+            title: item.metadata.title,
+            showsLabels: false,
+            badge: DownloadPosterCardModel.badge(for: item)
+        ) {
+            posterImageView(poster, kind: item.metadata.type)
+        }
+        .overlay(alignment: .bottom) {
+            // The card's capsule in its place, labeled as a download (the card's own slot is watch progress).
+            if let progress = DownloadPosterCardModel.transferProgress(for: item) {
+                progress
+                    .padding(.horizontal, PlinxCardMetrics.progressInset)
+                    .padding(.bottom, PlinxCardMetrics.progressInset)
             }
         }
-        .frame(width: posterSize.width, height: posterSize.height)
-        .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .overlay {
-            if item.status == .downloading
-                || item.status == .queued
-                || item.status == .deciding
-                || item.status == .preparing
-            {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+            if item.status.isActive {
+                RoundedRectangle(cornerRadius: PlinxCardMetrics.cornerRadius, style: .continuous)
                     .strokeBorder(Color.accentColor, lineWidth: 2)
             }
         }
@@ -536,233 +626,300 @@ struct PlinxDownloadsGridView: View {
         return PlatformImage(contentsOfFile: posterURL.path)
     }
 
-    @ViewBuilder
     private func posterImage(for item: DownloadItem) -> some View {
-        if let uiImage = localPosterImage(for: item) {
-            posterImageView(uiImage)
-        } else {
-            posterImageView(nil)
-        }
+        posterImageView(localPosterImage(for: item), kind: item.metadata.type)
     }
 
+    /// The downloaded poster, or the card's placeholder with the item's type glyph.
     @ViewBuilder
-    private func posterImageView(_ image: PlatformImage?) -> some View {
+    private func posterImageView(_ image: PlatformImage?, kind: MediaKind) -> some View {
         if let image {
-#if canImport(UIKit)
+            #if canImport(UIKit)
             Image(uiImage: image)
                 .resizable()
                 .scaledToFill()
-#elseif canImport(AppKit)
+            #elseif canImport(AppKit)
             Image(nsImage: image)
                 .resizable()
                 .scaledToFill()
-#endif
+            #endif
         } else {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(Color.gray.opacity(0.2))
-                .overlay {
-                    Image(systemName: "film")
-                        .foregroundStyle(.secondary)
-                        .font(.caption)
-                }
+            MediaArtworkPlaceholder(mediaKind: kind)
         }
     }
 
     // MARK: - Empty state
 
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "arrow.down.circle")
-                .font(.system(size: 44))
-                .foregroundStyle(.secondary)
-            Text("downloads.empty.title", tableName: "Plinx")
-                .font(.headline)
-            Text("downloads.empty.message", tableName: "Plinx")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 60)
-        .padding(.horizontal, 32)
+        PlinxStateView(
+            .empty,
+            title: LocalizedStringResource("downloads.empty.title", table: "Plinx"),
+            message: LocalizedStringResource("downloads.empty.message", table: "Plinx")
+        )
+        .padding(.vertical, 36)
     }
 }
 
-// MARK: - Manage view wrapper
+// MARK: - Manage view
 
-/// Wraps the original DownloadsView (list + storage info) with a custom
-/// back button matching the app's navigation chrome style.
+/// Parent-only download management, shown inside the parental gate: storage,
+/// the active profile's downloads, and every other download on the device
+/// (other profiles' downloads, downloads kept without an owner from earlier
+/// versions, and titles the current content policy blocks) so a parent can
+/// delete them. Nothing here plays.
 @MainActor
 struct PlinxDownloadsManageView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(DownloadManager.self) private var downloadManager
-    @Environment(SessionManager.self) private var sessionManager
-    @Environment(DownloadOwnershipStore.self) private var downloadOwnershipStore
-    @Environment(\.safetyPolicy) private var safetyPolicy
+    @Environment(OfflineCoordinator.self) private var offlineCoordinator
+    @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
 
-    private var visibleDownloads: [DownloadItem] {
-        DownloadAccessPolicy(
-            safetyPolicy: safetyPolicy,
-            currentIdentity: sessionManager.plinxDownloadOwnerIdentity,
-            ownershipStore: downloadOwnershipStore
-        ).filter(downloadManager.sortedItems)
+    /// Pushed inside Settings (Downloads and storage), under the Settings gate
+    /// and navigation bar, instead of in the Downloads tab's own gated sheet.
+    var isInSettings = false
+
+    /// The download the parent chose to delete, waiting for confirmation.
+    @State private var downloadPendingDeletion: DownloadItem?
+
+    private var profileDownloads: [DownloadItem] {
+        DownloadAccessPolicy(downloadManager: downloadManager).filter(downloadManager.sortedOwnedItems)
+    }
+
+    /// Listed only while the parental gate is unlocked, so this view fails
+    /// closed if it is ever shown outside the gate.
+    private var otherDownloads: [DownloadItem] {
+        guard parentalAccessCoordinator.isUnlocked else { return [] }
+        let profileDownloadIDs = Set(profileDownloads.map(\.id))
+        return downloadManager.sortedItems.filter { !profileDownloadIDs.contains($0.id) }
     }
 
     var body: some View {
         List {
-            if visibleDownloads.isEmpty {
+            Section {
+                DownloadsStorageSummaryView(summary: downloadManager.storageSummary)
+            }
+
+            if profileDownloads.isEmpty, otherDownloads.isEmpty {
                 Text("downloads.empty.message", tableName: "Plinx")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(visibleDownloads) { item in
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(item.metadata.title)
-                                .font(.headline)
-                                .lineLimit(2)
+                    .foregroundStyle(.textSecondary)
+            }
 
-                            Text(item.status.rawValue.capitalized)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-
-                            if let qualitySummary = qualitySummary(for: item) {
-                                Text(qualitySummary)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(2)
-                            }
-
-                            if let sizeSummary = sizeSummary(for: item) {
-                                Text(sizeSummary)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(2)
-                            }
-
-                            if let reason = qualityReason(for: item) {
-                                Text(reason)
-                                    .font(.caption2)
-                                    .foregroundStyle(
-                                        item.qualityResolutionReason == .serverRejectedProfile
-                                            ? Color.red
-                                            : Color.secondary
-                                    )
-                                    .lineLimit(2)
-                            }
-
-                            if item.status == .failed, let errorMessage = item.errorMessage {
-                                Text(errorMessage)
-                                    .font(.caption2)
-                                    .foregroundStyle(.red)
-                                    .lineLimit(2)
-                            }
-                        }
-
-                        Spacer()
-
-                        if item.status.isActive {
-                            ProgressView(
-                                value: item.status == .preparing
-                                    ? item.preparationProgress
-                                    : item.progress
-                            )
-                                .frame(width: 90)
-                        }
-
-                        Button(role: .destructive) {
-                            Task { await downloadManager.delete(item) }
-                        } label: {
-                            Image(systemName: "trash")
-                        }
-                        .buttonStyle(.plain)
+            if !profileDownloads.isEmpty {
+                Section {
+                    ForEach(profileDownloads) { item in
+                        row(item)
                     }
-                    .padding(.vertical, 4)
+                }
+            }
+
+            if !otherDownloads.isEmpty {
+                Section {
+                    ForEach(otherDownloads) { item in
+                        row(item)
+                    }
+                } header: {
+                    Text("offline.downloads.others")
+                } footer: {
+                    Text("offline.downloads.others.footer")
                 }
             }
         }
-        #if os(tvOS)
-        .listStyle(.plain)
-        #endif
-            .safeAreaInset(edge: .top, spacing: 0) {
-                manageHeader
+        .modifier(ManageChrome(isInSettings: isInSettings, header: manageHeader))
+        // An alert rather than a dialog: it always shows Cancel next to Delete.
+        .alert(
+            Text(downloadPendingDeletion?.metadata.title ?? ""),
+            isPresented: Binding(
+                get: { downloadPendingDeletion != nil },
+                set: { if !$0 { downloadPendingDeletion = nil } }
+            ),
+            presenting: downloadPendingDeletion
+        ) { item in
+            Button(role: .destructive) {
+                Task { await downloadManager.delete(item) }
+            } label: {
+                Text("downloads.manage.delete.confirm.action", tableName: "Plinx")
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .task {
-                await downloadManager.recheckNetworkStatus()
+            .accessibilityIdentifier("downloads.manage.delete.confirm")
+            Button("common.actions.cancel", role: .cancel) {}
+        } message: { _ in
+            Text("downloads.manage.delete.confirm.message", tableName: "Plinx")
+        }
+        .task {
+            // Queued downloads waiting for a connection start as soon as the
+            // monitor sees one.
+            offlineCoordinator.availability.refresh()
+        }
+    }
+
+    /// The Downloads tab's sheet draws its own Back button; inside Settings
+    /// the navigation bar does.
+    private struct ManageChrome<Header: View>: ViewModifier {
+        let isInSettings: Bool
+        let header: Header
+
+        func body(content: Content) -> some View {
+            if isInSettings {
+                content
+                    .plinxSettingsListPage(title: Text("settings.downloads.manage"))
+                    .accessibilityIdentifier("settings.downloads.manage.screen")
+            } else {
+                content
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        header
+                    }
+                    .toolbar(.hidden, for: .navigationBar)
             }
+        }
+    }
+
+    private func row(_ item: DownloadItem) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.metadata.title)
+                    .font(.headline)
+                    .lineLimit(2)
+
+                if let subtitle = item.metadata.subtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.textSecondary)
+                        .lineLimit(1)
+                }
+
+                if let status = DownloadStatusText.label(for: item, isWaitingForWiFi: false) {
+                    Text(status)
+                        .font(.caption)
+                        .foregroundStyle(.textSecondary)
+                }
+
+                if let qualitySummary = qualitySummary(for: item) {
+                    Text(qualitySummary)
+                        .font(.caption2)
+                        .foregroundStyle(.textSecondary)
+                        .lineLimit(2)
+                }
+
+                if let sizeSummary = sizeSummary(for: item) {
+                    Text(sizeSummary)
+                        .font(.caption2)
+                        .foregroundStyle(.textSecondary)
+                        .lineLimit(1)
+                }
+
+                if item.status == .failed, let errorMessage = item.errorMessage {
+                    Text(errorMessage)
+                        .font(.caption2)
+                        .foregroundStyle(.destructive)
+                        .lineLimit(2)
+                }
+            }
+
+            Spacer()
+
+            if item.status.isActive {
+                ProgressView(value: DownloadStatusText.progressValue(for: item))
+                    .frame(width: 90)
+            }
+
+            Button(role: .destructive) {
+                downloadPendingDeletion = item
+            } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("common.actions.delete"))
+            .accessibilityIdentifier("downloads.manage.delete.\(item.id)")
+        }
+        .padding(.vertical, 4)
     }
 
     private var manageHeader: some View {
-        HStack(spacing: 12) {
+        PlinxPageHeader {
             PlinxChromeButton(systemImage: "chevron.left") {
                 dismiss()
             }
-            Spacer()
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
     }
 
+    /// The version and, when it is not the original file, the quality that
+    /// was requested and the one the server produced.
     private func qualitySummary(for item: DownloadItem) -> String? {
-        guard let requestedQuality = item.requestedQuality else { return nil }
-        let effectiveQuality = item.effectiveQuality ?? requestedQuality
-        return String.localizedStringWithFormat(
-            NSLocalizedString("downloads.manage.quality", tableName: "Plinx", comment: ""),
-            requestedQuality.title,
-            effectiveQuality.title
-        )
+        let requested = item.metadata.requestedQuality
+        let effective = item.metadata.effectiveQuality
+        let quality: String? = if requested.isOriginal, effective.isOriginal {
+            nil
+        } else {
+            String.localizedStringWithFormat(
+                NSLocalizedString("downloads.manage.quality", tableName: "Plinx", comment: ""),
+                requested.title,
+                effective.title
+            )
+        }
+        let parts = [item.metadata.versionLabel, quality].compactMap { value -> String? in
+            guard let value, !value.isEmpty else { return nil }
+            return value
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " • ")
     }
 
     private func sizeSummary(for item: DownloadItem) -> String? {
-        var values: [String] = []
-        if let sourceFileSize = item.sourceFileSize, sourceFileSize > 0 {
-            values.append(String.localizedStringWithFormat(
-                NSLocalizedString("downloads.manage.sourceSize", tableName: "Plinx", comment: ""),
-                Self.formattedBytes(sourceFileSize)
-            ))
+        guard item.status == .completed, let fileSize = item.metadata.fileSize, fileSize > 0 else {
+            return nil
         }
-        if let estimatedOutputBytes = item.estimatedOutputBytes, estimatedOutputBytes > 0 {
-            values.append(String.localizedStringWithFormat(
-                NSLocalizedString("downloads.manage.estimatedSize", tableName: "Plinx", comment: ""),
-                Self.formattedBytes(estimatedOutputBytes)
-            ))
-        }
-        if let finalSize = item.metadata.fileSize, finalSize > 0 {
-            values.append(String.localizedStringWithFormat(
-                NSLocalizedString("downloads.manage.finalSize", tableName: "Plinx", comment: ""),
-                Self.formattedBytes(finalSize)
-            ))
-            if let sourceFileSize = item.sourceFileSize, sourceFileSize > 0, finalSize < sourceFileSize {
-                let percent = Int(((1 - Double(finalSize) / Double(sourceFileSize)) * 100).rounded())
-                values.append(String.localizedStringWithFormat(
-                    NSLocalizedString("downloads.manage.savings", tableName: "Plinx", comment: ""),
-                    Int64(percent)
-                ))
-            }
-        }
-        return values.isEmpty ? nil : values.joined(separator: " • ")
-    }
-
-    private func qualityReason(for item: DownloadItem) -> String? {
-        guard let reason = item.qualityResolutionReason, reason != .requested else { return nil }
-        let key = switch reason {
-        case .requested:
-            "downloads.manage.reason.requested"
-        case .originalIsSmaller:
-            "downloads.manage.reason.originalSmaller"
-        case .insufficientSavings:
-            "downloads.manage.reason.insufficientSavings"
-        case .serverRejectedProfile:
-            "downloads.manage.reason.serverRejected"
-        case .actualSavingsTooSmall:
-            "downloads.manage.reason.actualSavings"
-        }
-        return NSLocalizedString(key, tableName: "Plinx", comment: "")
+        return String(localized: "downloads.status.completed \(Self.formattedBytes(fileSize))")
     }
 
     private static func formattedBytes(_ value: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
+    }
+}
+
+// MARK: - Status text
+
+/// Status line and progress of a download, shared by the grid, the list and
+/// the management view.
+enum DownloadStatusText {
+    static func label(for item: DownloadItem, isWaitingForWiFi: Bool) -> String? {
+        switch item.status {
+        case .queued:
+            return String(localized: "downloads.status.queued", table: "Plinx")
+        case .preparing:
+            // While the server transcodes, `progress` is its preparation progress.
+            return String.localizedStringWithFormat(
+                NSLocalizedString("downloads.status.preparing %lld", tableName: "Plinx", comment: ""),
+                percent(item.progress)
+            )
+        case .downloading:
+            if isWaitingForWiFi {
+                return String(localized: "downloads.status.waitingForWiFi")
+            }
+            if item.totalBytes <= 0, item.bytesWritten > 0 {
+                // A live transcode sends no length: show what has arrived.
+                let received = ByteCountFormatter.string(fromByteCount: item.bytesWritten, countStyle: .file)
+                return String(localized: "downloads.status.downloadingBytes \(received)")
+            }
+            return String.localizedStringWithFormat(
+                NSLocalizedString("downloads.status.downloading %lld", tableName: "Plinx", comment: ""),
+                percent(item.progress)
+            )
+        case .completed:
+            return nil
+        case .failed:
+            return String(localized: "downloads.status.failed", table: "Plinx")
+        }
+    }
+
+    /// `nil` (an indeterminate bar) while a transfer of unknown length is
+    /// receiving data.
+    static func progressValue(for item: DownloadItem) -> Double? {
+        if item.status == .downloading, item.totalBytes <= 0, item.bytesWritten > 0 {
+            return nil
+        }
+        return min(max(item.progress, 0), 1)
+    }
+
+    private static func percent(_ progress: Double) -> Int64 {
+        Int64((min(max(progress, 0), 1) * 100).rounded())
     }
 }
 
@@ -784,7 +941,7 @@ private struct DownloadsAdaptiveFlowLayout: Layout {
     func sizeThatFits(
         proposal: ProposedViewSize,
         subviews: Subviews,
-        cache: inout ()
+        cache _: inout ()
     ) -> CGSize {
         let frames = arrangedFrames(for: subviews, in: proposal.width)
         guard let lastFrame = frames.last else {
@@ -800,9 +957,9 @@ private struct DownloadsAdaptiveFlowLayout: Layout {
 
     func placeSubviews(
         in bounds: CGRect,
-        proposal: ProposedViewSize,
+        proposal _: ProposedViewSize,
         subviews: Subviews,
-        cache: inout ()
+        cache _: inout ()
     ) {
         let frames = arrangedFrames(for: subviews, in: bounds.width)
 

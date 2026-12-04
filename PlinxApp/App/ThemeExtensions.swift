@@ -4,36 +4,16 @@ import PlinxUI
 // ─────────────────────────────────────────────────────────────────────────────
 // ThemeExtensions
 //
-// Defines the Plinx brand color tokens used by both PlinxApp and the compiled
-// Strimr vendor sources (which import these via the shared module).
-//
-// brandPrimary    – the decorative underline stripe in section headers (accent)
-// brandSecondary  – section header title text (neutral light-gray)
-// appBackground   – screen background
+// The app-side pieces of the Plinx look: the stored accent palette, the chrome
+// size and animation preferences, and the chrome buttons. The color, type,
+// radius and motion roles are PlinxUI tokens (Packages/PlinxUI/.../Tokens).
 //
 // The user-selectable accent color is stored in AppStorage under
 // "plinx.accentColorName" and applied as a root `.tint()` in PlinxApp.swift.
 // This `.tint()` propagates to tab items, toggles, pickers, and buttons
-// app-wide without needing to pepper `.tint(...)` everywhere.
+// app-wide, and the `selectionAccent`, `progressFill` and `strokeAccent` tokens
+// follow it.
 // ─────────────────────────────────────────────────────────────────────────────
-
-extension ShapeStyle where Self == Color {
-    /// Decorative accent stripe (matches user-selected accent color via Assets).
-    static var brandPrimary: Color { .accentColor }
-    static var brandPrimaryForeground: Color { Color.white }
-
-    /// Section title text — neutral light-gray (never purple).
-    static var brandSecondary: Color { Color(white: 0.82) }
-    static var brandSecondaryForeground: Color { Color.white }
-}
-
-extension Color {
-    static var brandPrimary: Color { .accentColor }
-    static var brandPrimaryForeground: Color { Color.white }
-    static var brandSecondary: Color { Color(white: 0.82) }
-    static var brandSecondaryForeground: Color { Color.white }
-    static var appBackground: Color { PlinxBrand.shell }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PlinxAccentColor — Stored accent color palette
@@ -139,6 +119,24 @@ enum PlinxChromeButtonSizePreference: String, CaseIterable, Identifiable {
     }
 }
 
+extension View {
+    /// Hands the parent's chrome button size to PlinxUI, whose `PlinxPageHeader` makes its row as tall as a chrome
+    /// button. Apply it inside `defaultAppStorage(_:)`, so a demo session reads the demo's own preference.
+    func plinxChromeButtonSizeEnvironment() -> some View {
+        modifier(PlinxChromeButtonSizeEnvironment())
+    }
+}
+
+private struct PlinxChromeButtonSizeEnvironment: ViewModifier {
+    @AppStorage(PlinxChromeButtonSizePreference.storageKey)
+    private var chromeButtonSizeRaw = PlinxChromeButtonSizePreference.defaultValue.rawValue
+
+    func body(content: Content) -> some View {
+        let size = PlinxChromeButtonSizePreference(rawValue: chromeButtonSizeRaw) ?? .defaultValue
+        content.environment(\.plinxChromeControlSideLength, size.sideLength)
+    }
+}
+
 enum PlinxNavigationPreference {
     static let showSearchInMainNavigationStorageKey = "plinx.showSearchInMainNavigation"
     static let defaultShowSearchInMainNavigation = false
@@ -146,7 +144,7 @@ enum PlinxNavigationPreference {
 
 enum PlinxAnimationPreference {
     static let playfulAnimationsStorageKey = "plinx.playfulAnimationsEnabled"
-    static let defaultPlayfulAnimationsEnabled = true
+    static let defaultPlayfulAnimationsEnabled = false
 }
 
 struct PlinxChromeButton: View {
@@ -191,8 +189,13 @@ struct PlinxChromeButton: View {
             radius: usesPlayfulTapAnimation && isAnimatingTap ? 16 : 0,
             y: usesPlayfulTapAnimation && isAnimatingTap ? 8 : 0
         )
-        .animation(.interpolatingSpring(stiffness: 340, damping: 18), value: isAnimatingTap)
+        .animation(.easeOut(duration: 0.2), value: isAnimatingTap)
+        #if os(tvOS)
+        // The Plinx focus ring and fill, never the native white plate of `.plain` on Apple TV.
+        .plinxTVFocusButton(style: .tvButton(cornerRadius: sizePreference.cornerRadius))
+        #else
         .buttonStyle(.plain)
+        #endif
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint(Text("accessibility.chromeButton.hint", tableName: "Plinx"))
     }
@@ -228,7 +231,7 @@ struct PlinxChromeButton: View {
 
         isAnimatingTap = true
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 110_000_000)
+            try? await Task.sleep(nanoseconds: 180_000_000)
             action()
             isAnimatingTap = false
         }
@@ -248,52 +251,9 @@ struct PlinxChromeIconLabel: View {
             .rotationEffect(.degrees(rotation))
             .offset(x: offset.width, y: offset.height)
             .frame(width: sizePreference.sideLength, height: sizePreference.sideLength)
-            .background(
-                RoundedRectangle(cornerRadius: sizePreference.cornerRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: sizePreference.cornerRadius, style: .continuous)
-                    .stroke(Color.accentColor.opacity(0.35), lineWidth: 1)
+            .plinxGlass(
+                .chrome(),
+                in: RoundedRectangle(cornerRadius: sizePreference.cornerRadius, style: .continuous)
             )
     }
 }
-
-/// A labeled companion to `PlinxChromeButton` for retry and other compact
-/// actions that need the same liquid-glass navigation treatment.
-struct PlinxChromeActionButton: View {
-    let titleKey: String
-    let systemImage: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label {
-                Text(LocalizedStringKey(titleKey), tableName: "Plinx")
-            } icon: {
-                Image(systemName: systemImage)
-            }
-            .font(.headline)
-            .foregroundStyle(Color.accentColor)
-            .padding(.horizontal, 18)
-            .frame(minHeight: 46)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color.accentColor.opacity(0.45), lineWidth: 1)
-            }
-            .contentShape(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
-        }
-        .buttonStyle(PlinkButtonStyle())
-        .accessibilityHint(Text("accessibility.chromeButton.hint", tableName: "Plinx"))
-    }
-}
-
-/// Shared Plinx chrome for the primary and secondary actions in media detail.
-/// The paired Strimr views compile into the app target, so this keeps their
-/// product-specific presentation in Plinx without forking their behavior.

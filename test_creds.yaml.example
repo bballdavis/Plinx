@@ -13,3 +13,29 @@ PLINX_PLEX_TOKEN: "YOUR_TOKEN_HERE"
 # PLINX_PLEX_USER: ""
 # PLINX_PLEX_PASSWORD: ""
 # PLINX_PLEX_PIN: ""
+
+# --- Live Seerr test (scripts/tests/live_seerr_tests.sh, SeerrLiveTests) ---
+# For the owner's check of the Seerr kid flow on the family's own Seerr server
+# (3.4.0 or later, on Plex). The test reads Seerr's public settings, switches
+# to the kid's Plex Home user through plex.tv with PLINX_PLEX_TOKEN above (the
+# owner's token is used only for that switch and is never sent to Seerr),
+# signs in to Seerr as the kid, checks what a kid may see, lists the kid's own
+# requests and logs out. Values are never printed.
+
+# Uncomment and fill in both to run it.
+# The address you open Seerr at: https, or http on your home network.
+# PLINX_SEERR_URL: "https://seerr.example.invalid"
+
+# The kid's Plex Home user, by name (as plex.tv shows it). Must not be a Home admin.
+# PLINX_SEERR_KID_PROFILE: "Kid"
+
+# Optional: the kid's Plex Home PIN, if the Home user has one.
+# PLINX_SEERR_KID_PIN: ""
+
+# Optional and off by default. Setting this AND running
+# `scripts/tests/live_seerr_tests.sh --request` CREATES A REAL PENDING REQUEST
+# on the Seerr server, owned by the kid's Seerr user, for you to approve or
+# decline in Seerr. A TMDB ID (a movie), or movie:<id> or tv:<id>. The title
+# must be rated G (movie) or TV-Y/TV-Y7 (show), or nothing is sent. Only
+# --request reads this key; no other script or test run ever sees it.
+# PLINX_SEERR_REQUEST_TMDB_ID: "movie:12345"

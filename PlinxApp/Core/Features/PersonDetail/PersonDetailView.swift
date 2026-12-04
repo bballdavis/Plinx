@@ -1,0 +1,110 @@
+import Observation
+import SwiftUI
+import PlinxUI
+
+struct PersonDetailView: View {
+    @State var viewModel: PersonDetailViewModel
+    let onSelectMedia: (MediaDisplayItem) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: contentSpacing) {
+                header
+                mediaContent
+            }
+            .padding(.horizontal, PosterGridMetrics.horizontalPadding)
+            .padding(.vertical, PosterGridMetrics.verticalPadding)
+        }
+        .navigationTitle(viewModel.person.name)
+        #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+        #endif
+            .task {
+                await viewModel.load()
+            }
+    }
+
+    private var header: some View {
+        HStack(spacing: headerSpacing) {
+            portrait
+
+            Text(viewModel.person.name)
+                .font(.heroTitle)
+                .foregroundStyle(.textPrimary)
+                .lineLimit(3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var mediaContent: some View {
+        if viewModel.isLoading, viewModel.items.isEmpty {
+            PlinxLoadingStateView(role: .content, label: LocalizedStringResource("person.detail.loading"))
+                .frame(maxWidth: .infinity, minHeight: 180)
+        } else if viewModel.mediaErrorMessage != nil, viewModel.items.isEmpty {
+            PlinxStateView(.error)
+                .frame(maxWidth: .infinity, minHeight: 240)
+        } else if viewModel.items.isEmpty {
+            PlinxStateView(.empty)
+                .frame(maxWidth: .infinity, minHeight: 240)
+        } else {
+            PosterGrid { cardWidth in
+                ForEach(viewModel.items, id: \.id) { item in
+                    MediaItemCard(media: item, shape: .poster, width: cardWidth) {
+                        onSelectMedia(item)
+                    }
+                }
+            }
+        }
+    }
+
+    private var portrait: some View {
+        ZStack {
+            Circle()
+                .fill(.surfaceSubtle)
+
+            if viewModel.imageResource != nil {
+                ArtworkResourceView(resource: viewModel.imageResource)
+            } else {
+                portraitPlaceholder
+            }
+        }
+        .frame(width: portraitSize, height: portraitSize)
+        .clipShape(Circle())
+    }
+
+    private var portraitPlaceholder: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "person.fill")
+                .font(.title)
+                .foregroundStyle(.textTertiary)
+            Text("media.detail.cast.noPhoto")
+                .font(.cardMetadata)
+                .foregroundStyle(.textTertiary)
+        }
+    }
+
+    private var portraitSize: CGFloat {
+        #if os(tvOS)
+            180
+        #else
+            112
+        #endif
+    }
+
+    private var headerSpacing: CGFloat {
+        #if os(tvOS)
+            32
+        #else
+            20
+        #endif
+    }
+
+    private var contentSpacing: CGFloat {
+        #if os(tvOS)
+            48
+        #else
+            24
+        #endif
+    }
+}

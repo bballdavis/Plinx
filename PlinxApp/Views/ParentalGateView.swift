@@ -17,21 +17,29 @@ struct ParentalGateView: View {
     @State private var lockoutMessage: String?
 
     var onAllowed: () -> Void
+    var onRequestShellNavigationFocus: () -> Void
+    var contentFocusRequest: Int
 
-    init(onAllowed: @escaping () -> Void) {
+    init(
+        onAllowed: @escaping () -> Void,
+        onRequestShellNavigationFocus: @escaping () -> Void = {},
+        contentFocusRequest: Int = 0
+    ) {
         var rng = SystemRandomNumberGenerator()
         _challenge = State(initialValue: mathGate.makeChallenge(rng: &rng))
         self.onAllowed = onAllowed
+        self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
+        self.contentFocusRequest = contentFocusRequest
     }
 
     private var usePIN: Bool { parentalAccessCoordinator.hasPIN }
-    private let entryFieldSize = CGSize(width: 100, height: 32)
+    private let entryFieldSize = CGSize(width: 100, height: 44)
     private let entryFieldSlotHeight: CGFloat = 72
 
     var body: some View {
         VStack(spacing: 24) {
             PlinxBrandLogoView(
-                asset: .stackedOnGradient,
+                asset: parentalGateLogoAsset,
                 accessibilityIdentifier: "parentalGate.logo",
                 maxWidth: 176
             )
@@ -51,6 +59,14 @@ struct ParentalGateView: View {
         }
     }
 
+    private var parentalGateLogoAsset: PlinxBrandAsset {
+        #if os(tvOS)
+        .stackedOnLight
+        #else
+        .stackedOnGradient
+        #endif
+    }
+
     // MARK: - PIN gate
 
     private var pinChallengeView: some View {
@@ -59,6 +75,7 @@ struct ParentalGateView: View {
                 .font(.title2.bold())
                 .foregroundStyle(PlinxBrand.shell)
                 .accessibilityIdentifier("parentalGate.title")
+                .plinxDesignSemantic(PlinxBrandingSemantics.parentalGateTitleColorValue)
 
             Group {
                 #if os(tvOS)
@@ -71,6 +88,8 @@ struct ParentalGateView: View {
                         tableName: "Plinx",
                         comment: ""
                     ),
+                    onRequestShellNavigationFocus: onRequestShellNavigationFocus,
+                    contentFocusRequest: contentFocusRequest,
                     onSubmit: submitPin
                 )
                 #else
@@ -91,17 +110,15 @@ struct ParentalGateView: View {
                 #endif
             }
             .onChange(of: pinEntry) { _, _ in
-                pinError = false
+                if !pinEntry.isEmpty {
+                    pinError = false
+                }
             }
 
             if pinError {
-                Text("parental.gate.pin.wrong", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                ParentalGateMessage(text: Text("parental.gate.pin.wrong", tableName: "Plinx"))
             } else if let lockoutMessage {
-                Text(lockoutMessage)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                ParentalGateMessage(text: Text(lockoutMessage))
             }
 
             #if !os(tvOS)
@@ -118,7 +135,7 @@ struct ParentalGateView: View {
                 .font(.title2.bold())
                 .foregroundStyle(PlinxBrand.shell)
                 .accessibilityIdentifier("parentalGate.title")
-                .accessibilityValue(PlinxBrandingSemantics.parentalGateTitleColorValue)
+                .plinxDesignSemantic(PlinxBrandingSemantics.parentalGateTitleColorValue)
 
             Text(challenge.prompt)
                 .font(.system(size: 48, weight: .black, design: .rounded))
@@ -135,6 +152,8 @@ struct ParentalGateView: View {
                     tableName: "Plinx",
                     comment: ""
                 ),
+                onRequestShellNavigationFocus: onRequestShellNavigationFocus,
+                contentFocusRequest: contentFocusRequest,
                 onSubmit: submitMathAnswer
             )
             #else
@@ -159,13 +178,12 @@ struct ParentalGateView: View {
     }
 
     private func unlockButton(action: @escaping () -> Void) -> some View {
-        LiquidGlassButton(
-            LocalizedStringResource("parental.gate.unlock", table: "Plinx"),
-            treatment: .brand,
-            action: action
-        )
+        Button(action: action) {
+            Text("parental.gate.unlock", tableName: "Plinx")
+        }
+        .buttonStyle(.plinx(.brand, width: .fit))
         .accessibilityIdentifier("parentalGate.unlock")
-        .accessibilityValue(PlinxBrandingSemantics.parentalGateUnlockStyleValue)
+        .plinxDesignSemantic(PlinxBrandingSemantics.parentalGateUnlockStyleValue)
     }
 }
 
@@ -209,8 +227,33 @@ extension ParentalGateView {
     }
 }
 
+/// The gate's wrong-PIN and lockout message. The gate's background is the bright lime-to-teal brand gradient, so the
+/// message is primary text on a dark capsule (at least 4.5:1 over either end, `BrandingAssetsTests`), not red text.
+struct ParentalGateMessage: View {
+    static let textColor: Color = .textPrimary
+    static let capsuleColor: Color = .badgeBackground
+
+    let text: Text
+
+    var body: some View {
+        Label {
+            text
+        } icon: {
+            Image(systemName: "exclamationmark.circle.fill")
+                .accessibilityHidden(true)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Self.textColor)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(Self.capsuleColor, in: Capsule())
+    }
+}
+
 #if os(tvOS)
-private struct TvParentalNumberPad: View {
+/// The Siri Remote digit pad of the parental gate, also used by `ParentPINConfirmationView`.
+struct TvParentalNumberPad: View {
     private enum Key: Hashable {
         case digit(Int)
         case delete
@@ -221,9 +264,25 @@ private struct TvParentalNumberPad: View {
     let isSecure: Bool
     let maximumDigits: Int
     let accessibilityLabel: String
+    let onRequestShellNavigationFocus: () -> Void
+    let contentFocusRequest: Int
+    /// Prefix of the keys' and entry's accessibility identifiers.
+    var identifierPrefix = "parentalGate"
+    /// Title of the key that submits the entry.
+    var submitTitle = Text("parental.gate.unlock", tableName: "Plinx")
+    /// What the pad sits on: the gate's bright brand gradient, or a dark Plinx panel such as a Manage dialog.
+    var surface: Surface = .brandGradient
     let onSubmit: () -> Void
 
+    enum Surface {
+        /// Light keys and a dark Unlock key, on the parental gate's gradient.
+        case brandGradient
+        /// Dark keys with light digits and the Plinx focus ring, on a dark modal panel.
+        case darkPanel
+    }
+
     @FocusState private var focusedKey: Key?
+    @State private var contentFocusGeneration = 0
 
     private let columns = Array(repeating: GridItem(.fixed(150), spacing: 14), count: 3)
     private let keys: [Key] = (1...9).map(Key.digit) + [.delete, .digit(0), .unlock]
@@ -233,12 +292,15 @@ private struct TvParentalNumberPad: View {
             Text(displayText)
                 .font(.system(size: 38, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(PlinxBrand.shell)
+                .foregroundStyle(surface == .darkPanel ? Color.textPrimary : PlinxBrand.shell)
                 .frame(width: 478, height: 68)
-                .background(.white.opacity(0.88), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(
+                    surface == .darkPanel ? Color.surfaceSolid : Color.white.opacity(0.88),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                )
                 .accessibilityLabel(accessibilityLabel)
                 .accessibilityValue(text.isEmpty ? "Empty" : text)
-                .accessibilityIdentifier("parentalGate.numberEntry")
+                .accessibilityIdentifier("\(identifierPrefix).numberEntry")
 
             LazyVGrid(columns: columns, spacing: 14) {
                 ForEach(keys, id: \.self) { key in
@@ -248,6 +310,16 @@ private struct TvParentalNumberPad: View {
         }
         .onAppear {
             focusedKey = .digit(1)
+        }
+        .onChange(of: contentFocusRequest) { _, _ in
+            contentFocusGeneration &+= 1
+            let generation = contentFocusGeneration
+            focusedKey = nil
+            Task { @MainActor in
+                await Task.yield()
+                guard generation == contentFocusGeneration else { return }
+                focusedKey = .digit(1)
+            }
         }
     }
 
@@ -269,18 +341,23 @@ private struct TvParentalNumberPad: View {
                     Image(systemName: "delete.left.fill")
                         .font(.system(size: 28, weight: .semibold))
                 case .unlock:
-                    Text("parental.gate.unlock", tableName: "Plinx")
+                    submitTitle
                         .font(.system(size: 24, weight: .bold, design: .rounded))
                         .minimumScaleFactor(0.75)
                 }
             }
             .frame(width: 150, height: 70)
         }
-        .buttonStyle(TvParentalKeyStyle(isUnlock: key == .unlock))
+        .buttonStyle(TvParentalKeyStyle(isUnlock: key == .unlock, surface: surface))
         .focused($focusedKey, equals: key)
+        .onMoveCommand { direction in
+            guard direction == .up, isTopRow(key) else { return }
+            contentFocusGeneration &+= 1
+            onRequestShellNavigationFocus()
+        }
         .accessibilityIdentifier(accessibilityIdentifier(for: key))
-        .accessibilityValue(
-            key == .unlock ? PlinxBrandingSemantics.parentalGateUnlockStyleValue : ""
+        .plinxDesignSemantic(
+            key == .unlock ? PlinxBrandingSemantics.parentalGateTVUnlockStyleValue : ""
         )
     }
 
@@ -297,56 +374,115 @@ private struct TvParentalNumberPad: View {
         }
     }
 
+    private func isTopRow(_ key: Key) -> Bool {
+        switch key {
+        case .digit(1), .digit(2), .digit(3):
+            true
+        default:
+            false
+        }
+    }
+
     private func accessibilityIdentifier(for key: Key) -> String {
         switch key {
         case let .digit(value):
-            return "parentalGate.key.\(value)"
+            return "\(identifierPrefix).key.\(value)"
         case .delete:
-            return "parentalGate.delete"
+            return "\(identifierPrefix).delete"
         case .unlock:
-            return "parentalGate.unlock"
+            return "\(identifierPrefix).unlock"
         }
     }
 }
 
 private struct TvParentalKeyStyle: ButtonStyle {
     let isUnlock: Bool
+    let surface: TvParentalNumberPad.Surface
 
     func makeBody(configuration: Configuration) -> some View {
-        TvParentalKeyBody(configuration: configuration, isUnlock: isUnlock)
+        TvParentalKeyBody(configuration: configuration, isUnlock: isUnlock, surface: surface)
     }
 }
 
 private struct TvParentalKeyBody: View {
     let configuration: TvParentalKeyStyle.Configuration
     let isUnlock: Bool
+    let surface: TvParentalNumberPad.Surface
 
     @Environment(\.isFocused) private var isFocused
 
     var body: some View {
-        configuration.label
-            .foregroundStyle(isUnlock ? Color.white : PlinxBrand.shell)
+        switch surface {
+        case .brandGradient:
+            brandGradientKey
+        case .darkPanel:
+            darkPanelKey
+        }
+    }
+
+    /// A dark Plinx plate with a light label; the submit key carries the accent. Focus is the Plinx focus surface.
+    private var darkPanelKey: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return configuration.label
+            .foregroundStyle(Color.textPrimary)
+            .background {
+                shape.fill(Color.surfaceSolid)
+                if isUnlock {
+                    shape.fill(Color.accentColor.opacity(0.24))
+                }
+            }
+            .overlay {
+                shape.strokeBorder(isUnlock ? Color.accentColor.opacity(0.6) : Color.strokeSubtle, lineWidth: 1)
+            }
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .plinxFocusSurface(isSelected: false, isFocused: isFocused, style: .tvButton(cornerRadius: 18))
+    }
+
+    private var brandGradientKey: some View {
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+
+        return configuration.label
+            .foregroundStyle(isUnlock ? Color.white.opacity(0.96) : PlinxBrand.shell)
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(isUnlock ? Color.accentColor : Color.white.opacity(isFocused ? 0.98 : 0.78))
+                shape.fill(
+                    isUnlock
+                        ? PlinxBrand.shell
+                        : Color.white.opacity(isFocused ? 0.98 : 0.78)
+                )
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(isFocused ? PlinxBrand.shell : Color.clear, lineWidth: 4)
+            .overlay {
+                if isUnlock {
+                    shape.stroke(
+                        PlinxBrand.gradient,
+                        lineWidth: isFocused ? 4 : 2
+                    )
+                    .opacity(isFocused ? 1 : 0.78)
+                } else if isFocused {
+                    shape.stroke(PlinxBrand.shell, lineWidth: 4)
+                }
+            }
+            .shadow(
+                color: isFocused
+                    ? (isUnlock ? PlinxBrand.lime.opacity(0.42) : PlinxBrand.shell.opacity(0.32))
+                    : .clear,
+                radius: 14
             )
-            .shadow(color: isFocused ? PlinxBrand.shell.opacity(0.32) : .clear, radius: 14)
             .scaleEffect(isFocused ? 1.06 : 1)
             .animation(.easeOut(duration: 0.12), value: isFocused)
     }
 }
 #endif
 
-private struct NumberPadEntryField: UIViewRepresentable {
+/// The number-pad field of the parental gate on iPhone and iPad, also used by `ParentPINConfirmationView`.
+struct NumberPadEntryField: UIViewRepresentable {
     @Binding var text: String
     let placeholder: String
     var isSecure: Bool = false
     var maximumDigits: Int? = nil
     var accessibilityLabel: String
+    var identifier = "parentalGate.numberEntry"
+    /// Shows the number pad as soon as the field appears.
+    var focusesOnAppear = false
     var onSubmit: () -> Void = {}
 
     func makeCoordinator() -> Coordinator {
@@ -357,6 +493,8 @@ private struct NumberPadEntryField: UIViewRepresentable {
         let textField = UITextField(frame: .zero)
         textField.delegate = context.coordinator
         textField.borderStyle = .roundedRect
+        textField.backgroundColor = .white
+        textField.textColor = .black
         textField.keyboardType = .numberPad
         textField.keyboardAppearance = .light
         textField.returnKeyType = .done
@@ -367,10 +505,10 @@ private struct NumberPadEntryField: UIViewRepresentable {
         textField.placeholder = placeholder
         textField.isSecureTextEntry = isSecure
         textField.accessibilityLabel = accessibilityLabel
+        textField.accessibilityIdentifier = identifier
         textField.addTarget(context.coordinator, action: #selector(Coordinator.textDidChange(_:)), for: .editingChanged)
         #if !os(tvOS)
         let toolbar = UIToolbar()
-        toolbar.sizeToFit()
         toolbar.items = [
             UIBarButtonItem.flexibleSpace(),
             UIBarButtonItem(
@@ -380,8 +518,13 @@ private struct NumberPadEntryField: UIViewRepresentable {
                 action: #selector(Coordinator.submit)
             )
         ]
-        textField.inputAccessoryView = toolbar
+        textField.inputAccessoryView = NumberPadAccessoryView(toolbar: toolbar)
         #endif
+        if focusesOnAppear {
+            DispatchQueue.main.async {
+                textField.becomeFirstResponder()
+            }
+        }
         return textField
     }
 
@@ -448,3 +591,35 @@ private struct NumberPadEntryField: UIViewRepresentable {
         }
     }
 }
+
+#if !os(tvOS)
+/// Leaves room for modern toolbar buttons and the home indicator, including
+/// when a hardware keyboard hides the software number pad.
+private final class NumberPadAccessoryView: UIInputView {
+    init(toolbar: UIToolbar) {
+        super.init(frame: CGRect(x: 0, y: 0, width: 0, height: 64), inputViewStyle: .keyboard)
+        autoresizingMask = [.flexibleHeight]
+        allowsSelfSizing = true
+        toolbar.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(toolbar)
+        NSLayoutConstraint.activate([
+            toolbar.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
+            toolbar.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
+            toolbar.topAnchor.constraint(equalTo: topAnchor),
+            toolbar.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor),
+            toolbar.heightAnchor.constraint(equalToConstant: 64),
+        ])
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: 64 + safeAreaInsets.bottom)
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        invalidateIntrinsicContentSize()
+    }
+}
+#endif

@@ -209,6 +209,61 @@ final class YoutarrFoundationTests: XCTestCase {
         XCTAssertEqual(store.storedBaseURL, "https://saved.example/")
     }
 
+    func test_trailingAPIPathMeansTheServerRoot() throws {
+        for address in ["https://tube.example/api", "https://tube.example/api/", "https://tube.example/API"] {
+            let base = try YoutarrURLPolicy.normalizedBaseURL(from: address)
+            XCTAssertEqual(base.absoluteString, "https://tube.example/", address)
+        }
+        let prefixed = try YoutarrURLPolicy.normalizedBaseURL(from: "https://example.test/youtarr/api")
+        XCTAssertEqual(prefixed.absoluteString, "https://example.test/youtarr")
+    }
+
+    func test_htmlPageIsReportedAsNotTheExternalAPI() async throws {
+        let session = MockHTTPSession(
+            statusCode: 200,
+            data: Data("<!doctype html><html></html>".utf8),
+            headers: ["Content-Type": "text/html; charset=UTF-8"]
+        )
+        let client = try makeClient(session: session)
+
+        do {
+            _ = try await client.capabilities()
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? YoutarrClientError, .notExternalAPI)
+        }
+    }
+
+    func test_missingExternalRouteIsReportedAsAPITurnedOff() async throws {
+        let body = #"{"error":{"code":"not_found","message":"External API route not found","requestId":"r"}}"#
+        let session = MockHTTPSession(
+            statusCode: 404,
+            data: Data(body.utf8),
+            headers: ["Content-Type": "application/json; charset=utf-8"]
+        )
+        let client = try makeClient(session: session)
+
+        do {
+            _ = try await client.capabilities()
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? YoutarrClientError, .externalAPIDisabled)
+        }
+    }
+
+    func test_otherNotFoundStaysNotFound() async throws {
+        let body = #"{"error":{"code":"not_found","message":"Video not found"}}"#
+        let session = MockHTTPSession(statusCode: 404, data: Data(body.utf8))
+        let client = try makeClient(session: session)
+
+        do {
+            _ = try await client.capabilities()
+            XCTFail("Expected an error")
+        } catch {
+            XCTAssertEqual(error as? YoutarrClientError, .notFound)
+        }
+    }
+
     func test_clientBuildsCapabilitiesRequestWithOnlyAPIKeyHeader() async throws {
         let session = MockHTTPSession(statusCode: 200, data: capabilitiesJSON())
         let client = try makeClient(session: session)
@@ -431,17 +486,20 @@ private final class MockHTTPSession: YoutarrHTTPSession {
     private let error: Error?
     private(set) var lastRequest: URLRequest?
 
-    init(statusCode: Int = 200, data: Data = Data(), error: Error? = nil) {
+    private let headers: [String: String]?
+
+    init(statusCode: Int = 200, data: Data = Data(), error: Error? = nil, headers: [String: String]? = nil) {
         self.statusCode = statusCode
         self.data = data
         self.error = error
+        self.headers = headers
     }
 
     func data(for request: URLRequest) async throws -> (Data, URLResponse) {
         lastRequest = request
         if let error { throw error }
         let response = HTTPURLResponse(
-            url: request.url!, statusCode: statusCode, httpVersion: nil, headerFields: nil
+            url: request.url!, statusCode: statusCode, httpVersion: nil, headerFields: headers
         )!
         return (data, response)
     }

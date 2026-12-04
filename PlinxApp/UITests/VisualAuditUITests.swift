@@ -8,6 +8,7 @@ final class VisualAuditUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchArguments += ["--ui-testing", "--disable-animations"]
     }
@@ -38,10 +39,20 @@ final class VisualAuditUITests: XCTestCase {
         attachScreenshot(name: "parental-gate")
     }
 
+    /// iPhone captures the section menu layout; iPad in regular width captures the sidebar layout.
     func test_captureSettings() {
         launch(screen: "settings")
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 12))
-        attachScreenshot(name: "settings")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["settings.section.kids.page"].firstMatch.waitForExistence(timeout: 12)
+        )
+        let menu = app.buttons["settings.sectionMenu"]
+        if menu.exists {
+            attachScreenshot(name: "settings-iphone-section-menu")
+        } else {
+            XCTAssertTrue(app.descendants(matching: .any)["settings.section.kids"].firstMatch.exists)
+            attachScreenshot(name: "settings-ipad-sidebar")
+        }
     }
 
     func test_captureProfileSwitcher() {
@@ -81,7 +92,18 @@ final class VisualAuditUITests: XCTestCase {
 
     func test_capturePlayerSettings() {
         launch(screen: "playerSettings")
-        XCTAssertTrue(app.buttons["English"].waitForExistence(timeout: 12))
+        let settings = app.buttons["player.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 12))
+        settings.tap()
+        let audio = app.buttons["player.settings.audio"]
+        XCTAssertTrue(audio.waitForExistence(timeout: 5))
+        attachScreenshot(name: "player-settings-panel")
+        audio.tap()
+        XCTAssertTrue(
+            app.buttons.matching(
+                NSPredicate(format: "label BEGINSWITH %@", "English")
+            ).firstMatch.waitForExistence(timeout: 12)
+        )
         attachScreenshot(name: "player-settings")
     }
 

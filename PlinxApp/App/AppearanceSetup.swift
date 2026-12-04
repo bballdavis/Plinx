@@ -1,22 +1,21 @@
 import UIKit
 import PlinxUI
+import SwiftUI
 
-/// Applies `PlinxTheme` globally via UIKit appearance proxies.
+/// Applies the Plinx look globally via UIKit appearance proxies.
 ///
 /// Called once from `PlinxApp.body` via `.onAppear` and again whenever the
-/// user-selected accent color changes.  Pass the resolved UIColor so the
-/// dynamic accent (from `@AppStorage`) drives UIKit-level rendering (tab bar
-/// tints, navigation bar buttons) rather than the static theme default.
+/// user-selected accent color changes. The resolved accent (from `@AppStorage`)
+/// drives UIKit-level rendering (tab bar tints, navigation bar buttons).
 enum AppearanceSetup {
-    static func apply(_ theme: PlinxTheme, accentColor: UIColor? = nil) {
-        let accent = accentColor ?? UIColor(theme.palette.accent)
+    static func apply(accentColor accent: UIColor) {
 
         #if !os(tvOS)
         // Navigation bar — transparent, white text
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithTransparentBackground()
-        navAppearance.titleTextAttributes = [.foregroundColor: UIColor.white]
-        navAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        navAppearance.titleTextAttributes = [.foregroundColor: UIColor(Color.textPrimary)]
+        navAppearance.largeTitleTextAttributes = [.foregroundColor: UIColor(Color.textPrimary)]
         navAppearance.buttonAppearance.normal.titleTextAttributes = [
             .foregroundColor: accent
         ]
@@ -30,7 +29,7 @@ enum AppearanceSetup {
         tabAppearance.configureWithTransparentBackground()
         UITabBar.appearance().standardAppearance = tabAppearance
         UITabBar.appearance().tintColor = accent
-        UITabBar.appearance().unselectedItemTintColor = UIColor.white.withAlphaComponent(0.55)
+        UITabBar.appearance().unselectedItemTintColor = UIColor(Color.textTertiary)
         #endif
 
         // Global tint — only set at window level so SwiftUI .tint() can still override

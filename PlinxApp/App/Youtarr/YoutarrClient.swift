@@ -1,6 +1,6 @@
 import Foundation
 
-enum YoutarrRole: Equatable {
+enum YoutarrRole: Hashable {
     case view
     case request
     case delete
@@ -33,7 +33,7 @@ extension YoutarrRole: Codable {
     }
 }
 
-enum YoutarrScope: Equatable {
+enum YoutarrScope: Hashable {
     case catalogRead
     case requestsRead
     case videoRequest
@@ -73,7 +73,7 @@ extension YoutarrScope: Codable {
     }
 }
 
-struct YoutarrCapabilities: Codable, Equatable {
+struct YoutarrCapabilities: Codable, Hashable {
     let apiVersion: String
     let serverVersion: String?
     let role: YoutarrRole
@@ -81,7 +81,7 @@ struct YoutarrCapabilities: Codable, Equatable {
     let policy: Policy
     let features: Features
 
-    struct Policy: Codable, Equatable {
+    struct Policy: Codable, Hashable {
         let autoApproveVideoRequests: Bool
         let autoApproveChannelRequests: Bool
         let autoApproveDeleteRequests: Bool
@@ -90,7 +90,7 @@ struct YoutarrCapabilities: Codable, Equatable {
         let allowedMediaTypes: [String]
     }
 
-    struct Features: Codable, Equatable {
+    struct Features: Codable, Hashable {
         let catalog: Bool
         let requests: Bool
         let channelRequests: Bool
@@ -132,7 +132,7 @@ struct YoutarrErrorEnvelope: Codable, Equatable, Sendable {
     let error: Payload
 }
 
-struct YoutarrChannel: Codable, Equatable, Identifiable, Sendable {
+struct YoutarrChannel: Codable, Hashable, Identifiable, Sendable {
     let id: Int
     let channelId: String
     let title: String
@@ -532,6 +532,10 @@ enum YoutarrClientError: LocalizedError, Equatable {
     case networkUnavailable
     case invalidResponse
     case unsupportedAPIVersion
+    /// The address answered with a web page, not the external API.
+    case notExternalAPI
+    /// Youtarr answered, but its external API routes are not turned on.
+    case externalAPIDisabled
 
     var errorDescription: String? {
         switch self {
@@ -549,6 +553,10 @@ enum YoutarrClientError: LocalizedError, Equatable {
             return YoutarrStrings.value("youtarr.error.invalidResponse")
         case .unsupportedAPIVersion:
             return YoutarrStrings.value("youtarr.error.unsupportedVersion")
+        case .notExternalAPI:
+            return YoutarrStrings.value("youtarr.error.notExternalAPI")
+        case .externalAPIDisabled:
+            return YoutarrStrings.value("youtarr.error.externalAPIDisabled")
         }
     }
 }
@@ -773,10 +781,17 @@ struct YoutarrClient {
         case 200...299: break
         case 401: throw YoutarrClientError.unauthorized
         case 403: throw YoutarrClientError.forbidden
-        case 404: throw YoutarrClientError.notFound
+        case 404:
+            throw Self.isMissingExternalRoute(data)
+                ? YoutarrClientError.externalAPIDisabled
+                : YoutarrClientError.notFound
         case 429: throw YoutarrClientError.rateLimited
         case 500...599: throw YoutarrClientError.serverUnavailable
         default: throw YoutarrClientError.invalidResponse
+        }
+
+        if Self.isHTML(httpResponse) {
+            throw YoutarrClientError.notExternalAPI
         }
 
         do {
@@ -785,6 +800,26 @@ struct YoutarrClient {
             // Deliberately do not include a response body in diagnostics or UI.
             throw YoutarrClientError.invalidResponse
         }
+    }
+
+    /// A web page (Youtarr's own site or a proxy page) instead of API JSON.
+    static func isHTML(_ response: HTTPURLResponse) -> Bool {
+        let contentType = response.value(forHTTPHeaderField: "Content-Type") ?? ""
+        return contentType.lowercased().hasPrefix("text/html")
+    }
+
+    /// Youtarr's own "route not found" envelope, which every external-API
+    /// path returns while EXTERNAL_API_ENABLED is off. Only the error code and
+    /// message are read; nothing from the body reaches the UI or logs.
+    static func isMissingExternalRoute(_ data: Data) -> Bool {
+        struct Envelope: Decodable {
+            struct Body: Decodable { let code: String?; let message: String? }
+            let error: Body?
+        }
+        guard let error = (try? JSONDecoder().decode(Envelope.self, from: data))?.error else {
+            return false
+        }
+        return error.code == "not_found" && error.message == "External API route not found"
     }
 
     private func paginationQuery(page: Int, pageSize: Int, search: String?) -> [URLQueryItem] {

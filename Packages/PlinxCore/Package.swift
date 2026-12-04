@@ -9,23 +9,23 @@ import PackageDescription
 //   • SafetyInterceptor + SafetyPolicy — content filtering (fail-closed)
 //   • MathGate — parental gate challenge generator
 //   • PlinxRating / PlinxMediaItem — public model types (bridge types)
+//   • ContentRatingNormalizer — raw Plex/Jellyfin rating text → PlinxRating
 //   • HapticManager — tactile feedback
 //   • PlaybackCoordinator + PlaybackPolicy — lifecycle management
-//   • PlexClient protocol — abstract Plex API surface
 //
 // Module Boundary:
-//   PlinxCore does not import Strimr directly.
+//   PlinxCore does not import the app's media stack.
 //   Instead, PlinxCore defines its own public model types. The PlinxApp target
-//   bridges between sibling Strimr source and PlinxCore's public types via
-//   adapters and decorators.
+//   maps provider items into them at one boundary: `ContentSafetyGate`, which
+//   `SafeMediaServices` applies to every provider service.
 //
 // ─────────────────────────────────────────────────────────────────────────────
 
 let package = Package(
     name: "PlinxCore",
     platforms: [
-        .iOS(.v17),
-        .tvOS(.v17),
+        .iOS(.v18),
+        .tvOS(.v18),
         .macOS(.v14)
     ],
     products: [

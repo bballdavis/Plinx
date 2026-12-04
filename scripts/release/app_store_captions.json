@@ -1,0 +1,44 @@
+{
+  "home": {
+    "head": ["Their shows,", "ready to go"],
+    "sub": "A kid-first home for your Plex or Jellyfin library"
+  },
+  "library": {
+    "head": ["The whole", "family library"],
+    "sub": "Movies, shows and videos, each in its own place"
+  },
+  "detail-movie": {
+    "head": ["Big buttons,", "no clutter"],
+    "sub": "Everything a kid needs to press play"
+  },
+  "detail-show": {
+    "head": ["Pick up where", "they left off"],
+    "sub": "Seasons and episodes, laid out simply"
+  },
+  "discover": {
+    "head": ["Find", "something new"],
+    "sub": "Only titles inside the ratings you allow"
+  },
+  "discover-title": {
+    "head": ["Kids ask.", "You decide."],
+    "sub": "Requests wait for your approval in Seerr",
+    "callout": {"grow": 1.22, "radius": 0.26}
+  },
+  "discover-videos": {
+    "head": ["Channels", "you trust"],
+    "sub": "Video requests go through your own Youtarr server"
+  },
+  "search": {
+    "head": ["One search", "for everything"],
+    "sub": "Watch now, ask for it, or find a video"
+  },
+  "parent-gate": {
+    "head": ["Settings stay", "with parents"],
+    "sub": "A gate for little kids, a PIN for older ones"
+  },
+  "parental-controls": {
+    "head": ["You set", "the limits"],
+    "sub": "Rating limits for movies and TV shows",
+    "callout": {"grow": 1.1, "radius": 0.16, "pad": [0.02, 0.006]}
+  }
+}

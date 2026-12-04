@@ -47,6 +47,9 @@ final class ParentalAccessCoordinator {
     }
 
     private(set) var isUnlocked = false
+    /// Counts `lock()` calls, so anything granted while unlocked can tell whether the gate locked since
+    /// (`ParentPINApprover`).
+    @ObservationIgnored private(set) var lockGeneration = 0
     private(set) var hasPIN = false
     private(set) var isPINStorageAvailable = true
     private(set) var failedAttempts = 0
@@ -79,6 +82,17 @@ final class ParentalAccessCoordinator {
     }
 
     func unlock(withPIN candidate: String) -> UnlockResult {
+        let result = verifyPIN(candidate)
+        if result == .allowed {
+            isUnlocked = true
+        }
+        return result
+    }
+
+    /// Checks `candidate` against the stored PIN without unlocking the gate, for a step that needs the PIN again
+    /// while the gate is already open (Set PIN's first step). A wrong PIN counts toward the same lockout as
+    /// `unlock(withPIN:)`, and a lockout refuses it the same way, so this is no second guessing route.
+    func verifyPIN(_ candidate: String) -> UnlockResult {
         if let activeLockout = activeLockoutDate() {
             return .lockedOut(until: activeLockout)
         }
@@ -112,7 +126,6 @@ final class ParentalAccessCoordinator {
         }
 
         resetRateLimitState()
-        isUnlocked = true
         return .allowed
     }
 
@@ -176,6 +189,7 @@ final class ParentalAccessCoordinator {
 
     func lock() {
         isUnlocked = false
+        lockGeneration &+= 1
     }
 
     static func isValidPIN(_ pin: String) -> Bool {
@@ -183,7 +197,7 @@ final class ParentalAccessCoordinator {
     }
 
     private func verifyCurrentPIN(_ candidate: String) -> PINMutationResult {
-        switch unlock(withPIN: candidate) {
+        switch verifyPIN(candidate) {
         case .allowed:
             return .success
         case .denied:

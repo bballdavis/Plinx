@@ -1,0 +1,11 @@
+{
+  "fastest": 1.1,
+  "beats": [
+    {"clip": ["home.start", "home.end"], "from": 0.6, "to": -0.72, "head": ["Their shows,", "ready to go"], "sub": "A kid-first home for your Plex or Jellyfin library", "seconds": 4.8, "focus": [0.1, 0.4]},
+    {"clip": ["play.start", "play.end"], "turn": "play.player", "turnLead": 1.95, "head": ["Tap.", "It plays."], "sub": "Big buttons, nothing in the way", "seconds": 5.4, "focus": [0.25, 0.25]},
+    {"clip": ["ask.start", "ask.end"], "from": 0.6, "to": -1.36, "head": ["Kids ask.", "You decide."], "sub": "Requests wait for your approval in Seerr", "seconds": 6.2, "focus": [0.3, 0.42]},
+    {"clip": ["search.open", "search.end"], "from": 0.6, "to": -1.61, "head": ["One search", "for everything"], "sub": "Watch now, ask for it, or find a video", "seconds": 5.8, "focus": [0.8, 0.5, 0.25]},
+    {"clip": ["parents.gate", "parents.end"], "from": 0.7, "to": -2.25, "head": ["You set", "the limits"], "sub": "Rating limits for movies and TV shows", "seconds": 5.4, "focus": [0.75, 0.45, 0.1]}
+  ],
+  "outro": {"head": ["Family media,", "thoughtfully managed"], "sub": "For iPhone, iPad and Apple TV", "seconds": 2.2}
+}

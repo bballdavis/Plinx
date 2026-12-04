@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 enum PlinxBrandAsset: String, CaseIterable {
     case markColor = "BrandMarkColor"
@@ -9,28 +10,50 @@ enum PlinxBrandAsset: String, CaseIterable {
     case lockupOnDark = "BrandLockupOnDark"
     case lockupWhite = "BrandLockupWhite"
     case stackedOnGradient = "BrandLockupStackedOnGradient"
+    case stackedOnLight = "BrandLockupStackedOnLight"
+
+    var sourceAssetName: String {
+        switch self {
+        case .stackedOnLight:
+            // The on-light variant deliberately reuses the canonical stacked
+            // vector as a template so its geometry cannot drift from the
+            // white treatment.
+            PlinxBrandAsset.stackedOnGradient.rawValue
+        default:
+            rawValue
+        }
+    }
+
+    var usesTemplateRendering: Bool {
+        self == .stackedOnLight
+    }
 }
 
+/// Design roles the branding UI tests read as accessibility values. Views expose them with
+/// `plinxDesignSemantic(_:)`, which sets them in Debug builds only, so VoiceOver never reads them in a shipped app.
 enum PlinxBrandingSemantics {
     static let fullColorLogoAssetName = PlinxBrandAsset.lockupOnDark.rawValue
     static let parentalGateTitleColorValue = "darkOnBrandGradient"
     static let parentalGateUnlockStyleValue = "greenBrandPrimary"
+    static let parentalGateTVUnlockStyleValue = "darkBrandPrimaryWithGradientBorder"
     static let heroLoadingStyleValue = "heroAnimatedBeaconWithWordmark"
     static let signInPrimaryButtonStyleValue = "liquidGlassPrimary"
 }
 
 enum PlinxBrandLayoutMetrics {
-    static let signInCompactLogoWidth: CGFloat = 280
-    static let signInExpandedLogoWidth: CGFloat = 380
-    static let signInCompactTitleSize: CGFloat = 34
-    static let signInExpandedTitleSize: CGFloat = 44
+    static let signInCompactLogoWidth: CGFloat = 132
+    static let signInExpandedLogoWidth: CGFloat = 176
+    static let signInCompactTitleSize: CGFloat = 40
+    static let signInExpandedTitleSize: CGFloat = 58
+    /// The headline of the profile and server choices in onboarding, compact and expanded.
+    static let onboardingCompactTitleSize: CGFloat = 36
+    static let onboardingExpandedTitleSize: CGFloat = 52
     static let homeHeaderLogoGapReductionFactor: CGFloat = 0.5
 
-    private static let homeHeaderLogoCanvasHeight: CGFloat = 320
     private static let homeHeaderMarkX: CGFloat = 47.40579710144927
     private static let homeHeaderMarkScale: CGFloat = 0.2898550724637681
     private static let homeHeaderMarkWidth: CGFloat = 839 * homeHeaderMarkScale
-    private static let homeHeaderMarkHeight: CGFloat = 897 * homeHeaderMarkScale
+    static let homeHeaderMarkHeight: CGFloat = 897 * homeHeaderMarkScale
     private static let homeHeaderWordmarkX: CGFloat = 501.2623574144487
     private static let homeHeaderWordmarkScale: CGFloat = 0.3193916349809886
     private static let homeHeaderWordmarkWidth: CGFloat = 1520 * homeHeaderWordmarkScale
@@ -41,11 +64,13 @@ enum PlinxBrandLayoutMetrics {
         return originalGap
             * homeHeaderLogoGapReductionFactor
             * logoHeight
-            / homeHeaderLogoCanvasHeight
+            / homeHeaderMarkHeight
     }
 
     static func homeHeaderMarkSize(logoHeight: CGFloat) -> CGSize {
-        let scale = logoHeight / homeHeaderLogoCanvasHeight
+        // Scale by the visible mark bounds rather than the source canvas so
+        // the lockup actually fills the same row as its chrome controls.
+        let scale = logoHeight / homeHeaderMarkHeight
         return CGSize(
             width: homeHeaderMarkWidth * scale,
             height: homeHeaderMarkHeight * scale
@@ -53,15 +78,16 @@ enum PlinxBrandLayoutMetrics {
     }
 
     static func homeHeaderWordmarkSize(logoHeight: CGFloat) -> CGSize {
-        let scale = logoHeight / homeHeaderLogoCanvasHeight
+        let scale = logoHeight / homeHeaderMarkHeight
         return CGSize(
             width: homeHeaderWordmarkWidth * scale,
             height: homeHeaderWordmarkHeight * scale
         )
     }
 
+    /// The lockup is the Home tab's identity, so it takes the height every tab's identity has (`PageHeaderMetrics`).
     static func homeHeaderLogoHeight(chromeButtonSideLength: CGFloat) -> CGFloat {
-        min(chromeButtonSideLength, 56)
+        PageHeaderMetrics.tabIdentityHeight(rowHeight: chromeButtonSideLength)
     }
 
     static func homeHeaderLogoWidth(chromeButtonSideLength: CGFloat) -> CGFloat {
@@ -85,13 +111,15 @@ struct PlinxBrandLogoView: View {
     }
 
     var body: some View {
-        Image(asset.rawValue)
+        Image(asset.sourceAssetName)
+            .renderingMode(asset.usesTemplateRendering ? .template : .original)
             .resizable()
             .scaledToFit()
             .frame(maxWidth: maxWidth)
+            .foregroundStyle(asset.usesTemplateRendering ? PlinxBrand.shell : Color.primary)
             .accessibilityLabel("Plinx")
             .accessibilityIdentifier(accessibilityIdentifier)
-            .accessibilityValue(asset.rawValue)
+            .plinxDesignSemantic(asset.rawValue)
     }
 }
 
@@ -127,7 +155,8 @@ struct PlinxHomeHeaderLogoView: View {
                 .scaledToFit()
                 .frame(width: wordmarkSize.width, height: wordmarkSize.height)
         }
-        .padding(.leading, logoHeight * 47.40579710144927 / 320)
+        // The mark's own inset in the lockup, which every tab's title shares.
+        .padding(.leading, PageHeaderMetrics.tabIdentityLeadingInset(identityHeight: logoHeight))
         .frame(
             width: min(
                 maxWidth,
@@ -141,7 +170,7 @@ struct PlinxHomeHeaderLogoView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Plinx")
         .accessibilityIdentifier(accessibilityIdentifier)
-        .accessibilityValue(PlinxBrandAsset.lockupOnDark.rawValue)
+        .plinxDesignSemantic(PlinxBrandAsset.lockupOnDark.rawValue)
         .accessibilityAddTraits(.isImage)
     }
 }

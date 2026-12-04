@@ -1,4 +1,5 @@
 import SwiftUI
+import PlinxUI
 
 /// Parent-only configuration for Youtarr. This view is reachable only from
 /// `PlinxSettingsView`, whose contents are protected by the parental gate.
@@ -18,6 +19,8 @@ struct YoutarrSettingsView: View {
     @State private var capabilities: YoutarrCapabilities?
     @State private var connectionTask: Task<Void, Never>?
     @State private var isConfigured = false
+    /// Removing the connection asks first (settings structure, destructive actions).
+    @State private var isConfirmingRemoval = false
     @AppStorage(YoutarrExplorePreference.storageKey)
     private var isExploreEnabled = YoutarrExplorePreference.defaultEnabled
 
@@ -30,17 +33,40 @@ struct YoutarrSettingsView: View {
     }
 
     var body: some View {
-        Form {
+        PlinxSettingsPage(
+            Text("youtarr.settings.title", tableName: "Plinx"),
+            identifier: "settings.youtarr.screen"
+        ) {
             Section {
+                #if os(tvOS)
+                PlinxTVTextEntry(
+                    text: $baseURL,
+                    placeholder: YoutarrStrings.value("youtarr.settings.baseURL"),
+                    showsSurface: true
+                )
+                .plinxSettingsTextEntry()
+                .accessibilityIdentifier("youtarr.settings.baseURL.field")
+                #else
                 TextField(text: $baseURL) {
                     Text("youtarr.settings.baseURL", tableName: "Plinx")
                 }
-                #if os(iOS)
                     .textInputAutocapitalization(.never)
                     .keyboardType(.URL)
                     .autocorrectionDisabled()
                 #endif
 
+                #if os(tvOS)
+                PlinxTVTextEntry(
+                    text: $apiKey,
+                    placeholder: hasSavedAPIKey
+                        ? "••••••••"
+                        : YoutarrStrings.value("youtarr.settings.apiKey"),
+                    isSecure: true,
+                    showsSurface: true
+                )
+                .plinxSettingsTextEntry()
+                .accessibilityIdentifier("youtarr.settings.apiKey.field")
+                #else
                 SecureField(
                     text: $apiKey,
                     prompt: Text(
@@ -49,33 +75,51 @@ struct YoutarrSettingsView: View {
                 ) {
                     Text("youtarr.settings.apiKey", tableName: "Plinx")
                 }
-                #if os(iOS)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .accessibilityLabel(Text("youtarr.settings.apiKey", tableName: "Plinx"))
                 #endif
-                .accessibilityLabel(Text("youtarr.settings.apiKey", tableName: "Plinx"))
             } header: {
                 Text("youtarr.settings.connection", tableName: "Plinx")
             } footer: {
                 Text("youtarr.settings.address.help", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Section {
                 Toggle(isOn: $isAdditionalHeaderEnabled) {
                     Text("youtarr.settings.additionalHeader.enabled", tableName: "Plinx")
                 }
+                #if os(tvOS)
+                .plinxSettingsSingleSurfaceRow()
+                #endif
 
                 if isAdditionalHeaderEnabled {
+                    #if os(tvOS)
+                    PlinxTVTextEntry(
+                        text: $additionalHeaderName,
+                        placeholder: YoutarrStrings.value("youtarr.settings.additionalHeader.name"),
+                        showsSurface: true
+                    )
+                    .plinxSettingsTextEntry()
+                    #else
                     TextField(text: $additionalHeaderName) {
                         Text("youtarr.settings.additionalHeader.name", tableName: "Plinx")
                     }
-                    #if os(iOS)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     #endif
 
+                    #if os(tvOS)
+                    PlinxTVTextEntry(
+                        text: $additionalHeaderValue,
+                        placeholder: hasSavedAdditionalHeader
+                            ? "••••••••"
+                            : YoutarrStrings.value("youtarr.settings.additionalHeader.value"),
+                        isSecure: true,
+                        showsSurface: true
+                    )
+                    .plinxSettingsTextEntry()
+                    #else
                     SecureField(
                         text: $additionalHeaderValue,
                         prompt: Text(
@@ -86,31 +130,36 @@ struct YoutarrSettingsView: View {
                     ) {
                         Text("youtarr.settings.additionalHeader.value", tableName: "Plinx")
                     }
-                    #if os(iOS)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        .accessibilityLabel(
+                            Text("youtarr.settings.additionalHeader.value", tableName: "Plinx")
+                        )
                     #endif
-                    .accessibilityLabel(
-                        Text("youtarr.settings.additionalHeader.value", tableName: "Plinx")
-                    )
                 }
             } header: {
                 Text("youtarr.settings.additionalHeader.section", tableName: "Plinx")
             } footer: {
                 Text("youtarr.settings.additionalHeader.help", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Section {
                 Button(action: save) {
                     Text("youtarr.settings.save", tableName: "Plinx")
                 }
+                #if os(tvOS)
+                .plinxSettingsListButton()
+                .plinxSettingsSingleSurfaceRow()
+                #endif
                 .disabled(isWorking)
 
                 Button(action: testConnection) {
                     Text("youtarr.settings.test", tableName: "Plinx")
                 }
+                #if os(tvOS)
+                .plinxSettingsListButton()
+                .plinxSettingsSingleSurfaceRow()
+                #endif
                 .disabled(isWorking)
 
                 if isWorking {
@@ -122,7 +171,7 @@ struct YoutarrSettingsView: View {
 
                 if let statusMessage {
                     Text(statusMessage)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.textSecondary)
                 }
             }
 
@@ -134,6 +183,9 @@ struct YoutarrSettingsView: View {
                         Image(systemName: "sparkles")
                     }
                 }
+                #if os(tvOS)
+                .plinxSettingsSingleSurfaceRow()
+                #endif
                 .disabled(!isConfigured)
                 .accessibilityIdentifier("youtarr.settings.explore.enabled")
             } header: {
@@ -145,8 +197,6 @@ struct YoutarrSettingsView: View {
                         : "youtarr.settings.explore.configureFirst",
                     tableName: "Plinx"
                 )
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
 
             if let capabilities {
@@ -167,17 +217,21 @@ struct YoutarrSettingsView: View {
             }
 
             Section {
-                Button(role: .destructive, action: removeConfiguration) {
+                Button(role: .destructive) {
+                    isConfirmingRemoval = true
+                } label: {
                     Text("youtarr.settings.remove", tableName: "Plinx")
                 }
+                    #if os(tvOS)
+                    .plinxSettingsListButton()
+                    .plinxSettingsSingleSurfaceRow()
+                    #endif
                     .disabled(isWorking || baseURL.isEmpty)
+                    .accessibilityIdentifier("youtarr.settings.remove")
             } footer: {
                 Text("youtarr.settings.remove.help", tableName: "Plinx")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(Text("youtarr.settings.title", tableName: "Plinx"))
         .task {
             baseURL = configurationStore.storedBaseURL ?? ""
             isConfigured = configurationStore.isConfigured()
@@ -188,6 +242,20 @@ struct YoutarrSettingsView: View {
         }
         .onDisappear {
             cancelConnectionTest()
+        }
+        .alert(
+            Text("youtarr.settings.remove.confirm.title", tableName: "Plinx"),
+            isPresented: $isConfirmingRemoval
+        ) {
+            Button(role: .destructive) {
+                removeConfiguration()
+            } label: {
+                Text("youtarr.settings.remove.confirm.action", tableName: "Plinx")
+            }
+            .accessibilityIdentifier("youtarr.settings.remove.confirm")
+            Button("common.actions.cancel", role: .cancel) {}
+        } message: {
+            Text("youtarr.settings.remove.confirm.message", tableName: "Plinx")
         }
     }
 

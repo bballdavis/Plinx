@@ -1,7 +1,7 @@
-name: Build & Test
+name: Build & Test (manual only)
 
-# Automatic GitHub CI is intentionally disabled while builds run in Xcode Cloud.
-# Keep workflow_dispatch so this workflow can still be run manually if needed.
+# Automatic runs are paused while Xcode Cloud is the primary Apple-platform CI.
+# Keep manual dispatch available for deliberate GitHub-side parity checks.
 on:
   workflow_dispatch:
 
@@ -18,7 +18,7 @@ jobs:
     runs-on: macos-26
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -37,28 +37,7 @@ jobs:
     needs: docs-guard
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Fetch pinned Strimr source
-        env:
-          STRIMR_REPO: "bballdavis/strimr"
-          STRIMR_PAT: ${{ secrets.STRIMR_PAT }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          source config/release-dependencies.env
-          echo "Cloning ${STRIMR_REPO}@${STRIMR_COMMIT} into ../strimr"
-          AUTH_TOKEN="${STRIMR_PAT:-$GITHUB_TOKEN}"
-          if [ -z "$AUTH_TOKEN" ]; then
-            echo "Error: no STRIMR_PAT or GITHUB_TOKEN available to clone ${STRIMR_REPO}."
-            echo "This workflow requires access to the forked repository; please add STRIMR_PAT as a secret if needed."
-            exit 1
-          fi
-          git clone --filter=blob:none "https://x-access-token:${AUTH_TOKEN}@github.com/${STRIMR_REPO}.git" ../strimr
-          git -C ../strimr checkout --force -B "$STRIMR_BRANCH" "$STRIMR_COMMIT"
-
-      - name: Verify Strimr integration contract
-        run: bash ./scripts/verify_strimr_integration_contract.sh --full
+        uses: actions/checkout@v7
 
       - name: Select pinned Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -78,30 +57,12 @@ jobs:
             --scratch-path "$RUNNER_TEMP/plinx-swiftpm/PlinxUI"
 
   xcode-build-and-test:
-    name: Xcode Build
+    name: Xcode Build & Test (iOS + tvOS)
     runs-on: macos-26
     needs: docs-guard
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Fetch pinned Strimr source
-        env:
-          STRIMR_REPO: "bballdavis/strimr"
-          STRIMR_PAT: ${{ secrets.STRIMR_PAT }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          source config/release-dependencies.env
-          echo "Cloning ${STRIMR_REPO}@${STRIMR_COMMIT} into ../strimr"
-          AUTH_TOKEN="${STRIMR_PAT:-$GITHUB_TOKEN}"
-          if [ -z "$AUTH_TOKEN" ]; then
-            echo "Error: no STRIMR_PAT or GITHUB_TOKEN available to clone ${STRIMR_REPO}."
-            echo "This workflow requires access to the forked repository; please add STRIMR_PAT as a secret if needed."
-            exit 1
-          fi
-          git clone --filter=blob:none "https://x-access-token:${AUTH_TOKEN}@github.com/${STRIMR_REPO}.git" ../strimr
-          git -C ../strimr checkout --force -B "$STRIMR_BRANCH" "$STRIMR_COMMIT"
+        uses: actions/checkout@v7
 
       - name: Fetch pinned Youtarr contract source
         run: |
@@ -114,9 +75,6 @@ jobs:
       - name: Verify Youtarr contract fixture
         run: bash ./scripts/verify_youtarr_contract_fixture.sh --check
 
-      - name: Verify Strimr integration contract
-        run: bash ./scripts/verify_strimr_integration_contract.sh --full
-
       - name: Select pinned Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
@@ -125,11 +83,15 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Generate Xcode project
-        run: xcodegen generate
-        working-directory: PlinxApp
+      - name: Verify checked-in Xcode project
+        run: ./scripts/generate_xcodeproj.sh --check
 
-      - name: Install and verify pinned simulator runtime
+      - name: Test release archive tooling
+        run: |
+          bash ./scripts/tests/test_build_release_archive_cli.sh
+          bash ./scripts/tests/test_validate_release_archive.sh
+
+      - name: Install and verify pinned simulator runtimes
         run: |
           set -euo pipefail
           xcodebuild -version
@@ -137,6 +99,10 @@ jobs:
             xcodebuild -downloadPlatform iOS -buildVersion 26.5
           fi
           xcrun simctl list runtimes | grep -F "iOS 26.5"
+          if ! xcrun simctl list runtimes | grep -F "tvOS 26.5" | grep -v "unavailable"; then
+            xcodebuild -downloadPlatform tvOS -buildVersion 26.5
+          fi
+          xcrun simctl list runtimes | grep -F "tvOS 26.5"
           if ! xcrun simctl list devices available | grep -F "Plinx iPhone 17 Pro (26.5)"; then
             xcrun simctl create \
               "Plinx iPhone 17 Pro (26.5)" \
@@ -154,6 +120,12 @@ jobs:
               "Plinx iPad Pro 13-inch (26.5)" \
               com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB \
               com.apple.CoreSimulator.SimRuntime.iOS-26-5
+          fi
+          if ! xcrun simctl list devices available | grep -F "Plinx Apple TV 4K (26.5)"; then
+            xcrun simctl create \
+              "Plinx Apple TV 4K (26.5)" \
+              com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K \
+              com.apple.CoreSimulator.SimRuntime.tvOS-26-5
           fi
 
       - name: Build Plinx-iOS for iPhone and iPad
@@ -191,7 +163,91 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -quiet
 
+      - name: Build and test Plinx-tvOS
+        run: |
+          xcodebuild build-for-testing \
+            -project PlinxApp/Plinx.xcodeproj \
+            -scheme Plinx-tvOS \
+            -destination "platform=tvOS Simulator,name=Plinx Apple TV 4K (26.5),OS=26.5" \
+            -configuration Debug \
+            -derivedDataPath "$RUNNER_TEMP/plinx-derived-data" \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
+          xcodebuild test-without-building \
+            -project PlinxApp/Plinx.xcodeproj \
+            -scheme Plinx-tvOS \
+            -destination "platform=tvOS Simulator,name=Plinx Apple TV 4K (26.5),OS=26.5" \
+            -derivedDataPath "$RUNNER_TEMP/plinx-derived-data" \
+            -only-testing:Plinx-tvOS-UnitTests/AppleTVBrowseFocusRoutingTests \
+            -only-testing:Plinx-tvOS-UnitTests/AppleTVOtherVideoArtworkPolicyTests \
+            -only-testing:Plinx-tvOS-UITests/AppleTVInteractionUITests \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
+
       - name: Run synthetic Youtarr HTTP integration gate
         env:
           PLINX_YOUTARR_DERIVED_DATA: ${{ runner.temp }}/plinx-derived-data
         run: bash ./scripts/tests/youtarr_synthetic_ui_tests.sh
+
+  testflight-internal:
+    name: Internal TestFlight delivery (dev-testflight)
+    # This job remains dormant while the workflow is manual-only because a
+    # workflow_dispatch event can never satisfy this push-only condition.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev-testflight'
+    needs:
+      - swift-packages
+      - xcode-build-and-test
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Select pinned Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '26.5'
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Prepare App Store Connect API key
+        id: app-store-key
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          for required_name in \
+            APP_STORE_CONNECT_API_KEY_ID \
+            APP_STORE_CONNECT_API_ISSUER_ID \
+            APP_STORE_CONNECT_API_PRIVATE_KEY; do
+            if [ -z "${!required_name}" ]; then
+              echo "Missing required GitHub Actions secret: ${required_name}" >&2
+              exit 1
+            fi
+          done
+
+          key_path="$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          umask 077
+          printf '%s' "$APP_STORE_CONNECT_API_PRIVATE_KEY" > "$key_path"
+          echo "path=$key_path" >> "$GITHUB_OUTPUT"
+
+      - name: Archive and upload internal TestFlight build
+        env:
+          PLINX_CACHE_ROOT: ${{ runner.temp }}/plinx-cache
+          PLINX_REPO_BUILD_ROOT: ${{ runner.temp }}/plinx-build
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_PATH: ${{ steps.app-store-key.outputs.path }}
+        run: |
+          set -euo pipefail
+          bash ./scripts/build_release_archive.sh \
+            --platform ios \
+            --distribution testflight-internal \
+            --archive-path "$RUNNER_TEMP/Plinx.xcarchive" \
+            --export-path "$RUNNER_TEMP/Plinx-TestFlight-export" \
+            --api-key-path "$APP_STORE_CONNECT_API_KEY_PATH" \
+            --api-key-id "$APP_STORE_CONNECT_API_KEY_ID" \
+            --api-key-issuer-id "$APP_STORE_CONNECT_API_ISSUER_ID"

@@ -24,27 +24,34 @@ struct KidsMainTabPicker: View {
         case inline
     }
 
+    enum SurfaceAppearance: Equatable {
+        case standard
+        case onBrightBrandSurface
+    }
+
     let tabs: [TabItem]
     @Binding var selectedTab: MainCoordinator.Tab
-    var focusedTab: FocusState<MainCoordinator.Tab?>.Binding? = nil
+    var selectedAction: TabItem.Action? = nil
+    #if os(tvOS)
+    var focusedTarget: FocusState<PlinxTVShellFocusTarget?>.Binding? = nil
+    #endif
     var onSelect: ((MainCoordinator.Tab) -> Void)? = nil
     var onAction: (TabItem.Action) -> Void = { _ in }
     var onMoveDown: () -> Void = {}
     var placement: Placement = .floating
+    var surfaceAppearance: SurfaceAppearance = .standard
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Namespace private var selectionAnimation
     @AppStorage(PlinxAnimationPreference.playfulAnimationsStorageKey)
     private var playfulAnimationsEnabled = PlinxAnimationPreference.defaultPlayfulAnimationsEnabled
-    @State private var playfulSelectionTrigger = 0
-    @State private var playfulTiltDirection: Double = 1
 
     private var isRegular: Bool { sizeClass == .regular }
     private var usesCompactDistribution: Bool {
         #if os(tvOS)
         false
         #else
-        !isRegular && tabs.count >= 4
+        !isRegular && tabs.count >= 3
         #endif
     }
     private var isInline: Bool { placement == .inline }
@@ -54,7 +61,7 @@ struct KidsMainTabPicker: View {
     private var buttonMinWidth: CGFloat  {
         #if os(tvOS)
         if isInline { return 82 }
-        if isHeader { return 108 }
+        if isHeader { return PlinxTVShellMetrics.buttonMinWidth }
         return 154
         #else
         isRegular ? 96 : 110
@@ -63,7 +70,7 @@ struct KidsMainTabPicker: View {
     private var buttonHeight: CGFloat    {
         #if os(tvOS)
         if isInline { return 46 }
-        if isHeader { return 52 }
+        if isHeader { return PlinxTVShellMetrics.buttonHeight }
         return 94
         #else
         isRegular ? 64 : 72
@@ -72,7 +79,7 @@ struct KidsMainTabPicker: View {
     private var iconPointSize: CGFloat   {
         #if os(tvOS)
         if isInline { return 18 }
-        if isHeader { return 22 }
+        if isHeader { return PlinxTVShellMetrics.iconPointSize }
         return 30
         #else
         isRegular ? 22 : (usesCompactDistribution ? 22 : 26)
@@ -90,7 +97,7 @@ struct KidsMainTabPicker: View {
     private var cornerRadius: CGFloat    {
         #if os(tvOS)
         if isInline { return 12 }
-        if isHeader { return 16 }
+        if isHeader { return PlinxTVShellMetrics.cornerRadius }
         return 20
         #else
         isRegular ? 14 : 16
@@ -133,28 +140,46 @@ struct KidsMainTabPicker: View {
                     .frame(maxWidth: usesCompactDistribution ? .infinity : nil)
             }
         }
+        // Flexible tabs may shrink on a narrow phone, but must not stretch
+        // the capsule merely because the display has extra horizontal room.
+        .frame(maxWidth: usesCompactDistribution
+               ? CGFloat(tabs.count) * buttonMinWidth + CGFloat(max(0, tabs.count - 1)) * hSpacing
+               : nil)
         .padding(.horizontal, contentHorizontalPadding)
         .padding(.vertical, isInline ? 0 : (isHeader ? 5 : (playfulAnimationsEnabled ? (isRegular ? 12 : 10) : 10)))
-        .onChange(of: selectedTab) { _, _ in
-            guard playfulAnimationsEnabled else { return }
-            playfulSelectionTrigger &+= 1
-            playfulTiltDirection = Bool.random() ? 1 : -1
-        }
 
         if isInline {
             row
         } else {
-            row
-                .liquidGlassBackground()
+            pickerSurface(row)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("main.navigation.surface")
                 .frame(maxWidth: isHeader ? .infinity : nil, alignment: .center)
                 .padding(.horizontal, containerHorizontalPadding)
                 .padding(.bottom, isHeader ? 0 : 1)
-                #if os(tvOS)
-                .onMoveCommand { direction in
-                    guard isHeader, direction == .down else { return }
-                    onMoveDown()
-                }
-                #endif
+        }
+    }
+
+    @ViewBuilder
+    private func pickerSurface<Content: View>(_ content: Content) -> some View {
+        switch surfaceAppearance {
+        case .standard:
+            content
+                .plinxGlass(.standard)
+                .clipShape(PlinxGlassVariant.standard.shape)
+        case .onBrightBrandSurface:
+            let shape = RoundedRectangle(
+                cornerRadius: Radius.glass,
+                style: .continuous
+            )
+            content
+                .background(
+                    shape
+                        .fill(PlinxBrand.shell.opacity(0.96))
+                        .overlay(shape.stroke(.strokeSubtle, lineWidth: 1))
+                        .shadow(color: Color.black.opacity(0.30), radius: 12, y: 7)
+                )
+                .clipShape(shape)
         }
     }
 
@@ -176,9 +201,7 @@ struct KidsMainTabPicker: View {
             TabButtonContent(
                 item: item,
                 selectedTab: selectedTab,
-                playfulAnimationsEnabled: playfulAnimationsEnabled,
-                playfulSelectionTrigger: playfulSelectionTrigger,
-                playfulTiltDirection: playfulTiltDirection,
+                selectedAction: selectedAction,
                 usesCompactDistribution: usesCompactDistribution,
                 buttonMinWidth: buttonMinWidth,
                 buttonHeight: buttonHeight,
@@ -186,23 +209,46 @@ struct KidsMainTabPicker: View {
                 labelFont: labelFont,
                 cornerRadius: cornerRadius,
                 selectionAnimation: selectionAnimation,
-                placement: placement
+                placement: placement,
+                surfaceAppearance: surfaceAppearance
             )
         }
         .buttonStyle(PlinkButtonStyle())
         .animation(
-            playfulAnimationsEnabled
-                ? .interpolatingSpring(stiffness: 170, damping: 10)
-                : .interpolatingSpring(stiffness: 280, damping: 20),
+            .easeOut(duration: 0.2),
             value: selectedTab
         )
         .accessibilityIdentifier("main.tab.\(item.id)")
 
-        if let tab = item.tab, let focusedTab {
-            button.focused(focusedTab, equals: tab)
+        #if os(tvOS)
+        let focusableButton = button
+            .focusEffectDisabled()
+            .onMoveCommand { direction in
+                guard isHeader, direction == .down else { return }
+                onMoveDown()
+            }
+
+        if let focusedTarget {
+            let restrictsEntryToSelectedDestination = isHeader
+                && focusedTarget.wrappedValue == nil
+                && !item.isSelected(
+                    selectedTab: selectedTab,
+                    selectedAction: selectedAction
+                )
+
+            if restrictsEntryToSelectedDestination {
+                focusableButton
+                    .focusable(false)
+                    .focused(focusedTarget, equals: item.shellFocusTarget)
+            } else {
+                focusableButton.focused(focusedTarget, equals: item.shellFocusTarget)
+            }
         } else {
-            button
+            focusableButton
         }
+        #else
+        button
+        #endif
     }
 }
 
@@ -220,11 +266,29 @@ extension KidsMainTabPicker {
         let iconName: String
         let title: LocalizedStringResource
 
+        #if os(tvOS)
+        var shellFocusTarget: PlinxTVShellFocusTarget {
+            if let tab { return .tab(tab) }
+            return .settings
+        }
+
+        func isSelected(
+            selectedTab: MainCoordinator.Tab,
+            selectedAction: Action?
+        ) -> Bool {
+            if let action {
+                return selectedAction == action
+            }
+            guard selectedAction == nil, let tab else { return false }
+            return selectedTab == tab
+        }
+        #endif
+
         /// The default main tabs for the Plinx app.
         static func mainTabs(
             includeDownloads: Bool = false,
             showSearchInMainNavigation: Bool = PlinxNavigationPreference.defaultShowSearchInMainNavigation,
-            includeExplore: Bool = false,
+            includeDiscover: Bool = false,
             includeSettings: Bool = false
         ) -> [TabItem] {
             var tabs: [TabItem] = [
@@ -244,17 +308,14 @@ extension KidsMainTabPicker {
                 ),
             ]
 
-            if includeExplore {
+            if includeDiscover {
                 tabs.append(
                     TabItem(
-                        id: "explore",
-                        tab: .seerrDiscover,
+                        id: "discover",
+                        tab: .discover,
                         action: nil,
                         iconName: "sparkles",
-                        title: LocalizedStringResource(
-                            "youtarr.explore.title",
-                            table: "Plinx"
-                        )
+                        title: LocalizedStringResource("discover.title", table: "Plinx")
                     )
                 )
             }
@@ -303,9 +364,7 @@ extension KidsMainTabPicker {
 private struct TabButtonContent: View {
     let item: KidsMainTabPicker.TabItem
     let selectedTab: MainCoordinator.Tab
-    let playfulAnimationsEnabled: Bool
-    let playfulSelectionTrigger: Int
-    let playfulTiltDirection: Double
+    let selectedAction: KidsMainTabPicker.TabItem.Action?
     let usesCompactDistribution: Bool
     let buttonMinWidth: CGFloat
     let buttonHeight: CGFloat
@@ -314,6 +373,7 @@ private struct TabButtonContent: View {
     let cornerRadius: CGFloat
     let selectionAnimation: Namespace.ID
     let placement: KidsMainTabPicker.Placement
+    let surfaceAppearance: KidsMainTabPicker.SurfaceAppearance
 
     @Environment(\.isFocused) private var isFocused
 
@@ -321,43 +381,42 @@ private struct TabButtonContent: View {
     private var isHeader: Bool { placement == .header }
 
     private var isSelected: Bool {
+        #if os(tvOS)
+        item.isSelected(selectedTab: selectedTab, selectedAction: selectedAction)
+        #else
         item.tab.map { selectedTab == $0 } ?? false
-    }
-
-    private var isEmphasized: Bool {
-        isSelected || isFocused
+        #endif
     }
 
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: item.iconName)
                 .font(.system(size: iconPointSize, weight: .semibold))
-                .symbolEffect(
-                    .bounce.byLayer,
-                    value: playfulAnimationsEnabled && isSelected ? playfulSelectionTrigger : 0
-                )
-                .scaleEffect(iconScale)
-                .rotationEffect(.degrees(isSelected && playfulAnimationsEnabled ? -6 * playfulTiltDirection : 0))
+                .scaleEffect(isFocused ? 1.06 : 1)
 
             Text(item.title)
                 .font(labelFont.bold())
                 .lineLimit(1)
                 .minimumScaleFactor(usesCompactDistribution ? 0.68 : 0.85)
-                .scaleEffect(isEmphasized && playfulAnimationsEnabled && !isHeader ? 1.05 : 1.0)
         }
-            .foregroundStyle(foregroundColor)
+        .foregroundStyle(foregroundColor)
+        #if os(tvOS)
+        // Room between a long label (Discover, Settings) and the selected pill's edge and ring.
+        .padding(.horizontal, isHeader ? PlinxTVShellMetrics.labelHorizontalPadding : 0)
+        #endif
         .frame(
             minWidth: usesCompactDistribution ? nil : buttonMinWidth,
             maxWidth: usesCompactDistribution ? .infinity : nil,
             minHeight: buttonHeight
         )
         .background(background)
-        .overlay(border)
-        .scaleEffect(isEmphasized ? tabScale : 1.0)
-        .offset(y: isSelected ? (playfulAnimationsEnabled ? 0 : 1) : 0)
-        .rotationEffect(.degrees(isSelected && playfulAnimationsEnabled ? 2.5 * playfulTiltDirection : 0))
-        .shadow(color: shadowColor, radius: shadowRadius, y: shadowYOffset)
+        .plinxFocusSurface(
+            isSelected: isSelected,
+            isFocused: isFocused,
+            style: PlinxFocusSurfaceStyle(cornerRadius: cornerRadius)
+        )
         .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -366,72 +425,37 @@ private struct TabButtonContent: View {
             if isSelected {
                 if !isInline {
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(Color.accentColor.opacity(playfulAnimationsEnabled ? (isHeader ? 0.26 : 0.22) : (isHeader ? 0.2 : 0.16)))
+                        .fill(Color.accentColor.opacity(isHeader ? 0.20 : 0.16))
                         .matchedGeometryEffect(id: "selectedTabBackground", in: selectionAnimation)
                 }
             }
         }
     }
 
-    private var border: some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .stroke(
-                isEmphasized ? Color.accentColor.opacity(isFocused ? 0.95 : 0.7) : Color.clear,
-                lineWidth: isFocused ? (isInline ? 2 : 3) : (isSelected && isInline ? 1.5 : 1)
-            )
-    }
-
-    private var tabScale: CGFloat {
-        #if os(tvOS)
-        if isInline { return isFocused ? 1.06 : (isSelected ? 1.03 : 1.0) }
-        if isHeader { return isFocused ? 1.09 : (isSelected ? 1.05 : 1.0) }
-        return isFocused ? 1.16 : (isSelected ? 1.08 : 1.0)
-        #else
-        isSelected ? (playfulAnimationsEnabled ? 1.14 : 1.03) : 1.0
-        #endif
-    }
-
-    private var iconScale: CGFloat {
-        if !isEmphasized {
-            return 1.0
-        }
-        if isHeader {
-            return playfulAnimationsEnabled ? 1.12 : 1.06
-        }
-        return playfulAnimationsEnabled ? 1.18 : 1.08
-    }
-
     private var foregroundColor: Color {
+        if isFocused {
+            return .textPrimary
+        }
         if isSelected {
             return .accentColor
         }
-        if isFocused {
-            return .white
-        }
-        return .white.opacity(0.72)
-    }
-
-    private var shadowColor: Color {
-        guard isEmphasized else { return .clear }
-        return Color.accentColor.opacity(isFocused ? 0.7 : 0.25)
-    }
-
-    private var shadowRadius: CGFloat {
-        #if os(tvOS)
-        if isInline { return isFocused ? 16 : (isSelected ? 8 : 0) }
-        if isHeader { return isFocused ? 18 : (isSelected ? 10 : 0) }
-        return isFocused ? 30 : (isSelected ? 18 : 0)
-        #else
-        isSelected && playfulAnimationsEnabled ? 24 : 0
-        #endif
-    }
-
-    private var shadowYOffset: CGFloat {
-        #if os(tvOS)
-        if isInline || isHeader { return 0 }
-        return isFocused ? 0 : (isSelected ? 8 : 0)
-        #else
-        isSelected && playfulAnimationsEnabled ? 11 : 0
-        #endif
+        return surfaceAppearance == .onBrightBrandSurface ? .textPrimary : .textSecondary
     }
 }
+
+#if os(tvOS)
+enum PlinxTVShellMetrics {
+    static let buttonMinWidth: CGFloat = 108
+    /// The inset of a header button's label from its selected pill.
+    static let labelHorizontalPadding: CGFloat = 16
+    static let buttonHeight: CGFloat = 52
+    static let iconPointSize: CGFloat = 22
+    static let cornerRadius = Radius.control
+    /// The page title that stands in the header where Home shows the logo.
+    static let contextTitleSize: CGFloat = 44
+    static let logoMaxWidth: CGFloat = 220
+    static let logoHeight: CGFloat = 52
+    static let homeBrandLeadingInset: CGFloat = -27
+    static let contentClearance: CGFloat = 76
+}
+#endif

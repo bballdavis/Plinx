@@ -7,8 +7,13 @@
 //   iphone    — standard width (375pt)
 //   iPadPro13 — regular width (1024pt), catches iPad-specific layout breaks
 //
-// FIRST RUN: set `isRecording = true` in setUp(), run once on iPhone 15
-// simulator, commit __Snapshots__/, then set back to false.
+// References are recorded at 3x on an iPhone simulator (iPhone 17 Pro Max in
+// scripts/tests/ui_tests.sh); `PlinxSnapshotTestCase` skips on a 2x device. A
+// missing reference is recorded on the first run, which then fails once.
+// The lock references were re-recorded in 2026-11 for text antialiasing only
+// (`BabyLockOverlay.swift` is unchanged since they were made); the loading
+// indicator ones for the canonical Plink Loop mark and 184-point hero beacon,
+// which replaced the July 2026 artwork the old references showed.
 //
 // References: docs/development/ui-testing.md — "Component rendering" layer
 // ─────────────────────────────────────────────────────────────────────────────
@@ -20,7 +25,7 @@ import SwiftUI
 @testable import PlinxUI
 
 @MainActor
-final class SnapshotHarnessTests: XCTestCase {
+final class SnapshotHarnessTests: PlinxSnapshotTestCase {
 
     override func setUp() {
         super.setUp()
@@ -38,73 +43,6 @@ final class SnapshotHarnessTests: XCTestCase {
         ("iphone",    .iPhoneX),
         ("iPadPro13", .iPadPro12_9),
     ]
-
-    // MARK: - PlinxMediaCard
-    //
-    // Verifies: placeholder visible when imageURL is nil, progress bar renders,
-    // overflowing progress is clamped to full bar width.
-
-    func test_mediaCard_placeholder_acrossDevices() {
-        let card = PlinxMediaCard(
-            title: "Adventure Time",
-            subtitle: "Season 1, Ep 1",
-            imageURL: nil
-        )
-        .frame(width: 120)
-        .padding(8)
-        let host = UIHostingController(rootView: card)
-        for device in Self.deviceMatrix {
-            assertSnapshot(of: host, as: .image(on: device.config), named: device.name)
-        }
-    }
-
-    func test_mediaCard_withProgress_iphone() {
-        let card = PlinxMediaCard(
-            title: "Now Watching",
-            subtitle: nil,
-            imageURL: nil,
-            progress: 0.5
-        )
-        .frame(width: 120)
-        .padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "progress-50pct"
-        )
-    }
-
-    func test_mediaCard_clampedProgress_iphone() {
-        // progress > 1.0 should render as a full bar, not overflow.
-        let card = PlinxMediaCard(title: "Completed", imageURL: nil, progress: 1.5)
-            .frame(width: 120).padding(8)
-        assertSnapshot(
-            of: UIHostingController(rootView: card),
-            as: .image(on: .iPhoneX),
-            named: "progress-full-clamped"
-        )
-    }
-
-    // MARK: - PlinxErrorView
-    //
-    // Verifies: message text is visible, retry button present/absent.
-
-    func test_errorView_withRetry_acrossDevices() {
-        let view = PlinxErrorView(message: "Could not load content.") { /* retry */ }
-        let host = UIHostingController(rootView: view)
-        for device in Self.deviceMatrix {
-            assertSnapshot(of: host, as: .image(on: device.config), named: device.name)
-        }
-    }
-
-    func test_errorView_noRetryButton() {
-        let view = PlinxErrorView(message: "No connection — check your network.")
-        assertSnapshot(
-            of: UIHostingController(rootView: view),
-            as: .image(on: .iPhoneX),
-            named: "no-retry-iphone"
-        )
-    }
 
     // MARK: - BabyLockModifier
     //

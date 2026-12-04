@@ -7,6 +7,7 @@ final class YoutarrExploreOfflineUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
         baseURL = URL(string: "http://127.0.0.1:39087")!
         apiKey = "plinx-synthetic-key"
     }
@@ -48,6 +49,13 @@ final class YoutarrExploreOfflineUITests: XCTestCase {
         XCTAssertEqual(body["youtubeId"] as? String, "abcdefghijk")
         XCTAssertEqual(body["channelId"] as? Int, 8)
         XCTAssertNotNil(UUID(uuidString: try XCTUnwrap(body["idempotencyKey"] as? String)))
+        // The open Video Details moves to the requested state (Waiting for a grown-up, as My asks groups it), so a
+        // second tap can't send the request again.
+        XCTAssertTrue(
+            app.descendants(matching: .any)["youtarr.details.status.waiting"].waitForExistence(timeout: 10),
+            "Video Details must read the requested state once Youtarr confirms the request."
+        )
+        XCTAssertFalse(requestButton.exists, "The Ask button must not come back after a confirmed request.")
 
         app.buttons["youtarr.details.close"].tap()
         XCTAssertTrue(
@@ -58,29 +66,30 @@ final class YoutarrExploreOfflineUITests: XCTestCase {
         let myRequests = app.buttons["youtarr.explore.myRequests"]
         XCTAssertTrue(myRequests.waitForExistence(timeout: 10))
         myRequests.tap()
-        let requestsScreen = app.otherElements["youtarr.requests.screen"]
+        // My asks: one list grouped by the shared status (`KidRequestStatus`).
+        let requestsScreen = app.otherElements["asks.screen"]
         guard requestsScreen.waitForExistence(timeout: 15) else {
-            XCTFail("My Requests did not mount.\n\(app.debugDescription)")
+            XCTFail("My asks did not mount.\n\(app.debugDescription)")
             return
         }
-        let allRequests = app.buttons["youtarr.requests.filter.all"]
-        XCTAssertTrue(allRequests.waitForExistence(timeout: 10))
-        allRequests.tap()
         for requestID in [
             "00000000-0000-4000-8000-000000000098", // pending synthetic write
             "00000000-0000-4000-8000-000000000097", // unknown-safe fallback
             "00000000-0000-4000-8000-000000000017", // completed
-            "00000000-0000-4000-8000-000000000016", // cancelled
             "00000000-0000-4000-8000-000000000015", // failed
             "00000000-0000-4000-8000-000000000014", // rejected
             "00000000-0000-4000-8000-000000000010", // processing
         ] {
-            let row = app.descendants(matching: .any)["youtarr.requests.item.\(requestID)"]
+            let row = app.descendants(matching: .any)["asks.youtarr.\(requestID)"]
             for _ in 0..<6 where !row.exists {
                 requestsScreen.swipeUp()
             }
             XCTAssertTrue(row.exists, "Expected lifecycle fixture \(requestID) to render.")
         }
+        // A cancelled request is no longer the child's ask.
+        XCTAssertFalse(
+            app.descendants(matching: .any)["asks.youtarr.00000000-0000-4000-8000-000000000016"].exists
+        )
     }
 
     func test_emptyAndSafetyFilteredCatalogsRemainDistinct() async throws {
@@ -131,17 +140,17 @@ final class YoutarrExploreOfflineUITests: XCTestCase {
         try await selectScenario("normal", delayMs: 1_500)
         let app = makeApp()
         app.launch()
-        let explore = app.buttons["main.tab.explore.fixture"]
+        let explore = app.buttons["main.tab.discover.fixture"]
         XCTAssertTrue(explore.waitForExistence(timeout: 10))
         explore.tap()
         app.buttons["main.tab.home.fixture"].tap()
-        XCTAssertFalse(app.staticTexts["Explore Couldn’t Load"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Videos Couldn’t Load"].waitForExistence(timeout: 3))
     }
 
     private func launchExplore() -> XCUIApplication {
         let app = makeApp()
         app.launch()
-        let explore = app.buttons["main.tab.explore.fixture"]
+        let explore = app.buttons["main.tab.discover.fixture"]
         XCTAssertTrue(explore.waitForExistence(timeout: 10))
         explore.tap()
         let screen = app.otherElements["youtarr.explore.screen"]

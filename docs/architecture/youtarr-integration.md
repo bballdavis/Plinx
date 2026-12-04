@@ -1,13 +1,15 @@
-# Youtarr integration and Explore
+# Youtarr integration and Discover
 
 Plinx treats Youtarr as an optional, parent-configured local service. The app
 first calls `GET /external-api/v1/capabilities` with an `x-api-key` header to
 establish the server's API version, role, permissions, policy, and supported
-features. Explore remains off by default. Its full-screen root tab appears in
-the main navigation only after a parent both saves a connection and enables
-Explore.
+features. Youtarr videos stay off by default. The full-screen **Discover** root
+tab appears in the main navigation only after a parent both saves a connection
+and turns on **Show Videos in Discover**. (The code keeps the Youtarr Explore
+names: `YoutarrExploreView`, `YoutarrExploreViewModel`,
+`YoutarrExploreSafetyPolicy`.)
 
-Opening Explore performs a fresh capabilities check and requires both the
+Opening Discover performs a fresh capabilities check and requires both the
 `catalog` feature and `catalog:read` scope. It loads the channel directory with
 `GET /external-api/v1/channels`, then obtains the discovery feed from:
 
@@ -40,8 +42,8 @@ no more than two adjacent cards come from the same channel when another
 eligible channel is already present. This preserves server recency as much as
 possible without allowing one large channel to occupy the whole initial view.
 
-Explore uses a mixed landscape presentation: a prominent 16:9 "New to
-Explore" rail, a separate channel rail, and an adaptive 16:9 "All Videos"
+Discover uses a mixed landscape presentation: a prominent 16:9 "New Videos"
+rail, a separate channel rail, and an adaptive 16:9 "All Videos"
 grid. The channel rail remains navigation rather than the source of the
 cross-channel discovery list. Card title and metadata regions have fixed
 heights so rows stay aligned even when titles wrap. Each eligible card exposes
@@ -62,35 +64,76 @@ below the 16:9 artwork. Slow or unavailable detail enrichment does not hide
 the already-safe catalog information, and retry remains available. The
 kid-facing sheet does not render `webpageUrl` or any other external link.
 
-The Explore presentation and navigation stack are entirely Plinx-owned.
-Explore has its own persistent root navigation stack and participates in the
-same main navigation as Home, Library, Search, and Downloads. It is not
-presented as a sheet or compact modal. Plinx maps this owned surface onto the
-upstream coordinator's otherwise-unused discovery path, avoiding a Strimr
-source change while retaining independent navigation state.
-Strimr's coordinator and the paired Strimr/Aether playback integration are
-unchanged.
+The Discover presentation and navigation stack are entirely Plinx-owned.
+Discover (`MainCoordinator.Tab.discover`) has its own root navigation stack and
+participates in the same main navigation as Home, Library, Search, and
+Downloads. It is not presented as a sheet or compact modal. Its stack pushes
+typed `DiscoverRoute`s, one per source: a Youtarr channel is
+`.youtarrChannel(channel, capabilities)` and My asks is `.asks`, resolved by
+`DiscoverTabContent`; Seerr pages have their own `.seerrTitle` and `.seerrRow`
+routes, which `MainCoordinator.showDiscover(_:)` refuses while Seerr's kid flow
+is off. Discover is mounted only while its tab is on screen, so leaving the tab
+closes its pages, and a change of Youtarr server pops it. When the profile may
+also see Seerr (`DiscoverSeerr`), `YoutarrExploreView` hosts the whole Discover
+page with chips and places Seerr rails between its sections
+([Seerr in Discover](../product/seerr-discover.md)); its search is then the
+Search tab.
 
-Keys with the `requests` feature and `requests:read` scope receive a My
-Requests surface. Video request buttons additionally require the
+The Search tab searches Youtarr's videos together with the libraries and
+Seerr whenever Discover shows Youtarr (set up, and **Show Videos in
+Discover** on). Its **Videos** section (`YoutarrVideoSearch`) runs a
+`YoutarrExploreViewModel` that reads videos only, not channels, so search
+results pass the same `requestable` filter, `YoutarrExploreSafetyPolicy` and
+request flow as Discover; a video opens the same Video Details.
+
+Video and channel cards are adapters over PlinxUI's `PlinxMediaCard`
+(`YoutarrVideoCard`, `YoutarrChannelCard`, `YoutarrCardArtwork`): a 16:9 or
+square card whose state line follows the shared request status
+(`KidRequestStatus`, `YoutarrVideoActionState.cardStatus`): Ask, Asked, On its
+way, or Video once downloaded. Requests are made from Video Details or the
+long-press quick actions. Video Details draws its request with
+`PlinxButtonStyle` (Ask is the primary button; a state the child can't act on
+is a disabled secondary button with the `KidRequestStatus` copy, as on the
+Seerr title page), and My asks draws each status with PlinxUI's
+`PlinxRequestStatusBadge`.
+
+Youtarr does not go through `MediaServices`, so the
+[content boundary](strimr-integration.md#outside-the-boundary) lists it with
+its own control, `YoutarrExploreSafetyPolicy`.
+
+Keys with the `requests` feature and `requests:read` scope receive the My
+asks button. Video request buttons additionally require the
 `video:request` scope. Current YouTarr feature and scope grants are
 authoritative; Plinx does not duplicate legacy role-name checks. Plinx sends
 `POST /external-api/v1/requests/videos` with the video's YouTube ID, the
 numeric Youtarr channel database ID from the video response, and a
 fresh UUID idempotency key. It updates catalog state only after Youtarr returns
-`created`, `duplicate`, or `already_downloaded`.
+`created`, `duplicate`, or `already_downloaded`
+(`YoutarrVideoActionState(requestResponse:)`, shared by Discover and a
+channel's page): a new request is requested, pending unless the answer
+carries another status; a duplicate takes the status its answer carries, and
+when Youtarr sends it without the request (`"request": null`, as its contract
+sample does) its state is unknown, so Video Details and the card say Asked
+rather than guess Waiting for a grown-up for a request that may already be on
+its way. Any other answer, or a request Youtarr marks failed, is a failure the
+child can retry. Discover then drops the video from its requestable catalog but
+keeps its requested state, so a Video Details sheet still showing it reads the
+request's status as My asks does (or Asked), and a second tap sends nothing. A later refresh keeps that state only for a video the catalog no
+longer lists; a video it lists again takes the catalog's state.
 
-My Requests reads the paginated `GET /external-api/v1/requests` contract,
-sorts requests by creation time from newest to oldest, and enriches visible
-video rows through the existing curated `GET /external-api/v1/videos/:youtubeId`
-detail route. Rows show same-origin authenticated artwork, video and channel
-details, request time, and a right-aligned lifecycle chip. Search and Recent,
-Outstanding, and All filters keep a long request history manageable. Recent
-is the default and includes every active request plus terminal requests updated
-within the last seven days. While the screen is visible, it polls at a
-15-second interval only if a request is pending, approved, or processing.
-Polling stops when all visible requests are terminal or the view disappears.
-Paging is capped at 100 server pages.
+My asks (`MyAsksView`) is shared with Seerr. Its Youtarr part
+(`YoutarrRequestsViewModel`) reads the paginated `GET /external-api/v1/requests`
+contract, sorts requests by creation time from newest to oldest, and enriches
+visible video rows through the existing curated
+`GET /external-api/v1/videos/:youtubeId` detail route. Each request is grouped
+by the shared status (`KidRequestStatus.youtarr`): pending and unknown are
+Waiting for a grown-up, approved and processing On its way, completed Ready to
+watch, rejected Not this time and failed Something went wrong; a cancelled
+request is not listed. Rows show same-origin authenticated artwork and the
+video and channel titles. While the screen is visible, it polls at a 15-second
+interval only if a request is pending, approved, or processing. Polling stops
+when all visible requests are terminal or the view disappears. Paging is capped
+at 100 server pages.
 
 `YoutarrConfigurationStore` stores only the normalized server address in
 `UserDefaults`. Its API key is held by Plinx's own Keychain wrapper. An

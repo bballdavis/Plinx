@@ -7,7 +7,7 @@ SCHEME="Plinx-iOS"
 BUNDLE_ID="com.bballdavis.plinx"
 FIXTURE_PORT="${PLINX_FIXTURE_PORT:-8765}"
 FIXTURE_URL="http://127.0.0.1:$FIXTURE_PORT"
-OUTPUT_ROOT="$REPO_ROOT/screenshots/app-store"
+OUTPUT_ROOT="$REPO_ROOT/screenshots/fixtures/app-store"
 DERIVED_DATA="${PLINX_SCREENSHOT_DERIVED_DATA:-/tmp/plinx-app-store-derived}"
 TEMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/plinx-app-store.XXXXXX")"
 SERVER_PID=""
@@ -153,13 +153,14 @@ capture_opaque() {
   local destination="$2"
   local raw="$TEMP_ROOT/$(basename "$destination" .png)-raw.png"
   xcrun simctl io "$device_id" screenshot "$raw" >/dev/null
-  "$REPO_ROOT/scripts/flatten_screenshot_alpha.sh" "$raw" "$destination" >/dev/null
+  "$REPO_ROOT/scripts/release/flatten_screenshot_alpha.sh" "$raw" "$destination" >/dev/null
   if [[ "$CAPTURE_LANDSCAPE" -eq 1 ]]; then
     # simctl returns the iPad display in its native portrait framebuffer even
     # after UIKit has laid out the app in landscape. Rotate the captured
     # framebuffer counter-clockwise to produce the App Store landscape bitmap.
     sips -r -90 "$destination" >/dev/null
   fi
+  python3 "$REPO_ROOT/scripts/release/strip_png_metadata.py" "$destination"
 }
 
 capture_loading() {
@@ -241,9 +242,9 @@ if [[ -z "$IPHONE_ID" || -z "$IPAD_ID" ]]; then
 fi
 
 validate_capture_selection
-python3 "$REPO_ROOT/scripts/app_store_fixture_server.py" --validate
+python3 "$REPO_ROOT/scripts/release/app_store_fixture_server.py" --validate
 
-python3 "$REPO_ROOT/scripts/app_store_fixture_server.py" \
+python3 "$REPO_ROOT/scripts/release/app_store_fixture_server.py" \
   --port "$FIXTURE_PORT" >"$TEMP_ROOT/fixture-server.log" 2>&1 &
 SERVER_PID=$!
 
@@ -282,4 +283,4 @@ capture_device_set "$IPHONE_ID" "$OUTPUT_ROOT/iphone-6.9" "portrait"
 capture_device_set "$IPAD_ID" "$OUTPUT_ROOT/ipad-13" "landscape"
 
 "$REPO_ROOT/scripts/tests/validate_app_store_screenshots.sh" "$OUTPUT_ROOT"
-echo "Captured App Store screenshots in $OUTPUT_ROOT"
+echo "Captured deterministic screenshot fixtures in $OUTPUT_ROOT"

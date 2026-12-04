@@ -5,6 +5,7 @@ final class DownloadThumbnailLayoutUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
         app.launchArguments += ["--ui-testing", "--disable-animations"]
         app.launchEnvironment["PLINX_UI_TEST_SCREEN"] = "downloadsGrid"
         app.launchEnvironment["PLINX_UI_TEST_SEED"] = "17"
@@ -26,6 +27,11 @@ final class DownloadThumbnailLayoutUITests: XCTestCase {
                              "TV downloads should render as portrait cards")
         XCTAssertGreaterThan(clipThumb.frame.width, clipThumb.frame.height,
                              "Other-video downloads should render as landscape cards even with bad cached poster art")
+
+        // The ordinary Downloads tab keeps its Back button and shows no
+        // connection banner; only the offline Downloads root drops them.
+        XCTAssertTrue(app.buttons["downloads.back"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["connectionRecovery.banner"].exists)
     }
 
     func test_downloadGridShowsTwoRenderedRowsAndProgressWithinClipCard() throws {

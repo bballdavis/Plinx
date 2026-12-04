@@ -16,6 +16,7 @@ final class LibraryTabUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
         app.launchArguments += ["--ui-testing", "--disable-animations"]
         app.launch()
     }
@@ -60,8 +61,9 @@ final class LibraryTabUITests: XCTestCase {
     // MARK: - Icon-button picker (not segmented control)
 
     /// After navigating into any library, the detail screen must show the
-    /// custom KidsLibraryTabPicker (accessibility ID = "library.detail.tabPicker")
-    /// rather than the Strimr default segmented control.
+    /// icon tab buttons of the one-row header, `PlinxLibraryHeaderRow`
+    /// (accessibility ID = "library.detail.tabPicker"), rather than a default
+    /// segmented control.
     func test_libraryDetailPicker_isKidsIconPicker() throws {
         navigateIntoFirstLibrary()
 
@@ -76,7 +78,7 @@ final class LibraryTabUITests: XCTestCase {
 
         if pickerExists {
             XCTAssertFalse(segmented.exists,
-                           "Segmented control must be replaced by KidsLibraryTabPicker")
+                           "Segmented control must be replaced by the header's icon tab buttons")
         } else {
             // Not in a library yet (no server / no libraries) — skip assertions.
             throw XCTSkip("No library loaded; icon picker check skipped.")

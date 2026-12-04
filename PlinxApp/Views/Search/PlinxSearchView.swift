@@ -1,20 +1,65 @@
-import SwiftUI
 import PlinxUI
+import SwiftUI
 
+/// Plinx search: the profile's libraries on the shared multi-server `SearchViewModel`, and, when the profile has them,
+/// the family's Seerr and Youtarr (`UnifiedSearch.swift`).
+///
+/// Every server's search service is wrapped by `SafeMediaServices`, so
+/// results arrive filtered; the page re-checks them against the gate so
+/// results from before a policy change never show. Copies of a title on
+/// several servers appear once, and selecting it uses the best reachable
+/// copy without asking a child to pick a server.
+///
+/// With the library alone, results are one list. With Seerr or Youtarr too, they show in sections, always in the same
+/// order: Watch now (the library), Ask a grown-up (Seerr), Videos (Youtarr).
 struct PlinxSearchView: View {
-    @State var viewModel: SafeSearchViewModel
-    var topContent: AnyView? = nil
-    var onSelectMedia: (MediaDisplayItem) -> Void
-    var onLongPressMedia: (MediaDisplayItem) -> Void = { _ in }
+    /// Typing searches live only from this many characters; Search on the
+    /// keyboard always searches.
+    static let minimumLiveSearchCharacters = 4
 
-    @Environment(PlexAPIContext.self) private var plexApiContext
-    @FocusState private var searchFocused: Bool
-    #if os(tvOS)
-    @FocusState private var focusedResultID: String?
-    #endif
+    @State private var viewModel: SearchViewModel
+    @State private var seerrResults = SeerrSearchResults()
+    @StateObject private var videoSearch = YoutarrVideoSearch()
+    private let sources: SearchSources
+    private let topContent: AnyView?
+    /// False while another tab, or a page pushed over Search, is on screen. iPhone and iPad keep every tab mounted, so
+    /// without this a focused search field would keep the keyboard up over Discover or My asks.
+    private let isActive: Bool
+    private let onRequestShellNavigationFocus: () -> Void
+    private let contentFocusRequest: Int
+    private let onSelectMedia: (MediaDisplayItem) -> Void
+    private let onLongPressMedia: (MediaDisplayItem) -> Void
+
+    @Environment(ServerRegistry.self) private var registry
     @Environment(\.safetyPolicy) private var safetyPolicy
+    @FocusState private var searchFocused: Bool
+    /// True once the current query was searched, live or submitted.
+    @State private var hasSearched = false
+    #if os(tvOS)
+    @EnvironmentObject private var tvFocusCoordinator: PlinxTVFocusCoordinator
+    @FocusState private var focusedResultID: String?
+    @State private var contentFocusGeneration = 0
+    #endif
 
-    private var searchAccentColor: Color { PlinxAccentColor.green.color }
+    init(
+        viewModel: SearchViewModel,
+        sources: SearchSources = .libraryOnly,
+        topContent: AnyView? = nil,
+        isActive: Bool = true,
+        onRequestShellNavigationFocus: @escaping () -> Void = {},
+        contentFocusRequest: Int = 0,
+        onSelectMedia: @escaping (MediaDisplayItem) -> Void,
+        onLongPressMedia: @escaping (MediaDisplayItem) -> Void = { _ in }
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.sources = sources
+        self.topContent = topContent
+        self.isActive = isActive
+        self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
+        self.contentFocusRequest = contentFocusRequest
+        self.onSelectMedia = onSelectMedia
+        self.onLongPressMedia = onLongPressMedia
+    }
 
     var body: some View {
         ScrollView {
@@ -24,20 +69,74 @@ struct PlinxSearchView: View {
                 }
 
                 searchBar
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
                     .padding(.top, 12)
                     .padding(.bottom, 8)
 
-                Divider().opacity(0.2)
+                PlinxHairline()
 
                 resultsContent
                     .padding(.top, 12)
             }
             .padding(.bottom, bottomContentPadding)
         }
-        .onChange(of: safetyPolicy) { _, newPolicy in
-            viewModel.updatePolicy(newPolicy)
+        #if os(tvOS)
+        .plinxTVScrollsBelowShell()
+        #endif
+        .onChange(of: ContentSafetyGate.shared.revision) { _, _ in
+            // Results ranked under the previous policy are searched again.
+            guard hasSearched else { return }
+            viewModel.submitSearch()
+            searchOtherSources(immediate: true)
         }
+        .onChange(of: sources.availableSeerr != nil) { _, _ in
+            // Seerr signed in, or went away, after the query was searched.
+            if hasSearched {
+                seerrResults.search(trimmedQuery, in: sources.availableSeerr, immediate: true)
+            } else {
+                seerrResults.clear()
+            }
+        }
+        .onChange(of: sources.youtarrConfiguration, initial: true) { _, configuration in
+            videoSearch.configure(configuration, safetyPolicy: safetyPolicy)
+            if hasSearched {
+                videoSearch.search(trimmedQuery, immediate: true)
+            }
+        }
+        #if !os(tvOS)
+        .onChange(of: isActive) { _, isActive in
+            // Leaving Search (another tab, a pushed page, the player) puts the keyboard away.
+            if !isActive {
+                searchFocused = false
+            }
+        }
+        #endif
+        .onAppear {
+            guard ReleaseScreenshotCaptureMode.isActive(),
+                  let query = ReleaseScreenshotCaptureMode.searchQuery(),
+                  viewModel.query != query else {
+                return
+            }
+            viewModel.query = query
+            submitSearch()
+        }
+        #if os(tvOS)
+        .onChange(of: contentFocusRequest) { _, _ in
+            restoreContentFocus()
+        }
+        .onChange(of: visibleResults.map(\.id)) { oldIDs, ids in
+            guard focusedResultID != nil else { return }
+            focusedResultID = PlinxTVFocusCoordinator.resolvedContentID(
+                currentID: focusedResultID,
+                previousIDs: oldIDs,
+                availableIDs: ids
+            )
+        }
+        .onChange(of: focusedResultID) { _, id in
+            guard let id else { return }
+            tvFocusCoordinator.rememberContentTarget(id, in: .search)
+        }
+        #endif
     }
 
     private var bottomContentPadding: CGFloat {
@@ -48,77 +147,260 @@ struct PlinxSearchView: View {
         #endif
     }
 
+    // MARK: - Query
+
+    private var trimmedQuery: String {
+        viewModel.query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var shouldShowTypingPrompt: Bool {
+        viewModel.hasQuery && !hasSearched && trimmedQuery.count < Self.minimumLiveSearchCharacters
+    }
+
+    private var remainingCharactersForLiveSearch: Int {
+        max(Self.minimumLiveSearchCharacters - trimmedQuery.count, 0)
+    }
+
+    private func queryDidChange() {
+        if !viewModel.hasQuery {
+            hasSearched = false
+            // Clears the results and cancels a pending search.
+            viewModel.queryDidChange()
+            clearOtherSources()
+        } else if trimmedQuery.count >= Self.minimumLiveSearchCharacters {
+            hasSearched = true
+            viewModel.queryDidChange()
+            searchOtherSources(immediate: false)
+        } else {
+            // Too short to search live; the typing prompt hides older results.
+            hasSearched = false
+        }
+    }
+
+    private func submitSearch() {
+        hasSearched = viewModel.hasQuery
+        viewModel.submitSearch()
+        searchOtherSources(immediate: true)
+    }
+
+    private func clear() {
+        viewModel.query = ""
+        hasSearched = false
+        viewModel.queryDidChange()
+        clearOtherSources()
+    }
+
+    /// Seerr and Youtarr search the same query as the library, each on its own; a source the profile doesn't have
+    /// clears.
+    private func searchOtherSources(immediate: Bool) {
+        seerrResults.search(trimmedQuery, in: sources.availableSeerr, immediate: immediate)
+        videoSearch.search(trimmedQuery, immediate: immediate)
+    }
+
+    private func clearOtherSources() {
+        seerrResults.clear()
+        videoSearch.clear()
+    }
+
     // MARK: - Search bar
 
     private var searchBar: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(searchAccentColor)
+                .font(.rowTitle)
+                .foregroundStyle(.selectionAccent)
 
+            #if os(tvOS)
+            PlinxTVTextEntry(
+                text: $viewModel.query,
+                placeholder: String(localized: "search.placeholder", table: "Plinx"),
+                submitKind: .search,
+                onTextChange: queryDidChange,
+                onSubmit: submitSearch
+            )
+            .focused($searchFocused)
+            #else
             TextField(text: $viewModel.query) {
-                    Text("search.placeholder", tableName: "Plinx")
-                }
-                .font(.body)
-                .foregroundStyle(.white)
-                .tint(searchAccentColor)
-                .focused($searchFocused)
-                .submitLabel(.search)
-                .onSubmit { viewModel.submitSearch() }
-                .onChange(of: viewModel.query) { _, _ in viewModel.queryDidChange() }
+                Text("search.placeholder", tableName: "Plinx")
+                    .foregroundStyle(.textTertiary)
+            }
+            .accessibilityIdentifier("search.field")
+            .textFieldStyle(.plain)
+            .font(.bodyText)
+            .foregroundStyle(.textPrimary)
+            .tint(.selectionAccent)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .focused($searchFocused)
+            .submitLabel(.search)
+            .onSubmit(submitSearch)
+            .onChange(of: viewModel.query) { _, _ in queryDidChange() }
+            #endif
 
             if !viewModel.query.isEmpty {
-                Button(action: viewModel.clear) {
+                Button(action: clear) {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.white.opacity(0.5))
-                        .font(.system(size: 18))
+                        .foregroundStyle(.textTertiary)
+                        .font(.rowTitle)
+                        #if os(tvOS)
+                        .padding(10)
+                        #endif
                 }
+                #if os(tvOS)
+                // The Plinx focus ring, not the system's accent plate.
+                .plinxTVFocusButton(style: .tvButton(cornerRadius: Radius.compact))
+                .accessibilityIdentifier("search.clear")
+                // Clear of the entry's frame, so Right from the field finds it.
+                .padding(.leading, 12)
+                #endif
+                .accessibilityLabel(Text(String(
+                    localized: "search.clear",
+                    defaultValue: "Clear search",
+                    table: "Plinx"
+                )))
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(.white.opacity(0.2), lineWidth: 1)
-                )
+            RoundedRectangle(cornerRadius: Radius.compact, style: .continuous)
+                .fill(.surfaceSolid)
         )
+        #if os(tvOS)
+        .plinxFocusSurface(isSelected: false, isFocused: searchFocused)
+        .onMoveCommand { direction in
+            guard direction == .up else { return }
+            contentFocusGeneration &+= 1
+            onRequestShellNavigationFocus()
+        }
+        #endif
     }
 
     // MARK: - Results
 
+    /// Merged results whose shown copy the current policy allows.
+    private var visibleResults: [MergedSearchResult] {
+        let gate = ContentSafetyGate.shared
+        _ = gate.revision
+        return viewModel.filteredItems.filter { gate.isAllowed($0.media) }
+    }
+
     @ViewBuilder
     private var resultsContent: some View {
-        if viewModel.query.isEmpty {
+        if !viewModel.hasQuery {
             emptyPrompt
-        } else if viewModel.shouldShowTypingPrompt {
+        } else if shouldShowTypingPrompt {
             liveSearchPrompt
-        } else if viewModel.isLoading && viewModel.items.isEmpty {
-            ProgressView()
-                .frame(maxWidth: .infinity)
-                .padding(.top, 24)
-                .tint(searchAccentColor)
-        } else if viewModel.items.isEmpty {
-            Text("search.no_results \(viewModel.query)", tableName: "Plinx")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 24)
+        } else if sources.hasOtherSources {
+            sectionedResults
         } else {
-            resultsList
+            libraryResults
+        }
+    }
+
+    /// The library alone: one list.
+    @ViewBuilder
+    private var libraryResults: some View {
+        let results = visibleResults
+        if viewModel.isLoading && results.isEmpty {
+            PlinxLoadingStateView(
+                role: .content,
+                accessibilityLabel: LocalizedStringResource(
+                    "search.loading",
+                    table: "Plinx"
+                ),
+                accessibilityIdentifier: "search.loading"
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.top, 24)
+        } else if results.isEmpty {
+            noResults
+        } else {
+            resultsList(results)
+        }
+    }
+
+    /// Seerr's titles for **Ask a grown-up**: those still passing the boundary, minus the library's own.
+    private var askTitles: [SeerrTitle] {
+        guard let seerr = sources.availableSeerr else { return [] }
+        let watchNow = visibleResults.flatMap { $0.sources.map(\.media) }
+        return UnifiedSearchSections.askTitles(
+            seerrResults.titles.filter(seerr.passesBoundary),
+            watchNow: watchNow,
+            state: seerr.state(for:)
+        )
+    }
+
+    /// Watch now, Ask a grown-up and Videos, each shown once it has results.
+    @ViewBuilder
+    private var sectionedResults: some View {
+        let watchNow = visibleResults
+        let askTitles = askTitles
+        let hasResults = !watchNow.isEmpty || !askTitles.isEmpty || !videoSearch.videos.isEmpty
+        let isSearching = viewModel.isLoading || seerrResults.isSearching || videoSearch.isSearching
+        if hasResults {
+            #if os(tvOS)
+            UnifiedSearchResults(
+                watchNow: watchNow,
+                askTitles: askTitles,
+                seerr: sources.availableSeerr,
+                videos: videoSearch,
+                preferredMedia: preferredMedia(for:),
+                onSelectMedia: onSelectMedia,
+                onLongPressMedia: onLongPressMedia,
+                focusedResultID: $focusedResultID
+            )
+            #else
+            UnifiedSearchResults(
+                watchNow: watchNow,
+                askTitles: askTitles,
+                seerr: sources.availableSeerr,
+                videos: videoSearch,
+                preferredMedia: preferredMedia(for:),
+                onSelectMedia: onSelectMedia,
+                onLongPressMedia: onLongPressMedia
+            )
+            #endif
+        } else if isSearching {
+            PlinxLoadingStateView(
+                role: .content,
+                accessibilityLabel: LocalizedStringResource(
+                    "search.loading",
+                    table: "Plinx"
+                ),
+                accessibilityIdentifier: "search.loading"
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.top, 24)
+        } else {
+            noResults
+        }
+    }
+
+    @ViewBuilder
+    private var noResults: some View {
+        if viewModel.errorMessage != nil {
+            // Every server failed to answer, and no other source found anything.
+            PlinxStateView(.error, titleIdentifier: "search.error", onRetry: submitSearch)
+        } else {
+            PlinxStateView(
+                .empty,
+                title: LocalizedStringResource("search.no_results \(trimmedQuery)", table: "Plinx"),
+                verbatimMessage: nil,
+                titleIdentifier: "search.noResults"
+            )
         }
     }
 
     private var emptyPrompt: some View {
         VStack(spacing: 12) {
             Image(systemName: "sparkle.magnifyingglass")
-                .font(.system(size: 48, weight: .bold))
-                .foregroundStyle(searchAccentColor.opacity(0.7))
+                .font(.system(size: IconSize.prompt, weight: .bold))
+                .foregroundStyle(.selectionAccent)
+                .accessibilityHidden(true)
             Text("search.placeholder.prompt", tableName: "Plinx")
-                .font(.headline)
-                .foregroundStyle(.secondary)
+                .font(.rowTitle)
+                .foregroundStyle(.textSecondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 20)
@@ -127,29 +409,37 @@ struct PlinxSearchView: View {
     private var liveSearchPrompt: some View {
         VStack(spacing: 12) {
             Image(systemName: "text.magnifyingglass")
-                .font(.system(size: 44, weight: .bold))
-                .foregroundStyle(searchAccentColor.opacity(0.7))
-            Text("search.live.minimum \(Int64(viewModel.remainingCharactersForLiveSearch))", tableName: "Plinx")
-                .font(.headline)
-                .foregroundStyle(.secondary)
+                .font(.system(size: IconSize.prompt, weight: .bold))
+                .foregroundStyle(.selectionAccent)
+                .accessibilityHidden(true)
+            Text("search.live.minimum \(Int64(remainingCharactersForLiveSearch))", tableName: "Plinx")
+                .font(.rowTitle)
+                .foregroundStyle(.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 20)
     }
 
-    private var resultsList: some View {
+    private func resultsList(_ results: [MergedSearchResult]) -> some View {
         LazyVStack(spacing: 0) {
-            ForEach(viewModel.items) { item in
+            ForEach(results) { result in
+                let item = preferredMedia(for: result)
                 #if os(tvOS)
                 SearchResultButton(
                     item: item,
-                    plexApiContext: plexApiContext,
-                    isFocused: focusedResultID == item.id,
+                    services: registry.services(for: item.server),
+                    isFocused: focusedResultID == result.id,
                     onSelect: { onSelectMedia(item) },
                     onLongPress: { onLongPressMedia(item) }
                 )
-                .focused($focusedResultID, equals: item.id)
+                .focused($focusedResultID, equals: result.id)
+                .onMoveCommand { direction in
+                    guard direction == .up,
+                          result.id == results.first?.id else { return }
+                    focusedResultID = nil
+                    searchFocused = true
+                }
                 #else
                 resultRow(item)
                     .plinxMediaCardInteraction(
@@ -158,62 +448,130 @@ struct PlinxSearchView: View {
                     )
                 #endif
 
-                Divider()
-                    .padding(.leading, 76)
-                    .opacity(0.15)
+                PlinxHairline()
+                    .padding(.leading, PlinxRootContentMetrics.horizontalMargin + SearchResultThumbnail.posterWidth + 14)
             }
         }
     }
 
+    /// The copy a child gets: the best quality one on a server that is ready,
+    /// else the one the result shows. A child is never asked to pick a server.
+    private func preferredMedia(for result: MergedSearchResult) -> MediaDisplayItem {
+        let gate = ContentSafetyGate.shared
+        let readyServers = registry.readyServers
+        let source = result.sourcesByQuality.first { source in
+            readyServers.contains(source.server) && gate.isAllowed(source.media)
+        } ?? result.primarySource
+        return source.media
+    }
+
+    #if !os(tvOS)
     private func resultRow(_ item: MediaDisplayItem) -> some View {
         HStack(spacing: 14) {
-            MediaImageView(
-                viewModel: MediaImageViewModel(
-                    context: plexApiContext,
-                    artworkKind: .thumb,
-                    media: item
-                )
-            )
-            .frame(width: 56, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            SearchResultThumbnail(item: item, services: registry.services(for: item.server))
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.primaryLabel)
-                    .font(.body.bold())
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-
-                if let sub = item.secondaryLabel {
-                    Text(sub)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                }
-
-                if let rating = item.playableItem?.contentRating {
-                    Text(rating)
-                        .font(.caption2.bold())
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.orange.opacity(0.8)))
-                }
-            }
+            SearchResultLabels(item: item)
             Spacer()
             Image(systemName: "chevron.right")
-                .font(.caption.bold())
-                .foregroundStyle(.white.opacity(0.3))
+                .font(.cardMetadata.bold())
+                .foregroundStyle(.textTertiary)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
         .padding(.vertical, 12)
         .contentShape(Rectangle())
+    }
+    #endif
+
+    #if os(tvOS)
+    private func restoreContentFocus() {
+        let ids = visibleResults.map(\.id)
+        let remembered: String? = tvFocusCoordinator.rememberedContentTarget(
+            in: .search,
+            availableIDs: ids
+        )
+        let resultTarget = PlinxTVFocusCoordinator.resolvedContentID(
+            currentID: focusedResultID,
+            availableIDs: ids,
+            preferredID: remembered
+        )
+        let focusesSearchField = resultTarget == nil || viewModel.query.isEmpty
+
+        contentFocusGeneration &+= 1
+        let generation = contentFocusGeneration
+        searchFocused = false
+        focusedResultID = nil
+
+        Task { @MainActor in
+            await Task.yield()
+            guard generation == contentFocusGeneration else { return }
+            if focusesSearchField {
+                searchFocused = true
+            } else {
+                focusedResultID = resultTarget
+            }
+        }
+    }
+    #endif
+}
+
+/// A result's artwork, drawn by the shared card: a small poster with the watch progress and no labels, which the row
+/// shows beside it. The poster is too small for a badge. Every result uses the poster shape so the row text lines up.
+private struct SearchResultThumbnail: View {
+    let item: MediaDisplayItem
+    let services: MediaServices?
+
+    static var posterWidth: CGFloat {
+        #if os(tvOS)
+        72
+        #else
+        48
+        #endif
+    }
+
+    var body: some View {
+        let model = MediaItemCardModel(media: item)
+        PlinxMediaCard(
+            shape: .poster,
+            width: Self.posterWidth,
+            title: model.title,
+            showsLabels: false,
+            progress: model.progress
+        ) {
+            ItemArtworkView(services: services, kind: .thumb, media: item)
+        }
+    }
+}
+
+/// A result's title, metadata and rating chip.
+private struct SearchResultLabels: View {
+    let item: MediaDisplayItem
+
+    var body: some View {
+        let model = MediaItemCardModel(media: item, showsRating: true)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(model.title)
+                .font(.rowTitle)
+                .foregroundStyle(.textPrimary)
+                .lineLimit(1)
+
+            if let metadata = model.metadata.first {
+                Text(metadata)
+                    .font(.facts)
+                    .foregroundStyle(.textSecondary)
+                    .lineLimit(1)
+            }
+
+            if let rating = model.rating {
+                PlinxRatingChip(rating: rating)
+            }
+        }
     }
 }
 
 #if os(tvOS)
 private struct SearchResultButton: View {
     let item: MediaDisplayItem
-    let plexApiContext: PlexAPIContext
+    let services: MediaServices?
     let isFocused: Bool
     let onSelect: () -> Void
     let onLongPress: () -> Void
@@ -221,57 +579,24 @@ private struct SearchResultButton: View {
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: 18) {
-                MediaImageView(
-                    viewModel: MediaImageViewModel(
-                        context: plexApiContext,
-                        artworkKind: .thumb,
-                        media: item
-                    )
-                )
-                .frame(width: 82, height: 82)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                SearchResultThumbnail(item: item, services: services)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(item.primaryLabel)
-                        .font(.headline.bold())
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-
-                    if let sub = item.secondaryLabel {
-                        Text(sub)
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.68))
-                            .lineLimit(1)
-                    }
-
-                    if let rating = item.playableItem?.contentRating {
-                        Text(rating)
-                            .font(.caption2.bold())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(Color.orange.opacity(0.8)))
-                    }
-                }
+                SearchResultLabels(item: item)
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.caption.bold())
-                    .foregroundStyle(.white.opacity(isFocused ? 0.8 : 0.32))
+                    .font(.cardMetadata.bold())
+                    .foregroundStyle(isFocused ? Color.textSecondary : Color.textTertiary)
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 14)
             .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(isFocused ? Color.white.opacity(0.12) : Color.clear)
+                RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                    .fill(isFocused ? Color.surfaceRaised : Color.clear)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(isFocused ? Color.accentColor.opacity(0.9) : Color.clear, lineWidth: 2)
-            )
-            .scaleEffect(isFocused ? 1.025 : 1)
-            .animation(.easeOut(duration: 0.14), value: isFocused)
+            .plinxFocusSurface(isSelected: false, isFocused: isFocused)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlinkButtonStyle())
+        .focusEffectDisabled()
         .plinxQuickActionLongPress(onLongPress)
     }
 }

@@ -1,13 +1,14 @@
 /* ─────────────────────────────────────────────────────────────────────
    Plinx.strings  (English)
-   Generated from Plinx.xcstrings — source of truth is this file going forward.
+   The Plinx string table (`table: "Plinx"`); the absorbed screens use
+   Localizable.xcstrings.
    ───────────────────────────────────────────────────────────────────── */
-
-/* App */
-"app.branding.name" = "Plinx";
 
 /* Common actions */
 "common.actions.back" = "Back";
+"common.status.loading" = "Loading";
+"common.status.on" = "On";
+"common.status.off" = "Off";
 "common.actions.cancel" = "Cancel";
 "common.actions.close" = "Close";
 "common.actions.done" = "Done";
@@ -15,6 +16,13 @@
 "common.actions.next" = "Next";
 "common.actions.ok" = "OK";
 "common.error.actionFailed" = "Action Failed";
+
+/* Player timeline */
+"player.timeline.label" = "Playback position";
+"player.timeline.unavailable" = "Seeking unavailable";
+"player.timeline.value %@ %@" = "%@ of %@";
+"player.timeline.hint" = "Drag the handle to seek.";
+"player.timeline.tvHint" = "Swipe left or right to seek.";
 
 /* Parental Gate */
 "parental.gate.title" = "Parents Only";
@@ -30,38 +38,110 @@
 "media.unavailable.title" = "Content Not Available";
 "media.unavailable.description" = "This title is blocked by the current parent-managed content controls.";
 "media.detail.play" = "▶  Play";
-"media.detail.seasons" = "Seasons";
-"media.detail.related" = "Related";
-"media.collection.empty" = "No items are available in this collection.";
-"media.playlist.noAllowedItems" = "No playlist items are available under the current content controls.";
+"media.detail.playFromStart" = "Play from Start";
+"media.detail.action.restart" = "Restart";
+"media.detail.action.restart.hint" = "Plays from the beginning.";
+"media.detail.action.watched" = "Watched";
+"media.detail.action.markWatched" = "Mark Watched";
+"media.detail.action.fileInfo" = "File Info";
+"media.detail.action.downloaded" = "Downloaded";
 
 /* Tabs */
 "tabs.home" = "Home";
 "tabs.library" = "Library";
 "tabs.search" = "Search";
 "tabs.downloads" = "Downloads";
+"discover.title" = "Discover";
 "tabs.settings" = "Settings";
+
+/* Discover: the page, its chips and Seerr titles (docs/product/seerr-discover.md) */
+"discover.search" = "Search";
+"discover.chip.all" = "All";
+"discover.chip.movies" = "Movies";
+"discover.chip.shows" = "Shows";
+"discover.chip.videos" = "Youtarr";
+"discover.seeAll" = "See all";
+"discover.row.popularMovies" = "Popular Movies";
+"discover.row.popularShows" = "Popular Shows";
+"discover.row.trending" = "Trending";
+"discover.row.trendingMovies" = "Trending Movies";
+"discover.row.trendingShows" = "Trending Shows";
+"discover.row.comingSoonMovies" = "Coming Soon";
+"discover.row.comingSoonShows" = "Coming Soon";
+"discover.seerr.error" = "Movies and Shows Couldn’t Load";
+"discover.seerr.error.help" = "Plinx couldn’t reach your family’s request server. Try again in a little while.";
+"discover.seerr.empty" = "Nothing Here Yet";
+"discover.seerr.empty.help" = "There’s nothing to ask for right now. Check back later.";
+"discover.card.status.watch" = "Watch";
+"discover.card.status.ask" = "Ask";
+"discover.card.status.asked" = "Asked";
+"discover.card.status.onItsWay" = "On its way";
+"discover.card.status.video" = "Video";
+"discover.title.loading" = "Loading";
+"discover.title.error" = "This Couldn’t Load";
+"discover.title.watch" = "Watch";
+"discover.title.ask" = "Ask a grown-up";
+"discover.title.waiting" = "Waiting for a grown-up";
+"discover.title.neverMind" = "Never mind";
+"discover.title.othersAsked" = "A grown-up is already checking";
+"discover.title.onItsWay" = "On its way";
+"discover.title.quotaReached" = "You’ve asked for a lot. Ask a grown-up later.";
+"discover.title.moreLikeThis" = "More Like This";
+"discover.title.cast %@" = "With %@";
+"discover.title.seasons %lld" = "Seasons: %lld";
+"discover.ask.confirm.title" = "Ask a grown-up?";
+"discover.ask.confirm.message %@" = "We’ll ask if you can watch %@.";
+"discover.ask.confirm.yes" = "Yes, ask";
+"discover.ask.confirm.notNow" = "Not now";
+"discover.ask.thanks" = "We asked! A grown-up will check.";
+"discover.ask.failed" = "That didn’t work. Try again later.";
+
+/* My asks: a child's requests, Seerr and Youtarr alike */
+"requests.myAsks.title" = "My asks";
+"requests.myAsks.loading" = "Loading your asks";
+"requests.myAsks.error" = "Your Asks Couldn’t Load";
+"requests.myAsks.empty" = "Nothing Asked Yet";
+"requests.myAsks.empty.help" = "Things you ask a grown-up for show up here.";
+"requests.status.ready" = "Ready to watch";
+"requests.status.onItsWay" = "On its way";
+"requests.status.waiting" = "Waiting for a grown-up";
+"requests.status.notThisTime" = "Not this time";
+"requests.status.somethingWentWrong" = "Something went wrong. A grown-up will check.";
 
 /* Search */
 "search.live.minimum %lld" = "Type %lld more letter(s) to start live search.";
 
 /* Downloads */
+"offline.recovery.title" = "Connection unavailable";
+"offline.recovery.message" = "Your downloaded videos are still available offline.";
+"offline.recovery.tvMessage" = "Connect to your media server to browse and play.";
+"offline.recovery.retry" = "Try Again";
+"offline.recovery.reconnecting" = "Reconnecting…";
+"offline.recovery.plinx.serversUnreachable" = "Plinx can’t reach your media server. Make sure it’s turned on, then try again.";
+"offline.recovery.plinx.updateMessage" = "Plinx couldn’t finish updating your sign-in. Your account is kept. Try again in a moment.";
 "downloads.empty.title" = "No downloads";
 "downloads.empty.message" = "Downloaded content will appear here.";
+"downloads.layout.list" = "Show as List";
+"downloads.layout.grid" = "Show as Grid";
+"downloads.manage.open" = "Manage Downloads";
 "downloads.status.queued" = "Queued";
-"downloads.status.deciding" = "Checking download";
 "downloads.status.preparing %lld" = "Preparing %lld%%";
-"downloads.status.transcoding %lld" = "Transcoding %lld%%";
 "downloads.status.downloading %lld" = "Downloading %lld%%";
 "downloads.status.failed" = "Download failed";
+"downloads.failed.message" = "This download didn't finish. You can try it again or remove it.";
+"downloads.failed.redownload" = "Redownload";
+"downloads.failed.remove" = "Remove";
+"downloads.failed.redownloadError.title" = "Couldn't restart download";
+"downloads.failed.redownloadError.message" = "Check your connection to your Plex server and try again.";
 "downloads.blockedByContentControls" = "This item is blocked by the current content controls.";
 "downloads.ownerUnavailable" = "Select a Plex profile and server before downloading.";
 "downloads.offline.unavailable.title" = "Downloaded video unavailable";
 "downloads.offline.unavailable.message" = "This download does not currently have a local file to play.";
+"downloads.options.offline" = "Download options need a connection to the server. Try again when you’re back online.";
 
 /* Home */
-"home.loading" = "Loading your shows…";
 "home.section.continueWatching" = "Continue Watching";
+"home.section.favorites" = "My Favorites";
 "home.section.moviesAndTV" = "Movies & TV";
 "home.section.recentMovies" = "Recently Added Movies";
 "home.section.recentTV" = "Recently Added TV";
@@ -73,27 +153,30 @@
 
 /* Library */
 "library.loading.plinx" = "Loading your libraries…";
+"library.recommended.loading" = "Loading recommendations…";
+"library.browse.loading" = "Loading library…";
+"library.browse.filters.loading" = "Loading filters…";
+"library.discovery.newest" = "Newest Videos";
+"library.discovery.unwatched" = "Not Watched Yet";
+"library.discovery.watchAgain" = "Watch Again";
+"library.discovery.channel %@" = "More from %@";
 
 /* Search */
 "search.placeholder" = "Search movies, shows…";
 "search.placeholder.prompt" = "What would you like to watch?";
+"search.loading" = "Searching your library…";
 "search.no_results %@" = "No results for \"%@\"";
+"search.clear" = "Clear search";
+"search.section.watchNow" = "Watch Now";
+"search.section.ask" = "Ask a Grown-Up";
+"search.section.videos" = "Youtarr";
 
 /* Settings — Content */
-"settings.content.section" = "Content";
-"settings.libraries.title" = "Visible Libraries";
 "settings.libraries.description" = "Only selected libraries appear in the Plinx home and library screens.";
 "settings.libraries.noneFound" = "No libraries found.";
-"settings.libraryViews.title" = "Library Views";
 "settings.libraryViews.collectionButton" = "Collection Button";
 "settings.libraryViews.empty" = "No recommend sections available.";
 "settings.libraryViews.description" = "Toggle sections on or off and drag to reorder.";
-"settings.server.default.title" = "Default Server";
-"settings.server.loading" = "Loading Servers…";
-"settings.server.empty.title" = "No Servers Available";
-"settings.server.empty.description" = "Make sure your Plex servers are online, then try again.";
-"settings.server.choose" = "Choose Default Server";
-"settings.server.currentlyActive" = "Currently Active";
 "settings.navigation.showSearchInMainNavigation" = "Show \"Search\" in main navigation";
 
 /* Settings — Youtarr (parent-only) */
@@ -135,6 +218,8 @@
 "youtarr.error.serverUnavailable" = "Youtarr is temporarily unavailable.";
 "youtarr.error.networkUnavailable" = "Plinx could not reach Youtarr. Check the address and network.";
 "youtarr.error.invalidResponse" = "Youtarr sent an unexpected response.";
+"youtarr.error.notExternalAPI" = "This address opens the Youtarr website, not its API. Enter the address you open Youtarr at, without /api on the end.";
+"youtarr.error.externalAPIDisabled" = "Youtarr answered, but its external API is turned off. Set EXTERNAL_API_ENABLED=true on the Youtarr server and restart it.";
 "youtarr.error.unsupportedVersion" = "This Youtarr external API version is not supported by Plinx.";
 "youtarr.error.save" = "Plinx could not save this connection.";
 "youtarr.error.test" = "Plinx could not test this connection.";
@@ -146,23 +231,21 @@
 "youtarr.role.unknown" = "Custom";
 "youtarr.availability.available" = "Available";
 "youtarr.availability.unavailable" = "Unavailable";
-"youtarr.settings.explore.section" = "Explore";
-"youtarr.settings.explore.enabled" = "Show Explore";
-"youtarr.settings.explore.help" = "Shows Explore on the Home screen. Plinx still checks Youtarr permissions and content ratings before showing anything.";
-"youtarr.settings.explore.configureFirst" = "Save a Youtarr connection before enabling Explore.";
-"youtarr.explore.title" = "Explore";
-"youtarr.explore.close" = "Close Explore";
-"youtarr.explore.loading" = "Loading Explore";
+"youtarr.settings.explore.section" = "Discover";
+"youtarr.settings.explore.enabled" = "Show Videos in Discover";
+"youtarr.settings.explore.help" = "Adds a Discover tab with Youtarr videos. Plinx still checks Youtarr permissions and content ratings before showing anything.";
+"youtarr.settings.explore.configureFirst" = "Save a Youtarr connection before showing videos in Discover.";
+"youtarr.explore.loading" = "Loading Discover";
 "youtarr.explore.loadingVideos" = "Loading Videos";
 "youtarr.explore.loadingMore" = "Loading more";
 "youtarr.explore.searchChannels" = "Search channels";
 "youtarr.explore.searchVideos" = "Search videos";
-"youtarr.explore.newToExplore" = "New to Explore";
+"youtarr.explore.newToExplore" = "New Videos";
 "youtarr.explore.browseChannels" = "Browse Channels";
 "youtarr.explore.allVideos" = "All Videos";
-"youtarr.explore.unavailable" = "Explore Isn’t Available";
+"youtarr.explore.unavailable" = "Videos Aren’t Available";
 "youtarr.explore.unavailable.help" = "This Youtarr key does not have catalog access. A parent can review the connection settings.";
-"youtarr.explore.error" = "Explore Couldn’t Load";
+"youtarr.explore.error" = "Videos Couldn’t Load";
 "youtarr.explore.retry" = "Try Again";
 "youtarr.explore.emptyChannels" = "No Channels Found";
 "youtarr.explore.emptyChannels.help" = "Try another search or ask a parent to approve channels in Youtarr.";
@@ -193,33 +276,13 @@
 "youtarr.details.tags" = "Tags";
 "common.close" = "Close";
 "youtarr.explore.downloaded" = "Downloaded";
-"youtarr.explore.requested" = "Requested";
 "youtarr.explore.rating.level" = "Rating level";
 "youtarr.request.action" = "Request";
 "youtarr.request.submitting" = "Sending request";
 "youtarr.request.retry" = "Try Request Again";
 "youtarr.request.failed" = "The request couldn’t be completed.";
 "youtarr.requests.title" = "My Requests";
-"youtarr.requests.loading" = "Loading Requests";
-"youtarr.requests.error" = "Requests Couldn’t Load";
-"youtarr.requests.empty" = "No Requests Yet";
-"youtarr.requests.empty.help" = "Videos you request from Explore will appear here.";
 "youtarr.requests.video" = "Video request";
-"youtarr.requests.search" = "Search requests";
-"youtarr.requests.filter.recent" = "Recent";
-"youtarr.requests.filter.outstanding" = "Outstanding";
-"youtarr.requests.filter.all" = "All";
-"youtarr.requests.noMatches" = "No Matching Requests";
-"youtarr.requests.noMatches.help" = "Try another search or request filter.";
-"youtarr.requests.requested" = "Requested";
-"youtarr.requests.status.pending" = "Waiting for approval";
-"youtarr.requests.status.approved" = "Approved";
-"youtarr.requests.status.processing" = "Preparing";
-"youtarr.requests.status.completed" = "Ready";
-"youtarr.requests.status.rejected" = "Not approved";
-"youtarr.requests.status.failed" = "Couldn’t complete";
-"youtarr.requests.status.cancelled" = "Cancelled";
-"youtarr.requests.status.unknown" = "Status unavailable";
 
 /* Settings — Home Screen */
 "settings.homescreen.title" = "Home Screen";
@@ -228,11 +291,11 @@
 "settings.homescreen.recentlyadded.title" = "Recently Added Libraries";
 "settings.homescreen.recentlyadded.footer" = "Choose which libraries appear in the Recently Added rows.";
 "settings.homescreen.sections.title" = "Section Order";
-"settings.homescreen.sections.footer" = "Drag to control which section appears first on the Home tab.";
+"settings.homescreen.sections.footer" = "Choose which section appears first on the Home tab.";
+"settings.actions.moveUp" = "Move Up";
+"settings.actions.moveDown" = "Move Down";
 
 /* Settings — Appearance */
-"settings.appearance.section" = "Appearance";
-"settings.appearance.title" = "Appearance";
 "settings.appearance.description" = "Adjust colors and shared navigation button sizing across Plinx.";
 "settings.appearance.buttons.title" = "Button Size";
 "settings.appearance.buttons.description" = "Controls the shared chrome buttons used for back, close, settings, and downloads actions.";
@@ -241,12 +304,9 @@
 "settings.appearance.buttons.small" = "Small";
 "settings.appearance.buttons.medium" = "Medium";
 "settings.appearance.buttons.large" = "Large";
-"settings.appearance.buttons.adjust" = "Adjust button size";
 "settings.appearance.banners.refresh" = "Refresh library banners on every tab visit";
 "settings.appearance.banners.thumbnails" = "Library banner thumbnails";
-"settings.appearance.banners.adjust" = "Adjust banner thumbnails";
 "settings.appearance.banners.description" = "When refresh is off, banner art loads once per app launch. iPhone supports up to 3 thumbnails; iPad supports up to 5.";
-"settings.accent.section" = "Appearance";
 "settings.accent.title" = "Accent Color";
 "settings.accent.description" = "Choose the highlight color used throughout Plinx.";
 "settings.downloads.title" = "Downloads";
@@ -255,36 +315,27 @@
 "settings.downloads.wifiOnly" = "Download on Wi-Fi Only";
 "settings.downloads.wifiOnly.footer" = "When enabled, new downloads wait for a Wi-Fi connection.";
 "downloads.manage.quality" = "Requested: %@ • Result: %@";
-"downloads.manage.sourceSize" = "Source %@";
-"downloads.manage.estimatedSize" = "Estimated %@";
-"downloads.manage.finalSize" = "Final %@";
-"downloads.manage.savings" = "%lld%% saved";
-"downloads.manage.reason.originalSmaller" = "Original was smaller than the selected preset estimate.";
-"downloads.manage.reason.insufficientSavings" = "Original was used because the estimate saved less than 20%.";
-"downloads.manage.reason.serverRejected" = "Plex did not honor the requested reduced-quality profile.";
-"downloads.manage.reason.actualSavings" = "The prepared file saved less than 20%, so Original was used.";
 
 /* Settings — Playback */
-"settings.playback.section" = "Playback";
-"settings.playback.pauseWhenScreenTurnsOff.title" = "Pause playback when screen turns off";
+"settings.playback.plinx.bedtime.footer" = "The bedtime timer starts with every video and pauses playback when it runs out. Set Play next episode to Off to stop after each episode.";
+"settings.playback.plinx.outsideApp.footer" = "Picture in Picture and background audio are off until you turn them on. While both are off, leaving Plinx closes the player, and the video picks up where it left off when you come back.";
+"settings.player.plinx.footer" = "Videos always play in Plinx, at normal speed.";
+
+/* Content safety boundary */
+"safety.content.unavailable" = "This isn't available.";
+"safety.parentApprovalRequired" = "Ask a grown-up to unlock this.";
 
 /* Settings — Safety */
-"settings.safety.title" = "Content Safety";
-"settings.safety.rating.title" = "Maximum Rating";
-"settings.safety.rating.description" = "Content rated above this level won't appear anywhere in Plinx.";
-"settings.safety.rating.dual.description" = "Content rated above these levels won't appear anywhere in Plinx.";
 "settings.safety.movie.rating.title" = "Max Movie Rating";
 "settings.safety.tv.rating.title" = "Max TV Rating";
-"settings.safety.audio.section" = "Audio Safety";
 "settings.safety.maxVolume.title" = "Maximum Playback Level";
 "settings.safety.maxVolume.description" = "Limits Plinx player output only. It does not limit device, headphone, AirPlay, receiver, or television volume. The default is 70%.";
-"settings.safety.maxVolume.adjust" = "Adjust playback level";
 "settings.safety.maxVolume.decrease" = "Decrease maximum playback level";
 "settings.safety.maxVolume.increase" = "Increase maximum playback level";
 "settings.safety.touchlock.title" = "Baby Lock";
 "settings.safety.touchlock.section" = "Touch Protection";
 "settings.safety.touchlock.description" = "When enabled, all touches are blocked until a triple-tap is detected.";
-"settings.safety.excludeUnrated.title" = "Exclude Unrated Content";
+"settings.safety.excludeUnrated.title" = "Hide Unrated Content";
 "settings.safety.excludeUnrated.description" = "When enabled, content without a recognized rating will be hidden.";
 
 /* Settings — Parental PIN */
@@ -303,7 +354,11 @@
 "settings.parentalPIN.confirmNew" = "Confirm new PIN";
 "settings.parentalPIN.error.currentRequired" = "Current PIN is required.";
 "settings.parentalPIN.error.invalidFormat" = "PIN must be 4–6 digits.";
-"settings.parentalPIN.error.mismatch" = "PINs do not match or the current PIN was incorrect.";
+"settings.parentalPIN.error.mismatch" = "PINs do not match.";
+"settings.parentalPIN.error.incorrectCurrent" = "That is not the current PIN. Tries left: %d.";
+"settings.parentalPIN.error.unavailable" = "The PIN can't be checked right now. Try again later.";
+"settings.parentalPIN.error.notChanged" = "The PIN was not changed. Try again.";
+"settings.parentalPIN.error.notRemoved" = "The PIN was not removed. Enter the current PIN and try again.";
 
 /* Accessibility */
 "accessibility.chromeButton.hint" = "Activates this control.";
@@ -317,8 +372,8 @@
 "media.labels.seasonsCount %lld" = "%lld Seasons";
 
 /* Settings — Account */
-"settings.profile.section" = "Account";
 "settings.profile.switch" = "Switch Profile";
+"settings.accounts.plinx.footer" = "Add a Plex account or a Jellyfin server and choose which servers this profile uses. Every server follows the same content ratings.";
 
 /* Settings — About */
 "settings.about.title" = "Legal & Open Source";
@@ -326,13 +381,23 @@
 "settings.about.plinx" = "Plinx Main Repository (GPL-3.0)";
 "settings.about.privacy" = "Privacy Policy";
 "settings.about.support" = "Support";
-"settings.about.description" = "Plinx and Strimr are licensed under GPL-3.0. Source code and license text are available at the links above. This software is provided without any warranty.";
+"settings.about.sampleCredits" = "Sample Library Credits";
+"settings.about.description" = "Plinx and Strimr are licensed under GPL-3.0. Source code and license text are available at the links above. This software is provided without any warranty.\n\nThe sample library's drawings and sample video are original to Plinx. Its movie artwork comes from Blender open movies and is used under Creative Commons Attribution licenses; Sample Library Credits lists them.";
 
 /* Player */
-"player.vlc.missing" = "VLC Player Engine not installed in this build.";
-"player.settings.previewUnavailable" = "Player settings preview unavailable on tvOS";
+"player.status.loading" = "Loading video…";
+"player.status.buffering" = "Buffering video";
 "playback.blockedByContentControls" = "Playback was blocked by the current parent-managed content controls.";
 "playback.unavailable" = "This item could not be prepared for playback.";
+
+/* Quick Actions */
+"quickActions.markWatched" = "Mark as Watched";
+"quickActions.markUnwatched" = "Mark as Unwatched";
+"quickActions.moreInfo" = "More Info";
+"quickActions.moreActions" = "More Actions";
+
+/* SharePlay */
+"sharePlay.action" = "SharePlay";
 
 /* Authentication */
 "auth.signIn.qr.instructions" = "Scan this QR code with your phone to sign in to Plex.";
@@ -341,3 +406,240 @@
 "signIn.grownUpStep" = "Grown-up step";
 "signIn.portal.title" = "Connect your Plex library";
 "signIn.portal.subtitle" = "You’ll choose a kid profile next.";
+"signIn.welcome.title" = "Connect your family’s library";
+"signIn.help" = "Sign-in help and the sample library";
+"signIn.provider.title" = "Where is your library?";
+"signIn.provider.subtitle" = "Use the Plex account or Jellyfin server your family already has. You’ll choose who’s watching next.";
+"signIn.provider.jellyfin" = "Continue with Jellyfin";
+"signIn.button.demo" = "Explore the Demo Library";
+
+"signIn.demo.failed" = "The sample library couldn’t start. Please try again.";
+"settings.demo.profile" = "The demo uses one sample profile. Sign out and connect your account to switch Plex profiles.";
+"demo.profile.name" = "Sample Family";
+
+"signIn.footnote" = "You’ll sign in on plex.tv. Plinx never sees your password.";
+"onboarding.step %lld %lld" = "Step %1$lld of %2$lld";
+"onboarding.next.title" = "What happens next";
+"onboarding.next.connect.title" = "Connect your library";
+"onboarding.next.connect.detail" = "Sign in with Plex or Jellyfin.";
+"onboarding.next.profile.title" = "Choose a kid profile";
+"onboarding.next.profile.detail" = "PIN-protected profiles stay locked.";
+"onboarding.next.server.title" = "Pick your server";
+"onboarding.next.server.detail" = "Plinx remembers it for next time.";
+"signIn.info.title" = "Sign-in information";
+"signIn.info.hint" = "Learn how to connect Plex or explore the sample library.";
+"signIn.info.login.title" = "Connect your Plex account";
+"signIn.info.login.body" = "Tap Continue with Plex to open the secure Plex sign-in window. Use your existing Plex account, then return to Plinx. Choose the profile and server you want to use. A protected profile may ask for its own PIN. You’ll need access to a Plex Media Server to browse your own videos.";
+"signIn.info.demo.title" = "Try Plinx without an account";
+"signIn.info.demo.body" = "Explore a sample library with safe videos, rating controls, playback, and downloads. No Plex account or external server is needed. Demo preferences stay separate from your family settings.";
+"signIn.info.demo.pin" = "Demo parental PIN: 2468";
+"signIn.demo.loading" = "Opening the sample library";
+"serverSelection.noServers.title" = "This Plex account has no media server";
+"serverSelection.noServers.body" = "Plinx plays videos from a Plex Media Server that your family runs or that someone shares with you. This account doesn’t have one yet. Set one up in Plex, or explore the demo library to see how Plinx works.";
+"serverSelection.noServers.demoNote" = "The demo signs this Plex account out of Plinx. Sign out of the demo to connect an account again.";
+"serverSelection.loadFailed.title" = "Plex didn’t answer";
+"serverSelection.loadFailed.body" = "Plinx couldn’t get this account’s servers from plex.tv. Check the internet connection and try again.";
+
+"player.video.fit" = "Fit";
+"player.video.fill" = "Fill";
+"player.video.fit.action" = "Fit video";
+"player.video.fill.action" = "Fill screen";
+"player.video.fill.hint" = "Fill covers the screen and crops the edges of the video.";
+
+/* Settings — structure (docs/product/settings-structure.md) */
+"settings.section.kids" = "Kids and content";
+"settings.section.playback" = "Playback and audio";
+"settings.section.subtitles" = "Subtitles";
+"settings.section.appearance" = "Appearance";
+"settings.section.downloads" = "Downloads and storage";
+"settings.section.accounts" = "Accounts and servers";
+"settings.section.requests" = "Requests";
+"settings.section.manage" = "Manage";
+"settings.section.parental" = "Parental controls";
+"settings.section.about" = "About and legal";
+"settings.sectionMenu.label" = "Settings section";
+"settings.kids.libraries.section" = "Libraries";
+"settings.kids.home.section" = "Home";
+"settings.kids.navigation.section" = "Navigation";
+"settings.playback.limits.section" = "Limits";
+"settings.requests.youtarr.footer" = "Connect a Youtarr server to show its videos in Discover. Plinx checks Youtarr permissions and content ratings before showing anything.";
+"settings.parental.pin.footer" = "Without a PIN, Settings asks a grown-up math question instead.";
+"settings.kids.ratings.section" = "Ratings";
+"settings.kids.ratings.footer" = "Adult-only ratings are never shown. Episodes follow their show's rating.";
+"settings.libraries.show" = "Show in Plinx";
+"settings.libraries.recommendedRows" = "Recommended Rows";
+"settings.libraries.summary %lld %lld" = "%1$lld of %2$lld shown";
+"settings.libraries.scope.footer" = "Show in Plinx applies to this profile. Collections and Recommended rows apply to every profile on this device.";
+"settings.scope.everyProfile" = "Applies to every profile on this device.";
+"settings.scope.activeProfile" = "Applies to this profile.";
+"settings.scope.device" = "Applies to this device.";
+"settings.playback.plinx.bedtimeTimer" = "Bedtime Timer";
+"settings.playback.outsideApp.section" = "Watching Outside Plinx";
+"settings.playback.controls.section" = "Controls";
+"settings.playback.plinx.themeMusic" = "Theme Music on Detail Pages";
+"settings.playback.plinx.themeMusic.footer" = "Theme music plays on a movie's or show's detail page when the server has one. It is off until you choose a level, and never plays louder than the maximum playback level.";
+"settings.playback.advanced.title" = "Advanced Playback";
+"settings.profiles.manage" = "Manage Profiles";
+"settings.profiles.footer" = "Switch profile changes who is watching. Manage profiles adds, edits or removes profiles and chooses whether Plinx asks who is watching at launch.";
+"settings.parental.pin.section" = "Parent PIN";
+"settings.about.version" = "Version";
+"settings.actions.decrease" = "Decrease";
+"settings.actions.increase" = "Increase";
+"settings.appearance.banners.section" = "Library Artwork";
+"youtarr.settings.remove.confirm.title" = "Remove Youtarr?";
+"youtarr.settings.remove.confirm.message" = "Plinx forgets the server address and API key on this device and stops showing its videos in Discover. Videos already on the Youtarr server are not touched.";
+"youtarr.settings.remove.confirm.action" = "Remove";
+"downloads.manage.delete.confirm.message" = "This deletes the download from this device. You can download it again while connected to its server.";
+"downloads.manage.delete.confirm.action" = "Delete Download";
+
+/* Manage — the fresh-PIN rule (docs/product/settings-structure.md) */
+"manage.pin.title" = "Parent PIN";
+"manage.pin.confirm" = "Confirm";
+"manage.pin.badge" = "PIN";
+"manage.pin.prompt.deleteMedia %@" = "Enter your parent PIN to delete “%@” from the server.";
+"manage.pin.prompt.unmatch %@" = "Enter your parent PIN to unmatch “%@”.";
+"manage.pin.prompt.emptyTrash %@" = "Enter your parent PIN to empty the trash of %@.";
+"manage.pin.wrong %lld" = "Incorrect PIN. Attempts left before a one-minute wait: %lld.";
+"manage.pin.needed" = "Set a parent PIN to use this.";
+"manage.pin.unavailable" = "Plinx cannot read the parent PIN on this device right now. Nothing was changed.";
+
+/* Manage (docs/product/settings-structure.md, "Manage") */
+"manage.servers.section" = "Servers You Manage";
+"manage.servers.footer" = "Server actions change the server for every profile. Delete, Unmatch and Empty Trash ask for your parent PIN each time.";
+"manage.empty.message" = "None of this profile's servers can be managed from this account. Server owners and Plex Home admins can scan libraries and edit or delete titles.";
+"manage.empty.switchProfile" = "This account owns a server, but the profile in use is not its Plex Home admin. Switch to the admin profile to manage it.";
+"manage.pinBanner.message" = "Delete, Unmatch and Empty Trash need a parent PIN. The other actions work without one.";
+"manage.pinBanner.action" = "Set Parent PIN";
+"manage.status.ready" = "Ready";
+"manage.status.offline" = "Offline";
+"manage.status.connecting" = "Connecting";
+"manage.status.needsSignIn" = "Sign In Needed";
+"manage.search.section" = "Find a Title";
+"manage.search.placeholder" = "Find a title on this server";
+"manage.search.footer" = "Search lists the movies and shows your family's ratings allow, from the libraries this profile shows. Manage other titles on the server itself.";
+"manage.search.empty" = "No matching titles.";
+"manage.search.failed" = "The server did not answer the search.";
+"manage.libraries.section" = "Libraries";
+"manage.libraries.footer" = "Library actions change the whole library on the server. Libraries hidden for this profile are listed too.";
+"manage.libraries.hidden" = "Hidden for this profile";
+"manage.libraries.empty" = "This server has no movie or TV libraries to manage.";
+"manage.libraries.failed" = "Plinx could not load this server's libraries.";
+"manage.library.footer" = "Each action asks first and runs on the server in the background. Empty Trash permanently removes items whose files are gone, and also asks for your parent PIN.";
+"manage.title.actions.section" = "Actions";
+"manage.title.pinFooter" = "Unmatch and Delete from Server ask first, then ask for your parent PIN each time.";
+"manage.title.pinNeeded" = "Set a parent PIN to use Unmatch and Delete from Server.";
+"manage.title.noActions" = "This account cannot change this title.";
+"manage.title.deleted" = "Deleted from the server.";
+"manage.title.seasons" = "Seasons";
+"manage.title.episodes" = "Episodes";
+"manage.title.episodeNumber %lld %lld" = "S%1$lld E%2$lld";
+"manage.kind.movie" = "Movie";
+"manage.kind.series" = "TV Show";
+"manage.kind.season" = "Season";
+"manage.kind.episode" = "Episode";
+"manage.kind.other" = "Video";
+"manage.empty.title" = "No servers to manage";
+
+/* Settings › Requests › Seerr (parent only) */
+"seerr.parent.title" = "Seerr";
+"seerr.parent.footer" = "Kids ask a grown-up for movies and shows through your family's Seerr server. Plinx signs in to Seerr as each kid, so every request waits for you in Seerr.";
+"seerr.parent.preview.title" = "Seerr requests (preview)";
+"seerr.parent.preview.description" = "Test builds only. Lets kids see Seerr once their profile has a working Seerr link. Released versions of Plinx don't show Seerr to kids yet.";
+"seerr.parent.server.section" = "Server";
+"seerr.parent.server.address" = "Seerr address";
+"seerr.parent.server.placeholder" = "http://192.168.1.20:5055";
+"seerr.parent.server.notSet" = "Not set up";
+"seerr.parent.server.save" = "Save and Check";
+"seerr.parent.server.footer" = "The address you open Seerr at, starting with http:// or https://. Plain http works only for a server on your home network. Changing the server signs every profile out of Seerr and forgets the Seerr local users and allowances saved for the old one.";
+"seerr.parent.server.invalid" = "Enter the full address, starting with http:// or https://. Plain http works only for a server on your home network.";
+"seerr.parent.server.status" = "Seerr";
+"seerr.parent.server.checking" = "Checking Seerr…";
+"seerr.parent.server.unreachable" = "Plinx couldn't reach Seerr at this address.";
+"seerr.parent.server.check" = "Check Again";
+"seerr.parent.server.version" = "Version";
+"seerr.parent.server.versionUnknown" = "Unknown";
+"seerr.parent.server.supported" = "Supported";
+"seerr.parent.server.unsupported" = "Too old";
+"seerr.parent.server.mediaServer" = "Media server";
+"seerr.parent.server.remove" = "Remove Seerr Server";
+"seerr.parent.server.remove.footer" = "Forgets the address on this device. Nothing changes on the Seerr server.";
+"seerr.parent.server.remove.confirm.title" = "Remove the Seerr server?";
+"seerr.parent.server.remove.confirm.message" = "Plinx forgets the address, signs every profile out of Seerr, and forgets the Seerr local users saved for it. Nothing changes on the Seerr server.";
+"seerr.parent.server.remove.confirm.action" = "Remove";
+"seerr.parent.mediaServer.plex" = "Plex";
+"seerr.parent.mediaServer.jellyfin" = "Jellyfin";
+"seerr.parent.mediaServer.emby" = "Emby";
+"seerr.parent.mediaServer.none" = "Not set up";
+"seerr.parent.mediaServer.unknown" = "Unknown";
+"seerr.parent.notices.section" = "Things to check in Seerr";
+"seerr.parent.notice.unsupportedVersion" = "Seerr %@ is too old for Plinx. Update Seerr to 3.4.0 or later; until then no profile signs in.";
+"seerr.parent.notice.unreadableVersion" = "Plinx can't read this Seerr's version, so it treats it as too old. Use a Seerr release, 3.4.0 or later.";
+"seerr.parent.notice.mediaServerUnsupported" = "This Seerr isn't connected to Plex or Jellyfin, so kids can sign in only with Seerr local users.";
+"seerr.parent.notice.imageCachingOff" = "Posters: image caching is off in Seerr, so kids see plain title tiles instead of posters. To show posters, turn on image caching in Seerr's general settings.";
+"seerr.parent.notice.localSignInOff" = "Seerr local users: password sign-in is off in Seerr. A Seerr local user you add for a kid only works after you turn on local (password) sign-in in Seerr's user settings.";
+"seerr.parent.notice.newPlexSignInOff" = "New Plex sign-in is off in Seerr. A kid's Plex Home user who has never used Seerr can't sign in until you turn it on in Seerr's user settings or import the user into Seerr.";
+"seerr.parent.profiles.section" = "Profiles";
+"seerr.parent.profiles.empty" = "No profiles on this device yet.";
+"seerr.parent.profiles.footer" = "Plinx checks each profile by signing in to Seerr as that kid, then signs out. A Seerr user with Request permission only is best: every request then waits for you.";
+"seerr.parent.approvals" = "Approve Requests in Seerr";
+"seerr.parent.approvals.footer" = "Approve or decline what kids asked for in Seerr. This link is only here, behind the parental gate; kids never see a link to Seerr.";
+"seerr.parent.method.plexHome" = "Plex";
+"seerr.parent.method.jellyfinQuickConnect" = "Jellyfin";
+"seerr.parent.method.local" = "Seerr local user";
+"seerr.parent.link.checking" = "Checking…";
+"seerr.parent.link.serverNotSet" = "Add a Seerr server first.";
+"seerr.parent.link.serverUnreachable" = "Seerr couldn't be reached.";
+"seerr.parent.link.serverUnsupported" = "Seerr is too old.";
+"seerr.parent.link.noIdentity" = "Not linked.";
+"seerr.parent.link.noIdentity.detail" = "Plinx signs in to Seerr only as a kid's own Plex Home user (once the profile has been used on this device) or Jellyfin account, never as the account owner. Add a Seerr local user for this profile instead.";
+"seerr.parent.link.localSignInOff" = "Has a Seerr local user, but password sign-in is off in Seerr.";
+"seerr.parent.link.refused" = "Seerr refused this profile's sign-in.";
+"seerr.parent.link.refused.detail" = "Seerr may not know this user yet. Turn on new Plex sign-in or import the user in Seerr, or add a Seerr local user for this profile.";
+"seerr.parent.link.jellyfinAdministrator" = "This profile's Jellyfin user administers the server, so Plinx won't sign it in to Seerr.";
+"seerr.parent.link.unreadablePermissions" = "Seerr didn't say what this user may do, so Plinx won't use it.";
+"seerr.parent.link.unavailable" = "Couldn't check. Try again.";
+"seerr.parent.link.linked" = "Signed in as “%1$@” (%2$@)";
+"seerr.parent.link.blocked" = "Blocked: signs in as “%1$@” (%2$@)";
+"seerr.parent.profile.link.section" = "Seerr link";
+"seerr.parent.permissions.section" = "What this Seerr user may do";
+"seerr.parent.permissions.footer" = "Plinx reads these permissions each time it signs in. Allow anyway holds only for this Seerr user with exactly these permissions.";
+"seerr.parent.permissions.admin" = "This Seerr user is an administrator. Plinx never uses it for a kid. Link a Seerr user with Request permission only.";
+"seerr.parent.permissions.blocked" = "Blocked until you allow it: %@. Requests could skip you, or this user could act on other family members' requests.";
+"seerr.parent.permissions.allowed" = "You allowed: %@.";
+"seerr.parent.permissions.noRequest" = "No Request permission: kids will see titles but can't ask for them.";
+"seerr.parent.permissions.requestOnly" = "Request only: every request waits for you.";
+"seerr.parent.permissions.warning.requestView" = "View requests: in Seerr this user can see other family members' requests. Plinx shows kids only their own.";
+"seerr.parent.permissions.warning.advanced" = "Advanced requests: Plinx never sends advanced request options.";
+"seerr.parent.permissions.warning.4k" = "4K requests: Plinx never asks for 4K.";
+"seerr.parent.permissions.allow" = "Allow Anyway";
+"seerr.parent.permissions.stopAllowing" = "Stop Allowing";
+"seerr.parent.permission.manageSettings" = "Manage settings";
+"seerr.parent.permission.manageUsers" = "Manage users";
+"seerr.parent.permission.manageRequests" = "Manage requests";
+"seerr.parent.permission.autoApprove" = "Auto-approve";
+"seerr.parent.permission.autoApproveMovie" = "Auto-approve movies";
+"seerr.parent.permission.autoApproveTV" = "Auto-approve series";
+"seerr.parent.permission.autoApprove4K" = "Auto-approve 4K";
+"seerr.parent.permission.autoApprove4KMovie" = "Auto-approve 4K movies";
+"seerr.parent.permission.autoApprove4KTV" = "Auto-approve 4K series";
+"seerr.parent.permission.autoRequest" = "Auto-request";
+"seerr.parent.permission.autoRequestMovie" = "Auto-request movies";
+"seerr.parent.permission.autoRequestTV" = "Auto-request series";
+"seerr.parent.quota.section" = "Request limits";
+"seerr.parent.quota.movies" = "Movies";
+"seerr.parent.quota.shows" = "Shows";
+"seerr.parent.quota.none" = "No limit";
+"seerr.parent.quota.limited" = "%1$lld of %2$lld left, every %3$lld days";
+"seerr.parent.quota.footer" = "Set on this user in Seerr. When a kid reaches the limit, Plinx tells them to ask again later.";
+"seerr.parent.quota.suggestion" = "Seerr sets no request limit for this user. A limit keeps asks in check, for example 3 movies and 1 show a week. Set it on the user in Seerr.";
+"seerr.parent.local.section" = "Seerr local user";
+"seerr.parent.local.email" = "Email";
+"seerr.parent.local.password" = "Password";
+"seerr.parent.local.saved" = "Saved (enter to replace)";
+"seerr.parent.local.save" = "Save Local User";
+"seerr.parent.local.remove" = "Remove Local User";
+"seerr.parent.local.footer" = "Use this when Plinx can't sign the kid in with their own Plex or Jellyfin user. Create the user in Seerr with Request permission only. Plinx keeps the email and password in this device's Keychain and sends them only to this Seerr server.";
+"seerr.parent.local.status.saved" = "Saved.";
+"seerr.parent.local.status.removed" = "Removed.";
+"seerr.parent.local.status.missing" = "Enter the email and password of the Seerr local user.";
+"seerr.parent.local.status.failed" = "Plinx couldn't save the local user on this device.";

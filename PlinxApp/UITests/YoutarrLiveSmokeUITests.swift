@@ -9,6 +9,7 @@ final class YoutarrLiveSmokeUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
         let environment = ProcessInfo.processInfo.environment
         guard environment["PLINX_YOUTARR_LIVE"] == "1",
               environment["PLINX_YOUTARR_URL"]?.isEmpty == false,
@@ -23,6 +24,8 @@ final class YoutarrLiveSmokeUITests: XCTestCase {
             "PLINX_YOUTARR_URL",
             "PLINX_YOUTARR_API_KEY",
             "PLINX_YOUTARR_MAX_TV_RATING",
+            "PLINX_YOUTARR_HEADER_NAME",
+            "PLINX_YOUTARR_HEADER_VALUE",
         ] {
             if let value = environment[key] {
                 app.launchEnvironment[key] = value
@@ -40,10 +43,10 @@ final class YoutarrLiveSmokeUITests: XCTestCase {
         XCTAssertTrue(video.waitForExistence(timeout: 30), "Expected a requestable live video.")
         attachScreenshot(name: "youtarr-explore-live")
 
-        let requests = app.buttons["My Requests"]
+        let requests = app.buttons["youtarr.explore.myRequests"]
         XCTAssertTrue(requests.waitForExistence(timeout: 10))
         requests.tap()
-        XCTAssertTrue(app.otherElements["youtarr.requests.screen"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.otherElements["asks.screen"].waitForExistence(timeout: 20))
         attachScreenshot(name: "youtarr-requests-live")
     }
 
@@ -58,16 +61,16 @@ final class YoutarrLiveSmokeUITests: XCTestCase {
 
         app.launch()
 
-        let exploreTab = app.buttons["main.tab.explore"]
+        let exploreTab = app.buttons["main.tab.discover"]
         XCTAssertTrue(
             exploreTab.waitForExistence(timeout: 30),
-            "Expected Explore in the configured main tab bar."
+            "Expected Discover in the configured main tab bar."
         )
         exploreTab.tap()
 
         XCTAssertTrue(
             app.otherElements["youtarr.explore.screen"].waitForExistence(timeout: 10),
-            "Expected the full Explore tab."
+            "Expected the full Discover tab."
         )
         let video = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "youtarr.explore.video."))

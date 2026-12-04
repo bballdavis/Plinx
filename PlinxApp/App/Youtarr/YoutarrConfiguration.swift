@@ -121,7 +121,7 @@ enum YoutarrURLPolicy {
             throw YoutarrConfigurationError.invalidURL
         }
 
-        if scheme == "http" && !isLocalNetworkHost(components.host!) {
+        if scheme == "http" && !LocalNetworkAddress.isLocalHost(components.host!) {
             throw YoutarrConfigurationError.invalidURL
         }
 
@@ -139,35 +139,12 @@ enum YoutarrURLPolicy {
         if result.hasSuffix("/external-api/v1") {
             result.removeLast("/external-api/v1".count)
         }
+        // Youtarr's own web API lives at /api; the external API is never under
+        // it, so an address copied with /api on the end means the server root.
+        if result.lowercased().hasSuffix("/api") {
+            result.removeLast("/api".count)
+        }
         return result.isEmpty ? "/" : result
-    }
-
-    private static func isLocalNetworkHost(_ host: String) -> Bool {
-        let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        if host == "localhost" || host.hasSuffix(".local") || host == "::1" {
-            return true
-        }
-        if isPrivateIPv4(host) { return true }
-        return isLocalIPv6(host)
-    }
-
-    private static func isPrivateIPv4(_ host: String) -> Bool {
-        let octets = host.split(separator: ".").compactMap { Int($0) }
-        guard octets.count == 4, octets.allSatisfy({ (0...255).contains($0) }) else { return false }
-        switch octets[0] {
-        case 10, 127: return true
-        case 172: return (16...31).contains(octets[1])
-        case 192: return octets[1] == 168
-        default: return false
-        }
-    }
-
-    private static func isLocalIPv6(_ host: String) -> Bool {
-        guard host.contains(":"),
-              let firstHextet = host.split(separator: ":", omittingEmptySubsequences: true).first,
-              let value = Int(firstHextet, radix: 16) else { return false }
-        // RFC 4193 unique-local fc00::/7 and RFC 4291 link-local fe80::/10.
-        return (value & 0xfe00) == 0xfc00 || (value & 0xffc0) == 0xfe80
     }
 }
 

@@ -1,141 +1,266 @@
-import SwiftUI
 import PlinxUI
+import SwiftUI
 
+#if os(tvOS)
+private enum PlinxCollectionFocusTarget: Hashable {
+    case back
+    case item(String)
+}
+#endif
+
+/// Plinx collection page on the shared `CollectionDetailViewModel`.
+///
+/// Collections are containers: `SafeMediaServices` filters their entries one
+/// by one, so the grid only ever holds titles the current policy allows.
 struct PlinxCollectionDetailView: View {
-    @State var viewModel: SafeCollectionDetailViewModel
-    var onSelectMedia: (MediaDisplayItem) -> Void
-    var onLongPressMedia: (MediaDisplayItem) -> Void = { _ in }
+    @State private var viewModel: CollectionDetailViewModel
+    private let onSelectMedia: (MediaDisplayItem) -> Void
+    private let onLongPressMedia: (MediaDisplayItem) -> Void
+    private let onRequestShellNavigationFocus: () -> Void
+    private let contentFocusRequest: Int
 
-    @Environment(PlexAPIContext.self) private var plexApiContext
-    @Environment(\.safetyPolicy) private var safetyPolicy
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.preferredLandscapeArtworkKind) private var preferredLandscapeArtworkKind
     #if os(tvOS)
-    @FocusState private var focusedItemID: String?
+    @FocusState private var focusedTarget: PlinxCollectionFocusTarget?
+    @State private var contentFocusGeneration = 0
     #endif
 
-    private var columns: [GridItem] {
-        #if os(tvOS)
-        if usesLandscapeCollectionGrid {
-            [GridItem(.adaptive(minimum: 320, maximum: 340), spacing: 28)]
-        } else {
-            [GridItem(.adaptive(minimum: 200, maximum: 220), spacing: 28)]
-        }
-        #else
-        [GridItem(.adaptive(minimum: 140, maximum: 180), spacing: 12)]
-        #endif
+    init(
+        viewModel: CollectionDetailViewModel,
+        onSelectMedia: @escaping (MediaDisplayItem) -> Void,
+        onLongPressMedia: @escaping (MediaDisplayItem) -> Void = { _ in },
+        onRequestShellNavigationFocus: @escaping () -> Void = {},
+        contentFocusRequest: Int = 0
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.onSelectMedia = onSelectMedia
+        self.onLongPressMedia = onLongPressMedia
+        self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
+        self.contentFocusRequest = contentFocusRequest
     }
 
+    #if os(tvOS)
+    private var cardWidth: CGFloat {
+        usesLandscapeCollectionGrid ? 320 : 200
+    }
+
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: cardWidth, maximum: cardWidth), spacing: 32)]
+    }
+    #else
+    @State private var gridContainerWidth: CGFloat = 0
+
+    /// The library's grid: as many poster columns as fit, widened to fill the width.
+    private var gridMetrics: LibraryCardLayoutPolicy.GridMetrics {
+        LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: libraryGridAvailableWidth(containerWidth: gridContainerWidth),
+            usesLandscapeCards: false
+        )
+    }
+
+    private var columns: [GridItem] {
+        libraryGridColumns(gridMetrics)
+    }
+    #endif
+
     var body: some View {
-        Group {
-            if viewModel.isLoading && viewModel.items.isEmpty {
-                PlinxBrandedLoadingView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let error = viewModel.errorMessage, viewModel.items.isEmpty {
-                PlinxErrorView(message: error) {
-                    Task { await viewModel.load() }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if viewModel.items.isEmpty {
-                ContentUnavailableView(
-                    "common.empty.nothingToShow",
-                    systemImage: "rectangle.stack",
-                    description: Text("media.collection.empty", tableName: "Plinx")
-                )
-            } else {
-                ScrollView {
-                    if let years = viewModel.yearsText ?? viewModel.elementsCountText {
-                        Text(years)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 16)
-                            .padding(.top, 8)
-                    }
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(viewModel.items, id: \.id) { item in
-                            collectionItem(item)
+        VStack(spacing: 0) {
+            #if os(tvOS)
+            contextRow
+            #endif
+
+            Group {
+                if viewModel.isLoading && viewModel.items.isEmpty {
+                    PlinxBrandedLoadingView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if viewModel.errorMessage != nil, viewModel.items.isEmpty {
+                    PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if viewModel.items.isEmpty {
+                    PlinxStateView(.empty)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        if let years = viewModel.yearsText ?? viewModel.elementsCountText {
+                            Text(years)
+                                .font(.subheadline)
+                                .foregroundStyle(.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16)
+                                .padding(.top, 8)
                         }
+                        LazyVGrid(columns: columns, spacing: gridRowSpacing) {
+                            ForEach(viewModel.items, id: \.id) { item in
+                                collectionItem(item)
+                            }
+                        }
+                        .padding(collectionGridPadding)
                     }
-                    .padding(collectionGridPadding)
+                    #if !os(tvOS)
+                    .libraryGridPageWidth($gridContainerWidth)
+                    #endif
                 }
             }
         }
-        .navigationTitle(viewModel.collection.title)
-        #if os(tvOS)
-        .toolbarTitleDisplayMode(.inline)
-        #else
-        .toolbarTitleDisplayMode(.inlineLarge)
+        #if !os(tvOS)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            PlinxPageHeader {
+                PlinxChromeButton(systemImage: "chevron.left") {
+                    dismiss()
+                }
+                .accessibilityIdentifier("collection.back")
+            } title: {
+                PlinxPageTitle(Text(verbatim: viewModel.collection.title), accessibilityIdentifier: "collection.title")
+            }
+        }
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         #endif
         .toolbarBackground(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
-        .onChange(of: safetyPolicy) { _, newPolicy in
-            viewModel.updatePolicy(newPolicy)
+        .onChange(of: ContentSafetyGate.shared.revision) { _, _ in
+            // Entries listed under the previous policy are replaced, never merged.
+            Task { await viewModel.reload() }
         }
+        .onChange(of: scenePhase) { _, newValue in
+            guard newValue == .active else { return }
+            Task { await viewModel.refreshIfNeeded() }
+        }
+        #if os(tvOS)
+        .onAppear {
+            focusedTarget = .back
+            Task { await viewModel.refreshIfNeeded() }
+        }
+        .onChange(of: contentFocusRequest) { _, _ in
+            restoreContentFocus(forceTransfer: true)
+        }
+        .onChange(of: viewModel.items.map(\.id)) { oldIDs, newIDs in
+            guard case let .item(currentID) = focusedTarget else { return }
+            let resolved = PlinxTVFocusCoordinator.resolvedContentID(
+                currentID: currentID,
+                previousIDs: oldIDs,
+                availableIDs: newIDs
+            )
+            focusedTarget = resolved.map(PlinxCollectionFocusTarget.item) ?? .back
+        }
+        #else
+        .onAppear {
+            Task { await viewModel.refreshIfNeeded() }
+        }
+        #endif
     }
 
     private var collectionGridPadding: CGFloat {
         #if os(tvOS)
         36
         #else
+        libraryGridHorizontalPadding
+        #endif
+    }
+
+    private var gridRowSpacing: CGFloat {
+        #if os(tvOS)
+        32
+        #else
         16
         #endif
     }
 
     #if os(tvOS)
+    private var contextRow: some View {
+        PlinxTVPageContextRow(title: viewModel.collection.title) {
+            Button {
+                dismiss()
+            } label: {
+                PlinxTVBackButtonLabel()
+            }
+            .buttonStyle(.plinx(.secondary, width: .fit))
+            .focusEffectDisabled()
+            .focused($focusedTarget, equals: .back)
+            .onMoveCommand { direction in
+                switch direction {
+                case .up:
+                    contentFocusGeneration &+= 1
+                    onRequestShellNavigationFocus()
+                case .down:
+                    restoreContentFocus(preferFirstItem: true)
+                default:
+                    break
+                }
+            }
+        }
+    }
+
     private var usesLandscapeCollectionGrid: Bool {
         preferredLandscapeArtworkKind != nil || viewModel.items.contains { $0.type == .clip }
     }
 
-    private func usesLandscapeCard(for item: MediaDisplayItem) -> Bool {
-        preferredLandscapeArtworkKind != nil || item.type == .clip
-    }
     #endif
 
     @ViewBuilder
     private func collectionItem(_ item: MediaDisplayItem) -> some View {
         #if os(tvOS)
-        let isFocused = focusedItemID == item.id
-        let aspectRatio = usesLandscapeCard(for: item) ? (16.0 / 9.0) : (2.0 / 3.0)
-        Button {
-            onSelectMedia(item)
-        } label: {
-            MediaImageView(
-                viewModel: MediaImageViewModel(
-                    context: plexApiContext,
-                    artworkKind: .thumb,
-                    media: item
-                )
-            )
-            .aspectRatio(aspectRatio, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(isFocused ? Color.accentColor.opacity(0.9) : Color.clear, lineWidth: 3)
-            )
-            .shadow(color: isFocused ? Color.accentColor.opacity(0.65) : .clear, radius: isFocused ? 22 : 0)
-            .scaleEffect(isFocused ? 1.06 : 1)
-            .animation(.easeOut(duration: 0.14), value: isFocused)
-        }
-        .buttonStyle(.plain)
-        .focused($focusedItemID, equals: item.id)
-        .plinxQuickActionLongPress {
-            onLongPressMedia(item)
+        MediaItemCard(
+            media: item,
+            shape: usesLandscapeCollectionGrid ? .landscape : .poster,
+            width: cardWidth,
+            // The collection's own thumbnails, as the grid has always shown.
+            artworkKind: .thumb,
+            // The collection page has no hero to point at the focused card.
+            reportsFocus: false,
+            onTap: { onSelectMedia(item) },
+            onLongPress: { onLongPressMedia(item) }
+        )
+        .focused($focusedTarget, equals: .item(item.id))
+        .onMoveCommand { direction in
+            guard direction == .up,
+                  item.id == viewModel.items.first?.id else { return }
+            focusedTarget = .back
         }
         #else
-        MediaImageView(
-            viewModel: MediaImageViewModel(
-                context: plexApiContext,
-                artworkKind: .thumb,
-                media: item
-            )
-        )
-        .aspectRatio(2 / 3, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .contentShape(Rectangle())
-        .plinxMediaCardInteraction(
+        MediaItemCard(
+            media: item,
+            shape: .poster,
+            width: gridMetrics.cardWidth,
+            artworkKind: .thumb,
             onTap: { onSelectMedia(item) },
             onLongPress: { onLongPressMedia(item) }
         )
         #endif
     }
+
+    #if os(tvOS)
+    private func restoreContentFocus(
+        preferFirstItem: Bool = false,
+        forceTransfer: Bool = false
+    ) {
+        let ids = viewModel.items.map(\.id)
+        let currentID: String?
+        if case let .item(id) = focusedTarget {
+            currentID = id
+        } else {
+            currentID = nil
+        }
+        let resolved = PlinxTVFocusCoordinator.resolvedContentID(
+            currentID: preferFirstItem ? nil : currentID,
+            availableIDs: ids
+        )
+        let target = resolved.map(PlinxCollectionFocusTarget.item) ?? .back
+        guard forceTransfer else {
+            focusedTarget = target
+            return
+        }
+
+        contentFocusGeneration &+= 1
+        let generation = contentFocusGeneration
+        focusedTarget = nil
+        Task { @MainActor in
+            await Task.yield()
+            guard generation == contentFocusGeneration else { return }
+            focusedTarget = target
+        }
+    }
+    #endif
 }
