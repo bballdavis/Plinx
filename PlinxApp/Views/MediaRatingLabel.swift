@@ -1,4 +1,49 @@
 import SwiftUI
+import PlinxUI
+
+/// A title's ratings, in the order its server lists them, each with its source's mark (`MediaRatingLabel`). Every
+/// title surface draws them with it: the title page on iPhone, iPad and Apple TV under the facts, the Apple TV hero
+/// after them, and the player's info. Each score reads as `MediaRating.formattedValue` gives it, and a title without
+/// ratings draws nothing: a score with no source (`MediaItem.rating`) is never shown on these surfaces, since none
+/// could say whose it is.
+struct MediaRatingsLine: View {
+    /// Between two ratings. On Apple TV the hero draws the ratings on the facts line, so they space like the facts
+    /// (`MediaFactsLine.itemSpacing`); on iPhone and iPad they are a row of their own under the facts.
+    nonisolated static var defaultSpacing: CGFloat {
+        #if os(tvOS)
+            MediaFactsLine.itemSpacing
+        #else
+            12
+        #endif
+    }
+
+    /// The height of a source's mark.
+    nonisolated static var defaultIconHeight: CGFloat {
+        #if os(tvOS)
+            22
+        #else
+            16
+        #endif
+    }
+
+    let ratings: [MediaRating]
+    var spacing: CGFloat = MediaRatingsLine.defaultSpacing
+    var iconHeight: CGFloat = MediaRatingsLine.defaultIconHeight
+    /// The scores' color. The player's info, whose other text is `textPrimary`, keeps its scores in it.
+    var style: Color = .textSecondary
+
+    var body: some View {
+        if !ratings.isEmpty {
+            HStack(spacing: spacing) {
+                ForEach(Array(ratings.enumerated()), id: \.offset) { _, rating in
+                    MediaRatingLabel(rating: rating, iconHeight: iconHeight)
+                }
+            }
+            .font(.facts)
+            .foregroundStyle(style)
+        }
+    }
+}
 
 /// Renders the absorbed rating model with Plinx-owned artwork.
 ///

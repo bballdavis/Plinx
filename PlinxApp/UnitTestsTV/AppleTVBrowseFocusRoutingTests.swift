@@ -230,6 +230,15 @@ final class AppleTVBrowseFocusRoutingTests: XCTestCase {
         )
     }
 
+    /// The hero draws a title's ratings on its facts line with the row every title surface uses (`MediaRatingsLine`):
+    /// a source's mark fits the line's fixed slot, and the ratings space like the facts before them.
+    func test_sharedHeroRatings_fitTheFactsLine() {
+        XCTAssertEqual(MediaRatingsLine.defaultIconHeight, 22)
+        XCTAssertLessThanOrEqual(MediaRatingsLine.defaultIconHeight, TvBrowseHeroMetrics.factsRowHeight)
+        XCTAssertEqual(MediaRatingsLine.defaultSpacing, TvBrowseHeroMetrics.factsItemSpacing)
+        XCTAssertEqual(TvBrowseHeroMetrics.factsItemSpacing, MediaFactsLine.itemSpacing)
+    }
+
     func test_shellIdentity_startsOnTheContentEdge() {
         let safeAreaEdge = LayoutMetrics.tvContentEdgeInset
 

@@ -666,6 +666,17 @@ enum DemoFixtureCatalog {
         movies + openFilms + safetyExamples + allShows + otherVideos + ratingTestMovies
     }
 
+    /// The sample libraries, as `/library/sections/all` lists them. A section's type also picks its recently added hub
+    /// (`recentlyAddedHub`), so the type is written down only here. Not under `#if DEBUG`: App Review uses the sample
+    /// library in Release builds.
+    private static let sampleSections: [[String: String]] = [
+        ["agent": "tv.plex.agents.movie", "key": "1", "type": "movie", "title": "Family Movies"],
+        ["agent": "tv.plex.agents.series", "key": "2", "type": "show", "title": "Family TV"],
+        ["agent": "tv.plex.agents.none", "key": "3", "type": "movie", "title": "Learning Videos"],
+        ["agent": "tv.plex.agents.movie", "key": "4", "type": "movie", "title": "Rating Test Movies"],
+        ["agent": "tv.plex.agents.series", "key": "5", "type": "show", "title": "Rating Test TV"],
+    ]
+
     private static let stateLock = NSLock()
     private static var queues: [Int: [String: Any]] = [:]
     private static var nextQueueID = 1
@@ -713,15 +724,9 @@ enum DemoFixtureCatalog {
         case (_, "/"):
             return json(["MediaContainer": [:]])
         case (_, "/library/sections/all"):
-            var sections: [[String: Any]] = [
-                ["agent": "tv.plex.agents.movie", "key": "1", "type": "movie", "title": "Family Movies"],
-                ["agent": "tv.plex.agents.series", "key": "2", "type": "show", "title": "Family TV"],
-                ["agent": "tv.plex.agents.none", "key": "3", "type": "movie", "title": "Learning Videos"],
-                ["agent": "tv.plex.agents.movie", "key": "4", "type": "movie", "title": "Rating Test Movies"],
-                ["agent": "tv.plex.agents.series", "key": "5", "type": "show", "title": "Rating Test TV"],
-            ]
+            var sections = sampleSections
             #if DEBUG
-                if listsFamilyLibrariesOnly { sections.removeAll { ratingTestSectionKeys.contains($0["key"] as? String ?? "") } }
+                if listsFamilyLibrariesOnly { sections.removeAll { ratingTestSectionKeys.contains($0["key"] ?? "") } }
             #endif
             return json(["MediaContainer": ["size": sections.count, "Directory": sections]])
         case (_, "/hubs/continueWatching"):
@@ -736,15 +741,15 @@ enum DemoFixtureCatalog {
         case (_, let value) where value.hasPrefix("/hubs/sections/"):
             let sectionID = value.split(separator: "/").last.flatMap { Int($0) } ?? 1
             // Like a real server, an agentless video library has no
-            // recommendation hubs of its own.
+            // recently added hub of its own.
             guard sectionID != 3 else { return json(["MediaContainer": ["size": 0]]) }
-            let records = recordsForSection(sectionID)
-            return hubResponse(title: "Recommended", identifier: "recommended-\(sectionID)", items: records.map(itemJSON))
-        case (_, let value) where value.hasPrefix("/hubs/recommended-"):
-            // The page of everything in a library's Recommended row (`PlinxHubDetailView`, from the row's View all on
-            // iPhone and iPad and its See all card on Apple TV): the row's own titles. The agentless library has no
-            // such row.
-            let sectionID = Int(value.dropFirst("/hubs/recommended-".count)) ?? 0
+            let hub = recentlyAddedHub(sectionID: sectionID)
+            return hubResponse(title: hub.title, identifier: hub.identifier, items: recordsForSection(sectionID).map(itemJSON))
+        case (_, let value) where recentlyAddedSectionID(forHubPath: value) != nil:
+            // The page of everything in a library's recently added row (`PlinxHubDetailView`, from the row's View all on
+            // iPhone and iPad and its See all card on Apple TV): the row's own titles. The agentless library's path
+            // still answers, empty, because it has no such row.
+            let sectionID = recentlyAddedSectionID(forHubPath: value) ?? 0
             guard sectionID != 3 else { return itemContainer([]) }
             return itemContainer(recordsForSection(sectionID).map(itemJSON))
         case (_, "/library/search"):
@@ -1117,6 +1122,23 @@ enum DemoFixtureCatalog {
             return DemoFixtureResponse(statusCode: 404, mimeType: "application/json", data: jsonData(["error": "unknown demo video"]))
         }
         return DemoFixtureResponse(statusCode: 200, mimeType: "video/mp4", data: data)
+    }
+
+    /// The recently added hub a sample library section answers with, named the way Plex names section hubs: a movie
+    /// library's is `movie.recentlyadded.<section>` titled "Recently Added Movies", a show library's is
+    /// `tv.recentlyadded.<section>` titled "Recently Added TV". Records are listed newest-added first, so the title is
+    /// accurate.
+    private static func recentlyAddedHub(sectionID: Int) -> (title: String, identifier: String) {
+        let isShow = sampleSections.first { $0["key"] == String(sectionID) }?["type"] == "show"
+        return isShow
+            ? (title: "Recently Added TV", identifier: "tv.recentlyadded.\(sectionID)")
+            : (title: "Recently Added Movies", identifier: "movie.recentlyadded.\(sectionID)")
+    }
+
+    /// The section whose recently added hub answers at `path`, which is the `/hubs/<identifier>` key `hubResponse`
+    /// gives that hub. Nil for any other path.
+    private static func recentlyAddedSectionID(forHubPath path: String) -> Int? {
+        sampleSections.compactMap { Int($0["key"] ?? "") }.first { path == "/hubs/" + recentlyAddedHub(sectionID: $0).identifier }
     }
 
     private static func hubResponse(title: String, identifier: String, items: [[String: Any]]) -> DemoFixtureResponse {

@@ -52,7 +52,4 @@ public enum IconSize {
             13
         #endif
     }
-
-    /// A glyph beside a fact, such as a rating's source on the Apple TV hero.
-    public static let fact: CGFloat = 12
 }

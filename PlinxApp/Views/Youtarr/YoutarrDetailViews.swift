@@ -64,24 +64,21 @@ struct YoutarrVideoDetailSheet: View {
             await viewModel.load()
         }
         #if os(tvOS)
-        // When the system places the focus itself (as the sheet is presented), it takes the sheet's target, not Back.
-        .defaultFocus($focusedTarget, initialFocusTarget)
+        // The sheet always opens on Back. Ask sends the request at once, with no confirmation step, so the sheet
+        // never moves the focus to it, not even for a child who selects a card twice quickly; the child moves to it.
+        .defaultFocus($focusedTarget, .back)
         .onAppear {
-            // Ask when the child can ask, otherwise Back. It waits a turn so the target is in the view tree.
+            // Back is the fallback only while nothing has moved the focus. It waits a turn so the target is in the view
+            // tree, and it never undoes a move the child already made.
             Task { @MainActor in
                 await Task.yield()
-                focusedTarget = initialFocusTarget
+                if focusedTarget == nil {
+                    focusedTarget = .back
+                }
             }
         }
         #endif
     }
-
-    #if os(tvOS)
-    /// Ask when the child can ask, otherwise Back.
-    private var initialFocusTarget: FocusTarget {
-        requestState.preventsSubmission ? .back : .request
-    }
-    #endif
 
     private var detailColumn: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -147,6 +144,13 @@ struct YoutarrVideoDetailSheet: View {
                 .buttonStyle(.plinx(.secondary, width: .fit))
                 .focusEffectDisabled()
                 .focused($focusedTarget, equals: .back)
+                // Down from Back reaches Request, which sits under Back's leading edge. Naming the route keeps it
+                // deterministic. When Request can't be pressed this route stands aside and the focus engine takes
+                // Down (to Retry, when the details failed to load).
+                .onMoveCommand { direction in
+                    guard direction == .down, !requestState.preventsSubmission else { return }
+                    focusedTarget = .request
+                }
                 .accessibilityIdentifier("youtarr.details.close")
             }
         #else

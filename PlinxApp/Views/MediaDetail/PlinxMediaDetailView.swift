@@ -425,7 +425,7 @@ private struct PlinxMediaDetailTVView: View {
     }
 
     /// The logo or name, an episode's or season's own title under its series' name, then the facts line and the
-    /// ratings, as on iPhone and iPad (`DetailHeroTitle`).
+    /// ratings (`MediaRatingsLine`), as on iPhone and iPad (`DetailHeroTitle`).
     private var titleSection: some View {
         let heading = viewModel.titleHeading(spoilerProtection: spoilerProtection)
         return VStack(alignment: .leading, spacing: 12) {
@@ -449,7 +449,7 @@ private struct PlinxMediaDetailTVView: View {
 
             MediaFactsLine(facts: viewModel.titleFacts, badges: viewModel.titleBadges)
 
-            ratingsSection
+            MediaRatingsLine(ratings: viewModel.media.ratings)
         }
     }
 
@@ -500,19 +500,6 @@ private struct PlinxMediaDetailTVView: View {
     }
 
     private static let summaryLineLimit = 4
-
-    @ViewBuilder
-    private var ratingsSection: some View {
-        if !viewModel.media.ratings.isEmpty {
-            HStack(spacing: 16) {
-                ForEach(viewModel.media.ratings.indices, id: \.self) { index in
-                    MediaRatingLabel(rating: viewModel.media.ratings[index], iconHeight: 22)
-                        .font(.facts)
-                        .foregroundStyle(.textPrimary)
-                }
-            }
-        }
-    }
 
     @ViewBuilder
     private var detailStatus: some View {

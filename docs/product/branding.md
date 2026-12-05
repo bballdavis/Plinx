@@ -601,14 +601,15 @@ Implementation note:
   from their selected pill (`PlinxTVShellMetrics.labelHorizontalPadding`).
 - Apple TV system text styles run large (title 3 is about 48 points), so
   Apple TV screens use the roles: the title page's subtitle and tagline are
-  `rowTitle`, its summary `bodyText`, its facts and ratings `facts`, its
-  episode titles `cardTitle` (always `textPrimary`, watched or not); its
-  content-rating and resolution badges are `MediaFactsLine`'s outlined badges
-  (`badge`); the hero's summary is `bodyText` in `textSupporting`; the
-  player's track rows are `rowTitle` over `facts`; server choice's subtitle is
-  `bodyText`; the profile picker and its PIN stage use the roles listed under
-  [Profile Selection](#profile-selection). The title page's Read more shows
-  only when four lines cut the summary short.
+  `rowTitle`, its summary `bodyText`, its facts and ratings `facts` in
+  `textSecondary`, its episode titles `cardTitle` (always `textPrimary`,
+  watched or not); its content-rating and resolution badges are
+  `MediaFactsLine`'s outlined badges (`badge`); the hero's facts and ratings
+  are the title page's, on one line; the hero's summary is `bodyText` in
+  `textSupporting`; the player's track rows are `rowTitle` over `facts`;
+  server choice's subtitle is `bodyText`; the profile picker and its PIN stage
+  use the roles listed under [Profile Selection](#profile-selection). The
+  title page's Read more shows only when four lines cut the summary short.
 - Timers, PINs, and other numeric information may retain monospaced digits.
 - Do not swap in random font families or novelty typefaces.
 - The personality comes from weight, spacing, surface treatment, and color, not from decorative type.
@@ -713,7 +714,6 @@ in a `Label` takes the text's type role instead.
 | `IconSize.tile` | 24 | 40 | the glyph on a text tile (the folder tile, the See all card's chevron, an Apple TV library banner's glyph) |
 | `IconSize.control` | 24 | 24 | a glyph alone in a control (the play glyph in the Apple TV title page's Play, the delete key of the Apple TV profile PIN pad) |
 | `IconSize.badge` | 13 | 16 | a glyph in a small badge (the touch lock's badge, a profile card's lock and checkmark, a profile's badge on Apple TV) |
-| `IconSize.fact` | 12 | 12 | a glyph beside a fact (a rating's source on the Apple TV hero) |
 
 The frozen player chrome keeps its own glyph sizes, and sign-in and the
 parental gate's keypad, which are a grown-up's, keep theirs.
@@ -888,9 +888,22 @@ column with the title or title logo (an episode or season shows its series
 logo or name with its own title under it, as on iPhone and iPad), the iPhone
 and iPad facts line (`MediaFactsLine`: year, edition, runtime or "2 seasons"
 and two genres, then the content rating and, once a version is active, its
-resolution as outlined badges), ratings, Play, the action row, the tagline, a
-four-line synopsis with a Read more/Show less disclosure, and status. There
-are no genre pills, no studio and no second year line. The content column is
+resolution as outlined badges), the iPhone and iPad ratings
+(`MediaRatingsLine`), Play, the action row, the tagline, a four-line synopsis
+with a Read more/Show less disclosure, and status. There are no genre pills,
+no studio and no second year line. Every title surface (the title page on
+iPhone, iPad and Apple TV, the Apple TV hero and the player's info; the Seerr
+title page shows no scores) draws a title's ratings with
+`MediaRatingsLine`, in the order its server lists them: each score in `facts`
+beside its source's mark, as `MediaRating.formattedValue` gives it, in
+`textSecondary` (the player's info keeps its scores in `textPrimary`). IMDb
+and TMDB scores read out of ten (8.1). Rotten Tomatoes scores read as the
+percentages Rotten Tomatoes shows (92%) beside its mark, whether they come
+from Plex or are Jellyfin's critic score, and Jellyfin's community score reads
+out of ten with a star. VoiceOver reads each as its source then its score. A
+title without ratings shows none: a score that names no source is never shown
+on these surfaces (the iPhone and iPad playlist row keeps its star score,
+`MediaDisplayItem+List.swift`). The content column is
 78% of the safe width and starts on the content edge
 (`LayoutMetrics.tvContentEdgeInset`) with no inset of its own, as do the Back,
 the season chips and every rail below it. The rows below the column take the
@@ -1171,7 +1184,7 @@ Examples:
 - quick actions
 - close buttons
 - small floating controls
-- pills and hero metadata badges
+- pills
 
 Required traits:
 
@@ -1184,7 +1197,13 @@ On tvOS, holding Select on a Plex media card opens the Plinx quick-action
 surface without also activating the card. Home, Search, Library, Collection,
 and Playlist cards share this behavior. The sheet uses dark rounded actions,
 white labels, and the shared gradient focus ring; downloads remain absent on
-tvOS. Menu dismisses the sheet and returns focus to the originating card.
+tvOS. Menu dismisses the sheet and returns focus to the originating card, and
+so does leaving what the sheet opened: Back from its More Info page, or
+closing the player its Play started. The sheet is a system presentation, and
+the chosen action runs once the window has a focused item again (tvOS gives
+the focus back to the card a frame after the sheet closes), or after at most
+half a second, so the page pushed and the player presented both remember the
+card.
 The More Info page keeps watched state in its shared action row. The Apple TV
 player has no quick actions: a Select hold there belongs to the focused
 control, such as a repeating sync step, and never opens a sheet over the
@@ -1342,10 +1361,15 @@ Rules:
   `heroTitle` on at most two lines (also when a parent turns title logos off),
   in a box no wider than a logo and never past where the artwork begins, on
   the dark side of the backdrop's leading fade. Then the facts line
-  (`MediaFactsLine`) with the outlined content-rating badge and the external
-  rating badges. Then a three-line `bodyText` summary in `textSupporting`. Use
-  a restrained text shadow for contrast. The first title shows at once from
-  its listing, and its logo and ratings fill in as they load. After that the
+  (`MediaFactsLine`) with the outlined content-rating badge, followed on the
+  same line and spaced like the facts by the title's ratings as both title
+  pages draw them (`MediaRatingsLine`; see
+  [Media-detail actions](#media-detail-actions)). For an episode or a season
+  they are its series' ratings. They keep their full width, so a long facts
+  line truncates before them; a title without ratings shows none, never a
+  bare score. Then a three-line `bodyText` summary in `textSupporting`. Use a
+  restrained text shadow for contrast. The first title shows at once from its
+  listing, and its logo and ratings fill in as they load. After that the
   column keeps the previous title while the next one's logo and ratings
   resolve, for at most 0.4 seconds (`TvBrowseHeroMetrics.titleHoldLimit`),
   then shows the next title with what has loaded and crossfades its logo in.
@@ -1906,14 +1930,16 @@ That distinction is part of the experience and should not be blurred casually.
   All videos page fills the same edges the same way from the video card's
   width. The page's own spacings
   live in `PlinxTVPageMetrics`.
-- A pushed page focuses its first item when it opens (a playlist: Play; the
-  Video details sheet: Ask when the child can ask, else Back), or the item
-  the child left when coming back from a title. Back holds the focus while
-  the content loads and when there is none. Content that arrives within one
-  second of the page appearing (`PlinxTVPageFirstFocus.handOffWindow`) takes
-  the focus from Back, but only while Back still holds it and no item has
-  had it; content that arrives later leaves Back focused, so a child already
-  pressing Back never lands on a title.
+- A pushed page focuses its first item when it opens (a playlist: Play), or
+  the item the child left when coming back from a title. Back holds the focus
+  while the content loads and when there is none. Content that arrives within
+  one second of the page appearing (`PlinxTVPageFirstFocus.handOffWindow`)
+  takes the focus from Back, but only while Back still holds it and no item
+  has had it; content that arrives later leaves Back focused, so a child
+  already pressing Back never lands on a title. Video details is the
+  exception: it always opens on Back and never moves the focus to Ask, because
+  Ask sends the request at once with no confirmation step. Down from Back
+  reaches Ask, and Up from Ask reaches Back.
 - The Apple TV playlist's Play is `PlinxButtonStyle(.primary)` and Shuffle
   `.secondary`; the Play and Shuffle row is one focus section.
 
@@ -2093,8 +2119,11 @@ Run these when branding, theme, assets, or branded shell behavior changes:
   lookups, the asset catalog, token values and contrast, radii, the source
   scan that keeps one design system, Debug-only branding hooks and `IconSize`
   glyphs in Plinx screens, the scan that keeps the player overlays on
-  PlinxUI, and the app-wide scan that keeps step 8's literals out
-  (`test_screensKeepNoStep8Literals`; see "Where literals may stay")
+  PlinxUI, the app-wide scan that keeps step 8's literals out
+  (`test_screensKeepNoStep8Literals`; see "Where literals may stay"), and the
+  scan that keeps every title surface's score beside its source
+  (`test_screensDrawNoSourcelessScore`; see
+  [Media-detail actions](#media-detail-actions))
 - `PlinxApp/UITests/PlayerOverlayCaptureUITests.swift`: every player overlay
   and panel in portrait and landscape, for screen-by-screen comparison
 - `PlinxApp/UITests/BrandingUITests.swift`: the parental PIN and gate, home and

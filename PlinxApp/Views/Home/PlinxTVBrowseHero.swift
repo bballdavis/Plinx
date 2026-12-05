@@ -20,11 +20,10 @@ struct TvBrowseHeroMetrics {
     /// The slot of the title's identity, its clear logo or its name: the box a hero logo may fill.
     static let identityHeight: CGFloat = LayoutMetrics.heroLogoMaxSize.height
     static let identityFactsSpacing: CGFloat = 8
-    /// The facts line, with its content rating badge and rating badges.
+    /// The facts line, with its content rating badge, then the ratings (`MediaRatingsLine`), whose marks fit in it.
     static let factsRowHeight: CGFloat = 34
-    /// Between facts and rating badges, as `MediaFactsLine` spaces its own.
-    static let factsItemSpacing: CGFloat = 14
-    static let ratingIconHeight: CGFloat = 22
+    /// Between the facts and the ratings, as `MediaFactsLine` spaces its own and the ratings space theirs.
+    static let factsItemSpacing: CGFloat = MediaFactsLine.itemSpacing
     static let factsSummarySpacing: CGFloat = 6
     /// Three lines of `bodyText`.
     static let summaryHeight: CGFloat = 100
@@ -238,90 +237,7 @@ private struct TvShelfViewportMask: View {
     }
 }
 
-private struct TvHeroExternalRating: Identifiable, Hashable {
-    let id: String
-    let provider: String
-    let value: String
-    let isAudience: Bool
-
-    /// The IMDb, Rotten Tomatoes and TMDB scores of a title, critics before
-    /// audiences. Jellyfin's community score is left to the star fallback.
-    static func resolve(from ratings: [MediaRating]) -> [TvHeroExternalRating] {
-        var ratingsByID: [String: TvHeroExternalRating] = [:]
-
-        for rating in ratings {
-            let provider: String
-            let isAudience: Bool
-            let formattedValue: String
-            switch rating.source {
-            case .imdb:
-                provider = "IMDb"
-                isAudience = false
-                formattedValue = String(format: "%.1f", rating.value)
-            case .tmdb:
-                provider = "TMDB"
-                isAudience = false
-                formattedValue = String(format: "%.1f", rating.value)
-            case .rottenTomatoesCritic:
-                provider = "Rotten Tomatoes"
-                isAudience = false
-                formattedValue = rottenTomatoesPercentage(rating.value)
-            case .rottenTomatoesAudience:
-                provider = "Rotten Tomatoes"
-                isAudience = true
-                formattedValue = rottenTomatoesPercentage(rating.value)
-            case .jellyfinCritics:
-                // Jellyfin's critic rating is already the Tomatometer percentage.
-                provider = "Rotten Tomatoes"
-                isAudience = false
-                formattedValue = "\(Int(rating.value.rounded()))%"
-            case .jellyfinCommunity:
-                continue
-            }
-
-            let id = "\(normalizedProvider(provider))-\(isAudience ? "audience" : "critic")"
-            guard ratingsByID[id] == nil else { continue }
-            ratingsByID[id] = TvHeroExternalRating(
-                id: id,
-                provider: provider,
-                value: formattedValue,
-                isAudience: isAudience
-            )
-        }
-
-        return ratingsByID.values.sorted { lhs, rhs in
-            let lhsPriority = lhs.sortPriority
-            let rhsPriority = rhs.sortPriority
-            if lhsPriority != rhsPriority { return lhsPriority < rhsPriority }
-            if lhs.isAudience != rhs.isAudience { return lhs.isAudience == false }
-            return lhs.provider < rhs.provider
-        }
-    }
-
-    /// Plex reports Rotten Tomatoes scores out of ten.
-    private static func rottenTomatoesPercentage(_ rawValue: Double) -> String {
-        let percentage = rawValue <= 10 ? rawValue * 10 : rawValue
-        return "\(Int(percentage.rounded()))%"
-    }
-
-    static func normalizedProvider(_ provider: String) -> String {
-        provider
-            .lowercased()
-            .replacingOccurrences(of: "[^a-z0-9]", with: "", options: .regularExpression)
-    }
-
-    private var sortPriority: Int {
-        switch Self.normalizedProvider(provider) {
-        case "rottentomatoes", "rt": return isAudience ? 1 : 0
-        case "imdb": return 2
-        case "tmdb", "themoviedatabase", "themoviedb": return 3
-        case "tvdb": return 4
-        default: return 9
-        }
-    }
-}
-
-/// Full metadata of a hero title (its series, for an episode): the external
+/// Full metadata of a hero title (its series, for an episode or a season): the
 /// ratings and clear logo that listings leave out, one request per title, kept
 /// for the hero column as focus comes back to it. Requests go through the server's
 /// `MediaServices`, so a title the safety boundary blocks resolves to `nil`.
@@ -386,17 +302,18 @@ private struct TvHeroMetadataPanel: View {
     private struct Shown {
         let media: MediaItem
         let logoPath: String?
-        let externalRatings: [TvHeroExternalRating]
+        /// The ratings of the title's full metadata: its series', for an episode or a season.
+        let ratings: [MediaRating]
 
         /// What a title's listing has: no ratings, and the logo the listing names.
         init(listing media: MediaItem) {
-            self.init(media: media, logoPath: media.preferredLogoPath, externalRatings: [])
+            self.init(media: media, logoPath: media.preferredLogoPath, ratings: [])
         }
 
-        init(media: MediaItem, logoPath: String?, externalRatings: [TvHeroExternalRating]) {
+        init(media: MediaItem, logoPath: String?, ratings: [MediaRating]) {
             self.media = media
             self.logoPath = logoPath
-            self.externalRatings = externalRatings
+            self.ratings = ratings
         }
     }
 
@@ -449,25 +366,16 @@ private struct TvHeroMetadataPanel: View {
         }
     }
 
+    /// The facts line, then the ratings as every title surface draws them. The ratings keep their full size, so a long
+    /// facts line truncates before them.
     @ViewBuilder
     private var factsRow: some View {
         if let shown {
             HStack(spacing: TvBrowseHeroMetrics.factsItemSpacing) {
                 MediaFactsLine(facts: MediaFactsFormatter.facts(for: shown.media))
 
-                ForEach(shown.externalRatings) { rating in
-                    ratingBadge(rating)
-                }
-
-                if shown.externalRatings.isEmpty, let score = shown.media.rating {
-                    HStack(spacing: 5) {
-                        Image(systemName: "star.fill")
-                        Text(String(format: "%.1f", score))
-                    }
-                    .font(.facts)
-                    .foregroundStyle(.textSecondary)
+                MediaRatingsLine(ratings: shown.ratings)
                     .fixedSize()
-                }
             }
         }
     }
@@ -483,23 +391,10 @@ private struct TvHeroMetadataPanel: View {
         }
     }
 
-    private func ratingBadge(_ rating: TvHeroExternalRating) -> some View {
-        HStack(spacing: 5) {
-            ratingProviderIconView(rating)
-            Text(rating.value)
-                .font(.facts)
-                .foregroundStyle(.textSecondary)
-        }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 2)
-        .plinxGlass(.control(.compact), in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
-        .fixedSize()
-    }
-
-    /// Resolves the title's logo and ratings, from the full metadata of the title (its series, for an episode) that
-    /// listings leave out, then shows the title. While the column still draws the previous title, the logo is loaded
-    /// into `TitleLogoView`'s cache first, so it appears with the title rather than after it; a title already drawn
-    /// takes its ratings at once, and its logo crossfades in as `TitleLogoView` decodes it.
+    /// Resolves the title's logo and ratings, from the full metadata of the title (its series, for an episode or a
+    /// season) that listings leave out, then shows the title. While the column still draws the previous title, the
+    /// logo is loaded into `TitleLogoView`'s cache first, so it appears with the title rather than after it; a title
+    /// already drawn takes its ratings at once, and its logo crossfades in as `TitleLogoView` decodes it.
     private func resolve() async {
         let media = media
         var next = Shown(listing: media)
@@ -517,7 +412,7 @@ private struct TvHeroMetadataPanel: View {
             next = Shown(
                 media: media,
                 logoPath: details.preferredLogoPath ?? next.logoPath,
-                externalRatings: TvHeroExternalRating.resolve(from: details.ratings)
+                ratings: details.ratings
             )
             incoming = next
         }
@@ -550,49 +445,6 @@ private struct TvHeroMetadataPanel: View {
     private func show(_ title: Shown) {
         withAnimation(reduceMotion ? nil : Motion.crossfade) {
             shown = title
-        }
-    }
-
-    @ViewBuilder
-    private func ratingProviderIconView(_ rating: TvHeroExternalRating) -> some View {
-        let assetName = ratingIconAssetName(rating)
-        if UIImage(named: assetName) != nil {
-            Image(assetName)
-                .renderingMode(.original)
-                .resizable()
-                .scaledToFit()
-                .frame(height: TvBrowseHeroMetrics.ratingIconHeight)
-        } else {
-            Image(systemName: ratingProviderSFSymbol(rating))
-                .font(.system(size: IconSize.fact, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-        }
-    }
-
-    private func ratingIconAssetName(_ rating: TvHeroExternalRating) -> String {
-        let norm = TvHeroExternalRating.normalizedProvider(rating.provider)
-        if (norm == "rottentomatoes" || norm == "rt") && rating.isAudience {
-            return "rating.rt.audience"
-        }
-        switch norm {
-        case "imdb": return "rating.imdb"
-        case "rottentomatoes", "rt": return "rating.rt"
-        case "tmdb", "themoviedatabase", "themoviedb": return "rating.tmdb"
-        default: return "rating.\(norm)"
-        }
-    }
-
-    private func ratingProviderSFSymbol(_ rating: TvHeroExternalRating) -> String {
-        let norm = TvHeroExternalRating.normalizedProvider(rating.provider)
-        if (norm == "rottentomatoes" || norm == "rt") && rating.isAudience {
-            return "popcorn.fill"
-        }
-        switch norm {
-        case "imdb": return "star.fill"
-        case "rottentomatoes", "rt": return "circle.dotted.circle"
-        case "tmdb", "themoviedatabase", "themoviedb": return "movieclapper.fill"
-        case "tvdb": return "tv.fill"
-        default: return "chart.bar.fill"
         }
     }
 }

@@ -228,6 +228,7 @@ final class BrandingAssetsTests: XCTestCase {
             ("cardCornerRadius", "use Radius.card (step 9)"),
             (".buttonStyle(.borderedProminent)", "use .plinx(.primary) (step 8)"),
             ("TvPillButtonStyle", "use .plinx(.chip(isSelected:)) or .plinx(.secondary) (step 8)"),
+            ("TvHeroExternalRating", "deleted: every title surface draws its ratings with MediaRatingsLine"),
         ]
         // Kid-facing screens draw empty, error, offline and unavailable states with PlinxStateView (step 7).
         // Live TV is unreachable until its own design (decision 9), and Debug test harnesses are not shipped
@@ -434,6 +435,39 @@ final class BrandingAssetsTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(scanned, 100, "The scan should see the app sources")
+    }
+
+    /// A title's ratings read one way on every surface: each score beside its source (`MediaRatingsLine`), as
+    /// `MediaRating.formattedValue` gives it. A screen that turns a title's own score (`MediaItem.rating`) into text,
+    /// as the Apple TV hero's grey star once did, shows a number no title page shows and no source names. The
+    /// playlist list line (`Core/Models/MediaDisplayItem+List.swift`) keeps its star score; it is not in these folders.
+    func test_screensDrawNoSourcelessScore() throws {
+        let folders = ["Views/", "ViewModels/", "Adapters/", "Core/Views/", "Core/Features/", "Platform/"]
+        // `.rating` read as a value (not `ratings`, `ratingKey` or `rating(of:)`), then a number formatter on the same
+        // line or one of the next three.
+        let sourcelessScore = try NSRegularExpression(
+            pattern: #"\.rating\b(?![(\w])[^\n]*(?:\n[^\n]*){0,3}?(?:String\(format:|\.formatted\(|format: *\.number|\.precision\(|specifier:)"#
+        )
+        let root = Self.appSourceRoot
+        var scanned = 0
+        for folder in folders {
+            let enumerator = try XCTUnwrap(FileManager.default.enumerator(
+                at: root.appendingPathComponent(folder),
+                includingPropertiesForKeys: nil
+            ))
+            for case let url as URL in enumerator where url.pathExtension == "swift" {
+                let relative = url.path.replacingOccurrences(of: root.path + "/", with: "")
+                let source = try String(contentsOf: url, encoding: .utf8)
+                scanned += 1
+                let range = NSRange(source.startIndex..., in: source)
+                if let match = sourcelessScore.firstMatch(in: source, range: range),
+                   let found = Range(match.range, in: source) {
+                    let line = source[found].prefix { $0 != "\n" }
+                    XCTFail("\(relative) formats a title's sourceless score (\(line)): use MediaRatingsLine")
+                }
+            }
+        }
+        XCTAssertGreaterThan(scanned, 100, "The scan should see the screens")
     }
 
     /// Settings and onboarding keep the values they use (design-system consolidation, "Rules This Design Keeps").

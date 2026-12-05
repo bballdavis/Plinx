@@ -237,7 +237,7 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
      from Back reaches the header; on a library page the filter chips do the
      same (about 50 points tall, where the pills were 58; Type and Sort show
      an up chevron while their panel is open, never a checkmark), and the
-     hero's rating badges and the search field's text read cleanly. Text that
+     hero's ratings and the search field's text read cleanly. Text that
      must keep its Apple TV size: Settings > Parental PIN's step title and
      wrong-PIN error, the connection recovery card's title and message, and
      server choice's No servers heading.

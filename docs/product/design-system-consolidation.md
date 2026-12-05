@@ -215,7 +215,7 @@ and stay. Only their placeholders and corner treatment are styling.
 |---|---|---|
 | `AppIcon`, `AppIconTV`, `Brand*` (8), `LaunchGradient`, `LaunchHeroIdentity` | Plinx | Canonical (branding). No Strimr art remains |
 | `Background.colorset` | Added in `fd84376` so absorbed code compiles | Duplicates `PlinxBrand.shell` (`#0B120E`). Its readers (9 places in 6 files) bypass the token. Delete it once they use `.appBackground` |
-| `rating.imdb`, `rating.rt`, `rating.rt.audience`, `rating.tmdb` | Plinx (`2cab96a`) | Third-party rating marks on the tvOS hero (`Views/Home/PlinxTVBrowseHero.swift:474-480`). Keep; they are attribution, not links |
+| `rating.imdb`, `rating.rt`, `rating.rt.audience`, `rating.tmdb` | Plinx (`2cab96a`) | Third-party rating marks beside each score (`MediaRatingLabel` in `Views/MediaRatingLabel.swift`), drawn by `MediaRatingsLine` on the title page, the Apple TV hero and the player's info. Keep; they are attribution, not links |
 | PlinxUI `plinx_loading_logo` | Plinx | Used by the regular loading indicator. Keep |
 | Icons | SF Symbols everywhere; no custom icon files | Weights and glyph choices vary. The components below fix one glyph per state and one weight per role |
 
@@ -978,8 +978,10 @@ only.
 title page (`notice`), the Downloads list row's play glyph (`rowAction`), the
 library tile placeholder and File Information's empty glyph (`placeholder`),
 the folder tile (`tile`), the Apple TV title page's Back
-(`control`), the touch lock's and the Apple TV profile's badges (`badge`) and
-the Apple TV hero's rating source (`fact`). `TokenTests` pins the values, and
+(`control`), and the touch lock's and the Apple TV profile's badges
+(`badge`); the Apple TV hero's rating source used `fact` until its ratings
+moved to `MediaRatingsLine`, which removed the token. `TokenTests` pins the
+values, and
 `BrandingAssetsTests` fails a screen under `Views/` that sizes a lone glyph
 with a literal. Left with literals, with the reason: the frozen player chrome
 and the player panels (area 4), and sign-in and onboarding
@@ -1011,7 +1013,8 @@ what was left in kid screens:
   tokens; the title page's badges take `surfaceRaised` and `strokeSubtle`,
   its progress ring `progressTrack`, and its errors `destructive` and
   `warning`. Home and library section titles use `sectionTitle`, the Apple TV
-  hero's fallback title `heroTitle`, and its rating badges compact glass. The
+  hero's fallback title `heroTitle`, and its ratings are now the title page's
+  `MediaRatingsLine` (they were compact glass badges). The
   quick-action backdrop is `overlayScrim`, the Apple TV backdrop's dim
   `heroShade`, the tvOS text entry the `.tvSettings` focus it already
   copied, and the library tab picker's unselected tabs the chrome glass of

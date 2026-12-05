@@ -462,10 +462,6 @@ final class MediaDetailViewModel {
         updatingFavoriteStatusIDs.contains(item.id)
     }
 
-    var ratingText: String? {
-        media.rating.map { String(format: "%.1f", $0) }
-    }
-
     var selectedSeason: MediaItem? {
         seasons.first(where: { $0.id == selectedSeasonId })
     }

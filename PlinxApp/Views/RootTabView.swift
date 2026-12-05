@@ -45,6 +45,10 @@ struct RootTabView: View {
     @State var discoverSeerr = DiscoverSeerr()
     @State var isYoutarrConfigured = false
     @State var selectedQuickActionMedia: MediaDisplayItem?
+    #if os(tvOS)
+    /// The quick action chosen in the menu, run once the menu has closed (`runChosenQuickAction`).
+    @State var chosenQuickAction: (() -> Void)?
+    #endif
     @State var quickActionShowsPrimary = true
     @State var quickActionErrorMessage: String?
     @State var homeContentFocusRequest = 0
@@ -263,9 +267,6 @@ struct RootTabView: View {
                 handlePlaybackResult(result)
             }
         #if os(tvOS)
-            .allowsHitTesting(selectedQuickActionMedia == nil)
-        #endif
-        #if os(tvOS)
             .onAppear {
             tvFocusCoordinator.activate(contentRegion(for: activeRootTab))
             focusedShellTarget = .tab(activeRootTab)
@@ -353,6 +354,14 @@ struct RootTabView: View {
                 #endif
             }
         }
+        #if os(tvOS)
+        // A system presentation, so tvOS gives the focus back to the card that opened the menu when it closes, and
+        // the chosen action runs only then: More Info pushes its page from that card, which the page's Back and Menu
+        // return to, and a player that Play opens closes onto it.
+        .taskPresentation(item: $selectedQuickActionMedia, style: .overlay, onDismiss: runChosenQuickAction) { item in
+            quickActionSheet(for: item)
+        }
+        #else
         .overlay(alignment: .bottom) {
             ZStack(alignment: .bottom) {
                 if let item = selectedQuickActionMedia {
@@ -362,6 +371,7 @@ struct RootTabView: View {
             }
             .animation(.easeOut(duration: 0.2), value: selectedQuickActionMedia != nil)
         }
+        #endif
         .alert(
             Text("common.error.actionFailed", tableName: "Plinx"),
             isPresented: Binding(

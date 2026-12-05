@@ -32,6 +32,12 @@ the [parent guide](parent-guide.md#seerr-requests) describes;
 **Approve Requests in Seerr** on Apple TV shows the address to open on
 another device.
 
+Selecting a Youtarr video opens its Video Details on **Back**, never on the
+request button, because Plinx sends a request as soon as **Request** is
+pressed, without asking for a parent PIN first. The request then waits for a
+grown-up to approve it, as **My asks** shows. Press Down to reach
+**Request**, and Select to ask.
+
 ## Use the Siri Remote
 
 Use Up, Down, Left, and Right to move the visible focus ring. Press Select to
@@ -58,9 +64,12 @@ as the parental gate appears: move to each digit, press Select, then select
 **Confirm**. Press Menu to cancel.
 
 Press and hold Select on a media card to open Quick Actions without also
-opening or playing the card. The menu can mark playable media watched or
-unwatched and open More Info. Library Recommended, Browse, and Collections use
-the same interaction as Home, Search, Collection, and Playlist screens. Most
+opening or playing the card. The menu opens on **Play**, and can also mark
+playable media watched or unwatched and open More Info. Press Menu to close
+it. Closing it, going back from the More Info page it opened, or closing the
+player it started all return you to the card you held. Library Recommended,
+Browse, and Collections use the same interaction as Home, Search,
+Collection, and Playlist screens. Most
 rows on a library's Recommended tab end with a **See all** card; select it to
 open a page with all of the row's titles.
 
@@ -74,9 +83,8 @@ A More Info page opens with **Play** (or **Resume**) focused. Press Up for
 On a More Info page, use the watched-state button in the row of buttons under
 Play. A related row near the bottom of the page that has more titles than it
 shows ends with a **See all** card too.
-During playback, hold Select anywhere on the player surface to mark the current
-title watched or open More Info. Opening More Info dismisses the player first
-and then opens the detail page. Press Menu or Cancel to dismiss Quick Actions.
+The player has no Quick Actions: holding Select during playback belongs to
+the control you are on, and never opens a menu over the video.
 
 Download actions are intentionally absent on Apple TV. Use an iPhone or iPad
 when a parent needs to save authorized media for offline playback.

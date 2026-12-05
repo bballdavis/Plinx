@@ -297,7 +297,10 @@ capture when the simulator is otherwise ready.
   Manage's Find a Title, the Settings fields)
 - holding Select on a Plex card opens quick actions without firing the card's
   normal action; Menu dismisses the sheet and restores the originating focus,
-  and Download is never exposed in the tvOS sheet. The Apple TV player has no
+  and Download is never exposed in the tvOS sheet. In the sample library,
+  `test_homeQuickActions_menuAndMoreInfoReturnToTheHeldCard` holds a Home card
+  past the first screenful and checks that Menu, and Menu from the More Info
+  page the sheet opened, both return to that card. The Apple TV player has no
   quick actions: a held Select there belongs to the focused control (a sync
   step repeats), never to a sheet over the video
 - keep retry and refresh affordances focusable when they are part of the recovery path
@@ -331,11 +334,18 @@ capture when the simulator is otherwise ready.
   leaving the app. Down from a library's filter chips reaches the rows even
   when no card sits under the chips: the rows are one focus section
 - a pushed page with content focuses its first item when it opens (a
-  playlist: Play; the Video details sheet: Ask when the child can ask, else
-  Back), or the item the child left when it comes back from a title; an empty
-  one (My asks with no asks) focuses Back, and so does a page whose content is
-  still loading. Each page also names that target with `.defaultFocus`, so
-  tvOS's own pick when the push settles is never Back by accident
+  playlist: Play), or the item the child left when it comes back from a title;
+  an empty one (My asks with no asks) focuses Back, and so does a page whose
+  content is still loading. Each page also names that target with
+  `.defaultFocus`, so tvOS's own pick when the push settles is never Back by
+  accident. The Video details sheet is the exception: it opens on Back and
+  never moves the focus to Ask, because Ask sends the request at once with no
+  confirmation step.
+  `test_youtarrVideoDetails_opensOnBack_andOpeningDoesNotAsk` checks that Back
+  still has the focus once the details have loaded, that Down from Back
+  reaches Ask and Up returns to Back, and that Menu closes the sheet with
+  nothing sent. By the same design, untested, a second Select that lands
+  while the sheet opens lands on Back, which closes it
 - a Plinx title page opens on Play (Resume). A series' Play is disabled until
   its next episode is found, so focus waits on Back and moves to Play once it
   can be pressed, if that is within one second of the wait beginning
@@ -356,6 +366,12 @@ capture when the simulator is otherwise ready.
   Back to the first item, and only while Back still holds it and no item has
   had it. Later content leaves Back focused, so a Select already on its way
   to Back never opens a title (`AppleTVBrowseFocusRoutingTests.test_pushedPageFirstContent_takesBackFocusOnlyJustAfterAppearing`).
+  The Video details sheet is the documented exception to this hand-off: Ask
+  sends its request at once, so the sheet never hands the focus to Ask, even
+  within the one-second window. Its Back keeps the focus, and the child moves
+  to Ask. When a focused Ask turns disabled after the child asks, the focus
+  should land on Back, the sheet's `.defaultFocus` target (not covered by a
+  test).
   A Plinx title page's series Play follows the same one-second rule (above),
   and so does a Seerr title page: its action takes the focus from the loading
   page's Back only when the title loads within a second of the page
@@ -442,17 +458,21 @@ selecting sections with About's addresses shown as text, Manage in the
 sidebar with its explanation and, on the Manage fixture, the server, a library,
 its actions and Empty Trash's PIN digit pad (`ManageTVUITests`), Youtarr dark
 single-surface entry focus reached through Requests, the rating chooser page, playback preparation, profile/PIN focus surfaces, player controls,
-Plex-card long-press quick actions, and localized library loading copy. Search keyboard/results beyond the field
-handoff, Settings reordering,
+Plex-card long-press quick actions, Home quick actions (Menu and More Info)
+returning to the held card in the sample library, Youtarr Video Details
+opening on Back and sending nothing, and localized library loading copy.
+Search keyboard/results beyond the field handoff, Settings reordering,
 optional Discover states, and playback buffering/failure/exit remain required
 parts of the manual release-candidate navigation matrix until deterministic
 fixtures are added for those flows.
 
-The Home artwork, Library tile, Search field, Youtarr entry, and Settings row Remote tests attach 4K focus
+The Home artwork, Library tile, Search field, Youtarr entry, Youtarr Video Details and Settings row Remote
+tests attach 4K focus
 captures named `tvOS-4K-home-focused-artwork`,
 `tvOS-4K-home-focused-artwork-reduce-motion`,
 `tvOS-4K-library-focused-tile`, `tvOS-4K-search-dark-field`,
-`tvOS-4K-youtarr-dark-single-surface-fields`, and
+`tvOS-4K-youtarr-dark-single-surface-fields`,
+`tvOS-4K-youtarr-details-opens-on-back`, and
 `tvOS-4K-settings-focused-row`. Inspect
 them for one aligned outer ring, readable white content, no shell overlap, and
 reclaimed header space. With Reduce Motion enabled, focused media must retain

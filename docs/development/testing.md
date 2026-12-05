@@ -635,7 +635,13 @@ App integration logic such as:
   also the review's guards: settings and onboarding keep their Apple TV text
   sizes, the queue's Now Playing label reads over bright artwork, a held
   offset step button stands out with every accent, and the tabletop Unlock
-  glyph and the profile badges keep fixed sizes
+  glyph and the profile badges keep fixed sizes; and
+  `test_screensDrawNoSourcelessScore`, which fails any screen source (under
+  `Views`, `ViewModels`, `Adapters`, `Core/Views`, `Core/Features` and
+  `Platform`) that turns a title's sourceless score (`MediaItem.rating`) into
+  text instead of drawing its ratings with `MediaRatingsLine`; the iPhone and
+  iPad playlist row's star score (`Core/Models/MediaDisplayItem+List.swift`)
+  is the one it leaves
 
 #### Manual check: launch on a locked device
 
@@ -754,6 +760,9 @@ unit test can reach:
 - the See all card that ends a library's Recommended rail exactly when its hub
   can open its page, at the rail's card artwork size;
 - the hero band, which only a library's Collections gives up;
+- the hero's ratings, drawn on its facts line with the title pages' ratings
+  row (`MediaRatingsLine`): each source's mark fits the line's slot, and the
+  ratings space like the facts before them;
 - Discover's placeholder cards drawing the loaded card's label lines;
 - the one-second window in which a pushed page's first content may take the
   focus from Back (`PlinxTVPageFirstFocus`).
@@ -910,10 +919,14 @@ through the production catalog loader, TV season/episode ratings,
 the on-device plex.tv stand-in, sample request lifecycle over HTTP, preference
 isolation, and a production download owned by the sample profile followed by
 file playback after stopping the sample server. The production download test
-uses the host app's manager and deletes its sample file afterward. It also
-checks that Learning Videos is shaped like a YouTube library (no section hubs,
-a channel, category and release date per video, three watched, and section
-listings that honor `unwatched=1` and `sort=originallyAvailableAt:desc`), that
+uses the host app's manager and deletes its sample file afterward. The movie
+and TV sample libraries answer with Plex-shaped section hubs:
+`movie.recentlyadded.<id>` titled "Recently Added Movies" and
+`tv.recentlyadded.<id>` titled "Recently Added TV". Each library's See all page
+lists its row, and no row a server sends repeats the Recommended tab's name.
+It also checks that Learning Videos is shaped like a YouTube library (no
+section hubs, a channel, category and release date per video, three watched,
+and section listings that honor `unwatched=1` and `sort=originallyAvailableAt:desc`), that
 its Plinx rows load through the production loader, that no discovery list
 returns a title the policy blocks, and that a row Plinx assembled pages its own
 items under the current policy. It also closes the sample server's listener the

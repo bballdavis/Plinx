@@ -23,23 +23,6 @@ enum MediaRatingSource: Hashable, Codable {
         }
     }
 
-    var icon: MediaRatingIcon {
-        switch self {
-        case .imdb:
-            .asset("imdb")
-        case .rottenTomatoesCritic:
-            .asset("rotten_tomatoes_critic")
-        case .rottenTomatoesAudience:
-            .asset("rotten_tomatoes_audience")
-        case .tmdb:
-            .asset("tmdb")
-        case .jellyfinCommunity:
-            .system("star.fill")
-        case .jellyfinCritics:
-            .asset("rotten_tomatoes_critic")
-        }
-    }
-
     var accessibilityName: String {
         switch self {
         case .imdb:
@@ -56,11 +39,6 @@ enum MediaRatingSource: Hashable, Codable {
             String(localized: "media.rating.jellyfinCritics")
         }
     }
-}
-
-enum MediaRatingIcon: Hashable {
-    case asset(String)
-    case system(String)
 }
 
 struct MediaRating: Hashable, Codable {
@@ -81,8 +59,12 @@ struct MediaRating: Hashable, Codable {
         self.value = value
     }
 
+    /// How every title surface shows the score (`MediaRatingsLine`). Rotten Tomatoes scores read as the percentages
+    /// Rotten Tomatoes itself shows: Plex and Seerr scores are kept out of ten, Jellyfin's critic score is already one.
     var formattedValue: String {
         switch source {
+        case .rottenTomatoesCritic, .rottenTomatoesAudience:
+            String(format: "%.0f%%", value * 10)
         case .jellyfinCritics:
             String(format: "%.0f%%", value)
         default:

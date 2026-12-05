@@ -34,15 +34,7 @@ struct DetailHeroTitle: View {
 
             OtherEditionsButton(viewModel: viewModel)
 
-            if !viewModel.media.ratings.isEmpty {
-                HStack(spacing: 12) {
-                    ForEach(Array(viewModel.media.ratings.enumerated()), id: \.offset) { _, rating in
-                        MediaRatingLabel(rating: rating, iconHeight: 16)
-                            .font(.facts)
-                    }
-                }
-                .foregroundStyle(.textSecondary)
-            }
+            MediaRatingsLine(ratings: viewModel.media.ratings)
         }
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
     }

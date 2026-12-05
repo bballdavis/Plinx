@@ -421,12 +421,20 @@ final class DemoFixtureTests: XCTestCase {
     }
 
     func testLearningVideosAreShapedLikeAYouTubeLibrary() throws {
-        // Like a real agentless library, Learning Videos has no recommendation hubs; Family Movies keeps its own.
+        // Like a real agentless library, Learning Videos has no recently added hub; Family Movies and Family TV keep theirs.
         let learningHubs = try mediaContainer(at: "/hubs/sections/3")
         XCTAssertEqual(learningHubs["size"] as? Int, 0)
         XCTAssertNil(learningHubs["Hub"])
-        let movieHubs = try XCTUnwrap(try mediaContainer(at: "/hubs/sections/1")["Hub"] as? [[String: Any]])
-        XCTAssertEqual(movieHubs.first?["title"] as? String, "Recommended")
+        let movieHub = try XCTUnwrap(try mediaContainer(at: "/hubs/sections/1")["Hub"] as? [[String: Any]])
+            .first
+        XCTAssertEqual(movieHub?["title"] as? String, "Recently Added Movies")
+        XCTAssertEqual(movieHub?["hubIdentifier"] as? String, "movie.recentlyadded.1")
+        XCTAssertEqual(movieHub?["key"] as? String, "/hubs/movie.recentlyadded.1")
+        let tvHub = try XCTUnwrap(try mediaContainer(at: "/hubs/sections/2")["Hub"] as? [[String: Any]])
+            .first
+        XCTAssertEqual(tvHub?["title"] as? String, "Recently Added TV")
+        XCTAssertEqual(tvHub?["hubIdentifier"] as? String, "tv.recentlyadded.2")
+        XCTAssertEqual(tvHub?["key"] as? String, "/hubs/tv.recentlyadded.2")
 
         // Every video carries a channel, a category and a release date; three have been watched.
         let all = try metadata(at: "/library/sections/3/all")
@@ -487,7 +495,7 @@ final class DemoFixtureTests: XCTestCase {
         XCTAssertEqual(page.items.map(\.id), newest.items.map(\.id))
     }
 
-    /// Every sample library's own Recommended row opens its page of everything in it (`Hub.canOpenDetail`: the row
+    /// Every sample library's own recently added row opens its page of everything in it (`Hub.canOpenDetail`: the row
     /// title's View all on iPhone and iPad, the See all card that ends the rail on Apple TV), and that page lists the
     /// row's titles, through the production loader and `SafeMediaServices`, instead of an error. Learning Videos'
     /// Plinx rows are covered by `testLearningVideosGetThePlinxRecommendationRows`.
@@ -509,7 +517,33 @@ final class DemoFixtureTests: XCTestCase {
                 openedRowIDs.append(hub.id)
             }
         }
-        XCTAssertTrue(openedRowIDs.contains("recommended-1"), "Family Movies' Recommended row: \(openedRowIDs)")
+        XCTAssertTrue(openedRowIDs.contains("movie.recentlyadded.1"), "Family Movies' recently added row: \(openedRowIDs)")
+        XCTAssertTrue(openedRowIDs.contains("tv.recentlyadded.2"), "Family TV's recently added row: \(openedRowIDs)")
+    }
+
+    /// No row a sample library's server sends for its Recommended tab repeats the tab's name. The tab's chip already
+    /// reads it, so a row with the same title reads twice on Apple TV and twice to VoiceOver on iPhone and iPad.
+    /// Learning Videos sends none; its tab shows Plinx's own rows (`testLearningVideosGetThePlinxRecommendationRows`).
+    func testNoLibraryRecommendedRowRepeatsTheTabName() async throws {
+        defer { DemoFixtureBootstrap.stop() }
+        let originalPolicy = ContentSafetyGate.shared.policy
+        defer { ContentSafetyGate.shared.policy = originalPolicy }
+        let (_, services) = try await startSampleLibrary()
+        ContentSafetyGate.shared.policy = SafetyPolicy.ratingOnly(maxMovie: .pg, maxTV: .tvPg, allowUnrated: false)
+        let libraries = try await services.library.libraries()
+        let tabNames = ["Recommended", LibraryDetailTab.recommended.title]
+
+        var rowTitles: [String] = []
+        for library in libraries {
+            let hubs = try await services.library.recommended(in: library, mergesNextUp: false)
+            for hub in hubs {
+                rowTitles.append(hub.title)
+                for tabName in tabNames {
+                    XCTAssertNotEqual(hub.title.lowercased(), tabName.lowercased(), "\(library.title): \(hub.id)")
+                }
+            }
+        }
+        XCTAssertFalse(rowTitles.isEmpty, "The sample libraries should have recommended rows to check")
     }
 
     func testDiscoveryListsNeverReturnABlockedTitle() async throws {

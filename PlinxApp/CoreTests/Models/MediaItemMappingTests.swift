@@ -83,4 +83,44 @@ struct MediaItemMappingTests {
         #expect(episode.grandparentLogoPath == "jellyfin-artwork://series-1/Logo?tag=series-logo-tag")
         #expect(episode.preferredLogoPath == episode.grandparentLogoPath)
     }
+
+    // Every title surface draws a score as `formattedValue` gives it (`MediaRatingsLine`), so these are the app's one
+    // rating format.
+
+    @Test func `plex scores read out of ten, and rotten tomatoes as its percentages`() throws {
+        let imdb = try #require(MediaRating(imageIdentifier: "imdb://image.rating", value: 8.1))
+        let critics = try #require(MediaRating(imageIdentifier: "rottentomatoes://image.rating.ripe", value: 9.2))
+        let audience = try #require(MediaRating(imageIdentifier: "rottentomatoes://image.rating.upright", value: 8.5))
+        let tmdb = try #require(MediaRating(imageIdentifier: "themoviedb://image.rating", value: 7.4))
+
+        #expect(imdb.source == .imdb)
+        #expect(imdb.formattedValue == "8.1")
+        #expect(critics.source == .rottenTomatoesCritic)
+        #expect(critics.formattedValue == "92%")
+        #expect(audience.source == .rottenTomatoesAudience)
+        #expect(audience.formattedValue == "85%")
+        #expect(tmdb.source == .tmdb)
+        #expect(tmdb.formattedValue == "7.4")
+    }
+
+    @Test func `jellyfin community score reads out of ten and its critic score as a percentage`() {
+        #expect(MediaRating(source: .jellyfinCommunity, value: 8.1).formattedValue == "8.1")
+        #expect(MediaRating(source: .jellyfinCritics, value: 92).formattedValue == "92%")
+    }
+
+    @Test func `a seerr tomatometer kept in tenths reads as the percentage it came from`() {
+        #expect(MediaRating(source: .rottenTomatoesCritic, value: 0.5).formattedValue == "5%")
+        #expect(MediaRating(source: .rottenTomatoesAudience, value: 10).formattedValue == "100%")
+    }
+
+    @Test func `a rating's accessibility label names its source before its score`() {
+        #expect(
+            MediaRating(source: .imdb, value: 8.1).accessibilityLabel
+                == "\(String(localized: "media.rating.imdb")), 8.1"
+        )
+        #expect(
+            MediaRating(source: .jellyfinCritics, value: 92).accessibilityLabel
+                == "\(String(localized: "media.rating.jellyfinCritics")), 92%"
+        )
+    }
 }
