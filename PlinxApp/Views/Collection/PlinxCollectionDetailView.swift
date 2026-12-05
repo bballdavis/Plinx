@@ -25,6 +25,10 @@ struct PlinxCollectionDetailView: View {
     #if os(tvOS)
     @FocusState private var focusedTarget: PlinxCollectionFocusTarget?
     @State private var contentFocusGeneration = 0
+    /// The card focused last, so returning from a title's page lands on it again.
+    @State private var lastFocusedItemID: String?
+    /// When the first cards, arriving while Back holds the focus, may take it.
+    @State private var firstFocus = PlinxTVPageFirstFocus()
     #endif
 
     init(
@@ -41,15 +45,7 @@ struct PlinxCollectionDetailView: View {
         self.contentFocusRequest = contentFocusRequest
     }
 
-    #if os(tvOS)
-    private var cardWidth: CGFloat {
-        usesLandscapeCollectionGrid ? 320 : 200
-    }
-
-    private var columns: [GridItem] {
-        [GridItem(.adaptive(minimum: cardWidth, maximum: cardWidth), spacing: 32)]
-    }
-    #else
+    #if !os(tvOS)
     @State private var gridContainerWidth: CGFloat = 0
 
     /// The library's grid: as many poster columns as fit, widened to fill the width.
@@ -82,6 +78,9 @@ struct PlinxCollectionDetailView: View {
                     PlinxStateView(.empty)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
+                    #if os(tvOS)
+                    tvCollectionContent
+                    #else
                     ScrollView {
                         if let years = viewModel.yearsText ?? viewModel.elementsCountText {
                             Text(years)
@@ -91,14 +90,13 @@ struct PlinxCollectionDetailView: View {
                                 .padding(.horizontal, 16)
                                 .padding(.top, 8)
                         }
-                        LazyVGrid(columns: columns, spacing: gridRowSpacing) {
+                        LazyVGrid(columns: columns, spacing: 16) {
                             ForEach(viewModel.items, id: \.id) { item in
                                 collectionItem(item)
                             }
                         }
-                        .padding(collectionGridPadding)
+                        .padding(libraryGridHorizontalPadding)
                     }
-                    #if !os(tvOS)
                     .libraryGridPageWidth($gridContainerWidth)
                     #endif
                 }
@@ -129,42 +127,48 @@ struct PlinxCollectionDetailView: View {
             Task { await viewModel.refreshIfNeeded() }
         }
         #if os(tvOS)
+        // When the system places the focus itself (as the page is pushed), it takes the page's target, not Back.
+        .defaultFocus($focusedTarget, contentFocusTarget)
         .onAppear {
-            focusedTarget = .back
+            // The first card (or the card left last), or Back while the cards load.
+            firstFocus.pageAppeared()
+            restoreContentFocus(forceTransfer: true)
             Task { await viewModel.refreshIfNeeded() }
         }
         .onChange(of: contentFocusRequest) { _, _ in
             restoreContentFocus(forceTransfer: true)
         }
+        .onChange(of: focusedTarget) { _, target in
+            switch target {
+            case let .item(id):
+                lastFocusedItemID = id
+                firstFocus.contentFocused()
+            case .back, nil:
+                break
+            }
+        }
         .onChange(of: viewModel.items.map(\.id)) { oldIDs, newIDs in
-            guard case let .item(currentID) = focusedTarget else { return }
-            let resolved = PlinxTVFocusCoordinator.resolvedContentID(
-                currentID: currentID,
-                previousIDs: oldIDs,
-                availableIDs: newIDs
-            )
-            focusedTarget = resolved.map(PlinxCollectionFocusTarget.item) ?? .back
+            switch focusedTarget {
+            case let .item(currentID):
+                let resolved = PlinxTVFocusCoordinator.resolvedContentID(
+                    currentID: currentID,
+                    previousIDs: oldIDs,
+                    availableIDs: newIDs
+                )
+                focusedTarget = resolved.map(PlinxCollectionFocusTarget.item) ?? .back
+            case .back:
+                // The first cards arrived just after the page appeared, while Back held the focus it was given: the
+                // first card takes it. Later cards leave Back focused (`PlinxTVPageFirstFocus`).
+                guard !newIDs.isEmpty, firstFocus.allowsHandOff(isBackFocused: true) else { return }
+                restoreContentFocus(forceTransfer: true)
+            case nil:
+                break
+            }
         }
         #else
         .onAppear {
             Task { await viewModel.refreshIfNeeded() }
         }
-        #endif
-    }
-
-    private var collectionGridPadding: CGFloat {
-        #if os(tvOS)
-        36
-        #else
-        libraryGridHorizontalPadding
-        #endif
-    }
-
-    private var gridRowSpacing: CGFloat {
-        #if os(tvOS)
-        32
-        #else
-        16
         #endif
     }
 
@@ -179,15 +183,31 @@ struct PlinxCollectionDetailView: View {
             .buttonStyle(.plinx(.secondary, width: .fit))
             .focusEffectDisabled()
             .focused($focusedTarget, equals: .back)
+            .accessibilityIdentifier("collection.back")
             .onMoveCommand { direction in
                 switch direction {
                 case .up:
                     contentFocusGeneration &+= 1
                     onRequestShellNavigationFocus()
                 case .down:
-                    restoreContentFocus(preferFirstItem: true)
+                    restoreContentFocus()
                 default:
                     break
+                }
+            }
+        }
+    }
+
+    private var tvCollectionContent: some View {
+        PlinxTVPageScrollView {
+            if let years = viewModel.yearsText ?? viewModel.elementsCountText {
+                Text(years)
+                    .font(.facts)
+                    .foregroundStyle(.textSecondary)
+            }
+            PlinxTVPageGrid(layout: usesLandscapeCollectionGrid ? .landscape : .portrait) { cardWidth in
+                ForEach(viewModel.items, id: \.id) { item in
+                    collectionItem(item, width: cardWidth)
                 }
             }
         }
@@ -197,15 +217,11 @@ struct PlinxCollectionDetailView: View {
         preferredLandscapeArtworkKind != nil || viewModel.items.contains { $0.type == .clip }
     }
 
-    #endif
-
-    @ViewBuilder
-    private func collectionItem(_ item: MediaDisplayItem) -> some View {
-        #if os(tvOS)
+    private func collectionItem(_ item: MediaDisplayItem, width: CGFloat) -> some View {
         MediaItemCard(
             media: item,
             shape: usesLandscapeCollectionGrid ? .landscape : .poster,
-            width: cardWidth,
+            width: width,
             // The collection's own thumbnails, as the grid has always shown.
             artworkKind: .thumb,
             // The collection page has no hero to point at the focused card.
@@ -214,12 +230,33 @@ struct PlinxCollectionDetailView: View {
             onLongPress: { onLongPressMedia(item) }
         )
         .focused($focusedTarget, equals: .item(item.id))
-        .onMoveCommand { direction in
-            guard direction == .up,
-                  item.id == viewModel.items.first?.id else { return }
-            focusedTarget = .back
+    }
+
+    /// Focuses the card left last, else the first card, else Back. `forceTransfer` waits a turn so the target is in
+    /// the view tree (on appearing, when the cards arrive, or on a Down from the shell).
+    private func restoreContentFocus(forceTransfer: Bool = false) {
+        guard forceTransfer else {
+            focusedTarget = contentFocusTarget
+            return
         }
-        #else
+
+        contentFocusGeneration &+= 1
+        let generation = contentFocusGeneration
+        Task { @MainActor in
+            await Task.yield()
+            guard generation == contentFocusGeneration else { return }
+            focusedTarget = contentFocusTarget
+        }
+    }
+
+    private var contentFocusTarget: PlinxCollectionFocusTarget {
+        PlinxTVFocusCoordinator.resolvedContentID(
+            currentID: lastFocusedItemID,
+            availableIDs: viewModel.items.map(\.id)
+        ).map(PlinxCollectionFocusTarget.item) ?? .back
+    }
+    #else
+    private func collectionItem(_ item: MediaDisplayItem) -> some View {
         MediaItemCard(
             media: item,
             shape: .poster,
@@ -228,39 +265,6 @@ struct PlinxCollectionDetailView: View {
             onTap: { onSelectMedia(item) },
             onLongPress: { onLongPressMedia(item) }
         )
-        #endif
-    }
-
-    #if os(tvOS)
-    private func restoreContentFocus(
-        preferFirstItem: Bool = false,
-        forceTransfer: Bool = false
-    ) {
-        let ids = viewModel.items.map(\.id)
-        let currentID: String?
-        if case let .item(id) = focusedTarget {
-            currentID = id
-        } else {
-            currentID = nil
-        }
-        let resolved = PlinxTVFocusCoordinator.resolvedContentID(
-            currentID: preferFirstItem ? nil : currentID,
-            availableIDs: ids
-        )
-        let target = resolved.map(PlinxCollectionFocusTarget.item) ?? .back
-        guard forceTransfer else {
-            focusedTarget = target
-            return
-        }
-
-        contentFocusGeneration &+= 1
-        let generation = contentFocusGeneration
-        focusedTarget = nil
-        Task { @MainActor in
-            await Task.yield()
-            guard generation == contentFocusGeneration else { return }
-            focusedTarget = target
-        }
     }
     #endif
 }

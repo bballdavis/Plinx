@@ -326,9 +326,9 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
     `StrimrAdapter`, `PlinxContentAuthorization` and
     `SafePlaylistPlaybackSelection` aliases are deleted;
   - the UI-test hooks build only in Debug;
-  - iPhone and iPad have one "see all" page, `PlinxHubDetailView`, for
-    library rows and related rows; the absorbed `HubDetailView` is left only
-    on Apple TV (see below);
+  - every platform has one "see all" page, `PlinxHubDetailView`, for
+    library rows and related rows, and the absorbed `HubDetailView` is
+    deleted (see below);
   - every kid-facing media card is one card: PlinxUI's `PlinxMediaCard`,
     drawn through the app's `MediaItemCard` adapter. Home's and Library's
     cards, upstream's `MediaCard`, `PortraitMediaCard`, `LandscapeMediaCard`,
@@ -711,13 +711,17 @@ offline plumbing and downstream patch 08.
 
 - **Duplicated card logic.** Done: `LibraryMediaCards` and `PlinxHomeCards`
   are deleted, and every card is `MediaItemCard` over `PlinxMediaCard`.
-- **Two "see all" pages.** iPhone and iPad use `PlinxHubDetailView` for
-  library and related rows. Apple TV still opens related rows' "see all"
-  through `MainCoordinator.Route.hubDetail` in the absorbed `HubDetailView`
-  (the shared card, no quick actions, system title), and its library
-  rows offer no "see all". Give `PlinxHubDetailView` a tvOS layout (focus,
-  shell clearance, larger cards), route both platforms to it, then delete
-  `HubDetailView`.
+- **Two "see all" pages.** Done: `PlinxHubDetailView` has an Apple TV layout
+  (the pushed-page band with Back and the row's title, a grid that fills the
+  content edges, the first card focused, quick actions on a long press, and
+  the loading, error and empty states), and both platforms route to it.
+  Apple TV opens related rows' "see all" through
+  `MainCoordinator.Route.hubDetail`, and its library Recommended rails now
+  end with a See all card (PlinxUI's `PlinxSeeAllCard`) that pushes
+  `PlinxHubDetailRoute` on the Library stack, as a row's title does on
+  iPhone and iPad. `HubDetailView` is deleted; `HubDetailViewModel` stays.
+  An Apple TV related row ends with the same `PlinxSeeAllCard`
+  (`MediaCarousel` replaced its absorbed View All tile).
 - **Overlapping settings screens.** Done: one Libraries page
   (`LibrariesSettingsView`) replaced `VisibleLibrariesView` and
   `LibraryViewsSettingsView`, one Playback and audio section replaced the

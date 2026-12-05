@@ -73,6 +73,7 @@ struct RelatedHubsSection: View {
                             items: hub.items,
                             showsLabels: true,
                             onViewAll: carouselViewAllAction(for: hub),
+                            viewAllRowTitle: hub.title,
                             onSelectMedia: onSelectMedia,
                         )
                     }

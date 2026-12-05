@@ -49,8 +49,9 @@ which servers it uses), or to the device (the parent PIN).
   content is hidden; **Libraries**, one page that shows or hides each of the
   profile's libraries, turns Collections on or off, and chooses which
   Recommended rows each library shows and in what order, including the rows
-  Plinx adds; **Home**, the Home rows and Recently Added libraries; and
-  whether Search appears in the main navigation.
+  Plinx adds; **Home**, the Home rows and Recently Added libraries; and, on
+  iPhone and iPad, whether Search appears in the main navigation (Apple TV
+  always shows Search).
 - **Playback and audio**: the maximum Plinx player output level, the bedtime
   (sleep) timer and Play next episode first; then whether Picture in Picture
   and background audio are allowed on iPhone and iPad (both are off until a

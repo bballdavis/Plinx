@@ -11,6 +11,15 @@ struct YoutarrVideoDetailSheet: View {
     let requestState: YoutarrVideoActionState
     let requestAction: () -> Void
 
+    #if os(tvOS)
+    private enum FocusTarget: Hashable {
+        case back
+        case request
+    }
+
+    @FocusState private var focusedTarget: FocusTarget?
+    #endif
+
     init(
         video: YoutarrVideo,
         configuration: YoutarrConfiguration,
@@ -37,79 +46,109 @@ struct YoutarrVideoDetailSheet: View {
             VStack(spacing: 0) {
                 detailHeader
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        YoutarrThumbnailView(
-                            rawURL: viewModel.detail?.thumbnailUrl ?? video.thumbnailUrl,
-                            configuration: configuration,
-                            aspectRatio: 16 / 9
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-
-                        YoutarrWideRequestControl(
-                            video: video,
-                            state: requestState,
-                            action: requestAction
-                        )
-
-                        primaryInformation
-
-                        if viewModel.phase == .loading {
-                            PlinxLoadingStateView(
-                                role: .inline,
-                                label: LocalizedStringResource("youtarr.details.loading", table: "Plinx")
-                            )
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 18)
-                        }
-
-                        if case .failed(let message) = viewModel.phase {
-                            PlinxStateView(
-                                .error,
-                                title: LocalizedStringResource("youtarr.details.error", table: "Plinx"),
-                                verbatimMessage: message,
-                                titleIdentifier: "youtarr.details.error",
-                                actionIdentifier: "youtarr.explore.retry",
-                                onRetry: retryDetails
-                            )
-                            .frame(minHeight: 180)
-                        }
-
-                        if let detail = viewModel.detail {
-                            fullInformation(detail)
-                                .accessibilityIdentifier("youtarr.details.loaded")
-                        } else if let description = video.description,
-                                  !description.isEmpty {
-                            descriptionSection(description)
-                        }
-                    }
-                    .frame(maxWidth: 820, alignment: .leading)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 32)
+                #if os(tvOS)
+                // On the content edge, as Back above: a readable column, not centered.
+                PlinxTVPageScrollView {
+                    detailColumn
                 }
+                #else
+                ScrollView {
+                    detailColumn
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 32)
+                }
+                #endif
             }
         }
         .task {
             await viewModel.load()
         }
+        #if os(tvOS)
+        // When the system places the focus itself (as the sheet is presented), it takes the sheet's target, not Back.
+        .defaultFocus($focusedTarget, initialFocusTarget)
+        .onAppear {
+            // Ask when the child can ask, otherwise Back. It waits a turn so the target is in the view tree.
+            Task { @MainActor in
+                await Task.yield()
+                focusedTarget = initialFocusTarget
+            }
+        }
+        #endif
+    }
+
+    #if os(tvOS)
+    /// Ask when the child can ask, otherwise Back.
+    private var initialFocusTarget: FocusTarget {
+        requestState.preventsSubmission ? .back : .request
+    }
+    #endif
+
+    private var detailColumn: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            YoutarrThumbnailView(
+                rawURL: viewModel.detail?.thumbnailUrl ?? video.thumbnailUrl,
+                configuration: configuration,
+                aspectRatio: 16 / 9
+            )
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+
+            YoutarrWideRequestControl(
+                video: video,
+                state: requestState,
+                action: requestAction
+            )
+            #if os(tvOS)
+            .focused($focusedTarget, equals: .request)
+            #endif
+
+            primaryInformation
+
+            if viewModel.phase == .loading {
+                PlinxLoadingStateView(
+                    role: .inline,
+                    label: LocalizedStringResource("youtarr.details.loading", table: "Plinx")
+                )
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 18)
+            }
+
+            if case .failed(let message) = viewModel.phase {
+                PlinxStateView(
+                    .error,
+                    title: LocalizedStringResource("youtarr.details.error", table: "Plinx"),
+                    verbatimMessage: message,
+                    titleIdentifier: "youtarr.details.error",
+                    actionIdentifier: "youtarr.explore.retry",
+                    onRetry: retryDetails
+                )
+                .frame(minHeight: 180)
+            }
+
+            if let detail = viewModel.detail {
+                fullInformation(detail)
+                    .accessibilityIdentifier("youtarr.details.loaded")
+            } else if let description = video.description,
+                      !description.isEmpty {
+                descriptionSection(description)
+            }
+        }
+        .frame(maxWidth: 820, alignment: .leading)
     }
 
     private var detailHeader: some View {
         #if os(tvOS)
-            HStack(spacing: 12) {
-                Text("youtarr.details.title", tableName: "Plinx")
-                    .font(.tileTitle)
-                    .foregroundStyle(.textPrimary)
-
-                Spacer()
-
-                closeButton
+            // The pushed-page band, in a sheet: Back and the title on the content edge. Up from Ask reaches Back.
+            PlinxTVPageContextRow(title: Text("youtarr.details.title", tableName: "Plinx"), clearsShell: false) {
+                Button {
+                    dismiss()
+                } label: {
+                    PlinxTVBackButtonLabel()
+                }
+                .buttonStyle(.plinx(.secondary, width: .fit))
+                .focusEffectDisabled()
+                .focused($focusedTarget, equals: .back)
+                .accessibilityIdentifier("youtarr.details.close")
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
-            .padding(.bottom, 12)
-            // The header row spans the sheet, so Up from Request reaches Close at the far end.
-            .focusSection()
         #else
             PlinxPageHeader {
                 PlinxPageTitle(Text("youtarr.details.title", tableName: "Plinx"))
@@ -119,6 +158,7 @@ struct YoutarrVideoDetailSheet: View {
         #endif
     }
 
+    #if !os(tvOS)
     private var closeButton: some View {
         PlinxChromeButton(systemImage: "xmark") {
             dismiss()
@@ -126,6 +166,7 @@ struct YoutarrVideoDetailSheet: View {
         .accessibilityLabel(Text("common.close", tableName: "Plinx"))
         .accessibilityIdentifier("youtarr.details.close")
     }
+    #endif
 
     private var primaryInformation: some View {
         VStack(alignment: .leading, spacing: 10) {

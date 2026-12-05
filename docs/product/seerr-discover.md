@@ -77,7 +77,10 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   (`DiscoverSectionPage`): a Seerr row's paged grid (`SeerrRowPage`), every
   Youtarr video (`YoutarrVideosPage`, from New Videos and All Videos) or every
   Youtarr channel (`YoutarrChannelsPage`, from Browse Channels); Apple TV ends
-  each rail with a See all card instead. Seerr titles draw on `PlinxMediaCard` through
+  each rail with a See all card instead (`DiscoverSeeAllCard`, drawn by
+  PlinxUI's `PlinxSeeAllCard`): a tile the size of the rail's card artwork
+  (poster, landscape or square) where the next card would stand, a chevron
+  over "See all", focusing and pressing like the cards. Seerr titles draw on `PlinxMediaCard` through
   `SeerrTitleCard` with the rating chip and the state line (Watch, Ask, Asked,
   On its way; `SeerrKidTitleState`), posters only through Seerr's image proxy
   (`SeerrArtworkImage`, plain title tiles without image caching). A title
@@ -91,7 +94,12 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   the same state line. Apple TV: Down from the shell header lands on the
   selected chip (`DiscoverChipBar`), Up from the chips returns to the header,
   rows and grids are focus sections, My asks is the chips' last stop, and the
-  title page focuses its action. The upstream Seerr discover, search,
+  title page focuses its action (Up from it reaches Back, Up again the
+  header, and Down from the header returns to the action). Discover's chips,
+  fields, section titles and the first card of every rail stand on the Apple
+  TV content edge (`LayoutMetrics.tvContentEdgeInset`,
+  `discoverContentInsets()`); Youtarr channel cards there show only the video
+  count. The upstream Seerr discover, search,
   detail, request-sheet and request-management screens and their view
   models, the repositories' `init(baseURL:session:)`,
   `SeerrNetworkClient.detachedSession` and `TMDBImageService` are deleted;
@@ -159,7 +167,10 @@ Choices the implementation made where this page left room:
 - **Rows fill before they show.** Each Seerr row reads up to three pages to
   reach ten titles; under All a row shows once it has four. Until then a
   placeholder holds the row's place: its title over card placeholders the size
-  of its cards (`DiscoverRailSkeleton`). A row that finishes with fewer than
+  of its cards (`DiscoverRailSkeleton`); on Apple TV each placeholder card
+  (PlinxUI's `PlinxMediaCardPlaceholder`) draws a bar for each label line of
+  the loaded card (state, title, metadata), so a rail, or the Seerr grid under
+  the Movies and Shows chips, keeps its height when its cards arrive. A row that finishes with fewer than
   four titles, or fails, is dropped. Under All, Youtarr's New Videos, Browse
   Channels and All Videos hold their places the same way while the catalog
   first reads, and are dropped if they come back empty; a refresh keeps what
@@ -454,18 +465,28 @@ that row: a paged grid of a Seerr row, every Youtarr video, or every channel. A 
 
 Down from the shell header lands on the first chip; Down again lands on the
 first card of the first row. A section title takes no focus on Apple TV, so each
-rail ends with a **See all** card that opens the same page. Up from the first row returns to the chips, and Up
+rail ends with a **See all** card, a tile the size of the rail's cards standing
+where the next card would, that opens the same page. Up from the first row returns to the chips, and Up
 from the chips returns to the header, through the existing
 `onRequestShellNavigationFocus` path. Search stays the Search tab.
+
+The chips, the section titles and each rail's first card start on the content
+edge (`LayoutMetrics.tvContentEdgeInset`); rails run on past the trailing
+edge. A See all page has the pushed-page band (Back and the row's title) on
+the same edge, and its grid fills both content edges. A Seerr row's page opens
+with its first poster focused. Back holds the focus while the first titles
+load, and keeps it when they arrive more than a second after the page opened
+(see [UI testing](../development/ui-testing.md#tvos-focus-rules)).
 
 ### Seerr Title Page
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
-│  (backdrop through the Seerr image proxy, dimmed)                        │
+│  ( < Back )                   artwork through the Seerr image proxy,     │
+│                               trailing side, faded in from the left      │
 │                                                                          │
 │  Robot Island                                                            │
-│  2024 · 1 h 42 min · PG · Animation, Family                              │
+│  2024 · 1 h 42 min · Animation · Family  (PG)                            │
 │                                                                          │
 │  ┏━━━━━━━━━━━━━━━━━━━━━━━┓                                               │
 │  ┃  ✋ Ask a grown-up     ┃      focused by default                       │
@@ -483,6 +504,23 @@ let it through, genres, overview, cast names (no person pages, as upstream's
 cast section already has no destination), and a lazily loaded, filtered
 **More like this** row. It has no trailer, no ratings links, no "open in Plex",
 no collection request, no 4K, no season picker and no episode list.
+
+On Apple TV the page has the Plinx title page's layout, Back and backdrop
+(the Apple TV title-page family in [branding](branding.md#media-detail-actions)):
+the labeled Back on the content edge below the header, then the title, a
+facts line in the Plinx title page's wording ("2 seasons") with the
+certification as an outlined badge (`MediaFactsLine`), and the action, then
+More like this under the Plinx title page's section title. The artwork comes
+through the Seerr image proxy and shows only once it has loaded, on the
+trailing side under the same leading fade and shade as the Plinx title page.
+The action is focused when the page opens (Back while it loads, or when there
+is nothing to press) and again when focus comes back down from the header. A
+title that takes longer than a second to load leaves its Back focused
+(`PlinxTVPageFirstFocus.handOffWindow`), so a Select meant for Back never
+asks, watches or withdraws an ask.
+Up from the action reaches Back, Up again the header (the shell's active
+tab), and Menu goes back. iPhone and iPad keep the text facts line
+("Seasons: 2").
 
 The button follows the title's state:
 
@@ -542,6 +580,12 @@ at all would hint at a hidden library.
 - Each section loads on its own, an empty or failed section is hidden, and the
   order never changes, so library titles always come first.
 - The Discover header's search button switches to the Search tab.
+- On Apple TV the field spans the content edges, the section titles and each
+  rail's first card start on the leading one, and every state shown in place
+  of results (the empty-page prompt, loading, no results, an error, the
+  typing prompt) stands centred in the space below the field. Before a query
+  it is `PlinxStateView(.empty)` titled "What would you like to watch?"
+  (string `search.placeholder.prompt`, identifier `search.prompt`).
 - On iPhone and iPad every tab stays mounted, so the search field gives up its
   focus whenever Search leaves the screen (another tab, a page opened from the
   results, or the player): the keyboard never stays up over Discover or My
@@ -555,6 +599,11 @@ Waiting for a grown-up, Not this time. A ready Seerr title opens its library
 page through the boundary; a ready Youtarr video opens as it does today. The
 list refreshes only while visible and only while something is waiting, like
 Youtarr's My Requests today.
+
+On Apple TV, My asks has the pushed-page band (Back and "My asks") and its
+list on the content edge. It opens with the first ask focused, or the ask
+the child left last; Back holds the focus while the asks load and when there
+are none, and Menu returns to Discover.
 
 ## Navigation
 

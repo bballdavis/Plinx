@@ -67,9 +67,10 @@ with no watch history or a single channel shows fewer rows. Every row passes
 the same rating rules as the rest of Plinx. Jellyfin libraries, and Plex movie
 and TV libraries, keep the server's own rows plus the Recently Added row.
 
-On iPhone and iPad, tap a row's title to see all of its titles. A tap on a
-title there does the same as on the row: a title starts playing, and a
-collection opens. Recently Added, Newest Videos, and Not Watched Yet page
+On iPhone and iPad, tap a row's title to see all of its titles; on Apple TV,
+select the **See all** card at the end of the row. A title on that page does
+the same as on the row: a title starts playing, and a collection opens.
+Recently Added, Newest Videos, and Not Watched Yet page
 through the whole library. Channel, category, and Watch Again rows are built
 from the 200 most recently added videos and show up to 60 of them each, on the
 row and on its page. Parents can hide or reorder every row, Plinx's included,

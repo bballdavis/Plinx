@@ -239,13 +239,18 @@ extension RootTabView {
                 .navigationDestination(for: MainCoordinator.Route.self) { route in
                     destination(for: route)
                 }
-                // A Seerr title from Ask a grown-up (`MainCoordinator.showDiscover(_:)`).
+                // A Seerr title from Ask a grown-up (`MainCoordinator.showDiscover(_:)`). On Apple TV, Up from its Back
+                // returns to the Search tab, and a Down from the shell focuses its action again.
                 .navigationDestination(for: DiscoverRoute.self) { route in
                     DiscoverDestination(
                         route: route,
                         youtarrConfiguration: visibleYoutarrConfiguration,
                         safetyPolicy: safetyPolicy,
-                        seerr: searchSources.availableSeerr
+                        seerr: searchSources.availableSeerr,
+                        onRequestShellNavigationFocus: {
+                            requestHeaderFocus()
+                        },
+                        contentFocusRequest: searchContentFocusRequest
                     )
                 }
             }
@@ -302,11 +307,11 @@ extension RootTabView {
                     }
                     #endif
                 }
-                #if !os(tvOS)
+                // A Recommended row's page of everything in it: its View all on iPhone and iPad, its See all card on
+                // Apple TV.
                 .navigationDestination(for: PlinxHubDetailRoute.self) { route in
                     hubDetailDestination(for: route)
                 }
-                #endif
                 .navigationDestination(for: MainCoordinator.Route.self) { route in
                     destination(for: route)
                 }

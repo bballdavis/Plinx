@@ -165,6 +165,10 @@ struct PlinxTVShellHeader: View {
     let onMoveDown: () -> Void
     var appearance: KidsMainTabPicker.SurfaceAppearance = .standard
 
+    /// The header's leading edge, in points from the screen's. It stands on the safe area, the content edge, until
+    /// measured otherwise.
+    @State private var headerLeadingEdge = LayoutMetrics.tvContentEdgeInset
+
     var body: some View {
         KidsMainTabPicker(
             tabs: tabs,
@@ -177,11 +181,22 @@ struct PlinxTVShellHeader: View {
             placement: .header,
             surfaceAppearance: appearance
         )
+        .padding(.horizontal, 4)
+        // The identity lines up on the content edge every page starts on, whatever the header's own padding.
         .overlay(alignment: .leading) {
             leadingIdentityView
+                .padding(
+                    .leading,
+                    PlinxTVShellMetrics.identityLeadingPadding(
+                        for: leadingIdentity,
+                        headerLeadingEdge: headerLeadingEdge
+                    )
+                )
                 .allowsHitTesting(false)
         }
-        .padding(.horizontal, 4)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .global).minX
+        } action: { headerLeadingEdge = $0 }
         .padding(.top, 1)
         .padding(.bottom, 4)
         .focusSection()
@@ -197,9 +212,6 @@ struct PlinxTVShellHeader: View {
                 logoHeight: PlinxTVShellMetrics.logoHeight
             )
             .frame(maxWidth: 320, alignment: .leading)
-            // The hero and rows intentionally reclaim half the tvOS leading
-            // safe area. Pull the visible lockup onto that same content guide.
-            .padding(.leading, PlinxTVShellMetrics.homeBrandLeadingInset)
             .accessibilityHidden(true)
 
         case let .title(title):
@@ -213,7 +225,6 @@ struct PlinxTVShellHeader: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.68)
                 .frame(width: 520, alignment: .leading)
-                .padding(.leading, 28)
                 .accessibilityIdentifier("tv.shell.context.title")
                 .plinxDesignSemantic(
                     appearance == .onBrightBrandSurface

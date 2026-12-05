@@ -50,7 +50,7 @@ struct ProfileSwitcherView: View {
     private let onClose: (() -> Void)?
 
     private let profileColumns = [
-        GridItem(.adaptive(minimum: 270, maximum: 330), spacing: 36),
+        GridItem(.adaptive(minimum: Metrics.cardMinWidth, maximum: Metrics.cardMaxWidth), spacing: Metrics.cardSpacing),
     ]
 
     /// - Parameters:
@@ -149,9 +149,11 @@ struct ProfileSwitcherView: View {
 
     // MARK: - Picker
 
+    /// The page stands on the Apple TV content edge (`LayoutMetrics.tvContentEdgeInset`), which is the safe area, so
+    /// it pads only vertically; the scroll view does not clip, so a focused card's scale and glow reach past the edge.
     private var picker: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 34) {
+            VStack(alignment: .leading, spacing: Metrics.sectionSpacing) {
                 header
 
                 if let error = viewModel.errorMessage {
@@ -160,27 +162,31 @@ struct ProfileSwitcherView: View {
 
                 profilesGrid
             }
-            .padding(.horizontal, 64)
-            .padding(.vertical, 48)
+            .padding(.vertical, Metrics.verticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollClipDisabled()
     }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 30) {
-            VStack(alignment: .leading, spacing: 10) {
+        HStack(alignment: .top, spacing: Metrics.headerButtonSpacing) {
+            VStack(alignment: .leading, spacing: Metrics.titleSpacing) {
                 Text("auth.profile.header.title")
-                    .font(.system(size: 48, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .font(.heroTitle)
+                    .foregroundStyle(.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
 
                 Text(isChoosingHomeUser ? Self.homeUserSubtitle : Self.pickerSubtitle)
-                    .font(.title3)
-                    .foregroundStyle(.white.opacity(0.68))
+                    .font(.bodyText)
+                    .foregroundStyle(.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: Metrics.subtitleMaxWidth, alignment: .leading)
             }
 
-            Spacer(minLength: 20)
+            Spacer(minLength: Metrics.headerButtonSpacing)
 
             // While adding an account, Menu returns to the previous setup step.
-            HStack(spacing: 20) {
+            HStack(spacing: Metrics.headerButtonSpacing) {
                 if !isChoosingHomeUser {
                     if PlinxProfileSwitchRules.showsManageProfiles(mode: viewModel.mode) {
                         headerButton(
@@ -213,6 +219,7 @@ struct ProfileSwitcherView: View {
         }
     }
 
+    /// A supporting action in the header: the Plinx secondary button, which exposes `plinxSecondary`.
     private func headerButton(
         titleKey: String,
         systemImage: String,
@@ -230,29 +237,16 @@ struct ProfileSwitcherView: View {
             } icon: {
                 Image(systemName: systemImage)
             }
-            .font(.system(size: 25, weight: .semibold, design: .rounded))
-            .foregroundStyle(.white.opacity(0.92))
-            .padding(.horizontal, 24)
-            .frame(minHeight: 72)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.controlLarge, style: .continuous)
-                    .fill(Color.surfaceSolid.opacity(0.98))
-            )
         }
+        .buttonStyle(.plinx(.secondary, width: .fit))
         .onMoveCommand { direction in
             guard direction == .down else { return }
             focusedProfileID = preferredProfileID
         }
-        .plinxTVFocusButton(
-            style: PlinxFocusSurfaceStyle(
-                focusedScale: 1.025,
-                cornerRadius: Radius.controlLarge,
-                focusedFillOpacity: 0.1
-            )
-        )
         .accessibilityIdentifier(identifier)
     }
 
+    /// The Plinx destructive button, which exposes `plinxDestructive`.
     private var logoutButton: some View {
         Button {
             parentalAccess.requireParent($parentalRequest) {
@@ -264,33 +258,18 @@ struct ProfileSwitcherView: View {
             } icon: {
                 Image(systemName: "rectangle.portrait.and.arrow.right")
             }
-            .font(.system(size: 25, weight: .semibold, design: .rounded))
-            .foregroundStyle(Color.destructive.opacity(0.9))
-            .padding(.horizontal, 24)
-            .frame(minHeight: 72)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.controlLarge, style: .continuous)
-                    .fill(Color.surfaceSolid.opacity(0.98))
-            )
         }
+        .buttonStyle(.plinx(.destructive, width: .fit))
         .focused($isLogoutFocused)
         .onMoveCommand { direction in
             guard direction == .down else { return }
             focusedProfileID = preferredProfileID
         }
-        .plinxTVFocusButton(
-            style: PlinxFocusSurfaceStyle(
-                focusedScale: 1.025,
-                cornerRadius: Radius.controlLarge,
-                focusedFillOpacity: 0.1
-            )
-        )
         .accessibilityIdentifier("profileSwitcher.logout")
-        .plinxDesignSemantic("darkPlinxDestructiveWithGradientFocus")
     }
 
     private var profilesGrid: some View {
-        LazyVGrid(columns: profileColumns, alignment: .leading, spacing: 36) {
+        LazyVGrid(columns: profileColumns, alignment: .leading, spacing: Metrics.cardSpacing) {
             if viewModel.choices.isEmpty {
                 loadingState
             }
@@ -311,47 +290,58 @@ struct ProfileSwitcherView: View {
             .frame(maxWidth: .infinity, minHeight: 240)
         } else if viewModel.errorMessage == nil {
             Text("auth.profile.empty")
-                .font(.title3)
-                .foregroundStyle(.white.opacity(0.68))
+                .font(.bodyText)
+                .foregroundStyle(.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
+    /// The iPhone and iPad card on Apple TV: a round avatar over the name and one support line on an opaque plate.
+    /// The active profile keeps an accent outline and a checkmark, so selection shows without focus; focus is the
+    /// Plinx focus surface on the whole card (gradient ring, glow and a restrained scale).
     private func profileButton(for choice: ProfileChoice) -> some View {
         let isSelected = choice.isActive
-        let isFocused = focusedProfileID == choice.id
+        let detail = choice.detail ?? ""
+        let cardShape = RoundedRectangle(cornerRadius: Radius.overlay, style: .continuous)
 
         return Button {
             choose(choice)
         } label: {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(spacing: LayoutMetrics.cardLabelSpacing) {
                 avatar(for: choice)
-                    .frame(height: 230)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.controlLarge, style: .continuous))
+                    .frame(width: Metrics.avatarSize, height: Metrics.avatarSize)
 
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(spacing: Metrics.cardLabelLineSpacing) {
                     Text(choice.name)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .font(.rowTitle)
+                        .foregroundStyle(.textPrimary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
 
-                    Text(choice.detail ?? "")
-                        .font(.callout)
-                        .foregroundStyle(.white.opacity(0.62))
+                    // An empty Text takes no line height, so a card without a support line reserves it with a space
+                    // and every card in the grid keeps one height.
+                    Text(verbatim: detail.isEmpty ? " " : detail)
+                        .font(.cardMetadata)
+                        .foregroundStyle(.textSecondary)
                         .lineLimit(1)
-                        .frame(height: 24, alignment: .top)
+                        .opacity(detail.isEmpty ? 0 : 1)
+                        .accessibilityHidden(detail.isEmpty)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .background(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(
-                        isFocused
-                            ? Color.surfaceSolid.opacity(1)
-                            : Color.surfaceSolid.opacity(isSelected ? 0.94 : 0.78)
-                    )
+            .padding(.horizontal, Metrics.cardPadding)
+            .padding(.vertical, Metrics.cardPadding)
+            .frame(maxWidth: .infinity)
+            .background(cardShape.fill(.surfaceSolid))
+            .overlay(
+                cardShape.strokeBorder(
+                    isSelected ? Color.accentColor : Color.strokeHairline,
+                    lineWidth: isSelected ? 2.5 : 1
+                )
             )
+            .overlay(alignment: .topTrailing) {
+                profileStatusBadge(isSelected: isSelected, isProtected: choice.requiresPIN)
+            }
+            .contentShape(cardShape)
         }
         .focused($focusedProfileID, equals: choice.id)
         .prefersDefaultFocus(choice.id == preferredProfileID, in: profileFocusNamespace)
@@ -359,17 +349,13 @@ struct ProfileSwitcherView: View {
             guard direction == .up, !isChoosingHomeUser else { return }
             isLogoutFocused = true
         }
-        .plinxTVFocusButton(
-            isSelected: isSelected,
-            style: PlinxFocusSurfaceStyle(
-                selectionOpacity: 0.72,
-                focusedScale: 1.025,
-                focusedShadowRadius: 20,
-                cornerRadius: 24,
-                focusedFillOpacity: 0.08
-            )
-        )
+        .plinxTVFocusButton(style: .tvButton(cornerRadius: Radius.overlay))
         .disabled(viewModel.switchingID != nil)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        // The lock badge is decorative; VoiceOver hears the PIN in the hint, as on iPhone and iPad.
+        .accessibilityHint(
+            choice.requiresPIN ? Text("auth.profile.pin.title") : Text(verbatim: "")
+        )
         .accessibilityIdentifier("profileSwitcher.profile.\(choice.id)")
         .plinxDesignSemantic(
             isSelected ? "activeProfilePlinxSurface" : "profilePlinxSurface"
@@ -387,53 +373,61 @@ struct ProfileSwitcherView: View {
             } else {
                 placeholderAvatar(for: choice)
             }
-
+        }
+        .clipShape(Circle())
+        .overlay {
             if viewModel.switchingID == choice.id || viewModel.enteringID == choice.id {
-                Color.black.opacity(0.45)
-                ProgressView().tint(PlinxBrand.lime)
+                Circle()
+                    .fill(.overlayScrim)
+                ProgressView().tint(Color.accentColor)
             }
-
-            VStack {
-                HStack {
-                    Spacer()
-                    if choice.requiresPIN {
-                        profileBadge(systemImage: "lock.fill", fill: Color.black.opacity(0.58))
-                    } else if choice.isActive {
-                        profileBadge(systemImage: "checkmark", fill: PlinxBrand.teal)
-                    }
-                }
-                Spacer()
-            }
-            .padding(14)
         }
     }
 
     private func placeholderAvatar(for choice: ProfileChoice) -> some View {
         LinearGradient(
-            colors: [choice.tint.opacity(0.88), Color.accentColor.opacity(0.58)],
+            colors: [choice.tint.opacity(0.95), choice.tint.opacity(0.55)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
-        .overlay {
+        .overlay(
+            // Sized from the avatar, as on iPhone and iPad.
             Text(verbatim: choice.initials)
-                .font(.system(size: 88, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white.opacity(0.9))
+                .font(.system(size: Metrics.avatarSize * 0.36, weight: .heavy, design: .rounded))
+                .foregroundStyle(PlinxBrand.shell.opacity(0.85))
+        )
+    }
+
+    /// The lock and checkmark glyphs of a profile's badge, as on iPhone and iPad: `IconSize.badge` in a fixed circle.
+    static let lockBadgeFont: Font = .system(size: IconSize.badge, weight: .bold)
+    static let selectedBadgeFont: Font = .system(size: IconSize.badge, weight: .heavy)
+
+    @ViewBuilder
+    private func profileStatusBadge(isSelected: Bool, isProtected: Bool) -> some View {
+        if isProtected {
+            Image(systemName: "lock.fill")
+                .font(Self.lockBadgeFont)
+                .foregroundStyle(.textSupporting)
+                .frame(width: Metrics.badgeSize, height: Metrics.badgeSize)
+                .background(Circle().fill(.badgeBackground))
+                .padding(Metrics.badgeInset)
+                .accessibilityHidden(true)
+        } else if isSelected {
+            Image(systemName: "checkmark")
+                .font(Self.selectedBadgeFont)
+                .foregroundStyle(PlinxBrand.shell)
+                .frame(width: Metrics.badgeSize, height: Metrics.badgeSize)
+                .background(Circle().fill(Color.accentColor))
+                .padding(Metrics.badgeInset)
+                .accessibilityHidden(true)
         }
     }
 
-    private func profileBadge(systemImage: String, fill: Color) -> some View {
-        Image(systemName: systemImage)
-            .font(.system(size: IconSize.badge, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: 38, height: 38)
-            .background(Circle().fill(fill))
-    }
-
     private func errorCard(_ message: String) -> some View {
-        HStack(spacing: 20) {
+        HStack(spacing: Metrics.headerButtonSpacing) {
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .font(.headline)
-                .foregroundStyle(.white)
+                .font(.rowTitle)
+                .foregroundStyle(.textPrimary)
 
             Spacer()
 
@@ -441,64 +435,49 @@ struct ProfileSwitcherView: View {
                 Task { await viewModel.load() }
             } label: {
                 Label("common.actions.retry", systemImage: "arrow.clockwise")
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 22)
-                    .frame(minHeight: 66)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
-                            .fill(Color.surfaceSolid)
-                    )
             }
-            .plinxTVFocusButton(
-                style: PlinxFocusSurfaceStyle(cornerRadius: Radius.row, focusedFillOpacity: 0.1)
-            )
+            .buttonStyle(.plinx(.secondary, width: .fit))
             .accessibilityIdentifier("profileSwitcher.retry")
         }
-        .padding(22)
+        .padding(Metrics.cardPadding)
         .background(
             RoundedRectangle(cornerRadius: Radius.glass, style: .continuous)
-                .fill(Color.surfaceSolid.opacity(0.72))
+                .fill(.surfaceSolid)
         )
     }
 
     // MARK: - PIN keypad
 
     private func pinStage(for choice: ProfileChoice) -> some View {
-        VStack(alignment: .center, spacing: 18) {
+        VStack(alignment: .center, spacing: Metrics.pinStageSpacing) {
             // The title leads; the prompt (or the error) reads under it in the body role.
-            Text("auth.profile.pin.title")
-                .font(.heroTitle)
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: Metrics.titleSpacing) {
+                Text("auth.profile.pin.title")
+                    .font(.heroTitle)
+                    .foregroundStyle(.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
 
-            Text(viewModel.errorMessage ?? String(localized: "auth.profile.pin.prompt \(choice.name)"))
-                .font(.bodyText)
-                .foregroundStyle(.white.opacity(0.7))
+                Text(viewModel.errorMessage ?? String(localized: "auth.profile.pin.prompt \(choice.name)"))
+                    .font(.bodyText)
+                    .foregroundStyle(.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: Metrics.subtitleMaxWidth)
+            }
 
             pinDisplay
             keypad
 
+            // The Plinx secondary button, which exposes `plinxSecondary`.
             Button {
                 viewModel.cancelPIN()
             } label: {
                 Text("common.actions.cancel")
-                    .font(.secondaryButtonLabel)
-                    .foregroundStyle(.white)
-                    .frame(width: 420, height: 60)
-                    .background(
-                        RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
-                            .fill(Color.surfaceSolid)
-                    )
             }
+            .buttonStyle(.plinx(.secondary))
             .focused($pinFocusTarget, equals: .cancel)
-            .plinxTVFocusButton(
-                style: PlinxFocusSurfaceStyle(cornerRadius: Radius.row, focusedFillOpacity: 0.08)
-            )
             .accessibilityIdentifier("profileSwitcher.pin.cancel")
-            .plinxDesignSemantic("darkPlinxPINCancel")
         }
-        .padding(28)
+        .padding(.vertical, Metrics.verticalPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { pinFocusTarget = .digit("1") }
         .onExitCommand(perform: viewModel.cancelPIN)
@@ -507,15 +486,15 @@ struct ProfileSwitcherView: View {
     }
 
     private var pinDisplay: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Metrics.pinCellSpacing) {
             ForEach(0 ..< 4, id: \.self) { index in
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .fill(Color.surfaceSolid)
-                    .frame(width: 82, height: 64)
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                    .fill(.surfaceSolid)
+                    .frame(width: Metrics.pinCellSize.width, height: Metrics.pinCellSize.height)
                     .overlay {
                         Text(index < viewModel.pin.count ? "•" : "")
-                            .font(.system(size: 36, weight: .bold))
-                            .foregroundStyle(.white)
+                            .font(.tileTitle)
+                            .foregroundStyle(.textPrimary)
                     }
             }
         }
@@ -526,41 +505,42 @@ struct ProfileSwitcherView: View {
         .accessibilityIdentifier("profileSwitcher.pin.display")
     }
 
-    private let keypadColumns = [
-        GridItem(.fixed(128), spacing: 12),
-        GridItem(.fixed(128), spacing: 12),
-        GridItem(.fixed(128), spacing: 12),
-    ]
+    private let keypadColumns = Array(
+        repeating: GridItem(.fixed(Metrics.keySize.width), spacing: Metrics.keySpacing),
+        count: 3
+    )
 
     private var keypad: some View {
-        LazyVGrid(columns: keypadColumns, spacing: 12) {
+        LazyVGrid(columns: keypadColumns, spacing: Metrics.keySpacing) {
             ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9"], id: \.self) {
                 keypadDigitButton($0)
             }
 
-            Color.clear.frame(width: 128, height: 62)
+            Color.clear.frame(width: Metrics.keySize.width, height: Metrics.keySize.height)
             keypadDigitButton("0")
             keypadDeleteButton
         }
+    }
+
+    /// A key draws its own body, so it takes the Apple TV button focus (`PlinxFocusSurfaceStyle.tvButton`).
+    private func keypadKey(_ label: some View) -> some View {
+        label
+            .foregroundStyle(.textPrimary)
+            .frame(width: Metrics.keySize.width, height: Metrics.keySize.height)
+            .background(
+                RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
+                    .fill(.surfaceSolid)
+            )
     }
 
     private func keypadDigitButton(_ digit: String) -> some View {
         Button {
             viewModel.appendPINDigit(digit)
         } label: {
-            Text(digit)
-                .font(.title2.bold())
-                .foregroundStyle(.white)
-                .frame(width: 128, height: 62)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
-                        .fill(Color.surfaceSolid)
-                )
+            keypadKey(Text(digit).font(.tileTitle).monospacedDigit())
         }
         .focused($pinFocusTarget, equals: .digit(digit))
-        .plinxTVFocusButton(
-            style: PlinxFocusSurfaceStyle(cornerRadius: Radius.row, focusedFillOpacity: 0.12)
-        )
+        .plinxTVFocusButton(style: .tvButton(cornerRadius: Radius.row))
         .disabled(viewModel.switchingID != nil)
         .accessibilityIdentifier("profileSwitcher.pin.key.\(digit)")
     }
@@ -569,19 +549,13 @@ struct ProfileSwitcherView: View {
         Button {
             viewModel.deletePINDigit()
         } label: {
-            Image(systemName: "delete.left.fill")
-                .font(.title2.bold())
-                .foregroundStyle(.white)
-                .frame(width: 128, height: 62)
-                .background(
-                    RoundedRectangle(cornerRadius: Radius.row, style: .continuous)
-                        .fill(Color.surfaceSolid)
-                )
+            keypadKey(
+                Image(systemName: "delete.left.fill")
+                    .font(.system(size: IconSize.control, weight: .bold))
+            )
         }
         .focused($pinFocusTarget, equals: .delete)
-        .plinxTVFocusButton(
-            style: PlinxFocusSurfaceStyle(cornerRadius: Radius.row, focusedFillOpacity: 0.12)
-        )
+        .plinxTVFocusButton(style: .tvButton(cornerRadius: Radius.row))
         .disabled(viewModel.pin.isEmpty)
         .accessibilityIdentifier("profileSwitcher.pin.delete")
     }
@@ -630,6 +604,36 @@ struct ProfileSwitcherView: View {
             parentalAccess.lock()
         }
     }
+}
+
+/// Apple TV layout of the profile picker that no PlinxUI token names. The page's leading and trailing edge is the
+/// safe area (`LayoutMetrics.tvContentEdgeInset`), so none of these is a horizontal page inset.
+private enum Metrics {
+    /// Above the title and below the last row of cards.
+    static let verticalPadding: CGFloat = 60
+    /// Title to subtitle, and the PIN stage's title to its prompt.
+    static let titleSpacing: CGFloat = 12
+    /// Header to the error card and the cards.
+    static let sectionSpacing: CGFloat = 48
+    /// The subtitle and the PIN prompt keep a readable line length.
+    static let subtitleMaxWidth: CGFloat = 1000
+    static let headerButtonSpacing: CGFloat = 20
+
+    static let cardMinWidth: CGFloat = 280
+    static let cardMaxWidth: CGFloat = 320
+    /// Room for a focused card's scale and glow.
+    static let cardSpacing: CGFloat = 40
+    static let cardPadding: CGFloat = 24
+    static let cardLabelLineSpacing: CGFloat = 4
+    static let avatarSize: CGFloat = 168
+    static let badgeSize: CGFloat = 34
+    static let badgeInset: CGFloat = 14
+
+    static let pinStageSpacing: CGFloat = 32
+    static let pinCellSize = CGSize(width: 82, height: 64)
+    static let pinCellSpacing: CGFloat = 14
+    static let keySize = CGSize(width: 128, height: 62)
+    static let keySpacing: CGFloat = 12
 }
 
 /// Short horizontal shake after a rejected PIN.

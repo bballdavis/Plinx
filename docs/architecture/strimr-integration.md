@@ -461,21 +461,26 @@ but only the active profile's servers are loaded, so a library with the same
 id on another profile's server still reads it. An id that several loaded
 libraries share gets no copy.
 
-**See all.** On iPhone and iPad a row's title opens `PlinxHubDetailView`, the
-one "see all" page for library rows and for related rows on a title's
-details. It keeps the library's card shape and artwork, has a Plinx header
-with Back, and offers quick actions on a long press. A tap does what it does
-in the row it came from: a library row's page uses the library's primary
-action (`handlePrimarySelection`, so a video plays), and a related row's page
-opens the title's details. Rows backed by a server query (Plex Recently
+**See all.** `PlinxHubDetailView` is the one "see all" page, on every
+platform, for library rows and for related rows on a title's details. On
+iPhone and iPad a row's title opens it; on Apple TV a library's Recommended
+rail ends with a See all card (PlinxUI's `PlinxSeeAllCard`) that pushes it on
+the Library stack (`PlinxHubDetailRoute`), and a related row opens it through
+`MainCoordinator.Route.hubDetail` from the See all card that ends the row
+(`MediaCarousel` draws the same `PlinxSeeAllCard`). It keeps the
+library's card shape and artwork, has a Plinx header with Back (on Apple TV
+the pushed-page band), and offers quick actions on a long press. A tap does
+what it does in the row it came from: a library row's page uses the
+library's primary action (`handlePrimarySelection`, so a video plays), and a
+related row's page opens the title's details. Rows backed by a server query (Plex Recently
 Added, Newest Videos and Not Watched Yet) page the same
 `/library/sections/<id>/all` query the row was loaded from, so a row with
 items never opens an empty page. Rows Plinx assembled itself have no key
 (`Hub.canOpenDetail` requires items for them, up to 60), and the providers
 page the items such a row holds (`PlexMediaServiceAdapter.items(in:)`, as
 Jellyfin does). Every page goes through `SafeHomeService`, which judges each page
-under the current policy. Apple TV keeps the absorbed `HubDetailView` behind
-`MainCoordinator.Route.hubDetail` for related rows.
+under the current policy. The absorbed `HubDetailView` is deleted;
+`HubDetailViewModel` stays as the page's model.
 
 ## Features Not Shipped
 

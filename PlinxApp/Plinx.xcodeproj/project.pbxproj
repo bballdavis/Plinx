@@ -337,7 +337,6 @@
 		37320B41EDADDF4E6E590384 /* LibrarySectionIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B979E2C1A247CBDD0797B23 /* LibrarySectionIndex.swift */; };
 		373637C5DD247830D4BFDB58 /* OfflineCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0631FA8C63A2E0C19A18F3C9 /* OfflineCoordinator.swift */; };
 		377B74C142489FB672CD951A /* jellyfin-movie-versions.json in Resources */ = {isa = PBXBuildFile; fileRef = 83ABBD0BCEE65C6E1E3FD8AA /* jellyfin-movie-versions.json */; };
-		37CB3B45867156638D0EDA3E /* HubDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 203AACED80A7DE741B4DC408 /* HubDetailView.swift */; };
 		37D414205DA4789868A58A6D /* CastMember.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E65D00DFD554AA2E8B6F429 /* CastMember.swift */; };
 		3802A85C79A8AADC94E17607 /* ReleaseScreenshotCaptureMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9DF1CB1A6D80F14801F95B /* ReleaseScreenshotCaptureMode.swift */; };
 		39C2E9DEC0C9899090BB0B64 /* CatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BE1611E38DA31E7B6CEA9B /* CatalogModels.swift */; };
@@ -1147,7 +1146,6 @@
 		CD42C8FB577FF22A65ABAD2A /* YoutarrChannelViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61B6F579C67FDB356590ECFC /* YoutarrChannelViews.swift */; };
 		CD4B1BEFC69CD07FBAB8EA4C /* ArtworkModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1835FB2054DE72D9FA0A13 /* ArtworkModels.swift */; };
 		CD63DFC8662A3E7F8BE0243C /* SeerrCatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD5C7E26565B47023946F6C2 /* SeerrCatalogModels.swift */; };
-		CD73EC5890814E85A4265B99 /* HubDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 203AACED80A7DE741B4DC408 /* HubDetailView.swift */; };
 		CDE1117CD7FC759A7836D772 /* PlayerMediaInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40B1D56BEFF558E8A06A09C4 /* PlayerMediaInfoView.swift */; };
 		CEC749BEF9E674C1E5B96C54 /* LibraryCatalogLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 866B8AC4CC7A6BC1C9686180 /* LibraryCatalogLoader.swift */; };
 		CEF26F66B243EB697DE6C4BD /* PlexSharedLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A65AEC8C9BE2B4BCBF537028 /* PlexSharedLibrary.swift */; };
@@ -1555,7 +1553,6 @@
 		1DD81D3A0A06BADB18083985 /* DownloadIntegrityValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadIntegrityValidator.swift; sourceTree = "<group>"; };
 		1F2AEB3B1863DE0FFBABF7B1 /* SetPinView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetPinView.swift; sourceTree = "<group>"; };
 		20056946222C1DE7D7120334 /* MediaDetailTrackSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaDetailTrackSelectionView.swift; sourceTree = "<group>"; };
-		203AACED80A7DE741B4DC408 /* HubDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubDetailView.swift; sourceTree = "<group>"; };
 		20C824B3C87CB2BC2474B83F /* plex-server-root.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "plex-server-root.json"; sourceTree = "<group>"; };
 		20DD1A34630EEF6A7A515FE9 /* LiveTVHeroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTVHeroView.swift; sourceTree = "<group>"; };
 		20FA08C38C050887647683DE /* HomeAggregation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeAggregation.swift; sourceTree = "<group>"; };
@@ -4414,7 +4411,6 @@
 		E54CB53E31DA3BB321BAB967 /* HubDetail */ = {
 			isa = PBXGroup;
 			children = (
-				203AACED80A7DE741B4DC408 /* HubDetailView.swift */,
 				239B2F3E3BBC75EDA3DF2ED4 /* HubDetailViewModel.swift */,
 			);
 			path = HubDetail;
@@ -5142,7 +5138,6 @@
 				D459053E2D7FB8B91784F326 /* HomeViewModel.swift in Sources */,
 				AAD1F954EBF3734E6FF6C652 /* Hub+Mapping.swift in Sources */,
 				0CABE637CD8B7883172C2A4C /* Hub.swift in Sources */,
-				37CB3B45867156638D0EDA3E /* HubDetailView.swift in Sources */,
 				7B6DBAB6ADA2175E833B5C59 /* HubDetailViewModel.swift in Sources */,
 				CA58C9AAEBC8EB9530D3E6FB /* HubRepository.swift in Sources */,
 				73166BE95A1899E6DD6B017E /* ImageCornerColorSampler.swift in Sources */,
@@ -5892,7 +5887,6 @@
 				6D7FA6BC34A562DFC74216C0 /* HomeViewModel.swift in Sources */,
 				9EE0FE895DED90EB3086B160 /* Hub+Mapping.swift in Sources */,
 				F00F4D0529DCAA08ACACB3E4 /* Hub.swift in Sources */,
-				CD73EC5890814E85A4265B99 /* HubDetailView.swift in Sources */,
 				FA185A04C3CCA64EA7750B7D /* HubDetailViewModel.swift in Sources */,
 				B197A03CFD6B47D6E42567B4 /* HubRepository.swift in Sources */,
 				9BD9E9C5FD69CEAB0F2CCC96 /* ImageCornerColorSampler.swift in Sources */,

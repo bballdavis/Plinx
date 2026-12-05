@@ -487,7 +487,8 @@ final class AppleTVInteractionUITests: XCTestCase {
 
         assertFocused(kids, timeout: 8)
         XCTAssertEqual(kids.value as? String, "profilePlinxSurface")
-        XCTAssertEqual(logout.value as? String, "darkPlinxDestructiveWithGradientFocus")
+        // The header's Log Out is the Plinx destructive button.
+        XCTAssertEqual(logout.value as? String, "plinxDestructive")
         // The focus surface shows (`plinxTVFocusButton` reads focus inside the button): the focused card draws
         // larger than its unfocused twin, and the scale follows the focus.
         let family = app.buttons["profileSwitcher.profile.fixture-family"]
@@ -509,7 +510,8 @@ final class AppleTVInteractionUITests: XCTestCase {
             "The focused PIN key shows its focus"
         )
         XCTAssertTrue(app.buttons["profileSwitcher.pin.delete"].exists)
-        XCTAssertEqual(app.buttons["Cancel"].value as? String, "darkPlinxPINCancel")
+        // The PIN stage's Cancel is the Plinx secondary button.
+        XCTAssertEqual(app.buttons["Cancel"].value as? String, "plinxSecondary")
         capture(name: "tvOS-4K-profile-pin-dark-controls")
     }
 
@@ -519,10 +521,7 @@ final class AppleTVInteractionUITests: XCTestCase {
 
         assertFocused(kids, timeout: 8)
         XCTAssertEqual(kids.value as? String, "profilePlinxSurface")
-        XCTAssertEqual(
-            app.buttons["profileSwitcher.logout"].value as? String,
-            "darkPlinxDestructiveWithGradientFocus"
-        )
+        XCTAssertEqual(app.buttons["profileSwitcher.logout"].value as? String, "plinxDestructive")
         capture(name: "tvOS-4K-profile-switcher-modal-dark-focus")
     }
 

@@ -99,9 +99,12 @@ struct PlinxLibraryView: View {
                 }
 
                 ForEach(Array(libraries.enumerated()), id: \.element.identity) { rowIndex, library in
+                    // On Apple TV the banners stand in the safe area, so they run from one content edge
+                    // (`LayoutMetrics.tvContentEdgeInset`) to the other with no padding of their own; only the
+                    // focused banner's scale reaches past them.
                     libraryTile(library, rowIndex: rowIndex, libraries: libraries)
-                        .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
                         #if !os(tvOS)
+                        .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
                         // On an iPhone Duo the banners span the whole display, under its side status area, with the
                         // margin counted from the display edges. The header above keeps its safe inset, and a
                         // phone's camera housing never counts as a side status area.
@@ -110,7 +113,7 @@ struct PlinxLibraryView: View {
                 }
             }
             #if os(tvOS)
-            .padding(.top, 8)
+            .padding(.top, tvShellClearance)
             #endif
             // On iPhone and iPad the header (`PlinxPageHeader`) brings its own top inset.
             .padding(.bottom, bottomContentPadding)
@@ -262,6 +265,14 @@ struct PlinxLibraryView: View {
         120
         #endif
     }
+
+    #if os(tvOS)
+    /// Apple TV: room above the first banner, under the shell's clearance row, so the shell's tab capsule never
+    /// crowds it and the focused banner's scale and glow stay clear of the capsule.
+    private var tvShellClearance: CGFloat {
+        32
+    }
+    #endif
 
     private func adaptiveLibraryArtwork(
         artworks: [ArtworkResource],
@@ -490,15 +501,17 @@ private struct LibraryTileBody<Placeholder: View, Artwork: View>: View {
 
     private var iconSize: CGFloat {
         #if os(tvOS)
-        36
+        IconSize.tile
         #else
         27
         #endif
     }
 
+    /// Apple TV takes the tile role: the system title styles run about 60 points there, larger than the shell's
+    /// page title above the banners.
     private var titleFont: Font {
         #if os(tvOS)
-        .title2.bold()
+        .tileTitle
         #else
         .title3.bold()
         #endif
@@ -514,7 +527,8 @@ private struct LibraryTileBody<Placeholder: View, Artwork: View>: View {
 
     private var cornerRadius: CGFloat {
         #if os(tvOS)
-        22
+        // The banner's focus surface draws its ring on this shape.
+        Radius.glass
         #else
         16
         #endif

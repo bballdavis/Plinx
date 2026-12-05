@@ -740,6 +740,13 @@ enum DemoFixtureCatalog {
             guard sectionID != 3 else { return json(["MediaContainer": ["size": 0]]) }
             let records = recordsForSection(sectionID)
             return hubResponse(title: "Recommended", identifier: "recommended-\(sectionID)", items: records.map(itemJSON))
+        case (_, let value) where value.hasPrefix("/hubs/recommended-"):
+            // The page of everything in a library's Recommended row (`PlinxHubDetailView`, from the row's View all on
+            // iPhone and iPad and its See all card on Apple TV): the row's own titles. The agentless library has no
+            // such row.
+            let sectionID = Int(value.dropFirst("/hubs/recommended-".count)) ?? 0
+            guard sectionID != 3 else { return itemContainer([]) }
+            return itemContainer(recordsForSection(sectionID).map(itemJSON))
         case (_, "/library/search"):
             let searchText = query.first(where: { $0.name == "query" })?.value?.lowercased() ?? ""
             let results = allRecords

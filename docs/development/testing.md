@@ -544,7 +544,10 @@ Component and layout verification:
   that only dims under Reduce Motion (`Surfaces/ButtonStyleTests`), and card
   and state rules, including what a card's progress capsule says it measures,
   and the page header's insets, spacing and row height
-  (`Logic/PageHeader_LogicTests`)
+  (`Logic/PageHeader_LogicTests`), the See all card's artwork size for
+  each card shape and its face drawn at exactly that size
+  (`Logic/SeeAllCard_LogicTests`), and the card placeholder's bar for each
+  label line the loaded card draws (`Logic/CardPlaceholder_LogicTests`)
 - snapshot tests, one suite per shared piece: the media card as the app draws
   it (`MovieCard_`, `TVCard_`, `ClipCard_`, `ContinueWatching_`,
   `SectionRow_`, `CardFocus_`, `CardPlaceholder_`), `PlinxStateView`
@@ -738,6 +741,22 @@ Critical user path and rendering checks such as:
 ### `PlinxApp/UnitTestsTV/`
 
 Apple TV-specific policy and live parity coverage.
+`AppleTVBrowseFocusRoutingTests` also measures the Apple TV layout rules a
+unit test can reach:
+
+- the shell's title and Plinx mark on the content edge;
+- the hero column's fixed slots and its identity box on the dark side of the
+  backdrop;
+- the one artwork frame of the hero and both title pages
+  (`PlinxTVTitleArtworkFrame`), and the Seerr title page's backdrop, which
+  stays empty until its image loads;
+- the library grid filling the width between the content edges;
+- the See all card that ends a library's Recommended rail exactly when its hub
+  can open its page, at the rail's card artwork size;
+- the hero band, which only a library's Collections gives up;
+- Discover's placeholder cards drawing the loaded card's label lines;
+- the one-second window in which a pushed page's first content may take the
+  focus from Back (`PlinxTVPageFirstFocus`).
 
 ## Change Type To Test Guidance
 

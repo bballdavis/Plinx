@@ -45,18 +45,18 @@ struct PlinxTVSettingsSplitView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            HStack(alignment: .top, spacing: 36) {
+            HStack(alignment: .top, spacing: SettingsSplitMetrics.columnSpacing) {
                 SettingsSidebar(
                     sections: sections,
                     selectedSection: previewedSection ?? navigation.section,
                     focusedTarget: $focusedTarget,
                     onMoveUpFromFirstRow: onRequestShellNavigationFocus
                 )
-                .frame(width: (geometry.size.width - 73) * 0.32)
+                .frame(width: SettingsSplitMetrics.sidebarWidth(splitWidth: geometry.size.width))
 
                 Rectangle()
                     .fill(.strokeSubtle)
-                    .frame(width: 1)
+                    .frame(width: SettingsSplitMetrics.dividerWidth)
                     .overlay {
                         switch focusedTarget {
                         case .section, .detailEntry:
@@ -72,8 +72,13 @@ struct PlinxTVSettingsSplitView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        // The presenter insets the layout below the persistent shell header.
-        .padding(.horizontal, 48)
+        // The presenter insets the layout below the persistent shell header. The split stands on the Apple TV content
+        // edge: the sidebar's rows start on it under the shell's page title, and the detail rows end on its trailing
+        // side. The split pads by the token instead of standing inside the safe area, so the columns' scroll views,
+        // which reach past them for the focus glow, reach into plain padding and the safe area never insets their
+        // rows again.
+        .padding(.horizontal, LayoutMetrics.tvContentEdgeInset)
+        .ignoresSafeArea(.container, edges: .horizontal)
         .padding(.bottom, 32)
         .background(PlinxAmbientBackground(intensity: .restrained).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
@@ -269,7 +274,7 @@ struct PlinxTVSettingsSplitView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 20)
+            // The title, breadcrumb and Back stand on the column's edge, over the rows' plates.
             .frame(minHeight: 80, alignment: .leading)
 
             SettingsDetailPage(pageID: navigation.pageID) {
@@ -281,8 +286,23 @@ struct PlinxTVSettingsSplitView: View {
             }
             .id(navigation.pageID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The page's scroll view keeps room around its rows for the focus ring and glow; it reaches past the
+            // column so the rows' plates themselves line up with the column's edges.
+            .padding(.horizontal, -SettingsListMetrics.contentInset)
         }
         .focusSection()
+    }
+}
+
+/// The split's columns. The sidebar takes a third of the width left after the divider and its gaps.
+private enum SettingsSplitMetrics {
+    static let columnSpacing: CGFloat = 36
+    static let dividerWidth: CGFloat = 1
+    /// Room inside the sidebar's clipping scroll view for a focused row's ring and glow.
+    static let sidebarFocusRoom: CGFloat = 12
+
+    static func sidebarWidth(splitWidth: CGFloat) -> CGFloat {
+        (splitWidth - 2 * columnSpacing - dividerWidth) * 0.32
     }
 }
 
@@ -328,9 +348,12 @@ private struct SettingsSidebar: View {
                     }
                 }
                 .padding(.vertical, 16)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, SettingsSplitMetrics.sidebarFocusRoom)
             }
             .scrollIndicators(.hidden)
+            // The room for the focus glow reaches past the column, so the rows' plates fill it and the first
+            // stands on the content edge.
+            .padding(.horizontal, -SettingsSplitMetrics.sidebarFocusRoom)
         }
         .focusSection()
         .animation(Motion.animation(Motion.focus, reduceMotion: reduceMotion), value: selectedSection)

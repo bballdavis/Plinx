@@ -128,9 +128,30 @@ struct MyAsksView: View {
     @State private var seerrAsks: SeerrAsksModel?
 
     private let seerr: DiscoverSeerr?
+    /// Apple TV: Up from Back returns to the shell header's tab.
+    private let onRequestShellNavigationFocus: () -> Void
 
-    init(youtarrConfiguration: YoutarrConfiguration?, seerr: DiscoverSeerr?) {
+    #if os(tvOS)
+    private enum FocusTarget: Hashable {
+        case back
+        case row(String)
+    }
+
+    @FocusState private var focusedTarget: FocusTarget?
+    @State private var focusGeneration = 0
+    /// The row focused last, so returning from a title's page lands on it again.
+    @State private var lastFocusedRowID: String?
+    /// When the first asks, arriving while Back holds the focus, may take it.
+    @State private var firstFocus = PlinxTVPageFirstFocus()
+    #endif
+
+    init(
+        youtarrConfiguration: YoutarrConfiguration?,
+        seerr: DiscoverSeerr?,
+        onRequestShellNavigationFocus: @escaping () -> Void = {}
+    ) {
         self.seerr = seerr
+        self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
         _youtarr = StateObject(wrappedValue: MyAsksYoutarr(configuration: youtarrConfiguration))
         _seerrAsks = State(initialValue: seerr.flatMap { $0.isAvailable ? SeerrAsksModel(seerr: $0) : nil })
     }
@@ -150,6 +171,24 @@ struct MyAsksView: View {
         #if os(tvOS)
         // Menu returns to Discover, never past it out of the app.
         .onExitCommand { dismiss() }
+        // When the system places the focus itself (as the page is pushed), it takes the page's target, not Back.
+        .defaultFocus($focusedTarget, contentFocusTarget)
+        .onAppear {
+            // The first ask (or the ask left last), or Back while the asks load and when there are none.
+            firstFocus.pageAppeared()
+            restoreFocus()
+        }
+        .onChange(of: focusedTarget) { _, target in
+            guard case let .row(id) = target else { return }
+            lastFocusedRowID = id
+            firstFocus.contentFocused()
+        }
+        .onChange(of: rows.isEmpty) { _, isEmpty in
+            // The first asks arrived just after the page appeared, while Back held the focus it was given: the first
+            // ask takes it. Later asks leave Back focused (`PlinxTVPageFirstFocus`).
+            guard !isEmpty, firstFocus.allowsHandOff(isBackFocused: focusedTarget == .back) else { return }
+            restoreFocus()
+        }
         #endif
         .task {
             await youtarr.model?.appear()
@@ -173,7 +212,7 @@ struct MyAsksView: View {
     /// Apple TV: the page band of a page opened from a card, with its Back button, so Menu and Select always have
     /// something to act on, even when there are no asks yet.
     private var header: some View {
-        PlinxTVPageContextRow(title: String(localized: "requests.myAsks.title", table: "Plinx")) {
+        PlinxTVPageContextRow(title: Text("requests.myAsks.title", tableName: "Plinx")) {
             Button {
                 dismiss()
             } label: {
@@ -181,8 +220,31 @@ struct MyAsksView: View {
             }
             .buttonStyle(.plinx(.secondary, width: .fit))
             .focusEffectDisabled()
+            .focused($focusedTarget, equals: .back)
             .accessibilityIdentifier("asks.back")
+            .onMoveCommand { direction in
+                guard direction == .up else { return }
+                onRequestShellNavigationFocus()
+            }
         }
+    }
+
+    /// Focuses the ask left last, else the first ask, else Back. It waits a turn so the target is in the view tree.
+    private func restoreFocus() {
+        focusGeneration &+= 1
+        let generation = focusGeneration
+        Task { @MainActor in
+            await Task.yield()
+            guard generation == focusGeneration else { return }
+            focusedTarget = contentFocusTarget
+        }
+    }
+
+    private var contentFocusTarget: FocusTarget {
+        PlinxTVFocusCoordinator.resolvedContentID(
+            currentID: lastFocusedRowID,
+            availableIDs: orderedRows.map(\.id)
+        ).map(FocusTarget.row) ?? .back
     }
     #else
     private var header: some View {
@@ -224,6 +286,12 @@ struct MyAsksView: View {
             KidRequestStatus.youtarr(request.status).map { .youtarr(request, $0) }
         }
         return seerrRows + youtarrRows
+    }
+
+    /// The rows in the order the list shows them, grouped by status.
+    private var orderedRows: [Row] {
+        let rows = rows
+        return KidRequestStatus.groupOrder.flatMap { status in rows.filter { $0.status == status } }
     }
 
     private var isLoading: Bool {
@@ -277,38 +345,55 @@ struct MyAsksView: View {
                 )
             }
         } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 24) {
-                    ForEach(KidRequestStatus.groupOrder, id: \.self) { status in
-                        let group = rows.filter { $0.status == status }
-                        if !group.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Label {
-                                    Text(LocalizedStringKey(status.titleKey), tableName: "Plinx")
-                                } icon: {
-                                    Image(systemName: status.systemImage)
-                                }
-                                .font(.sectionTitle)
-                                .foregroundStyle(.textPrimary)
-                                .accessibilityAddTraits(.isHeader)
-                                .accessibilityIdentifier("asks.group.\(status.rawValue)")
-
-                                ForEach(group) { row in
-                                    rowView(row)
-                                }
-                            }
-                        }
-                    }
-                    if youtarr.model?.isLoadingNextPage == true {
-                        PlinxLoadingStateView(role: .inline)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .padding(.horizontal, LayoutMetrics.pageMargin)
-                .padding(.vertical, 8)
+            #if os(tvOS)
+            // On the content edge, as the band above; the rows' focus scale runs past it.
+            PlinxTVPageScrollView {
+                askList(rows)
             }
             .plinxRefreshable {
                 await reload()
+            }
+            #else
+            ScrollView {
+                askList(rows)
+                    .padding(.horizontal, LayoutMetrics.pageMargin)
+                    .padding(.vertical, 8)
+            }
+            .plinxRefreshable {
+                await reload()
+            }
+            #endif
+        }
+    }
+
+    private func askList(_ rows: [Row]) -> some View {
+        LazyVStack(alignment: .leading, spacing: 24) {
+            ForEach(KidRequestStatus.groupOrder, id: \.self) { status in
+                let group = rows.filter { $0.status == status }
+                if !group.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label {
+                            Text(LocalizedStringKey(status.titleKey), tableName: "Plinx")
+                        } icon: {
+                            Image(systemName: status.systemImage)
+                        }
+                        .font(.sectionTitle)
+                        .foregroundStyle(.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("asks.group.\(status.rawValue)")
+
+                        ForEach(group) { row in
+                            rowView(row)
+                                #if os(tvOS)
+                                .focused($focusedTarget, equals: .row(row.id))
+                                #endif
+                        }
+                    }
+                }
+            }
+            if youtarr.model?.isLoadingNextPage == true {
+                PlinxLoadingStateView(role: .inline)
+                    .frame(maxWidth: .infinity)
             }
         }
     }

@@ -47,13 +47,14 @@ enum YoutarrCardMetrics {
     /// The video grid's columns for a grid `availableWidth` wide (inside its padding): as many columns of at least
     /// the standard video card width as fit, each card drawn at its column's full width. A narrow phone shows one
     /// full-width card per row rather than one narrow card beside empty space. Before the grid is measured
-    /// (`availableWidth` 0) it is one column of the standard width.
+    /// (`availableWidth` 0) it is one column of the standard width (`PosterGridLayout`).
     static func videoGrid(availableWidth: CGFloat, sizeClass: UserInterfaceSizeClass?) -> VideoGrid {
-        let minimum = videoWidth(featured: false, sizeClass: sizeClass)
-        guard availableWidth > 0 else { return VideoGrid(columnCount: 1, cardWidth: minimum) }
-        let columnCount = max(1, Int(((availableWidth + spacing) / (minimum + spacing)).rounded(.down)))
-        let cardWidth = ((availableWidth - spacing * CGFloat(columnCount - 1)) / CGFloat(columnCount)).rounded(.down)
-        return VideoGrid(columnCount: columnCount, cardWidth: cardWidth)
+        let grid = PosterGridLayout(
+            availableWidth: availableWidth,
+            targetWidth: videoWidth(featured: false, sizeClass: sizeClass),
+            spacing: spacing
+        )
+        return VideoGrid(columnCount: grid.columnCount, cardWidth: grid.cardWidth)
     }
 
     struct VideoGrid: Equatable {
@@ -100,17 +101,19 @@ struct YoutarrChannelCard: View {
         )
     }
 
+    /// The video count, and on iPhone and iPad how many are downloaded. Apple TV shows the count alone: what the server
+    /// downloaded is a grown-up's concern, and the line fits the tile without truncating.
     private var channelSummary: String {
-        var components = [
-            "\(channel.videoCount) \(YoutarrStrings.value("youtarr.explore.videos"))",
-        ]
-        if channel.downloadedCount > 0 {
-            components.append(
-                "\(channel.downloadedCount) "
-                    + YoutarrStrings.value("youtarr.explore.downloaded")
-            )
-        }
-        return components.joined(separator: " • ")
+        let videos = "\(channel.videoCount) \(YoutarrStrings.value("youtarr.explore.videos"))"
+        #if os(tvOS)
+            return videos
+        #else
+            guard channel.downloadedCount > 0 else { return videos }
+            return [
+                videos,
+                "\(channel.downloadedCount) " + YoutarrStrings.value("youtarr.explore.downloaded"),
+            ].joined(separator: " • ")
+        #endif
     }
 }
 

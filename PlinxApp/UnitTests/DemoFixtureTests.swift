@@ -487,6 +487,31 @@ final class DemoFixtureTests: XCTestCase {
         XCTAssertEqual(page.items.map(\.id), newest.items.map(\.id))
     }
 
+    /// Every sample library's own Recommended row opens its page of everything in it (`Hub.canOpenDetail`: the row
+    /// title's View all on iPhone and iPad, the See all card that ends the rail on Apple TV), and that page lists the
+    /// row's titles, through the production loader and `SafeMediaServices`, instead of an error. Learning Videos'
+    /// Plinx rows are covered by `testLearningVideosGetThePlinxRecommendationRows`.
+    func testEveryLibraryRecommendedRowOpensAPageOfItsTitles() async throws {
+        defer { DemoFixtureBootstrap.stop() }
+        let originalPolicy = ContentSafetyGate.shared.policy
+        defer { ContentSafetyGate.shared.policy = originalPolicy }
+        let (_, services) = try await startSampleLibrary()
+        ContentSafetyGate.shared.policy = SafetyPolicy.ratingOnly(maxMovie: .pg, maxTV: .tvPg, allowUnrated: false)
+        let libraries = try await services.library.libraries()
+
+        var openedRowIDs: [String] = []
+        for library in libraries {
+            let hubs = try await services.library.recommended(in: library, mergesNextUp: false)
+            for hub in hubs where hub.hasItems {
+                XCTAssertTrue(hub.canOpenDetail, "\(library.title): \(hub.id)")
+                let page = try await services.home.items(in: hub, startIndex: 0, limit: 50)
+                XCTAssertEqual(page.items.map(\.id), hub.items.map(\.id), "\(library.title): \(hub.id)")
+                openedRowIDs.append(hub.id)
+            }
+        }
+        XCTAssertTrue(openedRowIDs.contains("recommended-1"), "Family Movies' Recommended row: \(openedRowIDs)")
+    }
+
     func testDiscoveryListsNeverReturnABlockedTitle() async throws {
         defer { DemoFixtureBootstrap.stop() }
         let originalPolicy = ContentSafetyGate.shared.policy

@@ -206,11 +206,19 @@ Default rule:
 The persistent tvOS shell uses a compact 220 by 52-point lockup on Home only.
 Every other root destination replaces that leading lockup with its contextual
 title; a library detail uses the library name and Settings uses `Settings`.
-Child screens never stack a second title below that leading identity. Library
-detail screens use the persistent Library destination plus the remote Menu
-action instead of adding a second page-level Back button. Parent-only Settings
-destinations are the exception: they expose a visible Back action below the
-shell so a parent can pop a subpage without leaving and re-entering the gate.
+The title and the lockup's Plinx mark start on the Apple TV content edge
+(`LayoutMetrics.tvContentEdgeInset`): the lockup gives back the mark's own
+inset in it (`PlinxTVShellMetrics.brandMarkInset`), so the mark, not the
+lockup's box, stands on the edge. A library detail screen (its Recommended,
+Browse and Collections tabs) adds no second title and no page-level Back: the
+persistent Library destination and the remote's Menu do that job. A page
+pushed on top of a tab keeps the tab's title in the shell and starts with its
+own band below it: a labeled Back, then the page's title (a collection, a
+playlist, a See all page, a person, My asks, a Discover section page, a
+Youtarr channel), or the labeled Back alone above a title page's own title
+column (see "Media-detail actions" and "List rows, hub and person pages").
+Parent-only Settings subpages also show a visible Back below the shell, so a
+parent can pop a subpage without leaving and re-entering the gate.
 
 ## Loading hierarchy
 
@@ -225,13 +233,19 @@ and choose one role:
 | `playback` | High-contrast medium beacon on black video for preparation and buffering |
 
 Card rails and grids show the card placeholder
-(`PlinxMediaCard.placeholder(shape:width:artworkHeight:showsLabels:)`, the
-card's footprint in `surfaceSubtle`) while their first page or next page
-loads; whole screens use the `content` beacon. A page of rails from several
-sources, such as Discover, gives each expected rail its own placeholder under
-its real title rather than one beacon for the page, so sections settle one by
-one and the page scrolls meanwhile; a rail that comes back empty fades out
-(`Motion.crossfade`).
+(`PlinxMediaCard.placeholder(shape:width:artworkHeight:showsLabels:showsStatus:metadataLineCount:)`,
+which draws `PlinxMediaCardPlaceholder`: the card's footprint in
+`surfaceSubtle`, its artwork block and then a bar for each label line the card
+draws, in that line's type role) while their first page or next page loads;
+whole screens use the `content` beacon. By default the placeholder draws a
+title bar and one metadata bar. A page of rails from several sources, such as
+Discover, gives each expected rail its own placeholder under its real title
+rather than one beacon for the page, so sections settle one by one and the
+page scrolls meanwhile; a rail that comes back empty fades out
+(`Motion.crossfade`). On Apple TV a Discover placeholder card, in a rail or a
+Seerr grid, also draws the loaded card's state line and each of its metadata
+lines (`showsStatus`, `metadataLineCount`), so the rail or grid keeps its
+height when its cards arrive.
 
 Visible and spoken labels must arrive as caller-resolved
 `LocalizedStringResource` values. Never pass a localization key as ordinary
@@ -269,6 +283,10 @@ so Reduce Motion has nothing to remove; a state never bounces or spins.
   The state view keeps the action for a screen that needs it later.
 - The Downloads tab's own empty state is `PlinxStateView(.empty)` with the
   Downloads copy.
+- Search's empty page on Apple TV is `PlinxStateView(.empty)` too, titled
+  "What would you like to watch?" with no message. It stands centred in the
+  space below the field, as do Search's loading, no-results and error states
+  and its typing prompt, so the page never scrolls before there are results.
 - `.unavailable` always uses its fixed copy, so it can never name a title the
   safety boundary refused. A screen whose server left the profile shows it.
 - Parent screens (Manage sheets, profiles, server details, subtitle search)
@@ -329,7 +347,9 @@ Two focus treatments exist, both in `Packages/PlinxUI/Sources/PlinxUI/Surfaces`:
   glow and a 1.08 scale, applied to the artwork only. Whole-card buttons use
   `.buttonStyle(.plinxCard(cornerRadius:))`. Labels are never dimmed, and
   Reduce Motion drops the scale but keeps the ring. Upstream's lift-only card
-  focus is gone.
+  focus is gone. The See all card at the end of an Apple TV rail
+  (`PlinxSeeAllCard`) takes the same card focus on its tile and presses like
+  the cards (`PlinkButtonStyle`).
 
 ## Settings surfaces
 
@@ -341,6 +361,20 @@ and source links stay inside this gated surface and never appear in kid-facing
 navigation. Focused tvOS Settings controls remain at 1.0 scale with white
 content, a 14% accent tint, a 3-point accent-gradient ring, and a restrained
 shadow; do not layer the native bright focus plate over this treatment.
+Every tvOS Settings row stands on one plate, `PlinxSettingsRowPlate`
+(`surfaceSubtle`, `Radius.row`, at least 76 points tall, content 22 points in
+from its edges). A button row draws it through its button style; a row whose
+own controls take focus draws it with `plinxSettingsControlRow()`, so Maximum
+Playback Level's minus and plus, Appearance's steppers (Button size, Banner
+artwork count) and Home screen's section-order rows, with their Move Up and
+Move Down arrows, sit on the same plate as the rows around them, and the plate
+itself never takes focus. The split ignores the horizontal safe area and pads
+by `LayoutMetrics.tvContentEdgeInset` itself: the sidebar's plates start on
+the leading content edge under the shell's Settings title, the detail rows end
+on the trailing one, and the detail column's title, breadcrumb, Back and
+section headers start on the column's leading edge, in line with its rows.
+Each column's scroll view reaches past its column by the room the focus glow
+needs, so no row's ring is clipped and no row is inset.
 tvOS Search and Settings text and secure-entry controls use one Plinx-owned
 dark rounded surface, white entered text, subdued light placeholders, and the
 shared gradient focus ring. Their native keyboard host remains visually
@@ -568,10 +602,13 @@ Implementation note:
 - Apple TV system text styles run large (title 3 is about 48 points), so
   Apple TV screens use the roles: the title page's subtitle and tagline are
   `rowTitle`, its summary `bodyText`, its facts and ratings `facts`, its
-  badges and episode titles `cardTitle`; the player's track rows are
-  `rowTitle` over `facts`; server choice's subtitle is `bodyText`; the
-  profile PIN stage is a `heroTitle` over a `bodyText` prompt. The title
-  page's Read more shows only when four lines cut the summary short.
+  episode titles `cardTitle` (always `textPrimary`, watched or not); its
+  content-rating and resolution badges are `MediaFactsLine`'s outlined badges
+  (`badge`); the hero's summary is `bodyText` in `textSupporting`; the
+  player's track rows are `rowTitle` over `facts`; server choice's subtitle is
+  `bodyText`; the profile picker and its PIN stage use the roles listed under
+  [Profile Selection](#profile-selection). The title page's Read more shows
+  only when four lines cut the summary short.
 - Timers, PINs, and other numeric information may retain monospaced digits.
 - Do not swap in random font families or novelty typefaces.
 - The personality comes from weight, spacing, surface treatment, and color, not from decorative type.
@@ -629,6 +666,7 @@ Generic layout metrics live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/Metrics.
 | Metric | iPhone and iPad | Apple TV | Use |
 |---|---:|---:|---|
 | `pageMargin` | 16 | 24 (trailing; the leading side comes from the safe area) | horizontal page inset, and the `railPageMargin` environment default |
+| `tvContentEdgeInset` | n/a | 80 (the safe area) | the leading and trailing edge every Apple TV page lines up on |
 | `detailSectionMargin` | 16 | 0 (safe area) | sections under a detail header |
 | `chipSpacing` | 8 | 16 | gap between chips, room for the tvOS focus scale |
 | `cardLabelSpacing` | 8 | 20 | artwork to card labels |
@@ -638,6 +676,17 @@ Generic layout metrics live in `Packages/PlinxUI/Sources/PlinxUI/Tokens/Metrics.
 | `railVerticalInset` | 0 | 20 | room for a focused card to grow |
 | `libraryTileSpacing` | 16 | 48 | library tiles |
 | `libraryGridColumns` | adaptive, 300 to 560 wide | three columns | library tiles |
+
+On Apple TV, every page lines up on `tvContentEdgeInset`, 80 points from the
+screen's leading and trailing edges, which is the tvOS safe area. A view
+inside the safe area needs no padding of its own to stand on it; a view that
+ignores the horizontal safe area (the browse page, a pushed page's scroll
+view, the Settings split, a hero's column) pads by the token. The shell's page
+title and Home's Plinx mark, the hero column, a pushed page's band, section
+and rail titles, the first card of every rail, grids, Discover's chips and
+fields, Search's field and a title page's column all start on it, and grids,
+fields and Settings rows end on the trailing one. Only focus rings and
+focus-scaled cards reach past it, and rails run on past the trailing edge.
 
 `railBleed(pageMargin:)` stretches a rail to the screen edges while its first
 card lines up with the page. The rail spacing and card sizes of each
@@ -658,11 +707,11 @@ in a `Label` takes the text's type role instead.
 |---|---:|---:|---|
 | `IconSize.state` | 64 | 88 | the glyph of `PlinxStateView` |
 | `IconSize.notice` | 56 | 56 | a page's notice that a title can't be shown (the blocked title page) |
-| `IconSize.prompt` | 48 | 48 | the glyph above a short prompt (Search's prompts) |
+| `IconSize.prompt` | 48 | 48 | the glyph above a short prompt (Search's prompts on iPhone and iPad, and its typing prompt on Apple TV) |
 | `IconSize.rowAction` | 40 | 40 | a list row's trailing action glyph (the play glyph at the end of a Downloads list row) |
 | `IconSize.placeholder` | 36 | 36 | a glyph standing in for missing details (File Information); missing artwork, such as a library tile's, takes the card's `PlinxCardArtworkPlaceholder` |
-| `IconSize.tile` | 24 | 40 | the glyph on a text tile (the folder tile) |
-| `IconSize.control` | 24 | 24 | a glyph alone in a control (the Apple TV title page's Back) |
+| `IconSize.tile` | 24 | 40 | the glyph on a text tile (the folder tile, the See all card's chevron, an Apple TV library banner's glyph) |
+| `IconSize.control` | 24 | 24 | a glyph alone in a control (the play glyph in the Apple TV title page's Play, the delete key of the Apple TV profile PIN pad) |
 | `IconSize.badge` | 13 | 16 | a glyph in a small badge (the touch lock's badge, a profile card's lock and checkmark, a profile's badge on Apple TV) |
 | `IconSize.fact` | 12 | 12 | a glyph beside a fact (a rating's source on the Apple TV hero) |
 
@@ -685,7 +734,6 @@ for them and allows only these, each for the kinds it names:
 | `SubtitleOverlayView` | white opacities, radii | the parent's subtitle appearance settings choose them |
 | `ProfilesSettingsView` (Apple TV name field) | white opacity | it matches the system form rows above it |
 | Sign-in, the onboarding provider, server and Jellyfin screens, the parental gate | point sizes, white opacities, radii (as listed) | a grown-up's brand layout and glyphs |
-| `ProfileSwitcherView+tvOS` | point sizes, white opacities, radii | hand-drawn Apple TV focus, waiting for an Apple TV run |
 | `PlinxContentView` and `*UITestHarness` files | point sizes (harnesses: everything) | Debug UI-test routes, not shipped |
 
 Layout that no token names stays in the screen: per-platform heights,
@@ -836,15 +884,44 @@ Play already uses it. The earlier Plinx-only action style
 
 On Apple TV, More Info is a scrollable detail page rather than a compact Home
 hero. Supportive trailing backdrop artwork fades into a readable leading detail
-column with the title or title logo, labels, metadata, ratings, tagline, a
-four-line synopsis with a Read More/Show Less disclosure, genres, studio, and
-status. The content column uses most of the safe horizontal reading area. A
-local Back control sits below the persistent shell chrome; Back is the first
-focus target and Up returns to shell navigation. Resume/Play spans the reading
-column, and the same action row as iPhone and iPad sits under it in the
-`.action` role's Apple TV focus style (Restart when available, Watched,
-Favorite, File Info; no Download on Apple TV); SharePlay, when enabled, follows
-as a full-width secondary action.
+column with the title or title logo (an episode or season shows its series
+logo or name with its own title under it, as on iPhone and iPad), the iPhone
+and iPad facts line (`MediaFactsLine`: year, edition, runtime or "2 seasons"
+and two genres, then the content rating and, once a version is active, its
+resolution as outlined badges), ratings, Play, the action row, the tagline, a
+four-line synopsis with a Read more/Show less disclosure, and status. There
+are no genre pills, no studio and no second year line. The content column is
+78% of the safe width and starts on the content edge
+(`LayoutMetrics.tvContentEdgeInset`) with no inset of its own, as do the Back,
+the season chips and every rail below it. The rows below the column take the
+page's whole width, as on the Seerr title page: their first card stands on the
+content edge and they run on past the trailing one. The labeled Back
+(`PlinxTVBackButtonLabel` in `PlinxButtonStyle(.secondary)`) sits on the
+content edge below the persistent shell chrome. Play is the first focus
+target; a series' Play waits for the episode it starts, so focus rests on Back
+until Play can be pressed and then moves to Play, if that is within a second
+of the page opening (`PlinxTVPageFirstFocus.handOffWindow`, as for a pushed
+page's first item) and the child has not already moved. A Down from the
+shell, and closing a player that Play opened, also return focus to Play; while
+a reload disables Play, Play takes the focus back from Back only within that
+second, so a press already on its way to Back never starts a video. Up from Play reaches Back; Up from Back returns to shell
+navigation; Menu goes back. Resume/Play spans the reading column as
+`PlinxButtonStyle(.primary)` on one centred line: the play glyph in its
+progress ring, then "Resume · 12 min", or "Play S1 · E1" for a series. The
+same action row as iPhone and iPad sits under it in the `.action` role's Apple
+TV focus style (Restart when available, Watched, Favorite, File Info; no
+Download on Apple TV); SharePlay, when enabled, follows as a full-width
+secondary action. Episode cards keep their titles in `textPrimary` whether
+watched or not; the watched badge and the progress bar show the state.
+
+The Seerr title page shares this page's layout, labeled Back and backdrop:
+one Apple TV title-page family (`PlinxTVTitlePageMetrics`,
+`PlinxTVTitlePageBackdrop`), and one artwork frame and fade shared with the
+browse hero (`PlinxTVTitleArtworkFrame`), so the artwork sits on the trailing
+side under the same leading and bottom fade on Home, on a library's hero, on
+the Plinx title page and on the Seerr title page. Both title pages add the
+same leading shade over it. Each page draws its artwork only once it has
+loaded, so the page's own background shows until then and when there is none.
 Season, episode, cast, extras, and related rows continue below the detail
 column in the same scrolling page, with one useful season empty state when no
 seasons are present.
@@ -972,11 +1049,13 @@ Rules:
 - Larger Dynamic Type sizes may make a page title taller than the buttons;
   the row then grows, the same on every page.
 - Apple TV keeps its persistent shell header and page bands
-  (`PlinxTVPageContextRow`); onboarding (sign-in, server and profile choice)
-  keeps its own chrome row with the step indicator. Pages that use the system
-  navigation bar (Settings' pushed pages, licenses, a Youtarr channel with
-  its search field, a playlist, a person, sheets with Cancel and Done) keep
-  the system bar.
+  (`PlinxTVPageContextRow` on every pushed page there, the person page,
+  playlist and Youtarr channel included, except the title pages, which show
+  the labeled Back alone); onboarding (sign-in, server and
+  profile choice) keeps its own chrome row with the step indicator. On iPhone
+  and iPad, pages that use the system navigation bar (Settings' pushed pages,
+  licenses, a Youtarr channel with its search field, a playlist, a person,
+  sheets with Cancel and Done) keep the system bar.
 
 `PageHeaderUITests` measures the header on every reachable page of the
 sample library, on iPhone and iPad.
@@ -1155,9 +1234,9 @@ All three keep step 1 of 3 in the step indicator.
   `surfaceSolid`, `Radius.control`). The profile picker's load error shows that
   message with Retry in `PlinxButtonStyle(.secondary)`; its lock and active
   badges are fixed `IconSize.badge` glyphs (bold and heavy) in their fixed
-  26-point circles on `badgeBackground` and the accent, so they never outgrow
-  the circle at large text sizes; its PIN field is compact control glass with
-  an accent outline.
+  26-point circles (34 on Apple TV) on `badgeBackground` and the accent, so
+  they never outgrow the circle at large text sizes; its PIN field is compact
+  control glass with an accent outline.
 - Server choice's No servers heading keeps its system text style (title 3
   bold, 48 points on Apple TV), since no type role has that size on Apple TV.
 - The information sheet's sample-library entry is `PlinxButtonStyle(.secondary)`.
@@ -1242,38 +1321,83 @@ Rules:
   the hero.
 - On tvOS, hero artwork should overscan to the top-right edge and extend behind
   the first content row. Blend it gradually on the left, then fade it through
-  that first row into the dark shell below. Keep the clear-logo layer above
-  those fades and anchored to the original hero content guide.
+  that first row into the dark shell below. Never draw the title over the
+  artwork. Home's hero and both title pages place and fade their artwork with
+  one frame and mask.
 - On the tvOS Home shelf boundary, use a narrow viewport-edge alpha fade that
   reveals the actual pinned hero artwork/background beneath the transparent
   shelf; never paint a black, shell-colored, or material transition band over
   the boundary. Card titles and subtitles use their card artwork's real
   scroll-view position, fading only as the artwork's last visible slice leaves
   the viewport, so text never floats behind a scrolled-away card.
-- On tvOS, text metadata belongs in the leading safe area without a surrounding
-  panel. Reserve a fixed metadata row and four-line summary footprint so titles,
-  ratings, controls, and content rows do not move when descriptions vary. Use a
-  restrained text shadow for contrast, align the block to the first content
-  column, and reserve the trailing logo area. Home accounts for its row focus
-  halo separately from library grids, and its shell lockup follows that same
-  visible leading guide.
-- Keep clear-logo title artwork fully inside the trailing safe region. Wide
-  artwork scales down within its identity frame instead of overflowing the
-  screen edge.
-- On tvOS library detail screens, Recommended/Browse/Collections controls sit below the hero metadata and before the first content section, never in front of the artwork.
+- On tvOS, Home follows the content edge rule in
+  [Layout metrics](#layout-metrics). Its rows keep no inset of their own
+  before their first card, so the first card's ring and scale reach into the
+  margin.
+- On tvOS, the hero's leading column stands on the content edge without a
+  surrounding panel, in fixed slots so titles, ratings and rows do not move as
+  focus changes: the identity (120 points, a hero logo's height), the facts
+  (34) and the summary (100), each drawn even when it is empty. First the
+  title's identity: its clear logo up to `heroLogoMaxSize`, else its name in
+  `heroTitle` on at most two lines (also when a parent turns title logos off),
+  in a box no wider than a logo and never past where the artwork begins, on
+  the dark side of the backdrop's leading fade. Then the facts line
+  (`MediaFactsLine`) with the outlined content-rating badge and the external
+  rating badges. Then a three-line `bodyText` summary in `textSupporting`. Use
+  a restrained text shadow for contrast. The first title shows at once from
+  its listing, and its logo and ratings fill in as they load. After that the
+  column keeps the previous title while the next one's logo and ratings
+  resolve, for at most 0.4 seconds (`TvBrowseHeroMetrics.titleHoldLimit`),
+  then shows the next title with what has loaded and crossfades its logo in.
+  The column ends above the filter row or the first rail.
+- A tvOS browse page that has no hero by design (a library's Collections)
+  gives its hero band to the rows (`reservesHeroBand: false`), so the filter
+  row and rows start right under the shell's band. A page whose rows are
+  still loading keeps its band, so opening a library or switching between
+  Recommended and Browse never moves the chips. The band closes and reopens
+  with `Motion.hero` (at once under Reduce Motion), and the focused chip keeps
+  its focus.
+- On tvOS library detail screens, the chips are one leading-aligned row on the
+  content edge, below the hero column and before the first content section,
+  never in front of the artwork: the Recommended, Browse and Collections chips
+  in the chip role, then on Browse its Back (out of a folder), Type, Filters
+  and Sort chips after a 24-point gap. An open Type or Sort panel lists its
+  choices in a row underneath. The row spans the page and is one focus
+  section, so Up from any card in the first row reaches it, and Up from any
+  chip returns to the shell's Library destination.
 - On iPhone and iPad library detail screens, the back button, library name, and Recommended/Browse/Collections controls share one header row. The view controls are icon-only (star, grid, stack), use the chrome-button shape, and match the back button's size. The selected view is filled with the accent color; the others use a thin material with an accent outline. When the row cannot fit them at that size beside a readable title, they step down to the next chrome-button size rather than wrapping to a second row. A row's "see all" page uses the same header with the row's name and no view controls, and the library's card shape.
-- The first library card column aligns with the leading text inside the hero
-  metadata block. Adaptive grids use leading alignment and carousels do not add
-  a second leading inset.
+- On tvOS, a library's first card column, its section titles and the hero
+  column's text all start on the content edge. Grids use leading alignment and
+  carousels do not add a second leading inset. Recommended's hub titles are
+  plain `sectionTitle` titles in `textPrimary`, with no accent underline. Its
+  rails use the rail spacing and `railVerticalInset`, run past the trailing
+  edge and stop on it when scrolled to the end. A rail whose hub can open its
+  page (`Hub.canOpenDetail`, the rule iPhone and iPad use) ends with a See all
+  card at the rail's card size, which pushes the row's See all page
+  (`PlinxHubDetailView`) on the Library stack. The library page focuses its
+  selected chip only when it first appears; coming back from a page it opened
+  (a title, a See all page), focus returns where the child left it, such as
+  the See all card.
+- On tvOS, library Browse and Collections grids fit as many columns of the
+  rail's card size (`LayoutMetrics.cardSize`) as the width allows with the
+  rail gap, and widen the cards so the columns span the content edges: seven
+  227-point posters or five 326-point thumbnails on a 1920-point screen.
+  Collections uses the same grid, card and labels as Browse. The layout is
+  the pushed pages' (`PlinxTVPageGridLayout`), so rows stand the rail gap plus
+  the focus halo apart, as on a pushed page; a library grid waits for its
+  measured width before it draws.
+- On tvOS, the Library tab's banners run from one content edge to the other
+  with no padding of their own, 32 points below the shell's clearance, with a
+  `tileTitle` label, an `IconSize.tile` glyph and `Radius.glass` corners.
 - On iPhone and iPad, library Browse and Collections grids fit as many columns
   as the width allows (posters at least 104 points wide, 16:9 thumbnails at
   least 160) and widen the cards so the columns span the full width with
   equal 12-point gutters. An iPhone in portrait shows three poster columns or
   two thumbnail columns. If cards reach their maximum width, the grid stays
   centered.
-- tvOS library detail screens do not add a local Back tile. Move Up from the
-  local filter row returns focus to the persistent Library destination; Menu
-  dismisses the detail screen.
+- tvOS library detail screens do not add a local Back tile (Browse's Back chip
+  only leaves a folder). Move Up from the local filter row returns focus to
+  the persistent Library destination; Menu dismisses the detail screen.
 - On tvOS, hero artwork should overscan slightly past the top and right edges so the shell background never peeks through there. The pinned artwork backdrop continues beyond the hero content guide while navigation, identity, and metadata keep their stable positions.
 - tvOS selected media tiles should scale up slightly and use a 4-point solid accent border around the scaled outer artwork bounds plus a short, fully fading accent glow (`plinxCardFocus`, through the shared card). Reserve at least 24 points around horizontal carousels for the halo; only horizontal carousel clipping may be disabled.
 
@@ -1476,6 +1600,24 @@ Rules:
 - On tvOS, profile cards, PIN display cells, number/delete keys, Cancel, and
   Retry all retain dark Plinx surfaces with readable white content and the
   shared focus ring.
+- The Apple TV picker stands on the content edge with no horizontal padding
+  of its own, and its scroll view does not clip, so a focused card's scale and
+  glow show in full. "Who's watching?" is `heroTitle` over a `bodyText`
+  subtitle in `textSecondary`, at most 1000 points wide. Each card matches the
+  iPhone and iPad card: a 168-point round avatar over the name (`rowTitle`)
+  and a support line (`cardMetadata`), on an opaque `surfaceSolid` plate with
+  `Radius.overlay` corners. Every card reserves its support line, so a card
+  without one is as tall as the others. The active profile keeps an accent
+  outline and checkmark badge, so selection shows without focus; focus is the
+  Plinx focus surface on the whole card (`.tvButton(cornerRadius:
+  Radius.overlay)`). The lock and checkmark badges are `IconSize.badge` glyphs
+  in 34-point circles, and a card that needs a PIN says so to VoiceOver with
+  the "Enter PIN" hint. Manage profiles, Close or Cancel, and Retry are
+  `PlinxButtonStyle(.secondary)` and Log Out `.destructive`, both hugging
+  their labels. Switching dims the card with `overlayScrim`. The PIN stage is
+  a `heroTitle` over a `bodyText` prompt, with `tileTitle` keys and PIN dots,
+  `Radius.control` dot cells, `.tvButton` keys, the delete glyph at
+  `IconSize.control`, and a `.secondary` Cancel.
 
 Gating (`PlinxProfileSwitchRules`):
 
@@ -1682,9 +1824,11 @@ card with `Radius.overlay`, the banner with `Radius.control`); Try Again is
 keep system text styles (headline and subheadline: 38 and 29 points on Apple
 TV), which no type role matches on Apple TV.
 
-Rails leave room for the halo: on Apple TV Home, 14 points above and beside
-each card (so the visible gap between cards is 52 points) on top of the row's
-own inset. Library rails and grids keep their 28 to 32-point gutters.
+Rails leave room for the halo: on Apple TV Home, 14 points above each card
+and on each side between cards (so the visible gap between cards is 52
+points) on top of the row's own inset; the first card stands on the content
+edge, and its ring and scale reach into the page margin. Library rails and
+grids, and the grids of pushed pages, keep the rail's 28 to 32-point gutters.
 
 ## Card rules
 
@@ -1695,6 +1839,23 @@ own inset. Library rails and grids keep their 28 to 32-point gutters.
 - Use neutral or white text first; use accent only when it communicates state or action.
 - A screen never draws its own card. If a screen needs a card part that is
   missing, add it to `PlinxMediaCard` and document it here.
+- On Apple TV, a rail that opens a page of everything in it ends with the See
+  all card (`PlinxSeeAllCard` in PlinxUI; `PlinxSeeAllCardFace` with
+  `plinxSeeAllCardStyle()` inside a navigation link): a `surfaceSolid` tile
+  with the card hairline, exactly the rail's card artwork size
+  (`PlinxSeeAllCard.artworkSize(shape:width:artworkHeight:)`: poster,
+  landscape or square), a chevron (`IconSize.tile`) on a `surfaceRaised`
+  circle over "See all" in `rowTitle`, standing where the next card would,
+  with no labels under it. It takes the card focus on its tile and presses
+  like the cards. Discover's rails (Seerr rows, New Videos, All Videos,
+  Browse Channels), a library's Recommended rails and a title page's related
+  rows show it: the library's only when the hub can open its page, a related
+  row's only when the server says the hub has more titles than the row holds
+  and the hub can open its page (`Hub.canShowViewAll`; `MediaCarousel` ends
+  the row with it, opening `PlinxHubDetailView` through
+  `MainCoordinator.Route.hubDetail`). A section title takes no focus on Apple
+  TV, so the card is the rail's only way to its page there. VoiceOver reads
+  the row's title for the card, with See all as the hint.
 
 ## Card geometry
 
@@ -1714,14 +1875,47 @@ That distinction is part of the experience and should not be blurred casually.
   `textTertiary`), spaced like card labels. The playlist header shows the kind
   as an eyebrow, the title in `tileTitle` and the facts and summary in
   `textSecondary`; while entries load it shows the content beacon.
-- Hub and person pages lay their cards out with `PosterGridMetrics` (the page
-  margin on iPhone and iPad, 48 points on Apple TV) and show the content beacon
-  while a person's titles load and the inline beacon while a grid loads more.
-- An Apple TV page opened from a card (a collection or a playlist) starts with
-  one context row, `PlinxTVPageContextRow`: a Back button in
-  `PlinxButtonStyle(.secondary)`, the title in `tileTitle`, on a `heroShade`
-  band under the shell header. The Apple TV playlist's Play is
-  `PlinxButtonStyle(.primary)` and Shuffle `.secondary`.
+- On iPhone and iPad, the person page lays its cards out with
+  `PosterGridMetrics` (the page margin) and the See all page
+  (`PlinxHubDetailView`) with the library grid. Both show the content beacon
+  while their titles load, and the See all page the inline beacon while its
+  grid loads more, on Apple TV too.
+- Every Apple TV pushed page (a collection, a playlist, a See all page, a
+  person, My asks, a Discover section page, a Youtarr channel, and Youtarr's
+  Video details sheet) starts with one band, `PlinxTVPageContextRow`: a Back
+  button (`PlinxTVBackButtonLabel` in `PlinxButtonStyle(.secondary)`), then
+  the page's title in `tileTitle`, on a `heroShade` band under the shell
+  header. Back and the title stand on the content edge
+  (`LayoutMetrics.tvContentEdgeInset`). The band is one focus section, so Up
+  from anywhere in the page's first row reaches Back; Up from Back returns to
+  the shell's tab, and Menu pops one page. A sheet, which has no shell above
+  it, passes `clearsShell: false`, and Menu or Back closes it. A person's
+  name shows once, in the band, above the portrait.
+- The content under the band stands on the same edges: its scroll view
+  (`PlinxTVPageScrollView`) runs to the screen's sides, so a focus-scaled card
+  in the outer columns is never clipped, and pads its content by the token on
+  both sides. The collection, playlist, See all, person and Seerr grids
+  (`PlinxTVPageGrid`) fit as many columns of the rail's card size as the
+  width allows with the rail gap and widen the cards to span both content
+  edges (seven posters about 227 points wide, or five landscape cards about
+  326), with rows the rail gap plus the focus halo apart. The Seerr grid is
+  the one on a Seerr row's page and under Discover's Movies and Shows chips.
+  One layout (`PlinxTVPageGridLayout`) sets these columns for every Apple TV
+  card grid: the pushed pages, the library's Browse and Collections tabs and
+  Youtarr's Channels page, which sizes it from the channel card. Youtarr's
+  All videos page fills the same edges the same way from the video card's
+  width. The page's own spacings
+  live in `PlinxTVPageMetrics`.
+- A pushed page focuses its first item when it opens (a playlist: Play; the
+  Video details sheet: Ask when the child can ask, else Back), or the item
+  the child left when coming back from a title. Back holds the focus while
+  the content loads and when there is none. Content that arrives within one
+  second of the page appearing (`PlinxTVPageFirstFocus.handOffWindow`) takes
+  the focus from Back, but only while Back still holds it and no item has
+  had it; content that arrives later leaves Back focused, so a child already
+  pressing Back never lands on a title.
+- The Apple TV playlist's Play is `PlinxButtonStyle(.primary)` and Shuffle
+  `.secondary`; the Play and Shuffle row is one focus section.
 
 ## Buttons And Controls
 
@@ -1753,8 +1947,9 @@ PlinxUI's `PlinxFocusSurfaceButtonStyle` (the press plus `plinxFocusSurface`,
 with focus read inside the button) with the native plate off. The title page's
 episode stills take the card focus (`plinxCardFocus`), never a bare lift.
 Apple TV has
-no pill style of its own: the title page's Back and Read more are
-`.secondary` (compact where the old pill was), the library filters are
+no pill style of its own: every Apple TV page's labeled Back
+(`PlinxTVBackButtonLabel`) is `.secondary`, the title page's Read more a
+compact `.secondary`, the library's tab chips and Browse controls are
 `.chip`, and the title page's season pills use `plinxChip`. A chip's checkmark
 means a choice in effect (a display type, a sort, active filters): the library's
 Type and Sort toggles are never selected and show their open panel with a

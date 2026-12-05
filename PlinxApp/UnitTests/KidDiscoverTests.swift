@@ -270,6 +270,15 @@ struct DiscoverSeerrTests {
         #expect(DiscoverSectionPresence(hasContent: false, isLoading: false) == .hidden)
     }
 
+    @Test func `on iPhone and iPad a placeholder card keeps the card placeholder's own title and metadata bars`() {
+        for labels in [DiscoverRailPlaceholder.CardLabels.seerrTitle, .youtarrVideo, .youtarrChannel] {
+            let card = labels.cardPlaceholder(shape: .poster, width: 120, artworkHeight: 120)
+            #expect(!card.showsStatus)
+            #expect(card.metadataLineCount == 1)
+            #expect(card.artworkHeight == 120)
+        }
+    }
+
     @Test func `an available title shows Watch once the library has it, and is hidden otherwise`() async {
         let catalog = KidSeerrCatalog(availableID: KidSeerrFixtures.allowedMovieIDs[1])
         let item = KidSeerrFixtures.libraryItem()

@@ -17,6 +17,11 @@ enum SeerrCardMetrics {
     static var railSpacing: CGFloat {
         LayoutMetrics.railSpacing(for: .portrait)
     }
+
+    /// The poster artwork of a card `width` wide, which a rail's See all card matches.
+    static func artworkSize(width: CGFloat) -> CGSize {
+        PlinxSeeAllCard.artworkSize(shape: .poster, width: width)
+    }
 }
 
 /// Opens a Seerr title: its library page when the profile can watch it, otherwise its Seerr title page.
@@ -55,7 +60,8 @@ struct SeerrRowSection: View {
                 titleKey: SeerrRowCopy.titleKey(for: row, kind: kind),
                 shape: .poster,
                 cardWidth: SeerrCardMetrics.width(sizeClass: sizeClass),
-                spacing: SeerrCardMetrics.railSpacing
+                spacing: SeerrCardMetrics.railSpacing,
+                labels: .seerrTitle
             ),
             placeholderIdentifier: "discover.seerr.row.\(row.rawValue).loading"
         ) {
@@ -76,10 +82,15 @@ struct SeerrRowSection: View {
                         card(title)
                     }
                     #if os(tvOS)
-                        DiscoverSeeAllCard(seeAll: seeAll, accessibilityIdentifier: seeAllIdentifier)
+                        DiscoverSeeAllCard(
+                            seeAll: seeAll,
+                            rowTitleKey: SeerrRowCopy.titleKey(for: row, kind: kind),
+                            accessibilityIdentifier: seeAllIdentifier,
+                            artworkSize: SeerrCardMetrics.artworkSize(width: SeerrCardMetrics.width(sizeClass: sizeClass))
+                        )
                     #endif
                 }
-                .padding(.horizontal, LayoutMetrics.pageMargin)
+                .discoverContentInsets()
                 .padding(.vertical, PlinxCardMetrics.focusHalo)
             }
             .scrollClipDisabled()
@@ -109,8 +120,14 @@ struct SeerrRowSection: View {
     }
 }
 
-/// A paged grid of one Seerr row: Movies, Shows and See all. Card placeholders hold its place while its first page
-/// reads.
+/// A paged grid of one Seerr row: the Movies and Shows chips' popular titles, and a row's See all page
+/// (`SeerrRowPage`). Card placeholders hold its place while its first page reads.
+///
+/// On Apple TV it spans the width between the content edges (`PlinxTVPageGrid`: as many columns of the rail's poster
+/// width and gap as fit, widened to fill it), with the rails' room for the focus scale between its rows. It leaves the
+/// room above and below to its container: a pushed page's scroll view leaves its own, and the chips' content pads the
+/// grid as it pads its rails. Its first title is marked, so the See all page focuses it when it appears
+/// (`plinxTVPageFirstItem(_:)`, which does nothing on the Discover page).
 struct SeerrTitleGrid: View {
     let seerr: DiscoverSeerr
     let row: SeerrDiscoverRow
@@ -119,40 +136,49 @@ struct SeerrTitleGrid: View {
     @EnvironmentObject private var coordinator: MainCoordinator
     #if !os(tvOS)
         @Environment(\.horizontalSizeClass) private var sizeClass
-    #else
-        private let sizeClass: UserInterfaceSizeClass? = nil
     #endif
 
     var body: some View {
-        let width = SeerrCardMetrics.width(sizeClass: sizeClass)
         let titles = seerr.titles(in: row, kind: kind)
-        LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: width, maximum: width), spacing: SeerrCardMetrics.railSpacing)],
-            alignment: .leading,
-            spacing: SeerrCardMetrics.railSpacing + PlinxCardMetrics.focusHalo
-        ) {
-            ForEach(titles) { title in
-                SeerrTitleCard(model: seerr.cardModel(for: title, width: width), width: width) {
-                    SeerrTitleOpener(seerr: seerr, coordinator: coordinator).open(title)
-                }
-                .task {
-                    // Reaching the last card reads the next page.
-                    guard title.ref == titles.last?.ref else { return }
-                    await seerr.loadMore(row)
-                }
+        #if os(tvOS)
+            PlinxTVPageGrid(layout: .portrait) { width in
+                cards(titles, width: width)
             }
-            if titles.isEmpty, seerr.phase(of: row).isPending {
-                ForEach(0 ..< Self.placeholderCount, id: \.self) { _ in
-                    PlinxMediaCard.placeholder(shape: .poster, width: width)
-                }
+            .accessibilityIdentifier("discover.seerr.grid.\(row.rawValue)")
+            .focusSection()
+        #else
+            let width = SeerrCardMetrics.width(sizeClass: sizeClass)
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: width, maximum: width), spacing: SeerrCardMetrics.railSpacing)],
+                alignment: .leading,
+                spacing: SeerrCardMetrics.railSpacing + PlinxCardMetrics.focusHalo
+            ) {
+                cards(titles, width: width)
+            }
+            .discoverContentInsets()
+            .padding(.vertical, PlinxCardMetrics.focusHalo)
+            .accessibilityIdentifier("discover.seerr.grid.\(row.rawValue)")
+        #endif
+    }
+
+    @ViewBuilder
+    private func cards(_ titles: [SeerrTitle], width: CGFloat) -> some View {
+        ForEach(titles) { title in
+            SeerrTitleCard(model: seerr.cardModel(for: title, width: width), width: width) {
+                SeerrTitleOpener(seerr: seerr, coordinator: coordinator).open(title)
+            }
+            .plinxTVPageFirstItem(title.ref == titles.first?.ref)
+            .task {
+                // Reaching the last card reads the next page.
+                guard title.ref == titles.last?.ref else { return }
+                await seerr.loadMore(row)
             }
         }
-        .padding(.horizontal, LayoutMetrics.pageMargin)
-        .padding(.vertical, PlinxCardMetrics.focusHalo)
-        .accessibilityIdentifier("discover.seerr.grid.\(row.rawValue)")
-        #if os(tvOS)
-            .focusSection()
-        #endif
+        if titles.isEmpty, seerr.phase(of: row).isPending {
+            ForEach(0 ..< Self.placeholderCount, id: \.self) { _ in
+                DiscoverRailPlaceholder.CardLabels.seerrTitle.cardPlaceholder(shape: .poster, width: width)
+            }
+        }
     }
 
     private static let placeholderCount = 12
@@ -178,6 +204,10 @@ struct SeerrKindContent: View {
             DiscoverSectionHeader(titleKey: SeerrRowCopy.titleKey(for: gridRow, kind: kind))
             SeerrRowStateView(seerr: seerr, rows: [gridRow], kind: kind, minimumCount: 1)
             SeerrTitleGrid(seerr: seerr, row: gridRow, kind: kind)
+            #if os(tvOS)
+                // Room above and below for the focus scale, as the rails above leave inside their scroll views.
+                .padding(.vertical, PlinxCardMetrics.focusHalo)
+            #endif
         }
         .discoverSectionsSettle([.trending, upcomingRow].map { seerr.presence(of: $0, kind: kind) })
         .task(id: kind) {

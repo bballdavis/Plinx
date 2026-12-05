@@ -399,11 +399,6 @@ final class BrandingAssetsTests: XCTestCase {
             ("Views/Auth/SelectServerView.swift", [.cornerRadius], "onboarding layout"),
             ("Core/Features/Auth/", [.pointSizeFont], "onboarding glyphs"),
             ("Core/Features/Jellyfin/Auth/", [.pointSizeFont, .whiteOpacity], "onboarding glyphs and outline"),
-            // Hand-drawn Apple TV focus that can't be checked without an Apple TV run; only same-value swaps so far.
-            (
-                "Views/Auth/ProfileSwitcherView+tvOS.swift", [.pointSizeFont, .whiteOpacity, .cornerRadius],
-                "the Apple TV profile switcher's hand-drawn focus"
-            ),
         ]
         let expressions = try Dictionary(uniqueKeysWithValues: Literal.allCases.map {
             ($0, try NSRegularExpression(pattern: $0.pattern))

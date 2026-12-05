@@ -316,14 +316,53 @@ capture when the simulator is otherwise ready.
 - returning up from content assigns the owning header target atomically; the
   focus trace must not contain an intermediate Library target when another page
   owns the visible content
-- library, collection, playlist, and media details use a secondary Back/title/filter
-  context row; Menu pops exactly one local level. My asks and a Youtarr
-  channel use the same Back/title row (`PlinxTVPageContextRow`), so an empty
-  My asks still focuses Back, and Menu there returns to Discover
+- a library detail page has its chips row and no Back (Up from a chip
+  returns to the shell's Library destination); every page pushed on top of a
+  tab (a collection, a playlist, a See all page, a person, My asks, a Discover
+  section page, a Youtarr channel) starts with the Back/title band
+  (`PlinxTVPageContextRow`) on the content edge, and a title page (Plinx and
+  Seerr) with the labeled Back alone. The band is one focus section, so Up
+  from any card of the first row reaches Back, and Up from Back reaches the
+  shell's tab. Youtarr's Video details sheet uses the same band with no shell
+  above it (`clearsShell: false`); Menu or its Back closes the sheet. An empty
+  My asks still focuses Back, and Menu pops exactly one local level, so Menu
+  there returns to Discover
   (`test_seerrMyAsks_emptyFocusesBack_andMenuReturnsToDiscover`) instead of
   leaving the app. Down from a library's filter chips reaches the rows even
   when no card sits under the chips: the rows are one focus section
-- empty and loading states must leave focus in the header until a real destination exists; content arrival must not steal focus
+- a pushed page with content focuses its first item when it opens (a
+  playlist: Play; the Video details sheet: Ask when the child can ask, else
+  Back), or the item the child left when it comes back from a title; an empty
+  one (My asks with no asks) focuses Back, and so does a page whose content is
+  still loading. Each page also names that target with `.defaultFocus`, so
+  tvOS's own pick when the push settles is never Back by accident
+- a Plinx title page opens on Play (Resume). A series' Play is disabled until
+  its next episode is found, so focus waits on Back and moves to Play once it
+  can be pressed, if that is within one second of the wait beginning
+  (`PlinxTVPageFirstFocus.handOffWindow`) and the child has not moved first.
+  The wait begins when the page places its focus, when a player that Play
+  opened closes, and when a reload disables a focused Play; a Play that
+  becomes pressable later leaves Back focused. Focus entering from
+  outside (a Down from the shell, a closed player that Play opened) lands on
+  Play; Up from Play reaches Back, and Up from Back the shell. A Seerr title
+  page opens on its action (Ask a grown-up, Watch), or on Back while it loads
+  or when there is nothing to press; a Down from the shell lands on the
+  action, Up from it reaches Back, and Up again the shell's active tab
+- empty and loading states of a tab's own page leave focus in the header until
+  a real destination exists, and content arrival must not steal focus, except
+  from the Back that an Apple TV page focused while it loaded. On a page with
+  the Back/title band, first content that arrives within one second of the
+  page appearing (`PlinxTVPageFirstFocus.handOffWindow`) moves the focus from
+  Back to the first item, and only while Back still holds it and no item has
+  had it. Later content leaves Back focused, so a Select already on its way
+  to Back never opens a title (`AppleTVBrowseFocusRoutingTests.test_pushedPageFirstContent_takesBackFocusOnlyJustAfterAppearing`).
+  A Plinx title page's series Play follows the same one-second rule (above),
+  and so does a Seerr title page: its action takes the focus from the loading
+  page's Back only when the title loads within a second of the page
+  appearing. A title that loads later leaves the loaded page's Back focused,
+  so a Select already on its way to Back never asks, watches or withdraws an
+  ask; a reload of a page already open leaves the focus where the child left
+  it
 - opening parent-gated Settings records the invoking screen and focus, and
   focuses the selected sidebar row (Kids and content). Settings is upstream's
   split layout (`PlinxTVSettingsSplitView`): a sidebar of sections and a

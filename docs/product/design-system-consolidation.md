@@ -141,7 +141,8 @@ There are 130 files: 105 in `PlinxApp/Core` and 25 in `PlinxApp/Platform`.
 These files use system styling that is not Plinx's, even without tokens:
 
 - `ContentUnavailableView` for empty states in 16 Core files and one Platform
-  file, for example `HubDetailView.swift:51-58`,
+  file, for example `HubDetailView.swift:51-58` (since deleted; every
+  platform's "see all" page is `PlinxHubDetailView`),
   `PersonDetailView.swift:52-60`, `OfflineViews.swift:120` and
   `ServerScopedView.swift:16`.
 - `.buttonStyle(.bordered)` in `MediaDetailTrackSelectionView.swift:99`,
@@ -166,7 +167,7 @@ These files use system styling that is not Plinx's, even without tokens:
 | `Views/Collection/PlinxCollectionDetailView.swift` | `MediaImageView`, `ContentUnavailableView` |
 | `Views/Playlist/PlinxPlaylistDetailView.swift` | `PlaylistDetailView` (iOS), `ContentUnavailableView` |
 | `Views/MediaDetail/PlinxMediaDetailView.swift` | `MediaDetailView` (iOS); on tvOS `CastSection`, `ExtrasSection`, `RelatedHubsSection`, `TitleLogoView`, `EpisodeArtworkView` |
-| `Views/Root/RootTabView+Navigation.swift` | `HubDetailView`, `PersonDetailView` |
+| `Views/Root/RootTabView+Navigation.swift` | `HubDetailView` (since deleted: the route opens `PlinxHubDetailView`), `PersonDetailView` |
 | `Views/Downloads/PlinxDownloadsGridView.swift` | `DownloadsStorageSummaryView` |
 | `Views/Player/PlinxPlayerView.swift` | `PlayerWrapper` (upstream `PlayerView`) |
 | `Views/Player/PlinxPlayerControlsView.swift` | `PlayerBadge` |
@@ -810,7 +811,7 @@ so steps 1 to 3 need a machine with simulator runtimes.
 - Add `PlinxUI/Components/PlinxStateView.swift`.
 - Replace `PlinxErrorView` (Home, Library, Collection), the kid-facing
   `ContentUnavailableView`s (Library on both platforms, Collection, Playlist,
-  `HubDetailView`, `PersonDetailView`, `PlaylistHeaderDetails`,
+  `HubDetailView` (since deleted), `PersonDetailView`, `PlaylistHeaderDetails`,
   `OfflineViews`, `ServerScopedView`, `LibraryBrowseFiltersView`) and
   `YoutarrExploreStateView`.
 - Then the parent screens: Manage sheets, profiles, `ServerDetailView`,

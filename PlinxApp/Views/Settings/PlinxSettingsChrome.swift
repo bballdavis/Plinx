@@ -68,12 +68,7 @@ private struct PlinxSettingsListButtonBody: View {
         configuration.label
             // A disabled row (an action with nothing to act on, Empty Trash without a PIN) reads as unavailable.
             .opacity(isEnabled ? 1 : PlinxSettingsListButtonStyle.disabledLabelOpacity)
-            .padding(.horizontal, 22)
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(Color.surfaceSubtle)
-            )
+            .modifier(PlinxSettingsRowPlate(cornerRadius: cornerRadius))
             .plinxFocusSurface(
                 isSelected: isSelected,
                 isFocused: isFocused,
@@ -82,6 +77,27 @@ private struct PlinxSettingsListButtonBody: View {
             .focusEffectDisabled()
             .listRowBackground(Color.clear)
             .opacity(configuration.isPressed ? 0.82 : 1)
+    }
+}
+
+/// The plate every Apple TV Settings row stands on: `surfaceSubtle` in a rounded rectangle, at least `minHeight`
+/// tall, with its content `horizontalPadding` in from the plate's edges. A button row draws it in
+/// `PlinxSettingsListButtonStyle`; a row whose own controls take focus, such as a stepper's minus and plus, draws it
+/// with `plinxSettingsControlRow()`, so both kinds share one surface, height and edge.
+struct PlinxSettingsRowPlate: ViewModifier {
+    static let minHeight: CGFloat = 76
+    static let horizontalPadding: CGFloat = 22
+
+    var cornerRadius: CGFloat = Radius.row
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Self.horizontalPadding)
+            .frame(maxWidth: .infinity, minHeight: Self.minHeight, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(Color.surfaceSubtle)
+            )
     }
 }
 

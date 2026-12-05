@@ -10,14 +10,15 @@ struct MediaCarousel: View {
         @FocusState private var isViewAllFocused: Bool
         @FocusState private var focusedItemID: String?
         @State private var lastFocusedItemID: String?
-    #elseif os(macOS)
-        @State private var isViewAllFocused = false
     #endif
 
     let layout: Layout
     let items: [MediaDisplayItem]
     let showsLabels: Bool
+    /// Opens the page of everything in the rail from the See all card that ends it.
     let onViewAll: (() -> Void)?
+    /// The rail's title, which VoiceOver reads for the See all card; See all is the hint.
+    let viewAllRowTitle: String?
     let onSelectMedia: (MediaDisplayItem) -> Void
 
     init(
@@ -25,12 +26,14 @@ struct MediaCarousel: View {
         items: [MediaDisplayItem],
         showsLabels: Bool,
         onViewAll: (() -> Void)? = nil,
+        viewAllRowTitle: String? = nil,
         onSelectMedia: @escaping (MediaDisplayItem) -> Void,
     ) {
         self.layout = layout
         self.items = items
         self.showsLabels = showsLabels
         self.onViewAll = onViewAll
+        self.viewAllRowTitle = viewAllRowTitle
         self.onSelectMedia = onSelectMedia
     }
 
@@ -88,81 +91,48 @@ struct MediaCarousel: View {
     private func card(for media: MediaDisplayItem) -> some View {
         MediaItemCard(
             media: media,
-            shape: layout == .landscape ? .landscape : .poster,
+            shape: cardShape,
             width: cardSize(for: layout).width,
             showsLabels: showsLabels,
             onTap: { onSelectMedia(media) }
         )
     }
 
+    /// The See all card that ends the rail: PlinxUI's `PlinxSeeAllCard`, as large as the cards' artwork and
+    /// top-aligned with it, as on Library's and Discover's rails.
     private func viewAllCard(action: @escaping () -> Void) -> some View {
-        let size = cardSize(for: layout)
-        let card = viewAllCardContent(size: size)
-
+        PlinxSeeAllCard(
+            artworkSize: PlinxSeeAllCard.artworkSize(shape: cardShape, width: cardSize(for: layout).width),
+            title: Text("discover.seeAll", tableName: "Plinx"),
+            action: action
+        )
         #if os(tvOS)
-            return card
-                .focusable()
-                .focused($isViewAllFocused)
-                .onPlayPauseCommand(perform: action)
-                .onTapGesture(perform: action)
-                .frame(width: size.width, alignment: .leading)
-        #else
-            return Button(action: action) {
-                card
-            }
-            .buttonStyle(.plain)
-            #if os(macOS)
-                .onHover { isViewAllFocused = $0 }
-            #endif
-                .frame(width: size.width, alignment: .leading)
+            .focused($isViewAllFocused)
         #endif
+            .modifier(SeeAllRowTitleLabel(rowTitle: viewAllRowTitle))
     }
 
-    private func viewAllCardContent(size: CGSize) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: "rectangle.stack.badge.plus")
-                .font(.system(size: iconSize(for: layout), weight: .semibold))
-            Text("hub.viewAll")
-                .font(labelFont)
-                .fontWeight(.semibold)
-                .multilineTextAlignment(.center)
-        }
-        .foregroundStyle(.textSecondary)
-        .frame(width: size.width, height: size.height)
-        .background(.surfaceSubtle)
-        .mediaArtworkStyle(borderColor: .strokeSubtle)
-        #if os(tvOS) || os(macOS)
-            .plinxCardFocus(isFocused: isViewAllFocused, cornerRadius: Radius.card)
-        #endif
+    private var cardShape: PlinxCardShape {
+        layout == .landscape ? .landscape : .poster
     }
 
     private func cardSize(for layout: Layout) -> CGSize {
         LayoutMetrics.cardSize(for: layout, sizeClass: sizeClass)
     }
+}
 
-    private func iconSize(for layout: Layout) -> CGFloat {
-        switch layout {
-        case .portrait:
-            #if os(tvOS)
-                56
-            #else
-                34
-            #endif
-        case .landscape:
-            #if os(tvOS)
-                44
-            #else
-                28
-            #endif
+/// Names the row a See all card opens for VoiceOver, with the card's own label as the hint.
+private struct SeeAllRowTitleLabel: ViewModifier {
+    let rowTitle: String?
+
+    func body(content: Content) -> some View {
+        if let rowTitle {
+            content
+                .accessibilityLabel(Text(rowTitle))
+                .accessibilityHint(Text("discover.seeAll", tableName: "Plinx"))
+        } else {
+            content
         }
-    }
-
-    private var labelFont: Font {
-        #if os(tvOS)
-            .headline
-        #else
-            .subheadline
-        #endif
     }
 }
 

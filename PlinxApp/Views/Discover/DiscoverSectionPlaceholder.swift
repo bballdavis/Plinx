@@ -34,7 +34,8 @@ enum DiscoverSectionPresence: Equatable {
     }
 }
 
-/// The cards a placeholder rail stands in for.
+/// The cards a placeholder rail stands in for: the loaded rail's card size and spacing, and the label lines its cards
+/// draw, so nothing moves when the rail takes the placeholder's place.
 struct DiscoverRailPlaceholder {
     let titleKey: String
     let shape: PlinxCardShape
@@ -42,12 +43,51 @@ struct DiscoverRailPlaceholder {
     /// Overrides the shape's height, as the card does (Youtarr's square channel tiles).
     var artworkHeight: CGFloat?
     let spacing: CGFloat
+    /// The label lines under each loaded card (drawn as bars on Apple TV).
+    let labels: CardLabels
     /// Enough to run past the widest screen's edge, as a loaded rail does.
     var count = 8
+
+    /// The label lines a rail's cards draw under their artwork (`PlinxMediaCard`).
+    struct CardLabels: Equatable {
+        /// The state line above the title (Watch, Ask, Asked, On its way, Video).
+        let showsStatus: Bool
+        /// The metadata lines under the title.
+        let metadataLineCount: Int
+
+        /// A Seerr title: its state, its name and its year.
+        static let seerrTitle = CardLabels(showsStatus: true, metadataLineCount: 1)
+        /// A Youtarr video: its state, its title, its channel and its length.
+        static let youtarrVideo = CardLabels(showsStatus: true, metadataLineCount: 2)
+        /// A Youtarr channel: its name and its video count.
+        static let youtarrChannel = CardLabels(showsStatus: false, metadataLineCount: 1)
+
+        /// The placeholder of a card with these label lines (`PlinxMediaCard.placeholder`). On Apple TV it draws a bar
+        /// for each line, so a rail or grid is as tall while its cards load as after; iPhone and iPad keep the
+        /// placeholder's own title and metadata bars.
+        func cardPlaceholder(
+            shape: PlinxCardShape,
+            width: CGFloat,
+            artworkHeight: CGFloat? = nil
+        ) -> PlinxMediaCardPlaceholder {
+            #if os(tvOS)
+                PlinxMediaCard.placeholder(
+                    shape: shape,
+                    width: width,
+                    artworkHeight: artworkHeight,
+                    showsStatus: showsStatus,
+                    metadataLineCount: metadataLineCount
+                )
+            #else
+                PlinxMediaCard.placeholder(shape: shape, width: width, artworkHeight: artworkHeight)
+            #endif
+        }
+    }
 }
 
 /// A section's place while its source reads: its title, then a rail of card placeholders that does not scroll, laid out
-/// as the loaded rail is, so the rail takes its place without moving the page.
+/// as the loaded rail is (the same title, card size, spacing and content edge), so the rail takes its place without
+/// moving the page.
 struct DiscoverRailSkeleton: View {
     let placeholder: DiscoverRailPlaceholder
     let accessibilityIdentifier: String
@@ -58,14 +98,14 @@ struct DiscoverRailSkeleton: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: placeholder.spacing) {
                     ForEach(0 ..< placeholder.count, id: \.self) { _ in
-                        PlinxMediaCard.placeholder(
+                        placeholder.labels.cardPlaceholder(
                             shape: placeholder.shape,
                             width: placeholder.cardWidth,
                             artworkHeight: placeholder.artworkHeight
                         )
                     }
                 }
-                .padding(.horizontal, LayoutMetrics.pageMargin)
+                .discoverContentInsets()
                 .padding(.vertical, PlinxCardMetrics.focusHalo)
             }
             .scrollDisabled(true)

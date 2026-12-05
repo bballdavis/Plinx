@@ -10,7 +10,36 @@ import SwiftUI
 // Apple TV focus: Down from the shell header lands on the first chip, Down
 // again on the first card; Up from the chips returns to the header through
 // `onRequestShellNavigationFocus`.
+//
+// Apple TV layout: the chips, section titles, the first card of every rail,
+// grids and fields start on the content edge (`LayoutMetrics.tvContentEdgeInset`,
+// the safe area's edge), and full-width fields end on it
+// (`DiscoverContentInsets`).
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// The side inset of Discover's chips, section titles, rails, grids and fields, which Search's field and sections
+/// share. On iPhone and iPad it is the page margin. On Apple TV it is zero: these views sit inside the safe area, whose
+/// edges are the content edge (`LayoutMetrics.tvContentEdgeInset`), so a title, a chip, a field or a rail's first card
+/// starts on it and a full-width field ends on it. Rails still run on past the trailing edge, and focus rings and
+/// focus-scaled cards reach past both. Another page that shows `DiscoverSectionHeader` or `SeerrTitleGrid` (a See all
+/// page, the Seerr title page) lays them on the same edge: inside the safe area with no inset of its own, or padded by
+/// `tvContentEdgeInset` where it ignores the safe area.
+enum DiscoverContentInsets {
+    static var horizontal: CGFloat {
+        #if os(tvOS)
+            0
+        #else
+            LayoutMetrics.pageMargin
+        #endif
+    }
+}
+
+extension View {
+    /// Pads a Discover title, chip row, rail, grid or field to the content edges (`DiscoverContentInsets`).
+    func discoverContentInsets() -> some View {
+        padding(.horizontal, DiscoverContentInsets.horizontal)
+    }
+}
 
 /// A filter chip of the Discover page.
 enum DiscoverChip: String, CaseIterable, Hashable, Identifiable {
@@ -119,7 +148,7 @@ struct DiscoverChipBar: View {
                     .accessibilityIdentifier("discover.myAsks")
                 #endif
             }
-            .padding(.horizontal, LayoutMetrics.pageMargin)
+            .discoverContentInsets()
             .padding(.vertical, PlinxCardMetrics.focusHalo)
         }
         .scrollClipDisabled()
@@ -171,7 +200,7 @@ struct DiscoverSectionHeader: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, LayoutMetrics.pageMargin)
+            .discoverContentInsets()
     }
 
     @ViewBuilder
@@ -226,22 +255,44 @@ struct DiscoverSeeAllControl<Label: View>: View {
 }
 
 #if os(tvOS)
-    /// Apple TV's See all: the last stop of a rail, since a section title there takes no focus.
+    /// Apple TV's See all: the last stop of a rail, since a section title there takes no focus. It is PlinxUI's
+    /// `PlinxSeeAllCard`, as large as the rail's card artwork, standing where the next card would.
     struct DiscoverSeeAllCard: View {
         let seeAll: DiscoverSeeAll
+        /// The row's title, which VoiceOver reads for the card; See all is the hint, as on Library's rails.
+        let rowTitleKey: String
         let accessibilityIdentifier: String
+        /// The artwork size of the rail's cards (`PlinxSeeAllCard.artworkSize(shape:width:artworkHeight:)`).
+        let artworkSize: CGSize
 
         var body: some View {
-            DiscoverSeeAllControl(seeAll: seeAll) {
-                Label {
-                    Text("discover.seeAll", tableName: "Plinx")
-                } icon: {
-                    Image(systemName: "chevron.right")
+            switch seeAll {
+            case let .action(action):
+                PlinxSeeAllCard(
+                    artworkSize: artworkSize,
+                    title: title,
+                    accessibilityIdentifier: accessibilityIdentifier,
+                    action: action
+                )
+                .accessibilityLabel(rowTitle)
+                .accessibilityHint(title)
+            case let .route(route):
+                NavigationLink(value: route) {
+                    PlinxSeeAllCardFace(artworkSize: artworkSize, title: title)
                 }
+                .plinxSeeAllCardStyle()
+                .accessibilityLabel(rowTitle)
+                .accessibilityHint(title)
+                .accessibilityIdentifier(accessibilityIdentifier)
             }
-            .buttonStyle(.plinx(.secondary, width: .fit))
-            .frame(maxHeight: .infinity, alignment: .center)
-            .accessibilityIdentifier(accessibilityIdentifier)
+        }
+
+        private var rowTitle: Text {
+            Text(LocalizedStringKey(rowTitleKey), tableName: "Plinx")
+        }
+
+        private var title: Text {
+            Text("discover.seeAll", tableName: "Plinx")
         }
     }
 #endif

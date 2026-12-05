@@ -5,24 +5,70 @@ import PlinxCore
 #if os(tvOS)
 
 struct TvBrowseHeroMetrics {
-    /// Aligns library rows with the shared leading hero content guide.
-    static let alignedContentInset: CGFloat = 16
-    /// Home rows include their row and focus-halo insets, so the hero copy
-    /// uses the same visible leading guide rather than the library guide.
-    static let homeAlignedContentInset: CGFloat = 42
-    static let identityTrailingSafeInset: CGFloat = 64
     static let backdropHeightRatio: CGFloat = 0.68
-    static let metadataRowHeight: CGFloat = 28
-    static let summaryHeight: CGFloat = 112
-    static let summaryLineLimit = 4
 
+    // The placement and leading fade of a title's backdrop artwork (`PlinxTVTitleArtworkFrame`), the same on Home's
+    // and a library's hero and on both title pages.
+
+    /// The share of the page's width the backdrop's artwork covers, from the trailing edge.
+    static let backdropWidthRatio: CGFloat = 0.62
+    /// How far the artwork runs on past the trailing edge, so the shell background never shows there.
+    static let backdropTrailingOverscan: CGFloat = 48
+
+    /// The hero's leading column, as a share of the page's width inside the content edge.
+    static let columnWidthRatio: CGFloat = 0.54
+    /// The slot of the title's identity, its clear logo or its name: the box a hero logo may fill.
+    static let identityHeight: CGFloat = LayoutMetrics.heroLogoMaxSize.height
+    static let identityFactsSpacing: CGFloat = 8
+    /// The facts line, with its content rating badge and rating badges.
+    static let factsRowHeight: CGFloat = 34
+    /// Between facts and rating badges, as `MediaFactsLine` spaces its own.
+    static let factsItemSpacing: CGFloat = 14
+    static let ratingIconHeight: CGFloat = 22
+    static let factsSummarySpacing: CGFloat = 6
+    /// Three lines of `bodyText`.
+    static let summaryHeight: CGFloat = 100
+    static let summaryLineLimit = 3
+    /// The column's fixed height: it keeps its place whether a title has a logo or a summary.
+    static var columnHeight: CGFloat {
+        identityHeight + identityFactsSpacing + factsRowHeight + factsSummarySpacing + summaryHeight
+    }
+
+    /// How long the hero column keeps the previous title while the next one's logo and ratings resolve. Past it, the
+    /// next title shows with what its listing has, and its logo and ratings fill in as they arrive, so a slow server
+    /// never leaves the column on a title focus has left.
+    static let titleHoldLimit: Duration = .milliseconds(400)
+
+    /// The artwork's leading fade, as shares of its width: faint, half and fully drawn.
     static let horizontalFadeSoftStart: CGFloat = 0.14
     static let horizontalFadeMidpoint: CGFloat = 0.38
     static let horizontalFadeEnd: CGFloat = 0.58
 
+    /// The width of the backdrop's artwork: its share of the page, and its overscan on both sides, so it still reaches
+    /// past the trailing edge once shifted by the overscan.
+    static func backdropArtworkWidth(pageWidth: CGFloat) -> CGFloat {
+        pageWidth * backdropWidthRatio + backdropTrailingOverscan * 2
+    }
+
+    /// Where the backdrop's artwork begins, from the page's leading edge. Its leading fade starts here.
+    static func backdropLeadingEdge(pageWidth: CGFloat) -> CGFloat {
+        pageWidth + backdropTrailingOverscan - backdropArtworkWidth(pageWidth: pageWidth)
+    }
+
+    /// The width of the hero column, from the content edge.
+    static func columnWidth(pageWidth: CGFloat) -> CGFloat {
+        max(0, (pageWidth - LayoutMetrics.tvContentEdgeInset) * columnWidthRatio)
+    }
+
+    /// The width of the title's identity: the box a hero logo may fill, and never past where the artwork begins, so a
+    /// white logo or name always stands on the dark side of the backdrop's leading fade and a two-line name stays clear
+    /// of the shell's tab capsule above it.
+    static func identityWidth(pageWidth: CGFloat) -> CGFloat {
+        let toArtwork = backdropLeadingEdge(pageWidth: pageWidth) - LayoutMetrics.tvContentEdgeInset
+        return max(0, min(toArtwork, LayoutMetrics.heroLogoMaxSize.width))
+    }
+
     let heightRatio: CGFloat
-    let leadingSafeAreaReduction: CGFloat
-    let contentHorizontalPadding: CGFloat
     let contentTopPadding: CGFloat
     let metadataBottomPadding: CGFloat
     /// Home dissolves shelf content into the actual pinned backdrop at the
@@ -35,8 +81,6 @@ struct TvBrowseHeroMetrics {
 
     static let `default` = TvBrowseHeroMetrics(
         heightRatio: 0.408,
-        leadingSafeAreaReduction: 0,
-        contentHorizontalPadding: alignedContentInset,
         contentTopPadding: 1,
         metadataBottomPadding: 8,
         shelfTransitionHeight: 0
@@ -44,29 +88,45 @@ struct TvBrowseHeroMetrics {
 
     static let home = TvBrowseHeroMetrics(
         heightRatio: 0.408,
-        leadingSafeAreaReduction: 0.5,
-        contentHorizontalPadding: homeAlignedContentInset,
         contentTopPadding: 0,
         metadataBottomPadding: 8,
         shelfTransitionHeight: 20
     )
 }
 
+/// The Apple TV browse page of Home and a library's tabs: a hero band (the title's identity, facts and summary over
+/// its pinned backdrop), then the filter row and the rows. The page runs under the horizontal safe area, so the
+/// backdrop and the rows reach the screen's edges, while the hero column, the filter row and the rows start on the
+/// content edge (`LayoutMetrics.tvContentEdgeInset`). Only the first card's focus ring and scale reach past it.
 struct SharedTvBrowsePageLayout<NavigationContent: View, FilterContent: View, RowsContent: View>: View {
     let heroMedia: MediaItem?
     let showsFilters: Bool
     var heroMetrics: TvBrowseHeroMetrics = .default
+    /// Whether the page keeps its hero band while it has no title to show, as a page whose rows are still loading
+    /// does, so its filter row and rows stay put. A page that never has one (a library's Collections) passes `false`:
+    /// with no title, its band gives its room to the rows at once.
+    var reservesHeroBand = true
     @ViewBuilder let navigationContent: () -> NavigationContent
     @ViewBuilder let filterContent: () -> FilterContent
     @ViewBuilder let rowsContent: (ScrollViewProxy) -> RowsContent
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether the hero band has given its room to the rows, which then start right under the shell's band. It
+    /// follows `collapsesHeroBand` a moment later, so the change animates apart from the rows a new tab brings.
+    @State private var isHeroCollapsed = false
+
+    private var collapsesHeroBand: Bool {
+        !reservesHeroBand && heroMedia == nil
+    }
+
     var body: some View {
         ScrollViewReader { scrollProxy in
             GeometryReader { proxy in
-                let heroHeight = proxy.size.height * heroMetrics.heightRatio
+                let heroHeight = isHeroCollapsed
+                    ? proxy.safeAreaInsets.top + PlinxTVShellMetrics.contentClearance
+                    : proxy.size.height * heroMetrics.heightRatio
                 let backdropHeight = proxy.size.height * TvBrowseHeroMetrics.backdropHeightRatio
                 let rowsHeight = max(proxy.size.height - heroHeight, 0)
-                let leadingShift = -(proxy.safeAreaInsets.leading * heroMetrics.leadingSafeAreaReduction)
 
                 ZStack(alignment: .topLeading) {
                     Color.appBackground
@@ -75,7 +135,6 @@ struct SharedTvBrowsePageLayout<NavigationContent: View, FilterContent: View, Ro
                     if let heroMedia {
                         TvPinnedHeroBackdrop(
                             media: heroMedia,
-                            identityGuideHeight: heroHeight,
                             bottomFadeStartLocation: heroMetrics.backdropFadeStartLocation
                         )
                         .frame(height: backdropHeight)
@@ -84,7 +143,7 @@ struct SharedTvBrowsePageLayout<NavigationContent: View, FilterContent: View, Ro
 
                     VStack(spacing: 0) {
                         heroSection(
-                            availableWidth: proxy.size.width,
+                            pageWidth: proxy.size.width,
                             topSafeAreaInset: proxy.safeAreaInsets.top
                         )
                             .frame(height: heroHeight)
@@ -103,6 +162,9 @@ struct SharedTvBrowsePageLayout<NavigationContent: View, FilterContent: View, Ro
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .focusSection()
                             }
+                            // The page runs under the leading safe area so the first card's focus ring has room;
+                            // its content starts on the content edge.
+                            .padding(.leading, LayoutMetrics.tvContentEdgeInset)
                             .padding(.top, 6)
                             // The viewport runs to the screen's bottom edge; the last row still scrolls clear of
                             // the bottom safe area.
@@ -115,12 +177,17 @@ struct SharedTvBrowsePageLayout<NavigationContent: View, FilterContent: View, Ro
                             TvShelfViewportMask(topFadeHeight: heroMetrics.shelfTransitionHeight)
                         }
                     }
-
                 }
-                .padding(.leading, leadingShift)
-                .frame(width: proxy.size.width - leadingShift, alignment: .leading)
             }
-            .ignoresSafeArea(edges: [.top, .trailing])
+            .ignoresSafeArea(edges: [.top, .horizontal])
+        }
+        .onChange(of: collapsesHeroBand, initial: true) { oldValue, collapses in
+            guard isHeroCollapsed != collapses else { return }
+            // A page that opens without a band starts without one; a later change animates.
+            let animates = oldValue != collapses && !reduceMotion
+            withAnimation(animates ? Motion.hero : nil) {
+                isHeroCollapsed = collapses
+            }
         }
     }
 
@@ -128,23 +195,24 @@ struct SharedTvBrowsePageLayout<NavigationContent: View, FilterContent: View, Ro
     /// title never sits under it.
     static var filterSpacing: CGFloat { 28 }
 
-    private func heroSection(availableWidth: CGFloat, topSafeAreaInset: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: 8) {
-                navigationContent()
+    private func heroSection(pageWidth: CGFloat, topSafeAreaInset: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            navigationContent()
 
-                Spacer(minLength: 0)
+            Spacer(minLength: 0)
 
-                if let heroMedia {
-                    TvHeroMetadataPanel(media: heroMedia)
-                        .frame(width: availableWidth * 0.54, alignment: .leading)
-                        .padding(.bottom, heroMetrics.metadataBottomPadding)
-                }
+            if let heroMedia, !isHeroCollapsed {
+                TvHeroMetadataPanel(
+                    media: heroMedia,
+                    identityWidth: TvBrowseHeroMetrics.identityWidth(pageWidth: pageWidth)
+                )
+                .frame(width: TvBrowseHeroMetrics.columnWidth(pageWidth: pageWidth), alignment: .leading)
+                .padding(.bottom, heroMetrics.metadataBottomPadding)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, heroMetrics.contentHorizontalPadding)
-            .padding(.top, topSafeAreaInset + heroMetrics.contentTopPadding)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.leading, LayoutMetrics.tvContentEdgeInset)
+        .padding(.top, topSafeAreaInset + heroMetrics.contentTopPadding)
         .clipped()
     }
 }
@@ -254,8 +322,8 @@ private struct TvHeroExternalRating: Identifiable, Hashable {
 }
 
 /// Full metadata of a hero title (its series, for an episode): the external
-/// ratings and clear logo that listings leave out. The metadata panel and the
-/// backdrop share one request per title. Requests go through the server's
+/// ratings and clear logo that listings leave out, one request per title, kept
+/// for the hero column as focus comes back to it. Requests go through the server's
 /// `MediaServices`, so a title the safety boundary blocks resolves to `nil`.
 @MainActor
 enum TvHeroDetailsLoader {
@@ -295,69 +363,123 @@ enum TvHeroDetailsLoader {
     }
 }
 
+/// The hero's leading column: the title's identity (its clear logo, else its name), its facts and its summary, each in
+/// a slot of fixed height, so the column keeps its place as focus moves between titles with and without a logo or a
+/// summary, and always ends above the rows. The first title shows at once from its listing. After that the column
+/// changes as one: it keeps the previous title while the next one's logo and ratings resolve, so moving along a row
+/// never flashes an empty slot or a name the logo then replaces, but never longer than `titleHoldLimit`.
 private struct TvHeroMetadataPanel: View {
     @Environment(ServerRegistry.self) private var registry
     @Environment(MediaServices.self) private var scopedServices: MediaServices?
+    @Environment(SettingsManager.self) private var settingsManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let media: MediaItem
+    /// The identity's box: a hero logo's, short of where the backdrop's artwork begins.
+    let identityWidth: CGFloat
 
-    @State private var externalRatings: [TvHeroExternalRating] = []
+    /// The title the column draws.
+    @State private var shown: Shown?
+    /// The title focus is on, with what has resolved of it so far, while the column still draws the previous one.
+    @State private var incoming: Shown?
+
+    private struct Shown {
+        let media: MediaItem
+        let logoPath: String?
+        let externalRatings: [TvHeroExternalRating]
+
+        /// What a title's listing has: no ratings, and the logo the listing names.
+        init(listing media: MediaItem) {
+            self.init(media: media, logoPath: media.preferredLogoPath, externalRatings: [])
+        }
+
+        init(media: MediaItem, logoPath: String?, externalRatings: [TvHeroExternalRating]) {
+            self.media = media
+            self.logoPath = logoPath
+            self.externalRatings = externalRatings
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            metadataAndRatingsRow
-                .frame(height: TvBrowseHeroMetrics.metadataRowHeight, alignment: .leading)
-                .clipped()
+        // Each slot is drawn whether or not it has content, so a title without a logo, facts or summary leaves the
+        // others where they were.
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .frame(width: identityWidth, height: TvBrowseHeroMetrics.identityHeight)
+                .overlay(alignment: .bottomLeading) {
+                    identity
+                }
 
-            if let summary = media.summary, !summary.isEmpty {
-                Text(summary)
-                    .font(.caption)
-                    .lineSpacing(1.2)
-                    .foregroundStyle(.textSupporting)
-                    .lineLimit(TvBrowseHeroMetrics.summaryLineLimit)
-                    .frame(
-                        maxWidth: .infinity,
-                        minHeight: TvBrowseHeroMetrics.summaryHeight,
-                        maxHeight: TvBrowseHeroMetrics.summaryHeight,
-                        alignment: .topLeading
-                    )
-            } else {
-                Color.clear
-                    .frame(height: TvBrowseHeroMetrics.summaryHeight)
-            }
+            Color.clear
+                .frame(height: TvBrowseHeroMetrics.factsRowHeight)
+                .overlay(alignment: .leading) {
+                    factsRow
+                        .shadow(color: .black.opacity(0.72), radius: 3, y: 1)
+                }
+                .padding(.top, TvBrowseHeroMetrics.identityFactsSpacing)
+
+            Color.clear
+                .frame(height: TvBrowseHeroMetrics.summaryHeight)
+                .overlay(alignment: .topLeading) {
+                    summary
+                        .shadow(color: .black.opacity(0.72), radius: 3, y: 1)
+                }
+                .padding(.top, TvBrowseHeroMetrics.factsSummarySpacing)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .shadow(color: .black.opacity(0.72), radius: 3, y: 1)
         .task(id: media.identity) {
-            await loadHeroMetadata()
+            await resolve()
+        }
+        .task(id: media.identity) {
+            await showIncomingAfterHoldLimit()
         }
     }
 
     @ViewBuilder
-    private var metadataAndRatingsRow: some View {
-        if !metadataItems.isEmpty || !externalRatings.isEmpty || media.rating != nil {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(metadataItems, id: \.self) { item in
-                        Text(item)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.textSupporting)
-                    }
+    private var identity: some View {
+        if let shown {
+            // The logo, else the name in `heroTitle` on at most two lines, shrinking a little to fit the slot.
+            TitleLogoView(
+                media: shown.media,
+                logoPath: shown.logoPath,
+                maxSize: LayoutMetrics.heroLogoMaxSize,
+                alignment: .bottomLeading
+            )
+            .shadow(color: .black.opacity(0.58), radius: 16, y: 6)
+        }
+    }
 
-                    ForEach(externalRatings) { rating in
-                        ratingBadge(rating)
-                    }
+    @ViewBuilder
+    private var factsRow: some View {
+        if let shown {
+            HStack(spacing: TvBrowseHeroMetrics.factsItemSpacing) {
+                MediaFactsLine(facts: MediaFactsFormatter.facts(for: shown.media))
 
-                    if externalRatings.isEmpty, let score = media.rating {
-                        HStack(spacing: 5) {
-                            Image(systemName: "star.fill")
-                            Text(String(format: "%.1f", score))
-                                .font(.caption2.weight(.semibold))
-                        }
-                        .foregroundStyle(.textSupporting)
+                ForEach(shown.externalRatings) { rating in
+                    ratingBadge(rating)
+                }
+
+                if shown.externalRatings.isEmpty, let score = shown.media.rating {
+                    HStack(spacing: 5) {
+                        Image(systemName: "star.fill")
+                        Text(String(format: "%.1f", score))
                     }
+                    .font(.facts)
+                    .foregroundStyle(.textSecondary)
+                    .fixedSize()
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var summary: some View {
+        if let summary = shown?.media.summary, !summary.isEmpty {
+            Text(summary)
+                .font(.bodyText)
+                .lineSpacing(1.2)
+                .foregroundStyle(.textSupporting)
+                .lineLimit(TvBrowseHeroMetrics.summaryLineLimit)
         }
     }
 
@@ -365,36 +487,70 @@ private struct TvHeroMetadataPanel: View {
         HStack(spacing: 5) {
             ratingProviderIconView(rating)
             Text(rating.value)
-                .font(.caption2.weight(.semibold))
+                .font(.facts)
+                .foregroundStyle(.textSecondary)
         }
         .padding(.horizontal, 7)
-        .padding(.vertical, 3)
+        .padding(.vertical, 2)
         .plinxGlass(.control(.compact), in: RoundedRectangle(cornerRadius: Radius.compact, style: .continuous))
+        .fixedSize()
     }
 
-    private var metadataItems: [String] {
-        var items: [String] = []
-        if let tertiary = media.tertiaryLabel {
-            items.append(tertiary)
+    /// Resolves the title's logo and ratings, from the full metadata of the title (its series, for an episode) that
+    /// listings leave out, then shows the title. While the column still draws the previous title, the logo is loaded
+    /// into `TitleLogoView`'s cache first, so it appears with the title rather than after it; a title already drawn
+    /// takes its ratings at once, and its logo crossfades in as `TitleLogoView` decodes it.
+    private func resolve() async {
+        let media = media
+        var next = Shown(listing: media)
+        incoming = next
+        // Nothing drawn yet (the page opening, a library tab's first title): the listing shows at once.
+        if shown == nil {
+            show(next)
         }
-        if let year = media.year {
-            items.append(String(year))
+        guard let services = registry.services(for: .playable(media), scoped: scopedServices) else {
+            show(next)
+            return
         }
-        if let duration = media.duration {
-            items.append(duration.mediaDurationText())
+        if let details = await TvHeroDetailsLoader.details(for: media, services: services) {
+            guard !Task.isCancelled else { return }
+            next = Shown(
+                media: media,
+                logoPath: details.preferredLogoPath ?? next.logoPath,
+                externalRatings: TvHeroExternalRating.resolve(from: details.ratings)
+            )
+            incoming = next
         }
-        if let contentRating = media.contentRating {
-            items.append(contentRating)
+        if !isShowing(media), settingsManager.interface.showsTitleLogo, let logoPath = next.logoPath,
+           !Task.isCancelled
+        {
+            await TitleLogoView.preload(
+                media: media,
+                services: services,
+                maxSize: LayoutMetrics.heroLogoMaxSize,
+                logoPath: logoPath
+            )
         }
-        return items
+        guard !Task.isCancelled else { return }
+        show(next)
     }
 
-    private func loadHeroMetadata() async {
-        externalRatings = []
-        guard let services = registry.services(for: .playable(media), scoped: scopedServices) else { return }
-        let details = await TvHeroDetailsLoader.details(for: media, services: services)
-        guard !Task.isCancelled, let details else { return }
-        externalRatings = TvHeroExternalRating.resolve(from: details.ratings)
+    /// Shows the title focus is on with what has resolved of it, once the column has held the previous title for
+    /// `titleHoldLimit`.
+    private func showIncomingAfterHoldLimit() async {
+        try? await Task.sleep(for: TvBrowseHeroMetrics.titleHoldLimit)
+        guard !Task.isCancelled, !isShowing(media) else { return }
+        show(incoming.flatMap { $0.media.identity == media.identity ? $0 : nil } ?? Shown(listing: media))
+    }
+
+    private func isShowing(_ media: MediaItem) -> Bool {
+        shown?.media.identity == media.identity
+    }
+
+    private func show(_ title: Shown) {
+        withAnimation(reduceMotion ? nil : Motion.crossfade) {
+            shown = title
+        }
     }
 
     @ViewBuilder
@@ -405,7 +561,7 @@ private struct TvHeroMetadataPanel: View {
                 .renderingMode(.original)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 16, height: 16)
+                .frame(height: TvBrowseHeroMetrics.ratingIconHeight)
         } else {
             Image(systemName: ratingProviderSFSymbol(rating))
                 .font(.system(size: IconSize.fact, weight: .semibold))
@@ -441,129 +597,54 @@ private struct TvHeroMetadataPanel: View {
     }
 }
 
+/// The artwork of a hero title, pinned to the top and trailing edges of the page and faded into it on its leading
+/// side and at its bottom (`PlinxTVTitleArtworkFrame`). The title's identity is the hero column's
+/// (`TvHeroMetadataPanel`), on the dark side of the leading fade, never over the artwork. The Plinx title page draws its
+/// title's artwork with it too.
 struct TvPinnedHeroBackdrop: View {
     @Environment(ServerRegistry.self) private var registry
     @Environment(MediaServices.self) private var scopedServices: MediaServices?
 
     let media: MediaItem
-    let identityGuideHeight: CGFloat
     let bottomFadeStartLocation: CGFloat
-    let showsIdentity: Bool
     let fillsBase: Bool
 
     @State private var backdrop: Image?
-    @State private var displayedLogo: Image?
-    @State private var displayedTitle: String = ""
-    @State private var loadedIdentityForMedia: MediaIdentity?
 
-    init(
-        media: MediaItem,
-        identityGuideHeight: CGFloat,
-        bottomFadeStartLocation: CGFloat,
-        showsIdentity: Bool = true,
-        fillsBase: Bool = true
-    ) {
+    /// - Parameters:
+    ///   - bottomFadeStartLocation: Where the artwork starts fading out towards the bottom, as a share of its height.
+    ///   - fillsBase: Whether the app background fills the page under the artwork; a title page draws its own.
+    init(media: MediaItem, bottomFadeStartLocation: CGFloat, fillsBase: Bool = true) {
         self.media = media
-        self.identityGuideHeight = identityGuideHeight
         self.bottomFadeStartLocation = bottomFadeStartLocation
-        self.showsIdentity = showsIdentity
         self.fillsBase = fillsBase
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                if fillsBase {
-                    Color.appBackground
-                }
+        ZStack {
+            if fillsBase {
+                Color.appBackground
+            }
 
-                // Until the artwork arrives (or when it fails) the base shows
-                // through: the app background, or nothing when `fillsBase` is off.
-                if let backdrop {
+            // Until the artwork arrives (or when it fails) the base shows
+            // through: the app background, or nothing when `fillsBase` is off.
+            if let backdrop {
+                PlinxTVTitleArtworkFrame(bottomFadeStartLocation: bottomFadeStartLocation) {
                     backdrop
                         .resizable()
                         .scaledToFill()
-                        .frame(width: (proxy.size.width * 0.62) + 96, height: proxy.size.height)
-                        .clipped()
-                        .mask(
-                            TvPinnedHeroImageMask(
-                                bottomFadeStartLocation: bottomFadeStartLocation
-                            )
-                        )
-                        .offset(x: 48)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                }
-
-                if showsIdentity {
-                    heroIdentityOverlay
-                        .frame(width: proxy.size.width * 0.34, alignment: .trailing)
-                        .padding(.trailing, TvBrowseHeroMetrics.identityTrailingSafeInset)
-                        .padding(.bottom, 16)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .frame(height: identityGuideHeight, alignment: .bottom)
-                        .frame(maxHeight: .infinity, alignment: .top)
                 }
             }
-            .task(id: media.identity) {
-                await loadImage()
-                if showsIdentity {
-                    await loadIdentityIfNeeded()
-                }
-            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task(id: media.identity) {
+            await loadImage()
         }
     }
 
     /// The services of the title's server; the detail screen's own services when it is scoped to one.
     private var services: MediaServices? {
         registry.services(for: .playable(media), scoped: scopedServices)
-    }
-
-    @ViewBuilder
-    private var heroIdentityOverlay: some View {
-        Group {
-            if let displayedLogo {
-                displayedLogo
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 185, alignment: .trailing)
-                    .clipped()
-            } else {
-                fallbackIdentityText
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .shadow(color: .black.opacity(0.58), radius: 16, y: 6)
-    }
-
-    private var fallbackIdentityText: some View {
-        Text(displayedTitle.isEmpty ? media.primaryLabel : displayedTitle)
-            .font(.heroTitle)
-            .foregroundStyle(.textPrimary)
-            .lineLimit(2)
-            .minimumScaleFactor(0.55)
-            .multilineTextAlignment(.trailing)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-    }
-
-    private func loadIdentityIfNeeded() async {
-        guard loadedIdentityForMedia != media.identity else { return }
-
-        var logo: Image?
-        if let services {
-            let details = await TvHeroDetailsLoader.details(for: media, services: services)
-            if let logoPath = details?.preferredLogoPath ?? media.preferredLogoPath,
-               let resource = try? await services.artwork.artwork(path: logoPath, width: 1800, height: 700)
-            {
-                logo = await ArtworkResourceView.image(for: resource)
-            }
-        }
-        guard !Task.isCancelled else { return }
-
-        // Keep the previous identity visible until the next one is fully resolved.
-        displayedLogo = logo
-        displayedTitle = media.primaryLabel
-        loadedIdentityForMedia = media.identity
     }
 
     /// Keeps the previous backdrop until the next one is decoded, so moving
@@ -589,7 +670,34 @@ struct TvPinnedHeroBackdrop: View {
     }
 }
 
-private struct TvPinnedHeroImageMask: View {
+/// Places a title's backdrop artwork the one way Apple TV does, on Home's and a library's hero
+/// (`TvPinnedHeroBackdrop`) and on both title pages (`PlinxTVTitlePageBackdrop`): over the trailing part of the page
+/// (`TvBrowseHeroMetrics.backdropWidthRatio`) and a little past its trailing edge
+/// (`TvBrowseHeroMetrics.backdropTrailingOverscan`), faded in from the leading side and out towards the bottom.
+/// `artwork` fills the frame it is given, as a resizable image scaled to fill does.
+struct PlinxTVTitleArtworkFrame<Artwork: View>: View {
+    /// Where the artwork starts fading out towards the bottom, as a share of its height.
+    let bottomFadeStartLocation: CGFloat
+    @ViewBuilder let artwork: () -> Artwork
+
+    var body: some View {
+        GeometryReader { proxy in
+            artwork()
+                .frame(
+                    width: TvBrowseHeroMetrics.backdropArtworkWidth(pageWidth: proxy.size.width),
+                    height: proxy.size.height
+                )
+                .clipped()
+                .mask { PlinxTVTitleArtworkMask(bottomFadeStartLocation: bottomFadeStartLocation) }
+                .offset(x: TvBrowseHeroMetrics.backdropTrailingOverscan)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        }
+    }
+}
+
+/// The fade of a title's backdrop artwork (`PlinxTVTitleArtworkFrame`): in from the leading side, out towards the
+/// bottom.
+private struct PlinxTVTitleArtworkMask: View {
     let bottomFadeStartLocation: CGFloat
 
     var body: some View {

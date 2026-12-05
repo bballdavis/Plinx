@@ -88,31 +88,45 @@ extension RootTabView {
             )
             tvDetailFocusRegion(view)
         case let .hubDetail(hub):
-            let view = HubDetailView(
+            // A related row's "see all" (Apple TV opens it through this route; iPhone and iPad open the same page in
+            // a sheet from the row). A tap opens the title's details, as in the row.
+            let view = PlinxHubDetailView(
+                hub: hub,
+                usesLandscapeCards: false,
                 viewModel: HubDetailViewModel(hub: hub, services: services),
                 onSelectMedia: { displayItem in
                     mainCoordinator.showMediaDetail(displayItem)
-                }
+                },
+                onLongPressMedia: { displayItem in
+                    presentQuickActions(for: displayItem)
+                },
+                onRequestShellNavigationFocus: {
+                    requestHeaderFocus()
+                },
+                contentFocusRequest: detailContentFocusRequest
             )
-            tvDetailFocusRegion(withShellClearance(view))
+            tvDetailFocusRegion(view)
         case let .personDetail(person, _):
             let view = PersonDetailView(
                 viewModel: PersonDetailViewModel(person: person, services: services),
                 onSelectMedia: { displayItem in
                     mainCoordinator.showMediaDetail(displayItem)
-                }
+                },
+                onRequestShellNavigationFocus: {
+                    requestHeaderFocus()
+                },
+                contentFocusRequest: detailContentFocusRequest
             )
-            tvDetailFocusRegion(withShellClearance(view))
+            tvDetailFocusRegion(view)
         }
     }
 
-    #if !os(tvOS)
     /// "See all" page for a library recommendation row, with the services of
     /// the library's server. A tap does what it does on the library's own
     /// rows (`handlePrimarySelection`), so a video plays at once.
     func hubDetailDestination(for route: PlinxHubDetailRoute) -> some View {
         ServerScopedView(server: route.library.server) { services in
-            PlinxHubDetailView(
+            let view = PlinxHubDetailView(
                 hub: route.hub,
                 usesLandscapeCards: LibraryCardLayoutPolicy.prefersLandscape(for: route.library),
                 viewModel: HubDetailViewModel(hub: route.hub, services: services),
@@ -121,28 +135,18 @@ extension RootTabView {
                 },
                 onLongPressMedia: { displayItem in
                     presentQuickActions(for: displayItem)
-                }
+                },
+                onRequestShellNavigationFocus: {
+                    requestHeaderFocus()
+                },
+                contentFocusRequest: detailContentFocusRequest
             )
             .environment(
                 \.preferredLandscapeArtworkKind,
                 ArtworkSelectionPolicy.preferredLandscapeArtworkKind(for: route.library)
             )
+            tvDetailFocusRegion(view)
         }
-    }
-    #endif
-
-    /// Shared Core screens draw from the top edge; on Apple TV they sit below the shell header.
-    @ViewBuilder
-    func withShellClearance<Content: View>(_ content: Content) -> some View {
-        #if os(tvOS)
-        content.safeAreaInset(edge: .top, spacing: 0) {
-            Color.clear
-                .frame(height: PlinxTVShellMetrics.contentClearance)
-                .accessibilityHidden(true)
-        }
-        #else
-        content
-        #endif
     }
 
     @ViewBuilder
