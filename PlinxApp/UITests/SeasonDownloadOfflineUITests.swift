@@ -35,8 +35,13 @@ final class SeasonDownloadOfflineUITests: XCTestCase {
 
         app.buttons["downloads.episodeSelection.selectAll"].tap()
 
+        // Scrolled down to the episodes, the bar keeps its buttons. From iOS 27 the system would minimize the bar on a
+        // short window, such as a closed iPhone Duo, and take Cancel and Download with it.
+        picker.swipeUp()
         let submit = app.buttons["downloads.episodeSelection.submit"]
-        XCTAssertTrue(submit.exists)
+        XCTAssertTrue(submit.waitForExistence(timeout: 2))
+        XCTAssertTrue(submit.isHittable)
         XCTAssertEqual(submit.label, "Download (3)")
+        XCTAssertTrue(app.buttons["downloads.episodeSelection.cancel"].isHittable)
     }
 }
