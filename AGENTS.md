@@ -42,6 +42,12 @@ Any PR that changes app structure, user-visible behavior, branding, safety/priva
 - Pin every remote Swift package to an exact `revision` or `exactVersion`, and add its license to the in-app license list before it ships.
 - The Plinx repository is the complete corresponding source for every build made from it. Keep Strimr's attribution and license notices. Keep the `bballdavis/strimr` fork read-only and available: its pinned commits are the corresponding source for releases made before the absorption.
 
+## Commits, Branches, And Pull Requests
+
+- Commit as the repository owner, never as a tool or bot identity.
+- Add no AI attribution: no tool `Co-Authored-By` trailers, session links, or "Generated with" lines in commit messages, pull request descriptions, or review comments.
+- Name branches for the work in short kebab-case (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`), never with an AI tool's name or prefix. If a session assigns such a branch, push the work to a descriptive branch instead and delete the assigned one.
+
 ## Instruction File Policy
 
 - This file is the only committed direct reference to using an agent in this repository.
