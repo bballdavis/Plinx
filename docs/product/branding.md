@@ -1427,13 +1427,21 @@ Rules:
   as the width allows (posters at least 104 points wide, 16:9 thumbnails at
   least 160) and widen the cards so the columns span the full width with
   equal 12-point gutters. An iPhone in portrait shows three poster columns or
-  two thumbnail columns. If cards reach their maximum width, the grid stays
-  centered.
-- The iPhone and iPad Downloads grid uses the same poster columns, with a
-  150-point minimum so an iPhone in portrait keeps two large posters. A wide
-  video or a movie with a wide poster takes two columns. Titles in a row start
-  on one line. A row keeps an empty column only when the next download cannot
-  fill it.
+  two thumbnail columns. If cards reach their maximum width, the grid keeps
+  the page's leading margin, in line with the header, and leaves the rest on
+  the trailing side.
+- The iPhone and iPad Downloads grid uses the same column maths
+  (`DownloadsGridLayoutPolicy`), with larger posters: at least 150 points wide
+  whenever two fit, so an iPhone in portrait keeps two large posters, with a
+  maximum high enough that the cards always reach the trailing margin. A phone
+  held sideways uses the library's poster columns instead, so a whole poster
+  fits on screen, and so does a window too narrow for two large posters, so it
+  still shows two columns. A wide video or a movie with a wide poster takes two
+  poster columns, and a row keeps an empty column only when the next download
+  cannot fill it. When every download is a wide video, the grid uses the
+  library's thumbnail columns, as Browse shows a clip library. Titles in a row
+  start on one line, and the text under each poster grows with the reader's
+  text size.
 - tvOS library detail screens do not add a local Back tile (Browse's Back chip
   only leaves a folder). Move Up from the local filter row returns focus to
   the persistent Library destination; Menu dismisses the detail screen.
@@ -1849,12 +1857,11 @@ downloads, the poster draws the card's progress capsule in the card's place,
 measured as a download (`PlinxCardProgress(measure: .downloading)`), so
 VoiceOver says "Downloading" rather than the card's "Watched so far". Before
 any fraction is known (preparing at 0%, or a live transcode with no length) it
-is an empty track. It keeps the Downloads layout around it: each row has one
+is an empty track. It keeps the Downloads layout around it. Each row has one
 poster slot as tall as its tallest poster, and every artwork sits on the
-slot's bottom edge, so the titles below share one line. A 2-point accent
-outline runs while a download runs, the title in `cardTitle` and the status
-line below. Downloads'
-list rows use small posters with `Radius.badge` on a `surfaceSubtle` row with
+slot's bottom edge, so the titles below share one line. While a download runs,
+a 2-point accent outline surrounds the poster. The title uses `cardTitle`,
+with the status line below it. Downloads' list rows use small posters with `Radius.badge` on a `surfaceSubtle` row with
 `Radius.compact`, and their trailing play glyph is `IconSize.rowAction`. Both
 press like every card (`PlinkButtonStyle`), which only dims under Reduce
 Motion.
