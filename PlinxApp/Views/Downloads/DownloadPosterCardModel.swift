@@ -2,8 +2,8 @@ import PlinxUI
 
 /// How a Downloads poster uses the shared card (`PlinxMediaCard`): its radius and hairline, and the downloaded badge
 /// once the file is kept. A running transfer draws the card's progress capsule, labeled as a download rather than
-/// watch progress. The poster keeps the Downloads layout around it: the fixed-height artwork area, the accent outline
-/// of a running download and the status line.
+/// watch progress. The poster keeps the Downloads layout around it: the artwork on the bottom edge of its row's shared
+/// poster slot, the accent outline of a running download and the status line.
 enum DownloadPosterCardModel {
     /// Kept downloads show the downloaded badge; running, queued and failed ones show none, since their status line
     /// says where they are.

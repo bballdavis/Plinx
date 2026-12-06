@@ -55,6 +55,14 @@ current content rules, and needs a connection to the same server and profile.
 If it cannot start, the failed item stays so you can try again later. Failed
 items also appear in the parent-gated Manage Downloads screen.
 
+The Downloads tab shows your downloads as a poster grid. The button in its
+title row switches to a list. On iPhone and iPad, in both orientations, the
+grid's posters line up in even columns that fill the screen's width. A wide
+video takes two columns, and the titles in a row start on the same line. If
+every download is a wide video, they line up like a video library's
+thumbnails instead. With the iPhone held sideways the posters are smaller, so
+a whole poster fits on screen.
+
 ## Download rules
 
 - A download must be allowed by the current content policy, and so must each
