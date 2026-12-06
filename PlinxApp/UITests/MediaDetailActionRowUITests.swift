@@ -99,6 +99,8 @@ final class MediaDetailActionRowUITests: XCTestCase {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", contentSize]
         }
         app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        // No sample title starts downloaded, whatever an earlier run on this simulator downloaded.
+        app.launchEnvironment["PLINX_UI_TEST_DOWNLOADS"] = "empty"
         app.launch()
         XCTAssertTrue(
             app.descendants(matching: .any)["home.hub.moviesAndTV"].waitForExistence(timeout: 30),
@@ -107,16 +109,40 @@ final class MediaDetailActionRowUITests: XCTestCase {
         return app
     }
 
-    /// Long-presses the title's card in a Home row and opens its details, scrolling Home down to the row and the
-    /// row sideways until the card is fully on screen.
+    /// Long-presses the title's card in a Home row and opens its details, scrolling Home until the whole row is clear
+    /// of the floating tab bar and the row sideways until the card is fully on screen.
     private func openDetail(_ app: XCUIApplication, title: String, hub: String = "moviesAndTV") {
         let row = app.scrollViews["home.hub.\(hub)"].firstMatch
         var attempts = 0
-        while !(row.exists && app.frame.contains(CGPoint(x: row.frame.midX, y: row.frame.maxY))), attempts < 8 {
-            app.swipeUp()
+        while attempts < 12 {
+            let area = pressableArea(in: app)
+            guard row.exists else {
+                app.swipeUp()
+                attempts += 1
+                continue
+            }
+            // Positive when the row reaches below the area, negative when above it.
+            let overshoot = row.frame.maxY > area.maxY ? row.frame.maxY - area.maxY
+                : row.frame.minY < area.minY ? row.frame.minY - area.minY : 0
+            guard overshoot != 0 else { break }
+            // A slow drag inside the area, held at its end, moves Home by its length and no further, where a swipe
+            // can carry the row past the top in one go.
+            let limit = area.height * 0.6
+            let distance = max(-limit, min(limit, overshoot + (overshoot > 0 ? 16 : -16)))
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let center = CGVector(dx: area.midX - app.frame.minX, dy: area.midY - app.frame.minY)
+            let start = origin.withOffset(CGVector(dx: center.dx, dy: center.dy + distance / 2))
+            let end = origin.withOffset(CGVector(dx: center.dx, dy: center.dy - distance / 2))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            settle(0.5)
             attempts += 1
         }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Expected the \(hub) row on Home")
+        let area = pressableArea(in: app)
+        XCTAssertTrue(
+            area.minY <= row.frame.minY && row.frame.maxY <= area.maxY,
+            "The \(hub) row should be clear of the tab bar, not \(row.frame) outside \(area)"
+        )
         let card = app.buttons.matching(
             NSPredicate(format: "label == %@ AND identifier BEGINSWITH %@", title, "home.card.\(hub).")
         ).firstMatch
@@ -137,6 +163,16 @@ final class MediaDetailActionRowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["media.detail.play"].waitForExistence(timeout: 20), "\(title)'s page should open")
         XCTAssertTrue(app.buttons["media.detail.watch"].waitForExistence(timeout: 20))
         settle()
+    }
+
+    /// The part of the window where a press reaches Home's content: all of it above the floating tab bar, which sits
+    /// at the bottom on iPhone and iPad and covers the content scrolling under it.
+    private func pressableArea(in app: XCUIApplication) -> CGRect {
+        var area = app.frame
+        let tabBar = app.descendants(matching: .any)["main.navigation.surface"].firstMatch
+        guard tabBar.exists, area.intersects(tabBar.frame) else { return area }
+        area.size.height = max(0, tabBar.frame.minY - area.minY)
+        return area
     }
 
     private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
