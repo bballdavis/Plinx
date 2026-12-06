@@ -1429,6 +1429,11 @@ Rules:
   equal 12-point gutters. An iPhone in portrait shows three poster columns or
   two thumbnail columns. If cards reach their maximum width, the grid stays
   centered.
+- The iPhone and iPad Downloads grid uses the same poster columns, with a
+  150-point minimum so an iPhone in portrait keeps two large posters. A wide
+  video or a movie with a wide poster takes two columns. Titles in a row start
+  on one line. A row keeps an empty column only when the next download cannot
+  fill it.
 - tvOS library detail screens do not add a local Back tile (Browse's Back chip
   only leaves a folder). Move Up from the local filter row returns focus to
   the persistent Library destination; Menu dismisses the detail screen.
@@ -1460,13 +1465,13 @@ Horizontal rails run to the display edges, under the side status area of an
 open iPhone Duo, on Home and on a library's Recommended tab alike: the rail
 bleeds past the page margin (`railBleed(pageMargin:)`) while its first card
 keeps the margin. Card grids (a library's Browse and Collections tabs, a
-collection, a "see all" page) stay inside the safe width: they fit as many
-columns as the content width allows and widen the cards to fill it, starting
-at the same 16-point margin as the header and rails. Each grid page holds its
-scroll view to the width its container offers and sizes the columns from that
-width (`libraryGridPageWidth(_:)`): a scroll view grows to fit wider content,
-so a grid sized from a guess could otherwise widen its own scroll view past
-the safe area.
+collection, a "see all" page, and Downloads) stay inside the safe width: they
+fit as many columns as the content width allows and widen the cards to fill
+it, starting at the same 16-point margin as the header and rails. Each grid
+page holds its scroll view to the width its container offers and sizes the
+columns from that width (`libraryGridPageWidth(_:)`): a scroll view grows to
+fit wider content, so a grid sized from a guess could otherwise widen its own
+scroll view past the safe area.
 
 Playback fits the original video aspect ratio into the full display width,
 including the space normally used by the side status area. Letterboxing is
@@ -1844,9 +1849,11 @@ downloads, the poster draws the card's progress capsule in the card's place,
 measured as a download (`PlinxCardProgress(measure: .downloading)`), so
 VoiceOver says "Downloading" rather than the card's "Watched so far". Before
 any fraction is known (preparing at 0%, or a live transcode with no length) it
-is an empty track. It keeps the Downloads layout around it: a fixed-height
-artwork area with the poster centered, a 2-point accent outline while a
-download runs, the title in `cardTitle` and the status line below. Downloads'
+is an empty track. It keeps the Downloads layout around it: each row has one
+poster slot as tall as its tallest poster, and every artwork sits on the
+slot's bottom edge, so the titles below share one line. A 2-point accent
+outline runs while a download runs, the title in `cardTitle` and the status
+line below. Downloads'
 list rows use small posters with `Radius.badge` on a `surfaceSubtle` row with
 `Radius.compact`, and their trailing play glyph is `IconSize.rowAction`. Both
 press like every card (`PlinkButtonStyle`), which only dims under Reduce
