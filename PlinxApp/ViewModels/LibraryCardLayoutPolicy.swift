@@ -44,14 +44,20 @@ enum LibraryCardLayoutPolicy {
         }
     }
 
-    /// Fits as many columns as `minimumCardWidth` allows, then widens the cards
-    /// so the columns span the full width with equal gutters. Portrait posters
-    /// and 16:9 thumbnails use separate minimums, so an iPhone in portrait shows
-    /// three poster columns or two thumbnail columns instead of a narrow,
-    /// left-aligned block.
-    static func gridMetrics(availableWidth: CGFloat, usesLandscapeCards: Bool) -> GridMetrics {
+    /// Fits as many columns as the minimum card width allows, then widens the
+    /// cards so the columns span the full width with equal gutters. Portrait
+    /// posters and 16:9 thumbnails use separate minimums, so an iPhone in
+    /// portrait shows three poster columns or two thumbnail columns instead of
+    /// a narrow, left-aligned block. A caller with its own minimum (Downloads
+    /// keeps two large posters on an iPhone in portrait) passes
+    /// `minimumCardWidth`; every other caller keeps the default minimum.
+    static func gridMetrics(
+        availableWidth: CGFloat,
+        usesLandscapeCards: Bool,
+        minimumCardWidth: CGFloat? = nil
+    ) -> GridMetrics {
         let spacing: CGFloat = 12
-        let minimumWidth: CGFloat = usesLandscapeCards ? 160 : 104
+        let minimumWidth = minimumCardWidth ?? (usesLandscapeCards ? 160 : 104)
         let maximumWidth: CGFloat = usesLandscapeCards ? 300 : 180
         let width = availableWidth.isFinite ? max(availableWidth, 0) : 0
         let columns = max(1, Int(((width + spacing) / (minimumWidth + spacing)).rounded(.down)))

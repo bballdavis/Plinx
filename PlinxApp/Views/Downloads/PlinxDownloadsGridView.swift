@@ -33,7 +33,8 @@ struct PlinxDownloadsGridView: View {
     @State private var showsUnavailableDownload = false
     @State private var showManage = false
     @State private var layoutMode: LayoutMode = .grid
-    @State private var viewportSize: CGSize = .zero
+    /// The grid page's width, measured by `libraryGridPageWidth`. Zero until the first layout pass.
+    @State private var gridContainerWidth: CGFloat = 0
 
     /// Set while Downloads is the whole app (the offline Downloads root): the
     /// connection banner sits above the title row and there is no Back
@@ -63,69 +64,22 @@ struct PlinxDownloadsGridView: View {
         }
     }
 
-    private var gridSpacing: CGFloat {
-        #if os(tvOS)
-        18
-        #else
-        10
-        #endif
+    /// Poster columns, as the library's card grids use them (`LibraryCardLayoutPolicy.gridMetrics`). The minimum keeps
+    /// two large posters on an iPhone in portrait, and gives iPad and the open iPhone Duo more columns.
+    private static let gridMinimumCardWidth: CGFloat = 150
+
+    private var gridMetrics: LibraryCardLayoutPolicy.GridMetrics {
+        LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: libraryGridAvailableWidth(containerWidth: gridContainerWidth),
+            usesLandscapeCards: false,
+            minimumCardWidth: Self.gridMinimumCardWidth
+        )
     }
 
-    private struct GridPosterLayout {
-        let posterSize: CGSize
-        let posterWidth: CGFloat
-        let posterHeight: CGFloat
-        let cardWidth: CGFloat
-    }
+    /// The metadata block under each poster: two title lines and two metadata lines.
+    private let gridTextHeight: CGFloat = 74
 
-    private var gridPosterHeight: CGFloat {
-        #if os(tvOS)
-        isPortraitViewport ? 295 : 270
-        #else
-        isPortraitViewport ? 235 : 220
-        #endif
-    }
-
-    private var gridTextHeight: CGFloat {
-        #if os(tvOS)
-        92
-        #else
-        74
-        #endif
-    }
-
-    private var gridRowSpacing: CGFloat {
-        #if os(tvOS)
-        26
-        #else
-        18
-        #endif
-    }
-
-    private var gridMinCardWidth: CGFloat {
-        #if os(tvOS)
-        isPortraitViewport ? 180 : 210
-        #else
-        isPortraitViewport ? 132 : 148
-        #endif
-    }
-
-    private var gridMaxCardWidth: CGFloat {
-        #if os(tvOS)
-        isPortraitViewport ? 280 : 360
-        #else
-        isPortraitViewport ? 220 : 300
-        #endif
-    }
-
-    private var gridCardHeight: CGFloat {
-        gridPosterHeight + gridTextHeight + 8
-    }
-
-    private var isPortraitViewport: Bool {
-        let resolvedSize = viewportSize == .zero ? UIScreen.main.bounds.size : viewportSize
-        return resolvedSize.height >= resolvedSize.width
-    }
+    private let gridRowSpacing: CGFloat = 18
 
     var body: some View {
         ScrollView {
@@ -134,15 +88,12 @@ struct PlinxDownloadsGridView: View {
                     emptyState
                 } else {
                     if layoutMode == .grid {
-                        DownloadsAdaptiveFlowLayout(itemSpacing: gridSpacing, rowSpacing: gridRowSpacing) {
-                            ForEach(visibleDownloads) { item in
-                                gridCell(item)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, LayoutMetrics.pageMargin)
-                        .padding(.top, 8)
-                        .padding(.bottom, 120)
+                        gridRows
+                            .frame(width: gridMetrics.contentWidth, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, libraryGridHorizontalPadding)
+                            .padding(.top, 8)
+                            .padding(.bottom, 120)
                     } else {
                         LazyVStack(spacing: 8) {
                             ForEach(visibleDownloads) { item in
@@ -157,16 +108,7 @@ struct PlinxDownloadsGridView: View {
             }
         }
         .accessibilityIdentifier("downloads.grid.scroll")
-        .background {
-            GeometryReader { proxy in
-                Color.clear
-                    .preference(key: DownloadsViewportSizePreferenceKey.self, value: proxy.size)
-            }
-        }
-        .onPreferenceChange(DownloadsViewportSizePreferenceKey.self) { newSize in
-            guard newSize != .zero else { return }
-            viewportSize = newSize
-        }
+        .libraryGridPageWidth($gridContainerWidth)
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 if let offlineRoot {
@@ -336,30 +278,91 @@ struct PlinxDownloadsGridView: View {
 
     // MARK: - Grid cells
 
-    private func gridCell(_ item: DownloadItem) -> some View {
-        let localPoster = localPosterImage(for: item)
-        let layout = gridPosterLayout(for: item, poster: localPoster)
+    /// One download with its decoded poster and the artwork shape the grid draws for it. Decoded once per pass.
+    private struct GridEntry {
+        let item: DownloadItem
+        let poster: PlatformImage?
+        let entry: DownloadsGridLayoutPolicy.Entry
+    }
 
-        return VStack(alignment: .leading, spacing: 6) {
+    private var gridEntries: [GridEntry] {
+        visibleDownloads.map { item in
+            let poster = localPosterImage(for: item)
+            let artwork = DownloadsGridLayoutPolicy.artwork(
+                for: item.metadata.resolvedArtworkLayoutStyle,
+                imageSize: poster?.size
+            )
+            return GridEntry(
+                item: item,
+                poster: poster,
+                entry: DownloadsGridLayoutPolicy.Entry(id: item.id, artwork: artwork)
+            )
+        }
+    }
+
+    /// The poster grid. Rows are not lazy, so every card stays built with its accessibility hooks, even when it is
+    /// scrolled off screen. Rows and cards are keyed by download id, never by position, so a re-sorted or removed
+    /// download keeps its own cell.
+    private var gridRows: some View {
+        let entries = gridEntries
+        let rows = DownloadsGridLayoutPolicy.rows(for: entries.map(\.entry), metrics: gridMetrics)
+        let entriesByID = Dictionary(entries.map { ($0.item.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+        return VStack(alignment: .leading, spacing: gridRowSpacing) {
+            ForEach(rows) { row in
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(row.placements) { placement in
+                        if let cell = entriesByID[placement.id] {
+                            gridCell(
+                                cell.item,
+                                poster: cell.poster,
+                                placement: placement,
+                                posterAreaHeight: row.posterAreaHeight
+                            )
+                            .padding(.leading, placement.leadingGap)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func gridCell(
+        _ item: DownloadItem,
+        poster: PlatformImage?,
+        placement: DownloadsGridLayoutPolicy.Placement,
+        posterAreaHeight: CGFloat
+    ) -> some View {
+        let cellWidth = placement.cellWidth
+        let posterSize = placement.posterSize
+        let captionSpacing: CGFloat = 6
+        let cellHeight = posterAreaHeight + captionSpacing + gridTextHeight
+
+        return VStack(alignment: .leading, spacing: captionSpacing) {
             posterCell(
                 item,
-                poster: localPoster,
-                posterSize: layout.posterSize,
-                posterWidth: layout.posterWidth,
-                posterHeight: layout.posterHeight,
-                cardWidth: layout.cardWidth
+                poster: poster,
+                posterSize: posterSize,
+                slotHeight: posterAreaHeight,
+                cellWidth: cellWidth
             )
             metadataLabels(for: item, titleLineLimit: 2)
-                .frame(width: layout.cardWidth, height: gridTextHeight, alignment: .topLeading)
+                .frame(width: cellWidth, height: gridTextHeight, alignment: .topLeading)
         }
-        .frame(width: layout.cardWidth, height: gridCardHeight, alignment: .topLeading)
+        .frame(width: cellWidth, height: cellHeight, alignment: .topLeading)
         // Accessibility hooks outside the Button so XCTest finds them as .other elements
         // (Button labels are not traversable as otherElements / descendants in iOS 26).
-        // Thumbnail: full poster area (portrait or landscape dimensions drive the frame check).
+        // Thumbnail: the artwork's own frame (portrait or landscape dimensions drive the frame check), on the bottom
+        // edge of the row's poster slot, where the artwork is drawn. The wrapper is not hit-testable, so the Button
+        // keeps every tap.
         .overlay(alignment: .topLeading) {
             Color.clear
-                .frame(width: layout.posterWidth, height: layout.posterHeight)
-                .accessibilityIdentifier("downloads.thumbnail.\(item.id)")
+                .frame(width: cellWidth, height: posterAreaHeight)
+                .overlay(alignment: .bottomLeading) {
+                    Color.clear
+                        .frame(width: posterSize.width, height: posterSize.height)
+                        .accessibilityIdentifier("downloads.thumbnail.\(item.id)")
+                }
                 .allowsHitTesting(false)
         }
         // Progress: placed at the bottom of the card (non-overlapping with thumbnail above)
@@ -370,7 +373,7 @@ struct PlinxDownloadsGridView: View {
         // resetting status to .failed doesn't make the element disappear before tests query it.
         .overlay(alignment: .bottomLeading) {
             Color.clear
-                .frame(width: max(layout.posterWidth - 8, 0), height: gridTextHeight)
+                .frame(width: max(posterSize.width - 8, 0), height: gridTextHeight)
                 .accessibilityIdentifier("downloads.progress.\(item.id)")
                 .allowsHitTesting(false)
         }
@@ -380,24 +383,23 @@ struct PlinxDownloadsGridView: View {
         _ item: DownloadItem,
         poster: PlatformImage?,
         posterSize: CGSize,
-        posterWidth _: CGFloat,
-        posterHeight _: CGFloat,
-        cardWidth: CGFloat
+        slotHeight: CGFloat,
+        cellWidth: CGFloat
     ) -> some View {
         return Button {
             handleTap(on: item)
         } label: {
-            // Always use gridPosterHeight so text labels align across mixed portrait/landscape rows.
-            // The artwork is centered within the fixed-height area.
+            // The row's shared poster slot. The artwork sits on the slot's bottom edge, so the titles below it line up
+            // across the row.
             Color.clear
-                .frame(width: cardWidth, height: gridPosterHeight)
+                .frame(width: cellWidth, height: slotHeight)
                 .overlay {
                     posterArtwork(
                         for: item,
                         poster: poster,
                         posterSize: posterSize
                     )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 }
         }
         // The card's press, as on every other media card.
@@ -579,46 +581,6 @@ struct PlinxDownloadsGridView: View {
                     .strokeBorder(Color.accentColor, lineWidth: 2)
             }
         }
-    }
-
-    private func gridPosterLayout(for item: DownloadItem, poster: PlatformImage?) -> GridPosterLayout {
-        let posterSize = posterFrameSize(for: item, poster: poster)
-        let posterWidth = posterSize.width
-        let cardWidth = gridCardWidth(for: posterWidth)
-        return GridPosterLayout(
-            posterSize: posterSize,
-            posterWidth: posterWidth,
-            posterHeight: posterSize.height,
-            cardWidth: cardWidth
-        )
-    }
-
-    private func posterFrameSize(for item: DownloadItem, poster: PlatformImage?) -> CGSize {
-        // "Other Videos" libraries (Plex agent = "none": personal media, YouTube, home videos)
-        // use type=movie but store landscape thumbnails, not portrait movie posters. The only
-        // reliable signal at display time is the downloaded poster's aspect ratio. If the poster
-        // is wider than tall, render landscape even though prefersPortraitArtwork is true.
-        // Note: clip-type items (Plex extras/trailers) can't be downloaded — enqueueItem filters
-        // them — so type-based landscape logic is irrelevant for real download items.
-        let posterIsLandscape = poster.map { $0.size.width > $0.size.height } ?? false
-        let prefersPortrait = !posterIsLandscape && item.metadata.prefersPortraitArtwork
-
-        if prefersPortrait {
-            let width = min(gridPosterHeight * DownloadsArtworkLayoutPolicy.portraitAspectRatio, gridMaxCardWidth)
-            return CGSize(width: width, height: gridPosterHeight)
-        }
-
-        let landscapeHeight = min(gridPosterHeight * DownloadsArtworkLayoutPolicy.portraitAspectRatio, 160)
-        let ratio = DownloadsArtworkLayoutPolicy.displayAspectRatio(
-            for: item.metadata.resolvedArtworkLayoutStyle,
-            imageSize: poster?.size
-        )
-        let landscapeWidth = min(landscapeHeight * ratio, gridMaxCardWidth)
-        return CGSize(width: landscapeWidth, height: landscapeHeight)
-    }
-
-    private func gridCardWidth(for posterWidth: CGFloat) -> CGFloat {
-        max(posterWidth, gridMinCardWidth)
     }
 
     private func localPosterImage(for item: DownloadItem) -> PlatformImage? {
@@ -920,80 +882,5 @@ enum DownloadStatusText {
 
     private static func percent(_ progress: Double) -> Int64 {
         Int64((min(max(progress, 0), 1) * 100).rounded())
-    }
-}
-
-private struct DownloadsViewportSizePreferenceKey: PreferenceKey {
-    static var defaultValue: CGSize = .zero
-
-    static func reduce(value: inout CGSize, nextValue: () -> CGSize) {
-        let next = nextValue()
-        if next != .zero {
-            value = next
-        }
-    }
-}
-
-private struct DownloadsAdaptiveFlowLayout: Layout {
-    let itemSpacing: CGFloat
-    let rowSpacing: CGFloat
-
-    func sizeThatFits(
-        proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache _: inout ()
-    ) -> CGSize {
-        let frames = arrangedFrames(for: subviews, in: proposal.width)
-        guard let lastFrame = frames.last else {
-            return CGSize(width: proposal.width ?? 0, height: 0)
-        }
-
-        let contentWidth = frames.map(\.maxX).max() ?? 0
-        return CGSize(
-            width: proposal.width ?? contentWidth,
-            height: lastFrame.maxY
-        )
-    }
-
-    func placeSubviews(
-        in bounds: CGRect,
-        proposal _: ProposedViewSize,
-        subviews: Subviews,
-        cache _: inout ()
-    ) {
-        let frames = arrangedFrames(for: subviews, in: bounds.width)
-
-        for (subview, frame) in zip(subviews, frames) {
-            subview.place(
-                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
-                proposal: ProposedViewSize(width: frame.width, height: frame.height)
-            )
-        }
-    }
-
-    private func arrangedFrames(for subviews: Subviews, in availableWidth: CGFloat?) -> [CGRect] {
-        let maxWidth = max(availableWidth ?? UIScreen.main.bounds.width, 1)
-        var frames: [CGRect] = []
-        var currentX: CGFloat = 0
-        var currentY: CGFloat = 0
-        var rowHeight: CGFloat = 0
-
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            let width = min(size.width, maxWidth)
-            let height = size.height
-
-            if currentX > 0, currentX + width > maxWidth {
-                currentX = 0
-                currentY += rowHeight + rowSpacing
-                rowHeight = 0
-            }
-
-            frames.append(CGRect(x: currentX, y: currentY, width: width, height: height))
-            currentX += width + itemSpacing
-            rowHeight = max(rowHeight, height)
-        }
-
-        return frames
     }
 }

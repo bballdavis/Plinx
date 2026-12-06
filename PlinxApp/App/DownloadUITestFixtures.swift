@@ -79,7 +79,7 @@ extension DownloadUITestFixtures {
         let types: [MediaKind] = [.movie, .episode, .clip]
         let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
 
-        return (0 ..< totalCount).map { index in
+        var items = (0 ..< totalCount).map { index in
             let type = types[index % types.count]
             let prefix: String = switch type {
             case .movie: "movie"
@@ -87,51 +87,66 @@ extension DownloadUITestFixtures {
             case .clip: "clip"
             default: "item"
             }
-            let id = "\(prefix)-\(index)"
-            let itemID = "rating-\(id)"
-            let createdAt = baseDate.addingTimeInterval(TimeInterval(totalCount - index))
-
-            let metadata = DownloadedMediaMetadata(
-                identity: MediaIdentity(server: owner.server, itemID: itemID),
-                guid: "guid-\(id)",
-                type: type,
-                title: title(for: type, index: index),
-                summary: "Fixture \(index + 1)",
-                genres: ["Family"],
-                year: 2024,
-                duration: type == .clip ? 95 : 3_600,
-                viewCount: nil,
-                contentRating: type == .movie ? "G" : "TV-Y",
-                studio: "Plinx Fixtures",
-                tagline: nil,
-                parentRatingKey: type == .episode ? "season-\(index)" : nil,
-                grandparentRatingKey: type == .episode ? "show-\(index)" : nil,
-                grandparentTitle: type == .episode ? "Show \(index + 1)" : nil,
-                parentTitle: type == .episode ? "Season 1" : nil,
-                parentIndex: type == .episode ? 1 : nil,
-                index: type == .episode ? (index + 1) : nil,
-                posterFileName: "poster.jpg",
-                videoFileName: "video.mp4",
-                fileSize: 1_000_000,
-                requestedQuality: .original,
-                effectiveQuality: .original,
-                audioTitle: nil,
-                subtitleTitle: nil,
-                createdAt: createdAt
-            )
-
-            return DownloadItem(
-                id: id,
-                status: .downloading,
-                progress: 0.15 + (Double(index % 5) * 0.15),
-                bytesWritten: Int64(150_000 + index * 10_000),
-                totalBytes: 1_000_000,
-                taskIdentifier: nil,
-                errorMessage: nil,
-                metadata: metadata,
-                ownerID: owner.id
-            )
+            return makeItem(index: index, type: type, id: "\(prefix)-\(index)", totalCount: totalCount, baseDate: baseDate)
         }
+        // A movie with a wide poster: its artwork is 16:9 on disk, so the grid draws it landscape across two columns.
+        items.append(makeItem(index: totalCount, type: .movie, id: wideMovieID, totalCount: totalCount, baseDate: baseDate))
+        return items
+    }
+
+    /// The id of the movie with a wide poster (`makeItems` appends it after the cycle of movies, episodes and clips).
+    static let wideMovieID = "movie-wide"
+
+    private static func makeItem(
+        index: Int,
+        type: MediaKind,
+        id: String,
+        totalCount: Int,
+        baseDate: Date
+    ) -> DownloadItem {
+        let itemID = "rating-\(id)"
+        let createdAt = baseDate.addingTimeInterval(TimeInterval(totalCount - index))
+
+        let metadata = DownloadedMediaMetadata(
+            identity: MediaIdentity(server: owner.server, itemID: itemID),
+            guid: "guid-\(id)",
+            type: type,
+            title: title(for: type, index: index),
+            summary: "Fixture \(index + 1)",
+            genres: ["Family"],
+            year: 2024,
+            duration: type == .clip ? 95 : 3_600,
+            viewCount: nil,
+            contentRating: type == .movie ? "G" : "TV-Y",
+            studio: "Plinx Fixtures",
+            tagline: nil,
+            parentRatingKey: type == .episode ? "season-\(index)" : nil,
+            grandparentRatingKey: type == .episode ? "show-\(index)" : nil,
+            grandparentTitle: type == .episode ? "Show \(index + 1)" : nil,
+            parentTitle: type == .episode ? "Season 1" : nil,
+            parentIndex: type == .episode ? 1 : nil,
+            index: type == .episode ? (index + 1) : nil,
+            posterFileName: "poster.jpg",
+            videoFileName: "video.mp4",
+            fileSize: 1_000_000,
+            requestedQuality: .original,
+            effectiveQuality: .original,
+            audioTitle: nil,
+            subtitleTitle: nil,
+            createdAt: createdAt
+        )
+
+        return DownloadItem(
+            id: id,
+            status: .downloading,
+            progress: 0.15 + (Double(index % 5) * 0.15),
+            bytesWritten: Int64(150_000 + index * 10_000),
+            totalBytes: 1_000_000,
+            taskIdentifier: nil,
+            errorMessage: nil,
+            metadata: metadata,
+            ownerID: owner.id
+        )
     }
 
     private static func title(for type: MediaKind, index: Int) -> String {
@@ -182,6 +197,10 @@ extension DownloadUITestFixtures {
     }
 
     private static func posterSize(for item: DownloadItem) -> CGSize {
+        if item.id == wideMovieID {
+            return CGSize(width: 720, height: 405)
+        }
+
         if item.metadata.type == .clip {
             // Every other clip gets portrait art, like a home video with a
             // badly cached poster: the grid must still draw it landscape.

@@ -119,6 +119,67 @@ final class LibraryCardLayoutPolicyTests: XCTestCase {
         XCTAssertLessThanOrEqual(thumbnails.contentWidth, 788)
     }
 
+    func test_gridMetrics_minimumCardWidthDefaultLeavesLibraryCallersUnchanged() {
+        for width in [CGFloat(200), 288, 361, 500, 788, 1000] {
+            for usesLandscapeCards in [false, true] {
+                let implicit = LibraryCardLayoutPolicy.gridMetrics(
+                    availableWidth: width,
+                    usesLandscapeCards: usesLandscapeCards
+                )
+                let explicit = LibraryCardLayoutPolicy.gridMetrics(
+                    availableWidth: width,
+                    usesLandscapeCards: usesLandscapeCards,
+                    minimumCardWidth: nil
+                )
+                XCTAssertEqual(implicit, explicit, "width \(width), landscape \(usesLandscapeCards)")
+            }
+        }
+    }
+
+    func test_gridMetrics_minimumCardWidthKeepsTwoLargePostersOnAPhoneInPortrait() {
+        // 393pt iPhone minus 16pt padding on each side. The library minimum (104pt) gives three columns here.
+        let metrics = LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: 361,
+            usesLandscapeCards: false,
+            minimumCardWidth: 150
+        )
+
+        XCTAssertEqual(metrics.columnCount, 2)
+        XCTAssertEqual(metrics.cardWidth, 174)
+        XCTAssertLessThanOrEqual(metrics.contentWidth, 361)
+    }
+
+    func test_gridMetrics_minimumCardWidthAddsColumnsOnIPadAndTheOpenDuo() {
+        // An iPad Pro 13-inch in portrait, and the open iPhone Duo's page beside its side status area.
+        let iPad = LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: 1000,
+            usesLandscapeCards: false,
+            minimumCardWidth: 150
+        )
+        let openDuo = LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: 681,
+            usesLandscapeCards: false,
+            minimumCardWidth: 150
+        )
+
+        XCTAssertEqual(iPad.columnCount, 6)
+        XCTAssertEqual(iPad.cardWidth, 156)
+        XCTAssertEqual(openDuo.columnCount, 4)
+        XCTAssertEqual(openDuo.cardWidth, 161)
+        XCTAssertLessThanOrEqual(openDuo.contentWidth, 681)
+    }
+
+    func test_gridMetrics_minimumCardWidthStillCapsCardsAtTheMaximum() {
+        let metrics = LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: 300,
+            usesLandscapeCards: false,
+            minimumCardWidth: 150
+        )
+
+        XCTAssertEqual(metrics.columnCount, 1)
+        XCTAssertEqual(metrics.cardWidth, 180)
+    }
+
     func test_gridMetrics_capsCardWidthAndLeavesSlackForCentering() {
         let metrics = LibraryCardLayoutPolicy.gridMetrics(availableWidth: 200, usesLandscapeCards: false)
 
