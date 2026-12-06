@@ -12,6 +12,9 @@ enum TaskPresentationStyle {
     case contextual
     /// Opaque and edge to edge, for flows that need full attention and keep their own navigation stack.
     case fullScreen
+    /// Apple TV: the content draws its own scrim and panel (the quick actions menu); the presentation only gives it
+    /// the system lifecycle, so the focus returns to the card that opened it.
+    case overlay
 }
 
 extension View {
@@ -132,6 +135,10 @@ extension View {
                 // No exit handler: Menu must pop the content's navigation stack before dismissing.
                 content()
                     .background(Color.appBackground.ignoresSafeArea())
+            case .overlay:
+                content()
+                    .presentationBackground(.clear)
+                    .onExitCommand { dismiss() }
             }
         }
     }

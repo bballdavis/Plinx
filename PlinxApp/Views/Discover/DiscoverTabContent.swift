@@ -61,7 +61,9 @@ struct DiscoverTabContent: View {
                 youtarrConfiguration: youtarrConfiguration,
                 safetyPolicy: safetyPolicy,
                 seerr: availableSeerr,
-                youtarrClient: youtarrClient
+                youtarrClient: youtarrClient,
+                onRequestShellNavigationFocus: onRequestShellNavigationFocus,
+                contentFocusRequest: contentFocusRequest
             )
         }
     }
@@ -74,6 +76,11 @@ struct DiscoverDestination: View {
     let safetyPolicy: SafetyPolicy
     let seerr: DiscoverSeerr?
     var youtarrClient: YoutarrClient?
+    /// Apple TV: Up from a page's Back returns to the shell header's tab for the stack (Discover, or Search for a
+    /// Seerr title opened there).
+    var onRequestShellNavigationFocus: () -> Void = {}
+    /// Apple TV: changes when a Down from the shell header asks the page for its focus (the Seerr title page).
+    var contentFocusRequest = 0
 
     var body: some View {
         switch route {
@@ -83,14 +90,20 @@ struct DiscoverDestination: View {
                     channel: channel,
                     configuration: youtarrConfiguration,
                     capabilities: capabilities,
-                    safetyPolicy: safetyPolicy
+                    safetyPolicy: safetyPolicy,
+                    onRequestShellNavigationFocus: onRequestShellNavigationFocus
                 )
             } else {
                 PlinxStateView(.unavailable)
             }
         case .youtarrVideos:
             if let youtarrConfiguration {
-                YoutarrVideosPage(configuration: youtarrConfiguration, safetyPolicy: safetyPolicy, client: youtarrClient)
+                YoutarrVideosPage(
+                    configuration: youtarrConfiguration,
+                    safetyPolicy: safetyPolicy,
+                    client: youtarrClient,
+                    onRequestShellNavigationFocus: onRequestShellNavigationFocus
+                )
             } else {
                 PlinxStateView(.unavailable)
             }
@@ -99,16 +112,26 @@ struct DiscoverDestination: View {
                 YoutarrChannelsPage(
                     configuration: youtarrConfiguration,
                     safetyPolicy: safetyPolicy,
-                    client: youtarrClient
+                    client: youtarrClient,
+                    onRequestShellNavigationFocus: onRequestShellNavigationFocus
                 )
             } else {
                 PlinxStateView(.unavailable)
             }
         case .asks:
-            MyAsksView(youtarrConfiguration: youtarrConfiguration, seerr: seerr)
+            MyAsksView(
+                youtarrConfiguration: youtarrConfiguration,
+                seerr: seerr,
+                onRequestShellNavigationFocus: onRequestShellNavigationFocus
+            )
         case let .seerrTitle(ref):
             if let seerr {
-                SeerrTitleView(ref: ref, seerr: seerr)
+                SeerrTitleView(
+                    ref: ref,
+                    seerr: seerr,
+                    onRequestShellNavigationFocus: onRequestShellNavigationFocus,
+                    contentFocusRequest: contentFocusRequest
+                )
             } else {
                 // `MainCoordinator.showDiscover(_:)` refuses Seerr routes while Seerr's kid flow is off. Should one
                 // arrive anyway, it shows nothing from Seerr.
@@ -116,7 +139,7 @@ struct DiscoverDestination: View {
             }
         case let .seerrRow(row):
             if let seerr {
-                SeerrRowPage(row: row, seerr: seerr)
+                SeerrRowPage(row: row, seerr: seerr, onRequestShellNavigationFocus: onRequestShellNavigationFocus)
             } else {
                 PlinxStateView(.unavailable)
             }

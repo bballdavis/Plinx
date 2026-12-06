@@ -17,45 +17,28 @@ struct PosterGridLayout: Equatable {
     }
 }
 
-/// Spacing and page insets of a poster grid page, such as a hub's or a person's page.
+#if !os(tvOS)
+// iPhone and iPad only: an Apple TV page lays its cards out with `PlinxTVPageGrid` (PlinxPageChrome.swift), which
+// sizes them from the rails' cards between the content edges.
+
+/// Spacing and page insets of a poster grid page, such as a person's page.
 enum PosterGridMetrics {
     /// Gap between columns.
-    static var columnSpacing: CGFloat {
-        #if os(tvOS)
-            32
-        #else
-            12
-        #endif
-    }
+    static let columnSpacing: CGFloat = 12
 
     /// Gap between rows.
-    static var rowSpacing: CGFloat {
-        #if os(tvOS)
-            32
-        #else
-            16
-        #endif
-    }
+    static let rowSpacing: CGFloat = 16
 
-    /// Horizontal inset of the page; the page margin on iPhone and iPad.
+    /// Horizontal inset of the page: the page margin.
     static var horizontalPadding: CGFloat {
-        #if os(tvOS)
-            48
-        #else
-            LayoutMetrics.pageMargin
-        #endif
+        LayoutMetrics.pageMargin
     }
 
     /// Inset above and below the page's content.
-    static var verticalPadding: CGFloat {
-        #if os(tvOS)
-            48
-        #else
-            16
-        #endif
-    }
+    static let verticalPadding: CGFloat = 16
 }
 
+/// A grid of cards at the poster size setting's width, widened so each row fills the page.
 struct PosterGrid<Content: View>: View {
     @Environment(SettingsManager.self) private var settingsManager
     @State private var availableWidth: CGFloat = 0
@@ -87,3 +70,4 @@ struct PosterGrid<Content: View>: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
     }
 }
+#endif

@@ -43,7 +43,9 @@ final class AppStoreCaptureUITests: XCTestCase {
         guard let app = launch() else { return }
         capture("home")
 
-        captureDetail(of: "Big Buck Bunny", as: "movie", in: app)
+        // Moonbound, the sample film: its page shows every kind of rating mark. The open movies are real films and
+        // carry no scores.
+        captureDetail(of: "Moonbound", as: "movie", in: app)
         captureDetail(of: "Space Camp", as: "show", in: app)
 
         tap("main.tab.library", in: app)

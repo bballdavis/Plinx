@@ -13,6 +13,23 @@ Plinx uses four main test layers:
 
 ## Core Commands
 
+### Signed simulator builds
+
+Leave `CODE_SIGNING_ALLOWED=NO` out of every command that tests or launches
+the app. Xcode then signs the simulator build to run locally: an ad hoc
+signature that needs no certificate or Apple account, and that carries the
+app's entitlements. An unsigned build has no entitlements, so the Keychain
+refuses it (`errSecMissingEntitlement`, -34018): no sign-in can be kept, and
+Explore the Demo Library goes back to the welcome screen with "The sample
+library couldn't start". `xcodebuild test` installs the app it built on its
+simulator, so an unsigned test run leaves that app on the simulator until a
+signed build replaces it. Turn signing off only for a compile check that never
+runs ([setup](setup.md)).
+
+Before handing a simulator over for review, `codesign -dv <app>` prints
+`flags=0x2(adhoc)` for a signed build and `adhoc,linker-signed` for an
+unsigned one.
+
 ### PlinxCore package tests
 
 ```bash
@@ -42,8 +59,7 @@ xcodebuild test \
   -destination "platform=iOS Simulator,name=iPhone 16,OS=26.5" \
   -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
   -only-testing:Plinx-iOS-UnitTests/SeasonDownloadSelectionTests \
-  -only-testing:Plinx-iOS-UnitTests \
-  CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UnitTests
 ```
 
 The home-screen and content-safety regression gate is deterministic and does
@@ -64,8 +80,7 @@ xcodebuild test \
   -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
   -only-testing:Plinx-iOS-UnitTests/HomeRecentlyAddedProjectionTests \
   -only-testing:Plinx-iOS-UnitTests/HomeFavoritesStoreTests \
-  -only-testing:Plinx-iOS-UnitTests/SafeMediaServicesTests \
-  CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UnitTests/SafeMediaServicesTests
 ```
 
 ### Player timeline regression checks
@@ -94,13 +109,13 @@ xcodebuild test -project PlinxApp/Plinx.xcodeproj -scheme Plinx-iOS \
   -destination 'platform=iOS Simulator,name=Plinx iPhone 17 Pro (26.5)' \
   -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
   -only-testing:Plinx-iOS-UnitTests/PlayerTimelineTests \
-  -only-testing:Plinx-iOS-UITests/PlayerTimelineUITests CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UITests/PlayerTimelineUITests
 
 xcodebuild test -project PlinxApp/Plinx.xcodeproj -scheme Plinx-tvOS \
   -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' \
   -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
   -only-testing:Plinx-tvOS-UnitTests/PlayerTimelineTests \
-  -only-testing:Plinx-tvOS-UITests/PlayerTimelineUITests CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-tvOS-UITests/PlayerTimelineUITests
 ```
 
 Also verify iPhone landscape, iPad, VoiceOver, Reduce Motion, bright/dark
@@ -506,8 +521,7 @@ xcodebuild test \
   -only-testing:Plinx-iOS-UnitTests/YoutarrFoundationTests \
   -only-testing:Plinx-iOS-UnitTests/YoutarrExploreTests \
   -only-testing:Plinx-iOS-UnitTests/YoutarrRequestTests \
-  -only-testing:Plinx-iOS-UITests/SeasonDownloadOfflineUITests \
-  CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UITests/SeasonDownloadOfflineUITests
 ```
 
 ### Live parity checks
@@ -544,7 +558,10 @@ Component and layout verification:
   that only dims under Reduce Motion (`Surfaces/ButtonStyleTests`), and card
   and state rules, including what a card's progress capsule says it measures,
   and the page header's insets, spacing and row height
-  (`Logic/PageHeader_LogicTests`)
+  (`Logic/PageHeader_LogicTests`), the See all card's artwork size for
+  each card shape and its face drawn at exactly that size
+  (`Logic/SeeAllCard_LogicTests`), and the card placeholder's bar for each
+  label line the loaded card draws (`Logic/CardPlaceholder_LogicTests`)
 - snapshot tests, one suite per shared piece: the media card as the app draws
   it (`MovieCard_`, `TVCard_`, `ClipCard_`, `ContinueWatching_`,
   `SectionRow_`, `CardFocus_`, `CardPlaceholder_`), `PlinxStateView`
@@ -632,7 +649,12 @@ App integration logic such as:
   also the review's guards: settings and onboarding keep their Apple TV text
   sizes, the queue's Now Playing label reads over bright artwork, a held
   offset step button stands out with every accent, and the tabletop Unlock
-  glyph and the profile badges keep fixed sizes
+  glyph and the profile badges keep fixed sizes; and
+  `test_screensDrawNoSourcelessScore`, which fails any app source (under
+  `Views`, `ViewModels`, `Adapters`, `Core`, `App` and `Platform`) that turns
+  a title's sourceless score (`MediaItem.rating`) into text instead of drawing
+  its ratings with their sources' marks (`MediaRatingsLine`, or the playlist
+  row's `MediaDisplayItem.listLeadRating`)
 
 #### Manual check: launch on a locked device
 
@@ -659,6 +681,18 @@ locked launch left without servers, from the cached server list alone and
 once however many triggers arrive; that the Apple TV recovery card stays on
 screen while such a link is resolved again; and that repeated triggers start
 one connection to an unreachable server.
+
+`MediaItemMappingTests` covers the app's one rating format and Plex's rating
+sources: IMDb and TMDB out of ten, Rotten Tomatoes as percentages (from Plex,
+Seerr and Jellyfin alike), rotten and spilled images kept as Rotten Tomatoes
+scores whose mark turns at 60% with the same rounding as the score, the
+scores a Plex title's `ratingImage` and `audienceRatingImage` name added when
+its `Rating` list lacks them (one per source, the list's first), a score whose
+image names no known source left out, and the order every surface shows them
+in, and that a score that isn't a finite number is dropped or held to 0–100%
+so drawing it never traps. `MediaDisplayItemListMetadataTests` checks that a
+playlist row's metadata line never carries a sourceless score and that its
+lead rating is the first of its item's ratings in the title pages' order.
 
 Timer-driven player code (`DoubleTapSeekTests`, `PauseScreenPresentationTests`)
 runs on `CoreTests/Support/TestClock.swift`, a clock that moves only when the
@@ -738,6 +772,25 @@ Critical user path and rendering checks such as:
 ### `PlinxApp/UnitTestsTV/`
 
 Apple TV-specific policy and live parity coverage.
+`AppleTVBrowseFocusRoutingTests` also measures the Apple TV layout rules a
+unit test can reach:
+
+- the shell's title and Plinx mark on the content edge;
+- the hero column's fixed slots and its identity box on the dark side of the
+  backdrop;
+- the one artwork frame of the hero and both title pages
+  (`PlinxTVTitleArtworkFrame`), and the Seerr title page's backdrop, which
+  stays empty until its image loads;
+- the library grid filling the width between the content edges;
+- the See all card that ends a library's Recommended rail exactly when its hub
+  can open its page, at the rail's card artwork size;
+- the hero band, which only a library's Collections gives up;
+- the hero's ratings, drawn on its facts line with the title pages' ratings
+  row (`MediaRatingsLine`): each source's mark fits the line's slot, and the
+  ratings space like the facts before them;
+- Discover's placeholder cards drawing the loaded card's label lines;
+- the one-second window in which a pushed page's first content may take the
+  focus from Back (`PlinxTVPageFirstFocus`).
 
 ## Change Type To Test Guidance
 
@@ -891,10 +944,19 @@ through the production catalog loader, TV season/episode ratings,
 the on-device plex.tv stand-in, sample request lifecycle over HTTP, preference
 isolation, and a production download owned by the sample profile followed by
 file playback after stopping the sample server. The production download test
-uses the host app's manager and deletes its sample file afterward. It also
-checks that Learning Videos is shaped like a YouTube library (no section hubs,
-a channel, category and release date per video, three watched, and section
-listings that honor `unwatched=1` and `sort=originallyAvailableAt:desc`), that
+uses the host app's manager and deletes its sample file afterward. The movie
+and TV sample libraries answer with Plex-shaped section hubs:
+`movie.recentlyadded.<id>` titled "Recently Added Movies" and
+`tv.recentlyadded.<id>` titled "Recently Added TV". Each library's See all page
+lists its row, and no row a server sends repeats the Recommended tab's name.
+The sample titles' ratings, read as the app reads a Plex server's, show every
+mark: fresh and rotten critics, upright and spilled audiences, IMDb and TMDB,
+and titles an older agent matched, whose listings' rating images name their
+scores; only a title's own metadata carries the `Rating` list, and the open
+movies, safety examples and videos carry no scores at all.
+It also checks that Learning Videos is shaped like a YouTube library (no
+section hubs, a channel, category and release date per video, three watched,
+and section listings that honor `unwatched=1` and `sort=originallyAvailableAt:desc`), that
 its Plinx rows load through the production loader, that no discovery list
 returns a title the policy blocks, and that a row Plinx assembled pages its own
 items under the current policy. It also closes the sample server's listener the

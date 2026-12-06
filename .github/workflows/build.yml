@@ -137,7 +137,6 @@ jobs:
             -configuration Debug \
             -derivedDataPath "$RUNNER_TEMP/plinx-derived-data" \
             -only-testing:Plinx-iOS-UnitTests/SeasonDownloadSelectionTests \
-            CODE_SIGNING_ALLOWED=NO \
             -quiet
           xcodebuild build-for-testing \
             -project PlinxApp/Plinx.xcodeproj \
@@ -145,7 +144,6 @@ jobs:
             -destination "platform=iOS Simulator,name=Plinx iPad Pro 13-inch (26.5),OS=26.5" \
             -configuration Debug \
             -derivedDataPath "$RUNNER_TEMP/plinx-derived-data" \
-            CODE_SIGNING_ALLOWED=NO \
             -quiet
 
       - name: Run focused app contract tests
@@ -160,7 +158,6 @@ jobs:
             -only-testing:Plinx-iOS-UnitTests/YoutarrExploreTests \
             -only-testing:Plinx-iOS-UnitTests/YoutarrRequestTests \
             -only-testing:Plinx-iOS-UITests/SeasonDownloadOfflineUITests \
-            CODE_SIGNING_ALLOWED=NO \
             -quiet
 
       - name: Build and test Plinx-tvOS
@@ -171,7 +168,6 @@ jobs:
             -destination "platform=tvOS Simulator,name=Plinx Apple TV 4K (26.5),OS=26.5" \
             -configuration Debug \
             -derivedDataPath "$RUNNER_TEMP/plinx-derived-data" \
-            CODE_SIGNING_ALLOWED=NO \
             -quiet
           xcodebuild test-without-building \
             -project PlinxApp/Plinx.xcodeproj \
@@ -181,7 +177,6 @@ jobs:
             -only-testing:Plinx-tvOS-UnitTests/AppleTVBrowseFocusRoutingTests \
             -only-testing:Plinx-tvOS-UnitTests/AppleTVOtherVideoArtworkPolicyTests \
             -only-testing:Plinx-tvOS-UITests/AppleTVInteractionUITests \
-            CODE_SIGNING_ALLOWED=NO \
             -quiet
 
       - name: Run synthetic Youtarr HTTP integration gate

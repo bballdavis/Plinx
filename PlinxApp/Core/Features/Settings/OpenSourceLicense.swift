@@ -39,6 +39,15 @@ extension OpenSourceLicense {
         textFiles: ["Blender-open-movies"],
     )
 
+    /// OpenMoji's popcorn emoji, used unchanged as the mark of a Rotten Tomatoes audience score (`rating.rt.audience`),
+    /// credited in the licenses list as its Creative Commons Attribution-ShareAlike license requires.
+    static let ratingArtwork = OpenSourceLicense(
+        name: "OpenMoji",
+        license: "CC BY-SA 4.0",
+        url: URL(string: "https://openmoji.org")!,
+        textFiles: ["OpenMoji"],
+    )
+
     /// Every third-party component linked into the shipped app targets: the
     /// packages in `project.yml` and the products they pull in. Test-only
     /// packages, unlinked products (AetherEngineSMB's SMBClient) and

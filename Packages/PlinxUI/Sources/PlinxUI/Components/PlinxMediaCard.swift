@@ -352,41 +352,91 @@ public extension PlinxMediaCard where Artwork == EmptyView {
 
     /// The card's footprint while its page loads: the artwork block and label bars in `surfaceSubtle`.
     /// `artworkHeight` overrides the shape's height, as it does on the card (a square channel tile, say).
+    /// `showsStatus` and `metadataLineCount` match the label lines the loaded card draws (a Discover card's state
+    /// line, a second metadata line), so the placeholder is as tall as the card; the defaults draw a title bar and one
+    /// metadata bar.
     static func placeholder(
         shape: PlinxCardShape,
         width: CGFloat,
         artworkHeight: CGFloat? = nil,
-        showsLabels: Bool = true
+        showsLabels: Bool = true,
+        showsStatus: Bool = false,
+        metadataLineCount: Int = 1
     ) -> PlinxMediaCardPlaceholder {
-        PlinxMediaCardPlaceholder(shape: shape, width: width, artworkHeight: artworkHeight, showsLabels: showsLabels)
+        PlinxMediaCardPlaceholder(
+            shape: shape,
+            width: width,
+            artworkHeight: artworkHeight,
+            showsLabels: showsLabels,
+            showsStatus: showsStatus,
+            metadataLineCount: metadataLineCount
+        )
     }
 }
 
-/// The card's footprint while its page loads. Replaces the upstream skeleton cards.
+/// The card's footprint while its page loads: its artwork block, then a bar for each label line the card draws, in
+/// that line's type role and in the card's order, so it is as tall as the card. Replaces the upstream skeleton cards.
 public struct PlinxMediaCardPlaceholder: View {
     public let shape: PlinxCardShape
     public let width: CGFloat
     /// Overrides the shape's height, as `PlinxMediaCard.artworkHeight` does.
     public let artworkHeight: CGFloat?
+    /// Draws the title and metadata bars, as `PlinxMediaCard.showsLabels` draws the title and metadata.
     public let showsLabels: Bool
+    /// Draws the state line's bar above the title, as a card with a `status` does (the Discover cards).
+    public let showsStatus: Bool
+    /// Metadata bars under the title bar, one for each metadata line the card draws.
+    public let metadataLineCount: Int
 
-    public init(shape: PlinxCardShape, width: CGFloat, artworkHeight: CGFloat? = nil, showsLabels: Bool = true) {
+    public init(
+        shape: PlinxCardShape,
+        width: CGFloat,
+        artworkHeight: CGFloat? = nil,
+        showsLabels: Bool = true,
+        showsStatus: Bool = false,
+        metadataLineCount: Int = 1
+    ) {
         self.shape = shape
         self.width = width
         self.artworkHeight = artworkHeight
         self.showsLabels = showsLabels
+        self.showsStatus = showsStatus
+        self.metadataLineCount = max(0, metadataLineCount)
+    }
+
+    /// A label line of the card, drawn as a bar.
+    enum LabelLine: Hashable {
+        /// The state line (`PlinxCardStatusLine`).
+        case status
+        case title
+        case metadata
+    }
+
+    /// The bars under the artwork, top to bottom. A folder draws its title inside its tile, so it has none; as on the
+    /// card, the state line shows even without the title and metadata.
+    var labelLines: [LabelLine] {
+        guard shape != .folder else { return [] }
+        var lines: [LabelLine] = showsStatus ? [.status] : []
+        if showsLabels {
+            lines.append(.title)
+            lines += Array(repeating: .metadata, count: metadataLineCount)
+        }
+        return lines
     }
 
     public var body: some View {
+        let lines = labelLines
+
         VStack(alignment: .leading, spacing: PlinxCardMetrics.labelSpacing) {
             RoundedRectangle(cornerRadius: PlinxCardMetrics.cornerRadius, style: .continuous)
                 .fill(.surfaceSubtle)
                 .frame(width: width, height: artworkHeight ?? shape.artworkHeight(forWidth: width))
 
-            if showsLabels, shape != .folder {
+            if !lines.isEmpty {
                 VStack(alignment: .leading, spacing: PlinxCardMetrics.lineSpacing) {
-                    PlinxSkeletonLine(font: .cardTitle, fraction: 0.8)
-                    PlinxSkeletonLine(font: .cardMetadata, fraction: 0.5)
+                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                        bar(line)
+                    }
                 }
             }
         }
@@ -394,20 +444,42 @@ public struct PlinxMediaCardPlaceholder: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("plinx.loading.default", bundle: .module))
     }
+
+    private func bar(_ line: LabelLine) -> PlinxSkeletonLine {
+        switch line {
+        // `PlinxCardStatusLine`'s role and glyphs, so the bar is as tall as the tallest state line.
+        case .status:
+            PlinxSkeletonLine(
+                font: .cardMetadata.weight(.semibold),
+                fraction: 0.35,
+                leadingSymbols: PlinxCardStatus.allCases.map(\.systemImage)
+            )
+        case .title: PlinxSkeletonLine(font: .cardTitle, fraction: 0.8)
+        case .metadata: PlinxSkeletonLine(font: .cardMetadata, fraction: 0.5)
+        }
+    }
 }
 
 /// A bar as tall as one line of `font`, so a placeholder matches the height of the text it stands in for.
 public struct PlinxSkeletonLine: View {
     public let font: Font
     public let fraction: CGFloat
+    /// SF Symbols that lead the line it stands in for (the state line's glyphs), measured with it: a glyph can stand
+    /// taller than the line's text.
+    let leadingSymbols: [String]
 
     public init(font: Font, fraction: CGFloat) {
+        self.init(font: font, fraction: fraction, leadingSymbols: [])
+    }
+
+    init(font: Font, fraction: CGFloat, leadingSymbols: [String]) {
         self.font = font
         self.fraction = fraction
+        self.leadingSymbols = leadingSymbols
     }
 
     public var body: some View {
-        Text(verbatim: " ")
+        measuredLine
             .font(font)
             .frame(maxWidth: .infinity, alignment: .leading)
             .hidden()
@@ -420,6 +492,24 @@ public struct PlinxSkeletonLine: View {
                 }
             }
             .accessibilityHidden(true)
+    }
+
+    /// The line the bar measures, laid out but not drawn: a space, after the leading glyphs as a `Label` sets them.
+    @ViewBuilder
+    private var measuredLine: some View {
+        if leadingSymbols.isEmpty {
+            Text(verbatim: " ")
+        } else {
+            Label {
+                Text(verbatim: " ")
+            } icon: {
+                ZStack {
+                    ForEach(leadingSymbols, id: \.self) { symbol in
+                        Image(systemName: symbol)
+                    }
+                }
+            }
+        }
     }
 }
 

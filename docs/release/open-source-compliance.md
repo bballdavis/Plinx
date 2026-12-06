@@ -58,7 +58,8 @@ The script refuses a dirty tree and any remote Swift package without an exact
   [upstream provenance page](../maintenance/upstream-strimr.md) records where
   that code came from.
 - The in-app licenses screen (`PlinxLicensesSettingsView`) lists Plinx,
-  Strimr and every bundled third-party component from
+  Strimr, the credited artwork (the sample library's open movies and the
+  OpenMoji rating mark) and every bundled third-party component from
   `OpenSourceLicense.dependencies`, with the license texts in
   `PlinxApp/Core/Resources/Licenses`. It is reachable only from parent-gated
   Settings.
@@ -79,6 +80,25 @@ the credit, the license links and the changes made, as those licenses
 require. The unmodified sources are in `scripts/demo-art/sources/blender/`.
 Check a movie's license before adding it: a no-derivatives license does not
 allow the crop. Blender's title logos are reserved and are not used.
+
+### Rating marks
+
+The marks beside a title's scores (`PlinxApp/Resources/Assets.xcassets/rating.*`)
+come from three places:
+
+- The upright popcorn (`rating.rt.audience`) is OpenMoji's popcorn emoji
+  (U+1F37F), unchanged, under Creative Commons Attribution-ShareAlike 4.0. The
+  **OpenMoji** entry of the in-app licenses screen
+  (`OpenSourceLicense.ratingArtwork`, `License-OpenMoji.txt`) gives OpenMoji's
+  credit and the license link. If the emoji is ever edited, the edited file is
+  also CC BY-SA 4.0 and the entry must say what changed.
+- The Rotten Tomatoes, IMDb and TMDB logos (`rating.rt`, `rating.imdb`,
+  `rating.tmdb`) are Simple Icons' drawings. Simple Icons is CC0, but the logos
+  stay their owners' trademarks, and Simple Icons grants no right to them.
+  Plinx shows them only beside a score the family's own Plex, Jellyfin or
+  Seerr server sends.
+- The rotten splat and the spilled popcorn (`rating.rt.rotten`,
+  `rating.rt.spilled`) are drawn for Plinx.
 
 ### What the license list covers
 

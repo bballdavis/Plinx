@@ -124,7 +124,6 @@ struct IconSizeTokenTests {
         #expect(IconSize.rowAction == 40)
         #expect(IconSize.placeholder == 36)
         #expect(IconSize.control == 24)
-        #expect(IconSize.fact == 12)
         #if os(tvOS)
             #expect(IconSize.state == 88)
             #expect(IconSize.tile == 40)

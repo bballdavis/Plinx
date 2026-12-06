@@ -146,7 +146,8 @@ struct YoutarrExploreView: View {
                 searchField
                 myAsksButton
             }
-            .padding(.horizontal, LayoutMetrics.pageMargin)
+            // The field starts on the content edge and My asks ends on it.
+            .discoverContentInsets()
             .padding(.top, PlinxTVShellMetrics.contentClearance + 8)
             .padding(.bottom, 8)
         #else
@@ -360,7 +361,8 @@ struct YoutarrExploreView: View {
                 titleKey: "youtarr.explore.newToExplore",
                 shape: .landscape,
                 cardWidth: YoutarrCardMetrics.videoWidth(featured: true, sizeClass: sizeClass),
-                spacing: YoutarrCardMetrics.spacing
+                spacing: YoutarrCardMetrics.spacing,
+                labels: .youtarrVideo
             ),
             placeholderIdentifier: "youtarr.explore.newVideos.loading"
         ) {
@@ -378,7 +380,8 @@ struct YoutarrExploreView: View {
                 shape: .poster,
                 cardWidth: width,
                 artworkHeight: width,
-                spacing: YoutarrCardMetrics.spacing
+                spacing: YoutarrCardMetrics.spacing,
+                labels: .youtarrChannel
             ),
             placeholderIdentifier: "youtarr.explore.channels.loading"
         ) {
@@ -396,7 +399,8 @@ struct YoutarrExploreView: View {
                 titleKey: "youtarr.explore.allVideos",
                 shape: .landscape,
                 cardWidth: YoutarrCardMetrics.videoWidth(featured: false, sizeClass: sizeClass),
-                spacing: YoutarrCardMetrics.spacing
+                spacing: YoutarrCardMetrics.spacing,
+                labels: .youtarrVideo
             ),
             placeholderIdentifier: "youtarr.explore.allVideos.loading"
         ) {
@@ -453,10 +457,15 @@ struct YoutarrExploreView: View {
                             }
                     }
                     #if os(tvOS)
-                        DiscoverSeeAllCard(seeAll: .route(.youtarrVideos), accessibilityIdentifier: seeAllIdentifier)
+                        DiscoverSeeAllCard(
+                            seeAll: .route(.youtarrVideos),
+                            rowTitleKey: titleKey,
+                            accessibilityIdentifier: seeAllIdentifier,
+                            artworkSize: PlinxSeeAllCard.artworkSize(shape: .landscape, width: width)
+                        )
                     #endif
                 }
-                .padding(.horizontal, LayoutMetrics.pageMargin)
+                .discoverContentInsets()
                 .padding(.vertical, PlinxCardMetrics.focusHalo)
             }
             .scrollClipDisabled()
@@ -489,11 +498,13 @@ struct YoutarrExploreView: View {
                         #if os(tvOS)
                             DiscoverSeeAllCard(
                                 seeAll: .route(.youtarrChannels),
-                                accessibilityIdentifier: "youtarr.explore.channels.seeAll"
+                                rowTitleKey: "youtarr.explore.browseChannels",
+                                accessibilityIdentifier: "youtarr.explore.channels.seeAll",
+                                artworkSize: PlinxSeeAllCard.artworkSize(shape: .poster, width: width, artworkHeight: width)
                             )
                         #endif
                     }
-                    .padding(.horizontal, LayoutMetrics.pageMargin)
+                    .discoverContentInsets()
                     .padding(.vertical, PlinxCardMetrics.focusHalo)
                 }
                 .scrollClipDisabled()
@@ -526,7 +537,7 @@ struct YoutarrExploreView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { videoGridWidth = $0 }
-                .padding(.horizontal, LayoutMetrics.pageMargin)
+                .discoverContentInsets()
                 #if os(tvOS)
                 .focusSection()
                 #endif
@@ -598,7 +609,7 @@ struct YoutarrExploreView: View {
             .buttonStyle(.plinx(.secondary, width: .fit))
             .controlSize(.small)
         }
-        .padding(.horizontal, LayoutMetrics.pageMargin)
+        .discoverContentInsets()
     }
 
     private var featuredVideos: [YoutarrVideo] {

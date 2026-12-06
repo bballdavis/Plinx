@@ -33,6 +33,22 @@ enum LibraryRecommendationFallbackPolicy {
     }
 }
 
+/// Accessibility identifiers of a library's Recommended rows, the same on every platform: the row's title, and the
+/// control that opens its page of everything in it (the title's View all on iPhone and iPad, the See all card that
+/// ends the rail on Apple TV).
+enum LibraryHubIdentifiers {
+    static func title(hubID: String) -> String {
+        "library.hub.title.\(hubID)"
+    }
+
+    static func viewAll(hubID: String) -> String {
+        "library.hub.viewAll.\(hubID)"
+    }
+}
+
+#if !os(tvOS)
+/// A Recommended row on iPhone and iPad: its title, with View all when the row opens its page, over an accent
+/// underline, then its rail. Apple TV draws its rows in `PlinxLibraryRecommendedRowsView`.
 struct PlinxLibraryHubSection<Content: View>: View {
     let title: String
     /// Stable row identifier for UI tests, normally the hub id.
@@ -68,9 +84,6 @@ struct PlinxLibraryHubSection<Content: View>: View {
 
     @ViewBuilder
     private var titleView: some View {
-        #if os(tvOS)
-        titleText
-        #else
         if let onViewAll {
             Button(action: onViewAll) {
                 HStack(spacing: 5) {
@@ -83,21 +96,17 @@ struct PlinxLibraryHubSection<Content: View>: View {
             // VoiceOver reads the row's name; "View all" is the hint.
             .accessibilityLabel(Text(title))
             .accessibilityHint(Text("hub.viewAll"))
-            .accessibilityIdentifier(accessibilityID.map { "library.hub.viewAll.\($0)" } ?? "")
+            .accessibilityIdentifier(accessibilityID.map(LibraryHubIdentifiers.viewAll(hubID:)) ?? "")
         } else {
             titleText
-                .accessibilityIdentifier(accessibilityID.map { "library.hub.title.\($0)" } ?? "")
+                .accessibilityIdentifier(accessibilityID.map(LibraryHubIdentifiers.title(hubID:)) ?? "")
         }
-        #endif
     }
 
     private var titleText: some View {
         Text(title)
-            #if os(tvOS)
-            .font(.sectionTitle)
-            #else
             .font(.headline.weight(.semibold))
-            #endif
             .foregroundStyle(.textSupporting)
     }
 }
+#endif

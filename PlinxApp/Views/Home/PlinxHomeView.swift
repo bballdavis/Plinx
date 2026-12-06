@@ -267,7 +267,6 @@ struct PlinxHomeView: View {
                         )
                     }
                 }
-                .padding(.horizontal, 8)
                 .padding(.bottom, bottomContentPadding)
             }
         )
@@ -524,7 +523,7 @@ struct PlinxHomeView: View {
             Text(hub.title)
                 .font(.sectionTitle)
                 .foregroundStyle(.textPrimary)
-                .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
+                .padding(.horizontal, sectionTitleInset)
                 .accessibilityIdentifier("home.section.\(sectionKey)")
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -650,12 +649,23 @@ struct PlinxHomeView: View {
         #endif
     }
 
-    /// The row's padding around its cards. On Apple TV the cards keep a 10-point row inset plus the focus halo above
-    /// and beside them; the card's own label gap holds the halo below the artwork.
+    /// The inset of a row's title. On Apple TV the page already starts its rows on the content edge.
+    private var sectionTitleInset: CGFloat {
+        #if os(tvOS)
+        0
+        #else
+        PlinxRootContentMetrics.horizontalMargin
+        #endif
+    }
+
+    /// The row's padding around its cards. On Apple TV the first card stands on the content edge, under its row's
+    /// title, and its focus ring and scale reach past it into the page's leading margin; the row keeps a 10-point inset
+    /// plus the focus halo above the cards and after the last one, and the card's own label gap holds the halo below
+    /// the artwork.
     private var cardRowInsets: EdgeInsets {
         #if os(tvOS)
         let halo = PlinxCardMetrics.focusHalo
-        return EdgeInsets(top: 10 + halo, leading: 20 + halo, bottom: 10, trailing: 20 + halo)
+        return EdgeInsets(top: 10 + halo, leading: 0, bottom: 10, trailing: 20 + halo)
         #else
         let margin = PlinxRootContentMetrics.horizontalMargin
         return EdgeInsets(top: 0, leading: margin, bottom: 0, trailing: margin)

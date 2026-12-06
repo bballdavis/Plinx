@@ -30,54 +30,29 @@ struct DetailHeroTitle: View {
                     .lineLimit(2)
             }
 
-            MediaFactsLine(facts: facts, badges: badges)
+            MediaFactsLine(facts: viewModel.titleFacts, badges: viewModel.titleBadges)
 
             OtherEditionsButton(viewModel: viewModel)
 
-            if !viewModel.media.ratings.isEmpty {
-                HStack(spacing: 12) {
-                    ForEach(Array(viewModel.media.ratings.enumerated()), id: \.offset) { _, rating in
-                        MediaRatingLabel(rating: rating, iconHeight: 16)
-                            .font(.facts)
-                    }
-                }
-                .foregroundStyle(.textSecondary)
-            }
+            MediaRatingsLine(ratings: viewModel.media.ratings)
         }
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
     }
 
-    private var isChildItem: Bool {
-        [.season, .episode].contains(viewModel.media.type)
-    }
-
     /// Episodes and seasons show their series' logo or name, with their own title under it.
     private var logoTitle: String {
-        isChildItem ? viewModel.detailSecondaryLabel ?? primaryLabel : primaryLabel
+        heading.title
     }
 
     private var subtitle: String? {
-        isChildItem ? primaryLabel : nil
+        heading.subtitle
     }
 
-    private var primaryLabel: String {
-        viewModel.detailPrimaryLabel(spoilerProtection: settingsManager.interface.spoilerProtection)
+    private var heading: (title: String, subtitle: String?) {
+        viewModel.titleHeading(spoilerProtection: settingsManager.interface.spoilerProtection)
     }
 
     private var seriesLogoPath: String? {
         viewModel.parentSeries?.mediaItem.logoPath
-    }
-
-    private var facts: MediaFacts {
-        MediaFactsFormatter.facts(
-            for: viewModel.media.mediaItem,
-            seasonCount: viewModel.seasons.isEmpty ? nil : viewModel.seasons.count,
-            namesStandardEdition: !viewModel.otherEditions.isEmpty,
-        )
-    }
-
-    private var badges: [String] {
-        guard viewModel.activeVersionID(for: nil) != nil else { return [] }
-        return viewModel.selectedVersion?.badgeLabels ?? []
     }
 }

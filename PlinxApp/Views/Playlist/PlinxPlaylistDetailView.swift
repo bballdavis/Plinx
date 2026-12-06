@@ -2,6 +2,14 @@ import PlinxCore
 import PlinxUI
 import SwiftUI
 
+#if os(tvOS)
+private enum PlinxPlaylistFocusTarget: Hashable {
+    case back
+    case play
+    case entry(String)
+}
+#endif
+
 /// Picks what Play and Shuffle start in a playlist: only playable titles the
 /// gate allows now, so an entry the boundary let through under an older policy
 /// can never start playback. `PlinxPlaybackLauncher` checks it again.
@@ -41,8 +49,12 @@ struct PlinxPlaylistDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     #if os(tvOS)
-    @FocusState private var isBackFocused: Bool
+    @FocusState private var focusedTarget: PlinxPlaylistFocusTarget?
     @State private var contentFocusGeneration = 0
+    /// The card focused last, so returning from a title's page lands on it again.
+    @State private var lastFocusedEntryID: String?
+    /// When the first entries, arriving while Back holds the focus, may move it to Play.
+    @State private var firstFocus = PlinxTVPageFirstFocus()
     #endif
 
     init(
@@ -102,19 +114,34 @@ struct PlinxPlaylistDetailView: View {
             Task { await viewModel.refreshIfNeeded() }
         }
         #if os(tvOS)
+        // When the system places the focus itself (as the page is pushed), it takes the page's target, not Back.
+        .defaultFocus($focusedTarget, contentFocusTarget)
         .onAppear {
-            isBackFocused = true
+            // Play (or the card left last), or Back while the entries load.
+            firstFocus.pageAppeared()
+            restoreContentFocus()
             Task { await viewModel.refreshIfNeeded() }
         }
         .onChange(of: contentFocusRequest) { _, _ in
-            contentFocusGeneration &+= 1
-            let generation = contentFocusGeneration
-            isBackFocused = false
-            Task { @MainActor in
-                await Task.yield()
-                guard generation == contentFocusGeneration else { return }
-                isBackFocused = true
+            restoreContentFocus()
+        }
+        .onChange(of: focusedTarget) { _, target in
+            switch target {
+            case let .entry(id):
+                lastFocusedEntryID = id
+                firstFocus.contentFocused()
+            case .play:
+                lastFocusedEntryID = nil
+                firstFocus.contentFocused()
+            case .back, nil:
+                break
             }
+        }
+        .onChange(of: allowedEntries.isEmpty) { _, isEmpty in
+            // The first entries arrived just after the page appeared, while Back held the focus it was given: Play
+            // takes it. Later entries leave Back focused (`PlinxTVPageFirstFocus`).
+            guard !isEmpty, firstFocus.allowsHandOff(isBackFocused: focusedTarget == .back) else { return }
+            restoreContentFocus()
         }
         #endif
     }
@@ -159,45 +186,44 @@ struct PlinxPlaylistDetailView: View {
     }
 
     private var tvPlaylistContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 34) {
-                HStack(spacing: 18) {
-                    Button {
-                        play(shuffled: false)
-                    } label: {
-                        Label(String(localized: "common.actions.play"), systemImage: "play.fill")
-                    }
-                    .buttonStyle(.plinx(.primary, width: .fit))
-                    .accessibilityIdentifier("playlist.play")
-
-                    Button {
-                        play(shuffled: true)
-                    } label: {
-                        Label(String(localized: "common.actions.shuffle"), systemImage: "shuffle")
-                    }
-                    .buttonStyle(.plinx(.secondary, width: .fit))
-                    .accessibilityIdentifier("playlist.shuffle")
+        PlinxTVPageScrollView {
+            HStack(spacing: LayoutMetrics.chipSpacing) {
+                Button {
+                    play(shuffled: false)
+                } label: {
+                    Label(String(localized: "common.actions.play"), systemImage: "play.fill")
                 }
+                .buttonStyle(.plinx(.primary, width: .fit))
+                .focused($focusedTarget, equals: .play)
+                .accessibilityIdentifier("playlist.play")
 
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 210, maximum: 230), spacing: 32)],
-                    alignment: .leading,
-                    spacing: 38
-                ) {
-                    ForEach(allowedEntries) { entry in
-                        MediaItemCard(
-                            media: entry.media,
-                            shape: .poster,
-                            width: 220,
-                            cardIdentifier: "playlist.item.\(entry.media.id)",
-                            onTap: { onSelectMedia(entry.media) },
-                            onLongPress: { onLongPressMedia(entry.media) }
-                        )
-                    }
+                Button {
+                    play(shuffled: true)
+                } label: {
+                    Label(String(localized: "common.actions.shuffle"), systemImage: "shuffle")
+                }
+                .buttonStyle(.plinx(.secondary, width: .fit))
+                .accessibilityIdentifier("playlist.shuffle")
+            }
+            // Up from any card of the first row reaches Play or Shuffle, not only from the cards under them.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .focusSection()
+
+            PlinxTVPageGrid(layout: .portrait) { cardWidth in
+                ForEach(allowedEntries) { entry in
+                    MediaItemCard(
+                        media: entry.media,
+                        shape: .poster,
+                        width: cardWidth,
+                        cardIdentifier: "playlist.item.\(entry.media.id)",
+                        // The playlist page has no hero to point at the focused card.
+                        reportsFocus: false,
+                        onTap: { onSelectMedia(entry.media) },
+                        onLongPress: { onLongPressMedia(entry.media) }
+                    )
+                    .focused($focusedTarget, equals: .entry(entry.id))
                 }
             }
-            .padding(.horizontal, 54)
-            .padding(.vertical, 34)
         }
     }
 
@@ -210,13 +236,34 @@ struct PlinxPlaylistDetailView: View {
             }
             .buttonStyle(.plinx(.secondary, width: .fit))
             .focusEffectDisabled()
-            .focused($isBackFocused)
+            .focused($focusedTarget, equals: .back)
+            .accessibilityIdentifier("playlist.back")
             .onMoveCommand { direction in
                 guard direction == .up else { return }
                 contentFocusGeneration &+= 1
                 onRequestShellNavigationFocus()
             }
         }
+    }
+
+    /// Focuses the card left last, else Play, else Back. It waits a turn so the target is in the view tree (on
+    /// appearing, when the entries arrive, or on a Down from the shell).
+    private func restoreContentFocus() {
+        contentFocusGeneration &+= 1
+        let generation = contentFocusGeneration
+        Task { @MainActor in
+            await Task.yield()
+            guard generation == contentFocusGeneration else { return }
+            focusedTarget = contentFocusTarget
+        }
+    }
+
+    private var contentFocusTarget: PlinxPlaylistFocusTarget {
+        let ids = allowedEntries.map(\.id)
+        if let lastFocusedEntryID, ids.contains(lastFocusedEntryID) {
+            return .entry(lastFocusedEntryID)
+        }
+        return ids.isEmpty ? .back : .play
     }
     #endif
 }

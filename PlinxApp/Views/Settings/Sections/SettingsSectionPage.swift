@@ -129,6 +129,9 @@ struct KidsContentSettingsPage: View {
                 Text("settings.kids.home.section", tableName: "Plinx")
             }
 
+            // The Apple TV shell always shows Search (`RootTabView.visibleTabs`), so the choice exists only on iPhone
+            // and iPad.
+            #if !os(tvOS)
             Section {
                 PlinxSettingsToggle(
                     Text("settings.navigation.showSearchInMainNavigation", tableName: "Plinx"),
@@ -141,6 +144,7 @@ struct KidsContentSettingsPage: View {
             } footer: {
                 Text(.everyProfile)
             }
+            #endif
         }
     }
 }
@@ -196,6 +200,8 @@ struct PlinxMaximumVolumeRow: View {
             .accessibilityIdentifier("settings.maxVolume.increase")
             .plinxSettingsFocus("settings.maxVolume.increase", exitsLeft: false)
         }
+        // Minus and plus take the focus; the row stands on the plate of the rows around it.
+        .plinxSettingsControlRow()
         #else
         VStack(alignment: .leading, spacing: PlinxSettingsMetrics.rowSpacing) {
             PlinxSettingsRowLabel(

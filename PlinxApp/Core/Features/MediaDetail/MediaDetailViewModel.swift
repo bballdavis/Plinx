@@ -462,19 +462,6 @@ final class MediaDetailViewModel {
         updatingFavoriteStatusIDs.contains(item.id)
     }
 
-    var runtimeText: String? {
-        guard let duration = media.duration else { return nil }
-        return duration.mediaDurationText()
-    }
-
-    var yearText: String? {
-        media.year.map(String.init)
-    }
-
-    var ratingText: String? {
-        media.rating.map { String(format: "%.1f", $0) }
-    }
-
     var selectedSeason: MediaItem? {
         seasons.first(where: { $0.id == selectedSeasonId })
     }
@@ -503,10 +490,6 @@ final class MediaDetailViewModel {
         case .clip:
             return media.secondaryLabel
         }
-    }
-
-    var detailTertiaryLabel: String? {
-        media.tertiaryLabel
     }
 
     func runtimeText(for item: MediaItem) -> String? {
@@ -1455,5 +1438,35 @@ final class MediaDetailViewModel {
             extrasLoadedFor = targetIdentity
             isLoadingExtras = false
         }
+    }
+}
+
+// MARK: - Title heading
+
+/// What a title page shows under its backdrop, shared by the iPhone and iPad hero (`DetailHeroTitle`) and the Apple TV
+/// title page so both name and describe a title the same way.
+extension MediaDetailViewModel {
+    /// The name over the title page and the line under it: an episode or a season shows its series' logo or name, with
+    /// its own title under it; any other title shows its own name alone.
+    func titleHeading(spoilerProtection: SpoilerProtectionLevel) -> (title: String, subtitle: String?) {
+        let primaryLabel = detailPrimaryLabel(spoilerProtection: spoilerProtection)
+        guard [.season, .episode].contains(media.type) else { return (primaryLabel, nil) }
+        return (detailSecondaryLabel ?? primaryLabel, primaryLabel)
+    }
+
+    /// The facts line under the title: year, edition, seasons or runtime and two genres, then the content rating drawn
+    /// as a badge (`MediaFactsLine`).
+    var titleFacts: MediaFacts {
+        MediaFactsFormatter.facts(
+            for: media.mediaItem,
+            seasonCount: seasons.isEmpty ? nil : seasons.count,
+            namesStandardEdition: !otherEditions.isEmpty
+        )
+    }
+
+    /// The technical badges (such as the resolution) of the version that will play, once one is active.
+    var titleBadges: [String] {
+        guard activeVersionID(for: nil) != nil else { return [] }
+        return selectedVersion?.badgeLabels ?? []
     }
 }

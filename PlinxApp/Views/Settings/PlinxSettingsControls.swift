@@ -296,7 +296,7 @@ struct PlinxSettingsToggle: View {
                     .foregroundStyle(.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     #if os(tvOS)
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, PlinxSettingsRowPlate.horizontalPadding)
                     #endif
             }
         }
@@ -372,6 +372,19 @@ extension View {
         } else {
             plinxSettingsListButton()
         }
+        #else
+        self
+        #endif
+    }
+
+    /// A Settings row whose own controls take focus, such as a stepper's minus
+    /// and plus: on Apple TV it stands on the same plate, at the same height and
+    /// inset, as a button row (`PlinxSettingsRowPlate`), and the plate itself
+    /// never takes focus. Does nothing on iPhone and iPad.
+    @ViewBuilder
+    func plinxSettingsControlRow() -> some View {
+        #if os(tvOS)
+        modifier(PlinxSettingsRowPlate())
         #else
         self
         #endif

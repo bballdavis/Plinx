@@ -1,15 +1,67 @@
 import PlinxCore
 import PlinxUI
 import SwiftUI
+import UIKit
 
 extension RootTabView {
     func quickActionSheet(for item: MediaDisplayItem) -> some View {
         PlinxQuickActionMenu(
             title: item.title,
-            options: quickActionOptions(for: item),
+            options: presentedQuickActionOptions(for: item),
             onDismiss: { selectedQuickActionMedia = nil }
         )
     }
+
+    /// The menu's options. On Apple TV an option only records its action, which `runChosenQuickAction` runs once the
+    /// menu has closed and tvOS has given the focus back to the card the menu came from.
+    private func presentedQuickActionOptions(for item: MediaDisplayItem) -> [PlinxQuickActionOption] {
+        #if os(tvOS)
+        quickActionOptions(for: item).map { option in
+            PlinxQuickActionOption(
+                id: option.id,
+                title: option.title,
+                systemImage: option.systemImage,
+                role: option.role,
+                action: { chosenQuickAction = option.action }
+            )
+        }
+        #else
+        quickActionOptions(for: item)
+        #endif
+    }
+
+    #if os(tvOS)
+    /// Runs the option chosen in the menu (the presentation's `onDismiss`). tvOS puts the focus back on the card a
+    /// frame after the menu has gone; a page pushed or a player presented before then would not remember the card,
+    /// and Back or closing the player would land on the first card of the page instead.
+    func runChosenQuickAction() {
+        guard let action = chosenQuickAction else { return }
+        chosenQuickAction = nil
+        Task { @MainActor in
+            await Self.waitForRestoredFocus()
+            action()
+        }
+    }
+
+    /// Waits, for at most `timeout`, until the key window has a focused item again.
+    @MainActor
+    private static func waitForRestoredFocus(timeout: Duration = .milliseconds(500)) async {
+        let deadline = ContinuousClock.now + timeout
+        while keyWindowFocusedItem == nil, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(16))
+        }
+    }
+
+    /// `UIScreen.focusedItem` is unavailable to apps with scenes; the window's focus system answers instead.
+    @MainActor
+    private static var keyWindowFocusedItem: UIFocusItem? {
+        let window = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow)
+        return window.flatMap { UIFocusSystem.focusSystem(for: $0) }?.focusedItem
+    }
+    #endif
 
     func presentQuickActions(for item: MediaDisplayItem, showsPrimary: Bool = true) {
         guard ContentSafetyGate.shared.isAllowed(item) else {

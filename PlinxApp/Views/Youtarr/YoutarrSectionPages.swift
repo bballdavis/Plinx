@@ -25,8 +25,15 @@ struct YoutarrVideosPage: View {
     #else
         private let sizeClass: UserInterfaceSizeClass? = nil
     #endif
+    /// Apple TV: Up from Back returns to the shell header's tab.
+    private let onRequestShellNavigationFocus: () -> Void
 
-    init(configuration: YoutarrConfiguration, safetyPolicy: SafetyPolicy, client: YoutarrClient? = nil) {
+    init(
+        configuration: YoutarrConfiguration,
+        safetyPolicy: SafetyPolicy,
+        client: YoutarrClient? = nil,
+        onRequestShellNavigationFocus: @escaping () -> Void = {}
+    ) {
         _viewModel = StateObject(
             wrappedValue: YoutarrExploreViewModel(
                 configuration: configuration,
@@ -35,6 +42,7 @@ struct YoutarrVideosPage: View {
                 includesChannels: false
             )
         )
+        self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
     }
 
     var body: some View {
@@ -42,7 +50,8 @@ struct YoutarrVideosPage: View {
             title: Text("youtarr.explore.allVideos", tableName: "Plinx"),
             screenIdentifier: "youtarr.videos.screen",
             backIdentifier: "youtarr.videos.back",
-            refresh: { [viewModel] in await viewModel.reload() }
+            refresh: { [viewModel] in await viewModel.reload() },
+            onRequestShellNavigationFocus: onRequestShellNavigationFocus
         ) {
             content
         }
@@ -126,6 +135,7 @@ struct YoutarrVideosPage: View {
                             selectedVideo = video
                         }
                     )
+                    .plinxTVPageFirstItem(video.id == viewModel.videos.first?.id)
                     .task {
                         // Reaching the last card reads the next page.
                         await viewModel.loadMoreVideosIfNeeded(after: video)
@@ -134,10 +144,12 @@ struct YoutarrVideosPage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { videoGridWidth = $0 }
+            #if os(tvOS)
+            // The page lays its content on the content edge and leaves room for the focus scale.
+            .focusSection()
+            #else
             .padding(.horizontal, LayoutMetrics.pageMargin)
             .padding(.vertical, PlinxCardMetrics.focusHalo)
-            #if os(tvOS)
-            .focusSection()
             #endif
 
             if viewModel.isLoadingMoreVideos {
@@ -174,9 +186,18 @@ struct YoutarrChannelsPage: View {
         @Environment(\.horizontalSizeClass) private var sizeClass
     #else
         private let sizeClass: UserInterfaceSizeClass? = nil
+        /// The grid's width between the content edges, for its columns.
+        @State private var channelGridWidth: CGFloat = 0
     #endif
+    /// Apple TV: Up from Back returns to the shell header's tab.
+    private let onRequestShellNavigationFocus: () -> Void
 
-    init(configuration: YoutarrConfiguration, safetyPolicy: SafetyPolicy, client: YoutarrClient? = nil) {
+    init(
+        configuration: YoutarrConfiguration,
+        safetyPolicy: SafetyPolicy,
+        client: YoutarrClient? = nil,
+        onRequestShellNavigationFocus: @escaping () -> Void = {}
+    ) {
         _viewModel = StateObject(
             wrappedValue: YoutarrExploreViewModel(
                 configuration: configuration,
@@ -184,6 +205,7 @@ struct YoutarrChannelsPage: View {
                 client: client
             )
         )
+        self.onRequestShellNavigationFocus = onRequestShellNavigationFocus
     }
 
     var body: some View {
@@ -191,7 +213,8 @@ struct YoutarrChannelsPage: View {
             title: Text("youtarr.explore.browseChannels", tableName: "Plinx"),
             screenIdentifier: "youtarr.channels.screen",
             backIdentifier: "youtarr.channels.back",
-            refresh: { [viewModel] in await viewModel.reload() }
+            refresh: { [viewModel] in await viewModel.reload() },
+            onRequestShellNavigationFocus: onRequestShellNavigationFocus
         ) {
             content
         }
@@ -232,12 +255,22 @@ struct YoutarrChannelsPage: View {
     }
 
     private var channelGrid: some View {
+        #if os(tvOS)
+        // The Apple TV card grid's columns, of the channel card's width, between the content edges.
+        let grid = PlinxTVPageGridLayout(
+            availableWidth: channelGridWidth,
+            targetWidth: YoutarrCardMetrics.channelWidth(sizeClass: sizeClass),
+            spacing: YoutarrCardMetrics.spacing
+        )
+        let width = grid.cardWidth
+        let columns = grid.columns
+        let rowSpacing = grid.rowSpacing
+        #else
         let width = YoutarrCardMetrics.channelWidth(sizeClass: sizeClass)
-        return LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: width, maximum: width), spacing: YoutarrCardMetrics.spacing)],
-            alignment: .leading,
-            spacing: YoutarrCardMetrics.spacing + PlinxCardMetrics.focusHalo
-        ) {
+        let columns = [GridItem(.adaptive(minimum: width, maximum: width), spacing: YoutarrCardMetrics.spacing)]
+        let rowSpacing = YoutarrCardMetrics.spacing + PlinxCardMetrics.focusHalo
+        #endif
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: rowSpacing) {
             ForEach(viewModel.channels) { channel in
                 YoutarrChannelLink(
                     channel: channel,
@@ -245,13 +278,19 @@ struct YoutarrChannelsPage: View {
                     capabilities: viewModel.capabilities,
                     width: width
                 )
+                .plinxTVPageFirstItem(channel.id == viewModel.channels.first?.id)
             }
         }
+        #if os(tvOS)
+        // The page lays its content on the content edge and leaves room for the focus scale.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { channelGridWidth = $0 }
+        .accessibilityIdentifier("youtarr.channels.grid")
+        .focusSection()
+        #else
         .padding(.horizontal, LayoutMetrics.pageMargin)
         .padding(.vertical, PlinxCardMetrics.focusHalo)
         .accessibilityIdentifier("youtarr.channels.grid")
-        #if os(tvOS)
-        .focusSection()
         #endif
     }
 

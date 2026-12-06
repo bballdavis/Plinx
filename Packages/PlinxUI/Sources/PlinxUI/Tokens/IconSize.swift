@@ -40,7 +40,8 @@ public enum IconSize {
         #endif
     }
 
-    /// A glyph alone in a control, such as the Back of the Apple TV title page.
+    /// A glyph alone in a control, such as the play glyph in the Apple TV title page's Play or the delete key of the
+    /// Apple TV profile PIN pad.
     public static let control: CGFloat = 24
 
     /// A glyph in a small badge: the touch lock's badge on iPhone and iPad, a profile's badge on Apple TV.
@@ -51,7 +52,4 @@ public enum IconSize {
             13
         #endif
     }
-
-    /// A glyph beside a fact, such as a rating's source on the Apple TV hero.
-    public static let fact: CGFloat = 12
 }

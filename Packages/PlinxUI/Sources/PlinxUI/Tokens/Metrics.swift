@@ -17,6 +17,16 @@ public enum LayoutMetrics {
         #endif
     }
 
+    #if os(tvOS)
+    /// Apple TV: the one edge every page lines its content up on, in points from the screen's leading and trailing
+    /// edges. It is the tvOS safe area, so a view inside the safe area needs no leading padding to stand on it, and a
+    /// view that ignores the safe area (a hero, a backdrop's content) pads by this. The shell's page title and the
+    /// Plinx mark, a pushed page's Back row, rail and section titles, the first card of a rail, grids, fields and a
+    /// title page's column all start here; only focus rings and focus-scaled cards reach past it, and rails run on
+    /// past the trailing edge.
+    public static let tvContentEdgeInset: CGFloat = 80
+    #endif
+
     /// Horizontal inset of the sections under a detail page's header; tvOS takes it from the safe area.
     public static var detailSectionMargin: CGFloat {
         #if os(tvOS)

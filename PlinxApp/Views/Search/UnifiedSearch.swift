@@ -304,7 +304,8 @@ struct UnifiedSearchResults: View {
                 LazyHStack(alignment: .top, spacing: SeerrCardMetrics.railSpacing) {
                     cards()
                 }
-                .padding(.horizontal, LayoutMetrics.pageMargin)
+                // The first card under the section title, on the field's edge.
+                .discoverContentInsets()
                 .padding(.vertical, PlinxCardMetrics.focusHalo)
             }
             .scrollClipDisabled()

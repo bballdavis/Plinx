@@ -39,13 +39,19 @@ struct SettingsList<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(24)
+            .padding(SettingsListMetrics.contentInset)
         }
         .tint(.accentColor)
         .buttonStyle(PlinxSettingsListButtonStyle())
         .toggleStyle(PlinxSettingsToggleStyle())
         .modifier(PlinxSettingsOptionalIdentifier(identifier: identifier))
     }
+}
+
+enum SettingsListMetrics {
+    /// Room around a page's rows inside its clipping scroll view for a focused row's ring and glow. The split's
+    /// detail column lets the page reach past its edges by this much, so the rows line up with the column.
+    static let contentInset: CGFloat = 24
 }
 
 /// Persist geometry rather than keeping hidden scroll/focus containers alive.

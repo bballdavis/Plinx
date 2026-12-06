@@ -104,12 +104,32 @@ struct PlaylistEntryRow: View {
                     .foregroundStyle(.textSecondary)
                     .lineLimit(1)
             }
-            if let metadata = media.listMetadataLine {
-                Text(metadata)
-                    .font(.cardMetadata)
-                    .foregroundStyle(.textTertiary)
-                    .lineLimit(1)
+            metadataLine
+        }
+    }
+
+    /// The year, runtime and content rating, then the title's first rating beside its source's mark.
+    @ViewBuilder
+    private var metadataLine: some View {
+        let metadata = media.listMetadataLine
+        let rating = media.listLeadRating
+        if metadata != nil || rating != nil {
+            HStack(spacing: 0) {
+                if let metadata {
+                    Text(metadata)
+                        .lineLimit(1)
+                }
+                if let rating {
+                    if metadata != nil {
+                        Text(verbatim: MediaDisplayItem.listMetadataSeparator)
+                            .accessibilityHidden(true)
+                    }
+                    MediaRatingLabel(rating: rating, iconHeight: MediaListRowMetrics.ratingIconHeight)
+                        .fixedSize()
+                }
             }
+            .font(.cardMetadata)
+            .foregroundStyle(.textTertiary)
         }
     }
 }

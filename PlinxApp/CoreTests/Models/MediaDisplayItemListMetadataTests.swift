@@ -4,15 +4,26 @@ import Testing
 
 @MainActor
 struct MediaDisplayItemListMetadataTests {
-    @Test func `metadata line keeps a stable order`() {
+    @Test func `metadata line keeps a stable order and never shows a score with no source`() {
         let media = makeMedia(year: 2019, duration: 7920, contentRating: "PG-13", rating: 7.8)
 
         #expect(media.listMetadataLine == [
             "2019",
             TimeInterval(7920).mediaDurationText(),
             "PG-13",
-            "★ " + 7.8.formatted(.number.precision(.fractionLength(1))),
         ].joined(separator: " • "))
+        #expect(media.listLeadRating == nil)
+    }
+
+    @Test func `a row's lead rating is the first of its ratings in the title pages' order`() {
+        let media = makeMedia(year: 2019, rating: 7.8, ratings: [
+            MediaRating(source: .imdb, value: 7.8),
+            MediaRating(source: .rottenTomatoesAudience, value: 8.2),
+            MediaRating(source: .rottenTomatoesCritic, value: 4.1),
+        ])
+
+        #expect(media.listLeadRating == MediaRating(source: .rottenTomatoesCritic, value: 4.1))
+        #expect(media.listMetadataLine == "2019")
     }
 
     @Test func `missing metadata values are omitted`() {
@@ -95,6 +106,7 @@ struct MediaDisplayItemListMetadataTests {
         duration: TimeInterval? = nil,
         contentRating: String? = nil,
         rating: Double? = nil,
+        ratings: [MediaRating] = [],
         grandparentTitle: String? = nil,
         parentIndex: Int? = nil,
         index: Int? = nil,
@@ -113,7 +125,7 @@ struct MediaDisplayItemListMetadataTests {
             duration: duration,
             videoResolution: nil,
             rating: rating,
-            ratings: [],
+            ratings: ratings,
             contentRating: contentRating,
             studio: nil,
             tagline: nil,

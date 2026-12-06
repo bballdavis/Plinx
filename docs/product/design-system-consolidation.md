@@ -141,7 +141,8 @@ There are 130 files: 105 in `PlinxApp/Core` and 25 in `PlinxApp/Platform`.
 These files use system styling that is not Plinx's, even without tokens:
 
 - `ContentUnavailableView` for empty states in 16 Core files and one Platform
-  file, for example `HubDetailView.swift:51-58`,
+  file, for example `HubDetailView.swift:51-58` (since deleted; every
+  platform's "see all" page is `PlinxHubDetailView`),
   `PersonDetailView.swift:52-60`, `OfflineViews.swift:120` and
   `ServerScopedView.swift:16`.
 - `.buttonStyle(.bordered)` in `MediaDetailTrackSelectionView.swift:99`,
@@ -166,7 +167,7 @@ These files use system styling that is not Plinx's, even without tokens:
 | `Views/Collection/PlinxCollectionDetailView.swift` | `MediaImageView`, `ContentUnavailableView` |
 | `Views/Playlist/PlinxPlaylistDetailView.swift` | `PlaylistDetailView` (iOS), `ContentUnavailableView` |
 | `Views/MediaDetail/PlinxMediaDetailView.swift` | `MediaDetailView` (iOS); on tvOS `CastSection`, `ExtrasSection`, `RelatedHubsSection`, `TitleLogoView`, `EpisodeArtworkView` |
-| `Views/Root/RootTabView+Navigation.swift` | `HubDetailView`, `PersonDetailView` |
+| `Views/Root/RootTabView+Navigation.swift` | `HubDetailView` (since deleted: the route opens `PlinxHubDetailView`), `PersonDetailView` |
 | `Views/Downloads/PlinxDownloadsGridView.swift` | `DownloadsStorageSummaryView` |
 | `Views/Player/PlinxPlayerView.swift` | `PlayerWrapper` (upstream `PlayerView`) |
 | `Views/Player/PlinxPlayerControlsView.swift` | `PlayerBadge` |
@@ -214,7 +215,7 @@ and stay. Only their placeholders and corner treatment are styling.
 |---|---|---|
 | `AppIcon`, `AppIconTV`, `Brand*` (8), `LaunchGradient`, `LaunchHeroIdentity` | Plinx | Canonical (branding). No Strimr art remains |
 | `Background.colorset` | Added in `fd84376` so absorbed code compiles | Duplicates `PlinxBrand.shell` (`#0B120E`). Its readers (9 places in 6 files) bypass the token. Delete it once they use `.appBackground` |
-| `rating.imdb`, `rating.rt`, `rating.rt.audience`, `rating.tmdb` | Plinx (`2cab96a`) | Third-party rating marks on the tvOS hero (`Views/Home/PlinxTVBrowseHero.swift:474-480`). Keep; they are attribution, not links |
+| `rating.imdb`, `rating.rt`, `rating.rt.audience`, `rating.tmdb`, `rating.rt.rotten`, `rating.rt.spilled` | Simple Icons (`rating.imdb`, `rating.rt`, `rating.tmdb`, added in `2cab96a`); OpenMoji's popcorn U+1F37F, unchanged (`rating.rt.audience`, CC BY-SA 4.0, credited in the licenses screen); the rotten splat and the spilled popcorn drawn for Plinx | Third-party rating marks beside each score (`MediaRatingLabel` in `Views/MediaRatingLabel.swift`), drawn by `MediaRatingsLine` on the title page, the Apple TV hero and the player's info, and for a playlist row's first score. A Rotten Tomatoes score under 60% takes the rotten or spilled mark. Keep; they are attribution, not links |
 | PlinxUI `plinx_loading_logo` | Plinx | Used by the regular loading indicator. Keep |
 | Icons | SF Symbols everywhere; no custom icon files | Weights and glyph choices vary. The components below fix one glyph per state and one weight per role |
 
@@ -810,7 +811,7 @@ so steps 1 to 3 need a machine with simulator runtimes.
 - Add `PlinxUI/Components/PlinxStateView.swift`.
 - Replace `PlinxErrorView` (Home, Library, Collection), the kid-facing
   `ContentUnavailableView`s (Library on both platforms, Collection, Playlist,
-  `HubDetailView`, `PersonDetailView`, `PlaylistHeaderDetails`,
+  `HubDetailView` (since deleted), `PersonDetailView`, `PlaylistHeaderDetails`,
   `OfflineViews`, `ServerScopedView`, `LibraryBrowseFiltersView`) and
   `YoutarrExploreStateView`.
 - Then the parent screens: Manage sheets, profiles, `ServerDetailView`,
@@ -977,8 +978,10 @@ only.
 title page (`notice`), the Downloads list row's play glyph (`rowAction`), the
 library tile placeholder and File Information's empty glyph (`placeholder`),
 the folder tile (`tile`), the Apple TV title page's Back
-(`control`), the touch lock's and the Apple TV profile's badges (`badge`) and
-the Apple TV hero's rating source (`fact`). `TokenTests` pins the values, and
+(`control`), and the touch lock's and the Apple TV profile's badges
+(`badge`); the Apple TV hero's rating source used `fact` until its ratings
+moved to `MediaRatingsLine`, which removed the token. `TokenTests` pins the
+values, and
 `BrandingAssetsTests` fails a screen under `Views/` that sizes a lone glyph
 with a literal. Left with literals, with the reason: the frozen player chrome
 and the player panels (area 4), and sign-in and onboarding
@@ -1010,7 +1013,8 @@ what was left in kid screens:
   tokens; the title page's badges take `surfaceRaised` and `strokeSubtle`,
   its progress ring `progressTrack`, and its errors `destructive` and
   `warning`. Home and library section titles use `sectionTitle`, the Apple TV
-  hero's fallback title `heroTitle`, and its rating badges compact glass. The
+  hero's fallback title `heroTitle`, and its ratings are now the title page's
+  `MediaRatingsLine` (they were compact glass badges). The
   quick-action backdrop is `overlayScrim`, the Apple TV backdrop's dim
   `heroShade`, the tvOS text entry the `.tvSettings` focus it already
   copied, and the library tab picker's unselected tabs the chrome glass of

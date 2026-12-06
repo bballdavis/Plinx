@@ -487,7 +487,8 @@ final class AppleTVInteractionUITests: XCTestCase {
 
         assertFocused(kids, timeout: 8)
         XCTAssertEqual(kids.value as? String, "profilePlinxSurface")
-        XCTAssertEqual(logout.value as? String, "darkPlinxDestructiveWithGradientFocus")
+        // The header's Log Out is the Plinx destructive button.
+        XCTAssertEqual(logout.value as? String, "plinxDestructive")
         // The focus surface shows (`plinxTVFocusButton` reads focus inside the button): the focused card draws
         // larger than its unfocused twin, and the scale follows the focus.
         let family = app.buttons["profileSwitcher.profile.fixture-family"]
@@ -509,7 +510,8 @@ final class AppleTVInteractionUITests: XCTestCase {
             "The focused PIN key shows its focus"
         )
         XCTAssertTrue(app.buttons["profileSwitcher.pin.delete"].exists)
-        XCTAssertEqual(app.buttons["Cancel"].value as? String, "darkPlinxPINCancel")
+        // The PIN stage's Cancel is the Plinx secondary button.
+        XCTAssertEqual(app.buttons["Cancel"].value as? String, "plinxSecondary")
         capture(name: "tvOS-4K-profile-pin-dark-controls")
     }
 
@@ -519,10 +521,7 @@ final class AppleTVInteractionUITests: XCTestCase {
 
         assertFocused(kids, timeout: 8)
         XCTAssertEqual(kids.value as? String, "profilePlinxSurface")
-        XCTAssertEqual(
-            app.buttons["profileSwitcher.logout"].value as? String,
-            "darkPlinxDestructiveWithGradientFocus"
-        )
+        XCTAssertEqual(app.buttons["profileSwitcher.logout"].value as? String, "plinxDestructive")
         capture(name: "tvOS-4K-profile-switcher-modal-dark-focus")
     }
 
@@ -573,6 +572,51 @@ final class AppleTVInteractionUITests: XCTestCase {
         XCUIRemote.shared.press(.menu)
         assertFocused(card)
         XCTAssertFalse(app.descendants(matching: .any)["quickAction.sheet"].exists)
+    }
+
+    /// The sample library's Home: closing the quick actions menu, and leaving the page its More Info opens, both
+    /// give the focus back to the card that was held, not to the first card of the row.
+    func test_homeQuickActions_menuAndMoreInfoReturnToTheHeldCard() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        app.launch()
+
+        let first = app.buttons["home.card.continueWatching.0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 30), "The sample library's Home shows Continue Watching")
+        XCUIRemote.shared.press(.down)
+        // A card past the first screenful, which the row only builds once it scrolls there.
+        let held = app.buttons["home.card.continueWatching.6"]
+        for _ in 0..<10 where !(held.exists && held.hasFocus) {
+            XCUIRemote.shared.press(.right)
+        }
+        assertFocused(held)
+
+        let sheet = app.descendants(matching: .any)["quickAction.sheet"]
+        let detail = app.descendants(matching: .any)["media.detail.screen"]
+        XCUIRemote.shared.press(.select, forDuration: 1.2)
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        // Releasing the held Select fires neither the card nor the menu's first option.
+        assertFocused(app.buttons["quickAction.option.play"])
+        XCTAssertFalse(detail.exists, "The held card did not open its page")
+        XCUIRemote.shared.press(.menu)
+        assertFocused(held)
+        XCTAssertFalse(sheet.exists)
+
+        XCUIRemote.shared.press(.select, forDuration: 1.2)
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+        let moreInfo = app.buttons["quickAction.option.go-details"]
+        for _ in 0..<4 where !moreInfo.hasFocus {
+            XCUIRemote.shared.press(.down)
+        }
+        assertFocused(moreInfo)
+        XCUIRemote.shared.press(.select)
+        XCTAssertTrue(detail.waitForExistence(timeout: 10), "More Info opens the title's page")
+
+        XCUIRemote.shared.press(.menu)
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: detail)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Menu leaves the title's page")
+        assertFocused(held, timeout: 8)
     }
 
     func test_libraryLoadingFixture_usesLocalizedCopyNotRawTokens() {
@@ -677,6 +721,90 @@ final class AppleTVInteractionUITests: XCTestCase {
 
     private func moveVertically(from source: Int, to destination: Int) {
         move(destination > source ? .down : .up, count: abs(destination - source))
+    }
+
+    // MARK: - Youtarr Video Details
+
+    /// Youtarr's Ask sends the request at once, with no confirmation step, so selecting a card must send nothing.
+    /// Video Details opens on Back and stays there once its details load. Down reaches Request, Up returns to Back,
+    /// and Menu closes the sheet with the card still offering Ask.
+    func test_youtarrVideoDetails_opensOnBack_andOpeningDoesNotAsk() {
+        let app = XCUIApplication()
+        app.launchArguments += ["--ui-testing", "--disable-animations"]
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
+        app.launch()
+
+        // The sample library always configures Youtarr, so Discover shows the Youtarr page without Seerr.
+        let discover = app.buttons["main.tab.discover"]
+        XCTAssertTrue(discover.waitForExistence(timeout: 30), "The sample library with Youtarr shows Discover")
+        for _ in 0..<6 where !discover.hasFocus {
+            XCUIRemote.shared.press(.up)
+            XCUIRemote.shared.press(.right)
+        }
+        assertFocused(discover)
+        XCUIRemote.shared.press(.select)
+        XCUIRemote.shared.press(.down)
+        // The catalog loads after the page appears: wait for its first card before moving down to the cards.
+        let anyCard = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "youtarr.explore.video."))
+            .firstMatch
+        XCTAssertTrue(anyCard.waitForExistence(timeout: 15), "Discover shows the family's Youtarr videos")
+
+        // The search row and the New Videos title sit above the first cards, so Down may take a few steps.
+        var videoID = focusedYoutarrVideoID(in: app)
+        for _ in 0..<6 where videoID == nil {
+            XCUIRemote.shared.press(.down)
+            videoID = focusedYoutarrVideoID(in: app)
+        }
+        guard let videoID else {
+            XCTFail("Down from Discover's header reaches a Youtarr video card")
+            return
+        }
+
+        // A tvOS card is one button whose label carries its state line ("…, Ask, …" or "…, Asked, …").
+        let card = app.buttons["youtarr.explore.video.\(videoID)"]
+        XCTAssertTrue(card.label.contains(", Ask,"), "The card offers Ask before its details open: \(card.label)")
+
+        XCUIRemote.shared.press(.select)
+        let sheet = app.descendants(matching: .any)["youtarr.details.screen"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10), "Select opens Video Details")
+        let close = app.buttons["youtarr.details.close"]
+        assertFocused(close, timeout: 8)
+
+        // Past the one-second window in which a page hands its first focus on (`PlinxTVPageFirstFocus.handOffWindow`)
+        // and past the inline loader's short delay, a load still running would show the loader: wait for it to go,
+        // check the details did not fail, and Back still has the focus: nothing moved it to Request.
+        Thread.sleep(forTimeInterval: 1.5)
+        let loading = app.descendants(matching: .any)["plinx.loading.inline"]
+        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: loading)
+        XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 15), .completed, "The details load from the sample catalog")
+        XCTAssertFalse(app.descendants(matching: .any)["youtarr.details.error"].exists, "The details loaded")
+        assertFocused(close)
+        capture(name: "tvOS-4K-youtarr-details-opens-on-back")
+
+        let request = app.buttons["youtarr.details.request.\(videoID)"]
+        XCUIRemote.shared.press(.down)
+        assertFocused(request)
+        XCUIRemote.shared.press(.up)
+        assertFocused(close)
+
+        XCUIRemote.shared.press(.menu)
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: sheet)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Menu closes Video Details")
+        // A sent request takes the video out of Discover's catalog or marks it Asked; neither happened.
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "Opening Video Details sent nothing: the card is still there")
+        XCTAssertTrue(card.label.contains(", Ask,"), "The card still offers Ask: \(card.label)")
+        XCTAssertFalse(card.label.contains("Asked"), "The card still offers Ask: \(card.label)")
+    }
+
+    /// The Youtarr video whose card holds the focus, by its YouTube ID, or nil when no card has it.
+    private func focusedYoutarrVideoID(in app: XCUIApplication) -> String? {
+        let prefix = "youtarr.explore.video."
+        let cards = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+            .allElementsBoundByIndex
+        guard let focused = cards.first(where: { $0.hasFocus }) else { return nil }
+        return String(focused.identifier.dropFirst(prefix.count))
     }
 }
 

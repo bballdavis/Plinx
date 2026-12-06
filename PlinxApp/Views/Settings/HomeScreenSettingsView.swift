@@ -137,6 +137,7 @@ struct HomeScreenSettingsView: View {
                         .accessibilityLabel(Text("settings.actions.moveDown", tableName: "Plinx"))
                         .plinxSettingsFocus("settings.home.section.\(sectionId).down", exitsLeft: false)
                     }
+                    .plinxSettingsControlRow()
                 }
                 #else
                 ForEach(orderedSections, id: \.self) { sectionId in

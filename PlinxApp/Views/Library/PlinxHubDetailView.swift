@@ -12,9 +12,15 @@ struct PlinxHubDetailRoute: Hashable {
     let library: Library
 }
 
-#if !os(tvOS)
-/// Plinx's "see all" page for a recommendation row, on iPhone and iPad: a
-/// library row's page and a related row's page on a title's details.
+#if os(tvOS)
+private enum PlinxHubDetailFocusTarget: Hashable {
+    case back
+    case item(String)
+}
+#endif
+
+/// Plinx's "see all" page for a recommendation row: a library row's page and
+/// a related row's page on a title's details, on every platform.
 ///
 /// Every row pages through `HubDetailViewModel` over its server's
 /// `MediaServices`, so `SafeMediaServices` checks each page against the
@@ -29,7 +35,19 @@ struct PlinxHubDetailView: View {
     let onSelectMedia: (MediaDisplayItem) -> Void
     /// Quick actions on a long press; `nil` where the screen offers none.
     var onLongPressMedia: ((MediaDisplayItem) -> Void)?
+    /// Apple TV: moves the focus to the shell header, on Up from Back.
+    var onRequestShellNavigationFocus: () -> Void = {}
+    /// Apple TV: changes when a Down from the shell header asks the page for its focus.
+    var contentFocusRequest = 0
 
+    #if os(tvOS)
+    @FocusState private var focusedTarget: PlinxHubDetailFocusTarget?
+    @State private var contentFocusGeneration = 0
+    /// The card focused last, so returning from a title's page lands on it again.
+    @State private var lastFocusedItemID: String?
+    /// When the first cards, arriving while Back holds the focus, may take it.
+    @State private var firstFocus = PlinxTVPageFirstFocus()
+    #else
     @State private var gridContainerWidth: CGFloat = 0
 
     private var gridMetrics: LibraryCardLayoutPolicy.GridMetrics {
@@ -38,7 +56,113 @@ struct PlinxHubDetailView: View {
             usesLandscapeCards: usesLandscapeCards
         )
     }
+    #endif
 
+    #if os(tvOS)
+    var body: some View {
+        VStack(spacing: 0) {
+            PlinxTVPageContextRow(title: hub.title) {
+                Button {
+                    dismiss()
+                } label: {
+                    PlinxTVBackButtonLabel()
+                }
+                .buttonStyle(.plinx(.secondary, width: .fit))
+                .focusEffectDisabled()
+                .focused($focusedTarget, equals: .back)
+                .accessibilityIdentifier("library.hubDetail.back")
+                .onMoveCommand { direction in
+                    switch direction {
+                    case .up:
+                        contentFocusGeneration &+= 1
+                        onRequestShellNavigationFocus()
+                    case .down:
+                        focusedTarget = contentFocusTarget
+                    default:
+                        break
+                    }
+                }
+            }
+
+            Group {
+                if viewModel.isLoading, viewModel.items.isEmpty {
+                    PlinxLoadingStateView(
+                        role: .content,
+                        label: LocalizedStringResource("library.browse.loading", table: "Plinx")
+                    )
+                } else if viewModel.errorMessage != nil, viewModel.items.isEmpty {
+                    PlinxStateView(.error, onRetry: { Task { await viewModel.reload() } })
+                } else if viewModel.items.isEmpty {
+                    PlinxStateView(.empty)
+                } else {
+                    PlinxTVPageScrollView {
+                        PlinxTVPageGrid(layout: usesLandscapeCards ? .landscape : .portrait) { cardWidth in
+                            ForEach(viewModel.items) { media in
+                                card(media, width: cardWidth)
+                                    .focused($focusedTarget, equals: .item(media.id))
+                                    .task {
+                                        await viewModel.loadMoreIfNeeded(currentItem: media)
+                                    }
+                            }
+                        }
+
+                        if viewModel.isLoadingMore {
+                            PlinxLoadingStateView(role: .inline)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .accessibilityIdentifier("library.hubDetail.scroll")
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
+        .task {
+            await viewModel.load()
+        }
+        // When the system places the focus itself (as the page is pushed), it takes the page's target, not Back.
+        .defaultFocus($focusedTarget, contentFocusTarget)
+        .onAppear {
+            // The first card (or the card left last), or Back while the cards load.
+            firstFocus.pageAppeared()
+            restoreContentFocus()
+        }
+        .onChange(of: contentFocusRequest) { _, _ in
+            restoreContentFocus()
+        }
+        .onChange(of: focusedTarget) { _, target in
+            guard case let .item(id) = target else { return }
+            lastFocusedItemID = id
+            firstFocus.contentFocused()
+        }
+        .onChange(of: viewModel.items.isEmpty) { _, isEmpty in
+            // The first cards arrived just after the page appeared, while Back held the focus it was given: the first
+            // card takes it. Later cards leave Back focused (`PlinxTVPageFirstFocus`).
+            guard !isEmpty, firstFocus.allowsHandOff(isBackFocused: focusedTarget == .back) else { return }
+            restoreContentFocus()
+        }
+    }
+
+    /// Focuses the card left last, else the first card, else Back. It waits a turn so the target is in the view tree
+    /// (on appearing, when the cards arrive, or on a Down from the shell).
+    private func restoreContentFocus() {
+        contentFocusGeneration &+= 1
+        let generation = contentFocusGeneration
+        Task { @MainActor in
+            await Task.yield()
+            guard generation == contentFocusGeneration else { return }
+            focusedTarget = contentFocusTarget
+        }
+    }
+
+    private var contentFocusTarget: PlinxHubDetailFocusTarget {
+        PlinxTVFocusCoordinator.resolvedContentID(
+            currentID: lastFocusedItemID,
+            availableIDs: viewModel.items.map(\.id)
+        ).map(PlinxHubDetailFocusTarget.item) ?? .back
+    }
+    #else
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -51,7 +175,7 @@ struct PlinxHubDetailView: View {
 
                 LazyVGrid(columns: libraryGridColumns(gridMetrics), spacing: 16) {
                     ForEach(viewModel.items) { media in
-                        card(media)
+                        card(media, width: gridMetrics.cardWidth)
                             .task {
                                 await viewModel.loadMoreIfNeeded(currentItem: media)
                             }
@@ -92,15 +216,17 @@ struct PlinxHubDetailView: View {
             await viewModel.load()
         }
     }
+    #endif
 
-    private func card(_ media: MediaDisplayItem) -> some View {
+    private func card(_ media: MediaDisplayItem, width: CGFloat) -> some View {
         MediaItemCard(
             media: media,
             shape: usesLandscapeCards ? .landscape : .poster,
-            width: gridMetrics.cardWidth,
+            width: width,
+            // The page has no hero to point at the focused card (only Apple TV reports focus).
+            reportsFocus: false,
             onTap: { onSelectMedia(media) },
             onLongPress: onLongPressMedia.map { action in { action(media) } }
         )
     }
 }
-#endif

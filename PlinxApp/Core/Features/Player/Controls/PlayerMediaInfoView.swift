@@ -69,13 +69,14 @@ struct PlayerMediaInfoView<Accessory: View>: View {
                     .foregroundStyle(.textSecondary)
             }
 
+            // The player's info keeps its own spacing, marks and color; the space above stands only with ratings.
             if !media.ratings.isEmpty {
-                HStack(spacing: 16) {
-                    ForEach(Array(media.ratings.enumerated()), id: \.offset) { _, rating in
-                        MediaRatingLabel(rating: rating, iconHeight: ratingIconHeight)
-                    }
-                }
-                .font(.facts)
+                MediaRatingsLine(
+                    ratings: media.ratings,
+                    spacing: 16,
+                    iconHeight: ratingIconHeight,
+                    style: .textPrimary
+                )
                 .padding(.top, 2)
             }
         }

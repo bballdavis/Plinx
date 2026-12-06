@@ -6,7 +6,14 @@ import SwiftUI
 struct PlayProgressIcon: View {
     let progress: Double?
     private let lineWidth: CGFloat = 4
-    private let size: CGFloat = 30
+    #if os(tvOS)
+        /// Apple TV: a ring that clears the glyph, beside the 28-point label.
+        private let size: CGFloat = 40
+        /// The triangle's weight sits left of its box; this centres it in the ring.
+        private let glyphOpticalOffset: CGFloat = 2
+    #else
+        private let size: CGFloat = 30
+    #endif
 
     var body: some View {
         ZStack {
@@ -22,8 +29,14 @@ struct PlayProgressIcon: View {
                     .rotationEffect(.degrees(-90))
             }
 
-            Image(systemName: "play.fill")
-                .font(.title3.weight(.semibold))
+            #if os(tvOS)
+                Image(systemName: "play.fill")
+                    .font(.system(size: IconSize.control, weight: .bold))
+                    .offset(x: glyphOpticalOffset)
+            #else
+                Image(systemName: "play.fill")
+                    .font(.title3.weight(.semibold))
+            #endif
         }
         .frame(width: size, height: size)
     }

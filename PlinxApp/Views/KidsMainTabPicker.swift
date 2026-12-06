@@ -455,7 +455,29 @@ enum PlinxTVShellMetrics {
     static let contextTitleSize: CGFloat = 44
     static let logoMaxWidth: CGFloat = 220
     static let logoHeight: CGFloat = 52
-    static let homeBrandLeadingInset: CGFloat = -27
     static let contentClearance: CGFloat = 76
+
+    /// The inset of the Plinx mark inside Home's lockup. The lockup gives it back, so the mark's left edge, not the
+    /// lockup's box, stands on the content edge.
+    static var brandMarkInset: CGFloat {
+        PageHeaderMetrics.tabIdentityLeadingInset(identityHeight: logoHeight)
+    }
+
+    /// The leading padding that puts the header's leading identity on the content edge
+    /// (`LayoutMetrics.tvContentEdgeInset` from the screen's leading edge), for a header whose own leading edge stands
+    /// `headerLeadingEdge` points from it. A page title starts on the content edge; Home's lockup puts its mark there.
+    /// The shell's header stands on the safe area, which is the content edge, so in the app the title needs no padding.
+    static func identityLeadingPadding(
+        for identity: PlinxTVShellLeadingIdentity,
+        headerLeadingEdge: CGFloat
+    ) -> CGFloat {
+        let toContentEdge = LayoutMetrics.tvContentEdgeInset - headerLeadingEdge
+        switch identity {
+        case .brand:
+            return toContentEdge - brandMarkInset
+        case .title:
+            return toContentEdge
+        }
+    }
 }
 #endif

@@ -170,10 +170,16 @@ struct PlinxMediaDetailView: View {
 /// The shared `MediaDetailViewModel` owns loading, playback targets and
 /// watch state; this shell supplies the television reading order, focus
 /// behavior and backdrop treatment. It offers no Manage menu, playlist editing
-/// or track pickers: those are parent tools. Kids see Play, then the same row
-/// of actions as iPhone and iPad (Restart, Watched, Favorite and File Info;
-/// Apple TV has no downloads). SharePlay appears only when a parent-facing
-/// surface sets `sharePlayPresentationPolicy` to `.enabled`.
+/// or track pickers: those are parent tools. Kids see the title and the same
+/// facts line as iPhone and iPad, then Play, then the same row of actions
+/// (Restart, Watched, Favorite and File Info; Apple TV has no downloads).
+/// SharePlay appears only when a parent-facing surface sets
+/// `sharePlayPresentationPolicy` to `.enabled`.
+///
+/// Focus: the page opens on Play (on Back until a series has resolved the
+/// episode Play starts, then on Play), and a Down from the shell and the
+/// closing of a player Play opened land there too. Up from Play reaches Back,
+/// Up from Back the shell; Menu goes back.
 private struct PlinxMediaDetailTVView: View {
     @EnvironmentObject private var coordinator: MainCoordinator
     @Environment(MediaServices.self) private var mediaServices
@@ -190,7 +196,22 @@ private struct PlinxMediaDetailTVView: View {
     @State private var shownSummaryHeight: CGFloat = 0
     @State private var fullSummaryHeight: CGFloat = 0
     @State private var isShowingFileInfo = false
-    @FocusState private var isBackFocused: Bool
+    /// Whether Play takes the focus from Back once it can be pressed: a series' Play waits for its episode when the
+    /// page opens, again while the page reloads after Play's own playback, and while a reload disables a focused Play.
+    /// Any move of the child's from Back or Play ends the wait.
+    @State private var isPlayFocusPending = true
+    /// When the wait began: Play takes the focus only within `PlinxTVPageFirstFocus.handOffWindow` of it, as a pushed
+    /// page's first item does, so a Play that becomes pressable late never takes the focus from a child already
+    /// pressing Back.
+    @State private var playFirstFocus = PlinxTVPageFirstFocus()
+    /// Whether focus was on Play when the player opened, so it returns there when the player closes.
+    @State private var playerOpenedFromPlay = false
+    @FocusState private var focusedTarget: FocusTarget?
+
+    private enum FocusTarget: Hashable {
+        case back
+        case play
+    }
 
     private let onPlay: (String, MediaKind) -> Void
     private let onPlayFromStart: (String, MediaKind) -> Void
@@ -228,68 +249,59 @@ private struct PlinxMediaDetailTVView: View {
         @Bindable var bindableViewModel = viewModel
 
         GeometryReader { proxy in
-            let horizontalInset = TvBrowseHeroMetrics.homeAlignedContentInset
-            let safeContentWidth = max(0, proxy.size.width - horizontalInset * 2)
-            // Keep More Info substantially wider than its former reading
-            // column while always honoring the shell's horizontal safe guide.
-            let detailWidth = min(proxy.size.width * 0.78, safeContentWidth)
-
             ZStack(alignment: .topLeading) {
-                MediaBackdropGradient(colors: bindableViewModel.backdropGradient)
-                    .ignoresSafeArea()
+                PlinxTVTitlePageBackdrop {
+                    MediaBackdropGradient(colors: bindableViewModel.backdropGradient)
 
-                TvPinnedHeroBackdrop(
-                    media: focusedMedia ?? bindableViewModel.media.mediaItem,
-                    identityGuideHeight: proxy.size.height,
-                    bottomFadeStartLocation: TvBrowseHeroMetrics.default.backdropFadeStartLocation,
-                    showsIdentity: false,
-                    fillsBase: false
-                )
-                .ignoresSafeArea()
-
-                // The artwork is deliberately supportive. This source-aware
-                // gradient preserves readable detail text even when a backdrop
-                // is light or has busy artwork on its leading side.
-                LinearGradient(
-                    colors: [
-                        Color.appBackground.opacity(0.98),
-                        Color.appBackground.opacity(0.90),
-                        Color.appBackground.opacity(0.58),
-                        .clear,
-                    ],
-                    startPoint: .leading,
-                    endPoint: .trailing
-                )
-                .ignoresSafeArea()
+                    TvPinnedHeroBackdrop(
+                        media: focusedMedia ?? bindableViewModel.media.mediaItem,
+                        bottomFadeStartLocation: PlinxTVTitlePageMetrics.artworkBottomFadeStartLocation,
+                        fillsBase: false
+                    )
+                }
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 38) {
-                        header
+                    VStack(alignment: .leading, spacing: PlinxTVTitlePageMetrics.sectionSpacing) {
+                        backButton
 
-                        VStack(alignment: .leading, spacing: 38) {
-                            detailOverview
-                            detailRows
-                        }
-                        .frame(width: detailWidth, alignment: .leading)
+                        detailOverview
+                            .frame(width: PlinxTVTitlePageMetrics.columnWidth(in: proxy.size.width), alignment: .leading)
+
+                        // The rows take the page's whole width, as the Discover title page's are: the season chips,
+                        // episodes and rails run from the content edge on past the trailing one.
+                        detailRows
                     }
-                    .padding(.top, 14)
-                    .padding(.horizontal, horizontalInset)
-                    .padding(.bottom, 56)
+                    .padding(.top, PlinxTVTitlePageMetrics.topPadding)
+                    .padding(.bottom, PlinxTVTitlePageMetrics.bottomPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                // The page stands on the safe area's leading edge, the Apple TV content edge, with no inset of its own:
+                // focus rings and focused cards reach past it, and rails run on past the trailing edge.
+                .scrollClipDisabled()
                 .plinxTVScrollsBelowShell()
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 Color.clear
-                    .frame(height: PlinxTVShellMetrics.contentClearance + 12)
+                    .frame(height: PlinxTVTitlePageMetrics.shellClearance)
                     .accessibilityHidden(true)
             }
         }
         .task {
             await bindableViewModel.loadDetailsIfNeeded()
         }
+        .defaultFocus($focusedTarget, isPlayAvailable ? .play : .back)
         .onChange(of: coordinator.isPresentingPlayer) { _, isPresenting in
-            guard !isPresenting else { return }
+            guard !isPresenting else {
+                playerOpenedFromPlay = focusedTarget == .play
+                return
+            }
+            // The reload below may disable a series' Play until its next episode is found again; focus comes back to
+            // Play then, if that is within the hand-off window.
+            if playerOpenedFromPlay {
+                isPlayFocusPending = true
+                playFirstFocus.pageAppeared()
+                playerOpenedFromPlay = false
+            }
             hasHandledInitialEpisodePosition = false
             hasUserSelectedSeason = false
             Task { await bindableViewModel.reloadAfterPlayback() }
@@ -310,8 +322,38 @@ private struct PlinxMediaDetailTVView: View {
             if focusedMedia == nil {
                 focusedMedia = bindableViewModel.media.mediaItem
             }
-            isBackFocused = true
+            placePrimaryFocus()
             Task { await bindableViewModel.refreshIfNeeded() }
+        }
+        .onChange(of: isPlayAvailable) { _, isAvailable in
+            guard isAvailable else {
+                // A reload disables a focused Play while it resolves the series' episode again; Play takes the focus
+                // back once it can, if that is within the hand-off window.
+                if focusedTarget == .play {
+                    isPlayFocusPending = true
+                    playFirstFocus.pageAppeared()
+                }
+                return
+            }
+            // A series resolves the episode Play starts after the page opens. Play then takes the focus from Back,
+            // unless the child has already moved somewhere else, or the wait began more than a moment ago.
+            guard isPlayFocusPending, playFirstFocus.allowsHandOff(isBackFocused: focusedTarget == .back) else { return }
+            focusedTarget = .play
+        }
+        .onChange(of: focusedTarget) { previous, target in
+            switch target {
+            case .play:
+                isPlayFocusPending = false
+            case .back:
+                // Focus that enters the page from outside (its first placement, a Down from the shell, a closed
+                // player) lands on Back, the control nearest the header; Play takes it whenever it can be pressed.
+                // A move up from Play to Back is the child's own and stays.
+                if previous == nil, isPlayAvailable {
+                    focusedTarget = .play
+                }
+            case nil:
+                break
+            }
         }
         .onChange(of: bindableViewModel.media) { oldValue, newValue in
             if focusedMedia == nil || focusedMedia?.id == oldValue.id {
@@ -321,10 +363,10 @@ private struct PlinxMediaDetailTVView: View {
         .onChange(of: contentFocusRequest) { _, _ in
             // Returning from shell chrome always restores a clear, predictable
             // first focus target instead of leaving focus in an offscreen row.
-            isBackFocused = false
+            focusedTarget = nil
             Task { @MainActor in
                 await Task.yield()
-                isBackFocused = true
+                placePrimaryFocus()
             }
         }
         .onExitCommand(perform: onDismiss)
@@ -348,33 +390,27 @@ private struct PlinxMediaDetailTVView: View {
         }
     }
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            Button(action: onDismiss) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: IconSize.control, weight: .bold))
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.plinx(.secondary, width: .fit))
-            .controlSize(.small)
-            .focusEffectDisabled()
-            .focused($isBackFocused)
-            .accessibilityLabel(Text("common.actions.back", tableName: "Plinx"))
-            .onMoveCommand { direction in
-                guard direction == .up else { return }
-                onRequestShellNavigationFocus()
-            }
-
-            Spacer(minLength: 0)
+    /// The labeled Back of every pushed Apple TV page, on the content edge under the shell's band.
+    private var backButton: some View {
+        Button(action: onDismiss) {
+            PlinxTVBackButtonLabel()
+        }
+        .buttonStyle(.plinx(.secondary, width: .fit))
+        .focusEffectDisabled()
+        .focused($focusedTarget, equals: .back)
+        .accessibilityIdentifier("media.detail.back")
+        .onMoveCommand { direction in
+            // The child moves on from Back: a series' Play no longer takes the focus when its episode arrives.
+            isPlayFocusPending = false
+            guard direction == .up else { return }
+            onRequestShellNavigationFocus()
         }
     }
 
     private var detailOverview: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: PlinxTVTitlePageMetrics.columnSpacing) {
             titleSection
             actionStack
-            badgesSection
-            ratingsSection
 
             if let tagline = viewModel.media.tagline, !tagline.isEmpty {
                 Text(tagline)
@@ -384,47 +420,36 @@ private struct PlinxMediaDetailTVView: View {
 
             summarySection
 
-            genresSection
-
-            if let studio = viewModel.media.studio, !studio.isEmpty {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("media.detail.studio")
-                        .font(.eyebrow)
-                        .foregroundStyle(.textSecondary)
-                    Text(studio)
-                        .font(.facts)
-                        .foregroundStyle(.textSupporting)
-                }
-            }
-
             detailStatus
         }
     }
 
+    /// The logo or name, an episode's or season's own title under its series' name, then the facts line and the
+    /// ratings (`MediaRatingsLine`), as on iPhone and iPad (`DetailHeroTitle`).
     private var titleSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let heading = viewModel.titleHeading(spoilerProtection: spoilerProtection)
+        return VStack(alignment: .leading, spacing: 12) {
             // The series logo stands in for its seasons and episodes, which have none of their own.
             TitleLogoView(
                 media: viewModel.media.mediaItem,
-                title: viewModel.detailPrimaryLabel(spoilerProtection: spoilerProtection),
+                title: heading.title,
                 logoPath: viewModel.media.mediaItem.preferredLogoPath
                     ?? viewModel.parentSeries?.mediaItem.logoPath,
-                maxSize: CGSize(width: 620, height: 170),
+                maxSize: PlinxTVDetailMetrics.logoMaxSize,
                 alignment: .bottomLeading
             )
-            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: PlinxTVDetailMetrics.logoMaxSize.width, alignment: .leading)
 
-            if let secondary = viewModel.detailSecondaryLabel, !secondary.isEmpty {
-                Text(secondary)
+            if let subtitle = heading.subtitle, !subtitle.isEmpty {
+                Text(subtitle)
                     .font(.rowTitle)
-                    .foregroundStyle(.textSupporting)
+                    .foregroundStyle(.textPrimary)
+                    .lineLimit(2)
             }
 
-            if let tertiary = viewModel.detailTertiaryLabel, !tertiary.isEmpty {
-                Text(tertiary)
-                    .font(.facts)
-                    .foregroundStyle(.textSecondary)
-            }
+            MediaFactsLine(facts: viewModel.titleFacts, badges: viewModel.titleBadges)
+
+            MediaRatingsLine(ratings: viewModel.media.ratings)
         }
     }
 
@@ -477,58 +502,6 @@ private struct PlinxMediaDetailTVView: View {
     private static let summaryLineLimit = 4
 
     @ViewBuilder
-    private var badgesSection: some View {
-        if viewModel.yearText != nil || viewModel.runtimeText != nil || viewModel.media.contentRating != nil {
-            HStack(spacing: 10) {
-                if let year = viewModel.yearText {
-                    detailBadge(year)
-                }
-
-                if let runtime = viewModel.runtimeText {
-                    detailBadge(runtime, systemImage: "clock")
-                }
-
-                if let contentRating = viewModel.media.contentRating {
-                    detailBadge(contentRating)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var ratingsSection: some View {
-        if !viewModel.media.ratings.isEmpty {
-            HStack(spacing: 16) {
-                ForEach(viewModel.media.ratings.indices, id: \.self) { index in
-                    MediaRatingLabel(rating: viewModel.media.ratings[index], iconHeight: 22)
-                        .font(.facts)
-                        .foregroundStyle(.textPrimary)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var genresSection: some View {
-        if !viewModel.media.genres.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("media.detail.genres")
-                    .font(.sectionTitle)
-                    .foregroundStyle(.textPrimary)
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(viewModel.media.genres, id: \.self) { genre in
-                            detailBadge(genre)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
     private var detailStatus: some View {
         if let errorMessage = viewModel.errorMessage {
             Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
@@ -553,27 +526,6 @@ private struct PlinxMediaDetailTVView: View {
                 .font(.facts)
                 .tint(.textPrimary)
         }
-    }
-
-    private func detailBadge(_ text: String, systemImage: String? = nil) -> some View {
-        HStack(spacing: 7) {
-            if let systemImage {
-                Image(systemName: systemImage)
-            }
-            Text(text)
-        }
-        .font(.cardTitle)
-        .foregroundStyle(.textPrimary)
-        .padding(.horizontal, 13)
-        .padding(.vertical, 8)
-        .background(
-            Capsule(style: .continuous)
-                .fill(.surfaceRaised)
-        )
-        .overlay(
-            Capsule(style: .continuous)
-                .stroke(.strokeSubtle, lineWidth: 1)
-        )
     }
 
     @ViewBuilder
@@ -622,43 +574,49 @@ private struct PlinxMediaDetailTVView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// The episode a series resumes and the time left, under the play title.
-    private var primaryActionDetail: String? {
-        let remaining = viewModel.primaryActionRemainingTime
-        guard [.show, .season].contains(viewModel.media.type) else { return remaining }
-        let parts = [viewModel.primaryActionItem?.tertiaryLabel, remaining].compactMap(\.self)
-        return parts.isEmpty ? nil : parts.joined(separator: " • ")
+    /// Whether Play has something to play; a series has none until its next episode is resolved.
+    private var isPlayAvailable: Bool {
+        viewModel.primaryActionRatingKey != nil
     }
 
+    /// Focuses Play, or Back while Play waits for a series' episode; Play takes the focus from Back once it can be
+    /// pressed, if that is within `PlinxTVPageFirstFocus.handOffWindow` (`isPlayFocusPending`, `playFirstFocus`).
+    private func placePrimaryFocus() {
+        isPlayFocusPending = true
+        playFirstFocus.pageAppeared()
+        focusedTarget = isPlayAvailable ? .play : .back
+    }
+
+    /// The page's primary action in the accent of every Plinx primary, on one centred line as on iPhone and iPad:
+    /// "Resume · 12 min" with the progress ring, "Play S2 · E1" for a series.
     private var playButton: some View {
         Button(action: handlePlay) {
-            HStack(spacing: 12) {
-                Spacer(minLength: 0)
-
-                PlinxTVDetailPlayProgressIcon(progress: viewModel.primaryActionProgress)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(viewModel.primaryActionTitle)
-                        .font(.buttonLabel)
+            HStack(spacing: PlinxTVDetailMetrics.playLabelSpacing) {
+                PlayProgressIcon(progress: viewModel.primaryActionProgress)
+                    .accessibilityHidden(true)
+                Text(viewModel.primaryActionCompactTitle)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                if let remainingTime = viewModel.primaryActionRemainingTime {
+                    Text(verbatim: "· \(remainingTime)")
+                        .foregroundStyle(Color.textSupporting)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                    if let detail = primaryActionDetail, !detail.isEmpty {
-                        Text(detail)
-                            .font(.cardMetadata)
-                            .foregroundStyle(.textSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                    }
                 }
-                .layoutPriority(1)
-
-                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity)
         }
-        .plinxTVDetailActionSurface(isPrimary: true)
-        .disabled(viewModel.primaryActionRatingKey == nil)
+        .buttonStyle(.plinx(.primary, minHeight: PlinxTVDetailActionMetrics.height))
+        .focusEffectDisabled()
+        .focused($focusedTarget, equals: .play)
+        .disabled(!isPlayAvailable)
         .accessibilityIdentifier("media.detail.play")
+        .onMoveCommand { direction in
+            // Back sits on the content edge above the title; Up always reaches it rather than the shell. The move is the
+            // child's own, so a Play that a reload disables and enables again does not take the focus back.
+            guard direction == .up else { return }
+            isPlayFocusPending = false
+            focusedTarget = .back
+        }
     }
 
     private var playFromStartButton: some View {
@@ -802,6 +760,8 @@ private struct PlinxMediaDetailTVView: View {
                 }
                 .padding(.vertical, 4)
             }
+            // The first chip stands on the content edge; its focus ring and scale reach past it.
+            .scrollClipDisabled()
             .focusSection()
         }
     }
@@ -927,21 +887,31 @@ private enum PlinxTVDetailActionMetrics {
     static let cornerRadius = Radius.controlLarge
 }
 
+/// The Plinx title page's own layout metrics on Apple TV; what it shares with the Seerr title page is
+/// `PlinxTVTitlePageMetrics` (PlinxPageChrome.swift).
+private enum PlinxTVDetailMetrics {
+    /// The largest box a title logo fills at the top of the title column.
+    static let logoMaxSize = CGSize(width: 620, height: 170)
+    /// Between Play's progress ring, its title and the time left.
+    static let playLabelSpacing: CGFloat = 14
+}
+
 private extension View {
-    func plinxTVDetailActionSurface(isPrimary: Bool = false) -> some View {
+    /// SharePlay's plate under the action row, when a parent-facing surface enables it.
+    func plinxTVDetailActionSurface() -> some View {
         background(
             RoundedRectangle(
                 cornerRadius: PlinxTVDetailActionMetrics.cornerRadius,
                 style: .continuous
             )
-            .fill(PlinxBrand.surface.opacity(isPrimary ? 0.98 : 0.94))
+            .fill(PlinxBrand.surface.opacity(0.94))
         )
         .overlay(
             RoundedRectangle(
                 cornerRadius: PlinxTVDetailActionMetrics.cornerRadius,
                 style: .continuous
             )
-            .stroke(Color.accentColor.opacity(isPrimary ? 0.48 : 0.32), lineWidth: 1)
+            .stroke(Color.accentColor.opacity(0.32), lineWidth: 1)
         )
         .foregroundStyle(.textPrimary)
         .frame(height: PlinxTVDetailActionMetrics.height)
@@ -953,31 +923,6 @@ private extension View {
                 focusedFillOpacity: 0.12
             )
         )
-    }
-}
-
-private struct PlinxTVDetailPlayProgressIcon: View {
-    let progress: Double?
-
-    var body: some View {
-        ZStack {
-            if let progress {
-                Circle()
-                    .stroke(.progressTrack, lineWidth: 4)
-                Circle()
-                    .trim(from: 0, to: min(max(progress, 0), 1))
-                    .stroke(
-                        Color.accentColor,
-                        style: StrokeStyle(lineWidth: 4, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-            }
-
-            Image(systemName: "play.fill")
-                .font(.title3.weight(.semibold))
-        }
-        .frame(width: 34, height: 34)
-        .accessibilityHidden(true)
     }
 }
 
@@ -1043,15 +988,16 @@ private struct PlinxTVEpisodeArtworkCard: View {
 
     private var caption: some View {
         VStack(alignment: .leading, spacing: 4) {
+            // Labels are never dimmed: focus shows on the artwork, watched state on its badge and progress.
             if let eyebrow {
                 Text(eyebrow)
                     .font(.eyebrow)
-                    .foregroundStyle(isFocused ? Color.textSupporting : Color.textTertiary)
+                    .foregroundStyle(.textSecondary)
                     .lineLimit(1)
             }
             Text(title)
                 .font(.cardTitle)
-                .foregroundStyle(isFocused ? Color.textPrimary : Color.textSecondary)
+                .foregroundStyle(.textPrimary)
                 .lineLimit(1)
         }
         // Follows the focused artwork's scale so the card never covers its caption.

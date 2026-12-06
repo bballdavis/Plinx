@@ -23,12 +23,20 @@ YouTube links from a kid-facing surface. When Discover also shows Seerr titles
 (only for a profile with a working Seerr link), press
 Down from the header to reach the filter chips (All, Movies, Shows, Youtarr)
 and My asks, and Down again for the rows; Up from the chips returns to the
-header. A Seerr title page opens with **Ask a grown-up** focused. Search then
+header. Each row ends with a **See all** card; select it to see everything in
+the row. A Seerr title page opens with **Ask a grown-up** focused. Press Up
+for its **Back** button, and Up again for the header. Search then
 shows its results in rows: **Watch Now**, **Ask a Grown-Up** and **Youtarr**;
 press Down from the search field to reach them. Set Seerr up for each kid as
 the [parent guide](parent-guide.md#seerr-requests) describes;
 **Approve Requests in Seerr** on Apple TV shows the address to open on
 another device.
+
+Selecting a Youtarr video opens its Video Details on **Back**, never on the
+request button, because Plinx sends a request as soon as **Request** is
+pressed, without asking for a parent PIN first. The request then waits for a
+grown-up to approve it, as **My asks** shows. Press Down to reach
+**Request**, and Select to ask.
 
 ## Use the Siri Remote
 
@@ -56,14 +64,27 @@ as the parental gate appears: move to each digit, press Select, then select
 **Confirm**. Press Menu to cancel.
 
 Press and hold Select on a media card to open Quick Actions without also
-opening or playing the card. The menu can mark playable media watched or
-unwatched and open More Info. Library Recommended, Browse, and Collections use
-the same interaction as Home, Search, Collection, and Playlist screens.
+opening or playing the card. The menu opens on **Play**, and can also mark
+playable media watched or unwatched and open More Info. Press Menu to close
+it. Closing it, going back from the More Info page it opened, or closing the
+player it started all return you to the card you held. Library Recommended,
+Browse, and Collections use the same interaction as Home, Search,
+Collection, and Playlist screens. Most
+rows on a library's Recommended tab end with a **See all** card; select it to
+open a page with all of the row's titles.
 
-On a More Info page, use the watched-state button beside Play and Restart.
-During playback, hold Select anywhere on the player surface to mark the current
-title watched or open More Info. Opening More Info dismisses the player first
-and then opens the detail page. Press Menu or Cancel to dismiss Quick Actions.
+A page you open from a row, such as a collection, a playlist, a See all page
+or a person, shows **Back** and the page's name at the top and opens with its
+first title focused (a playlist opens on **Play**). Press Up from the first
+row to reach Back, and Up again for the header. Press Menu to go back.
+
+A More Info page opens with **Play** (or **Resume**) focused. Press Up for
+**Back**, and Up again for the header; Down from the header returns to Play.
+On a More Info page, use the watched-state button in the row of buttons under
+Play. A related row near the bottom of the page that has more titles than it
+shows ends with a **See all** card too.
+The player has no Quick Actions: holding Select during playback belongs to
+the control you are on, and never opens a menu over the video.
 
 Download actions are intentionally absent on Apple TV. Use an iPhone or iPad
 when a parent needs to save authorized media for offline playback.

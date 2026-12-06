@@ -585,6 +585,73 @@ enum DemoFixtureCatalog {
     ]
     private static let openFilmIDs = Set(openFilms.map(\.id))
 
+    /// Sample scores of the original titles, shaped as Plex agents send them: `rating` and `audienceRating` with the
+    /// images that name their source on every listing, and the full `Rating` list on a title's own metadata only.
+    /// They show each kind of mark: fresh and rotten critics, upright and spilled audiences, IMDb and TMDB, and a title
+    /// matched by an older agent (`robot-club`, `junior-rangers`), which sends no `Rating` list. The open movies are
+    /// real films, so they carry no invented scores; the safety examples, the rating test titles and the video
+    /// library carry none either.
+    private struct SampleRatings {
+        typealias Score = (image: String, value: Double)
+        let critic: Score?
+        let audience: Score?
+        /// `nil` for a title matched by an older agent.
+        let listed: [Score]?
+    }
+
+    private enum RatingImage {
+        static let imdb = "imdb://image.rating"
+        static let tmdb = "themoviedb://image.rating"
+        static let ripe = "rottentomatoes://image.rating.ripe"
+        static let rotten = "rottentomatoes://image.rating.rotten"
+        static let upright = "rottentomatoes://image.rating.upright"
+        static let spilled = "rottentomatoes://image.rating.spilled"
+    }
+
+    private static func movieRatings(
+        critic: SampleRatings.Score,
+        audience: SampleRatings.Score,
+        imdb: Double,
+        tmdb: Double
+    ) -> SampleRatings {
+        SampleRatings(
+            critic: critic,
+            audience: audience,
+            listed: [(RatingImage.imdb, imdb), critic, audience, (RatingImage.tmdb, tmdb)]
+        )
+    }
+
+    private static func seriesRatings(tmdb: Double, imdb: Double?) -> SampleRatings {
+        SampleRatings(
+            critic: nil,
+            audience: (RatingImage.tmdb, tmdb),
+            listed: imdb.map { [(RatingImage.imdb, $0), (RatingImage.tmdb, tmdb)] }
+        )
+    }
+
+    private static let sampleRatings: [String: SampleRatings] = [
+        "moonbound": movieRatings(critic: (RatingImage.ripe, 9.2), audience: (RatingImage.upright, 8.8), imdb: 7.9, tmdb: 7.6),
+        "cloud-chasers": movieRatings(critic: (RatingImage.ripe, 8.6), audience: (RatingImage.upright, 7.9), imdb: 7.4, tmdb: 7.2),
+        "big-build": movieRatings(critic: (RatingImage.rotten, 5.1), audience: (RatingImage.upright, 7.3), imdb: 6.8, tmdb: 6.9),
+        "hidden-gardens": movieRatings(critic: (RatingImage.ripe, 9.6), audience: (RatingImage.spilled, 5.4), imdb: 7.1, tmdb: 7.0),
+        "robot-club": SampleRatings(critic: (RatingImage.imdb, 7.2), audience: (RatingImage.tmdb, 7.5), listed: nil),
+        "lighthouse-map": movieRatings(critic: (RatingImage.ripe, 8.3), audience: (RatingImage.upright, 8.1), imdb: 7.5, tmdb: 7.4),
+        "paper-airship": movieRatings(critic: (RatingImage.ripe, 7.8), audience: (RatingImage.upright, 8.4), imdb: 7.0, tmdb: 7.3),
+        "river-trail": movieRatings(critic: (RatingImage.rotten, 4.4), audience: (RatingImage.spilled, 5.2), imdb: 6.1, tmdb: 6.3),
+        "space-camp": seriesRatings(tmdb: 8.3, imdb: 8.0),
+        "kitchen-lab": seriesRatings(tmdb: 7.9, imdb: 7.6),
+        "wild-neighbors": SampleRatings(
+            critic: nil,
+            audience: (RatingImage.tmdb, 8.5),
+            listed: [(RatingImage.ripe, 9.4), (RatingImage.upright, 9.0), (RatingImage.imdb, 8.2), (RatingImage.tmdb, 8.5)]
+        ),
+        "makers-next-door": seriesRatings(tmdb: 7.4, imdb: 7.1),
+        "junior-rangers": seriesRatings(tmdb: 8.0, imdb: nil),
+        "story-station": seriesRatings(tmdb: 7.7, imdb: 7.3),
+        "music-room": seriesRatings(tmdb: 7.2, imdb: 6.9),
+        "market-day": seriesRatings(tmdb: 7.0, imdb: 6.8),
+    ]
+
     /// Family Movies, newest added first: the original titles and the open movies alternate, so both show in
     /// Recently Added and at the top of the library.
     private static var familyMovies: [Record] {
@@ -666,6 +733,17 @@ enum DemoFixtureCatalog {
         movies + openFilms + safetyExamples + allShows + otherVideos + ratingTestMovies
     }
 
+    /// The sample libraries, as `/library/sections/all` lists them. A section's type also picks its recently added hub
+    /// (`recentlyAddedHub`), so the type is written down only here. Not under `#if DEBUG`: App Review uses the sample
+    /// library in Release builds.
+    private static let sampleSections: [[String: String]] = [
+        ["agent": "tv.plex.agents.movie", "key": "1", "type": "movie", "title": "Family Movies"],
+        ["agent": "tv.plex.agents.series", "key": "2", "type": "show", "title": "Family TV"],
+        ["agent": "tv.plex.agents.none", "key": "3", "type": "movie", "title": "Learning Videos"],
+        ["agent": "tv.plex.agents.movie", "key": "4", "type": "movie", "title": "Rating Test Movies"],
+        ["agent": "tv.plex.agents.series", "key": "5", "type": "show", "title": "Rating Test TV"],
+    ]
+
     private static let stateLock = NSLock()
     private static var queues: [Int: [String: Any]] = [:]
     private static var nextQueueID = 1
@@ -713,15 +791,9 @@ enum DemoFixtureCatalog {
         case (_, "/"):
             return json(["MediaContainer": [:]])
         case (_, "/library/sections/all"):
-            var sections: [[String: Any]] = [
-                ["agent": "tv.plex.agents.movie", "key": "1", "type": "movie", "title": "Family Movies"],
-                ["agent": "tv.plex.agents.series", "key": "2", "type": "show", "title": "Family TV"],
-                ["agent": "tv.plex.agents.none", "key": "3", "type": "movie", "title": "Learning Videos"],
-                ["agent": "tv.plex.agents.movie", "key": "4", "type": "movie", "title": "Rating Test Movies"],
-                ["agent": "tv.plex.agents.series", "key": "5", "type": "show", "title": "Rating Test TV"],
-            ]
+            var sections = sampleSections
             #if DEBUG
-                if listsFamilyLibrariesOnly { sections.removeAll { ratingTestSectionKeys.contains($0["key"] as? String ?? "") } }
+                if listsFamilyLibrariesOnly { sections.removeAll { ratingTestSectionKeys.contains($0["key"] ?? "") } }
             #endif
             return json(["MediaContainer": ["size": sections.count, "Directory": sections]])
         case (_, "/hubs/continueWatching"):
@@ -736,10 +808,17 @@ enum DemoFixtureCatalog {
         case (_, let value) where value.hasPrefix("/hubs/sections/"):
             let sectionID = value.split(separator: "/").last.flatMap { Int($0) } ?? 1
             // Like a real server, an agentless video library has no
-            // recommendation hubs of its own.
+            // recently added hub of its own.
             guard sectionID != 3 else { return json(["MediaContainer": ["size": 0]]) }
-            let records = recordsForSection(sectionID)
-            return hubResponse(title: "Recommended", identifier: "recommended-\(sectionID)", items: records.map(itemJSON))
+            let hub = recentlyAddedHub(sectionID: sectionID)
+            return hubResponse(title: hub.title, identifier: hub.identifier, items: recordsForSection(sectionID).map(itemJSON))
+        case (_, let value) where recentlyAddedSectionID(forHubPath: value) != nil:
+            // The page of everything in a library's recently added row (`PlinxHubDetailView`, from the row's View all on
+            // iPhone and iPad and its See all card on Apple TV): the row's own titles. The agentless library's path
+            // still answers, empty, because it has no such row.
+            let sectionID = recentlyAddedSectionID(forHubPath: value) ?? 0
+            guard sectionID != 3 else { return itemContainer([]) }
+            return itemContainer(recordsForSection(sectionID).map(itemJSON))
         case (_, "/library/search"):
             let searchText = query.first(where: { $0.name == "query" })?.value?.lowercased() ?? ""
             let results = allRecords
@@ -911,6 +990,20 @@ enum DemoFixtureCatalog {
         return result
     }
 
+    /// A title as its own metadata (`/library/metadata/<id>`) sends it: as listed, with the `Rating` list only this
+    /// response carries.
+    private static func metadataItemJSON(_ record: Record) -> [String: Any] {
+        var item = itemJSON(record)
+        if let listed = sampleRatings[record.id]?.listed {
+            item["Rating"] = listed.map { score in
+                let type = score.image == RatingImage.ripe || score.image == RatingImage.rotten ? "critic" : "audience"
+                return ["image": score.image, "value": score.value, "type": type] as [String: Any]
+            }
+        }
+        return item
+    }
+
+    /// A title as Plex lists it.
     private static func itemJSON(_ record: Record) -> [String: Any] {
         var item: [String: Any] = [
             "ratingKey": record.id,
@@ -928,8 +1021,6 @@ enum DemoFixtureCatalog {
             "contentRating": record.rating,
             "studio": record.channel ?? "Plinx Fixture Studio",
             "tagline": "Curiosity starts close to home.",
-            "audienceRating": 8.4,
-            "rating": 8.1,
             "Genre": record.category.map { [["tag": $0]] } ?? [["tag": "Family"], ["tag": "Adventure"]],
             "Role": [["id": 1, "tag": "Avery North"], ["id": 2, "tag": "Jordan Vale"]],
             "Media": [[
@@ -956,6 +1047,16 @@ enum DemoFixtureCatalog {
             item.removeValue(forKey: "Role")
         }
         if record.rating.isEmpty { item.removeValue(forKey: "contentRating") }
+        if let scores = sampleRatings[record.id] {
+            if let critic = scores.critic {
+                item["rating"] = critic.value
+                item["ratingImage"] = critic.image
+            }
+            if let audience = scores.audience {
+                item["audienceRating"] = audience.value
+                item["audienceRatingImage"] = audience.image
+            }
+        }
         if let releaseDate = record.releaseDate {
             item["originallyAvailableAt"] = releaseDate
         }
@@ -1003,7 +1104,7 @@ enum DemoFixtureCatalog {
             return itemContainer(episodes)
         }
         if let record = allRecords.first(where: { $0.id == id }) {
-            return itemContainer([itemJSON(record)])
+            return itemContainer([metadataItemJSON(record)])
         }
         if let season = seasonIDParts(id) {
             return itemContainer([seasonJSON(show: allShows.first(where: { $0.id == season.showID }) ?? shows[0], index: season.index)])
@@ -1110,6 +1211,23 @@ enum DemoFixtureCatalog {
             return DemoFixtureResponse(statusCode: 404, mimeType: "application/json", data: jsonData(["error": "unknown demo video"]))
         }
         return DemoFixtureResponse(statusCode: 200, mimeType: "video/mp4", data: data)
+    }
+
+    /// The recently added hub a sample library section answers with, named the way Plex names section hubs: a movie
+    /// library's is `movie.recentlyadded.<section>` titled "Recently Added Movies", a show library's is
+    /// `tv.recentlyadded.<section>` titled "Recently Added TV". Records are listed newest-added first, so the title is
+    /// accurate.
+    private static func recentlyAddedHub(sectionID: Int) -> (title: String, identifier: String) {
+        let isShow = sampleSections.first { $0["key"] == String(sectionID) }?["type"] == "show"
+        return isShow
+            ? (title: "Recently Added TV", identifier: "tv.recentlyadded.\(sectionID)")
+            : (title: "Recently Added Movies", identifier: "movie.recentlyadded.\(sectionID)")
+    }
+
+    /// The section whose recently added hub answers at `path`, which is the `/hubs/<identifier>` key `hubResponse`
+    /// gives that hub. Nil for any other path.
+    private static func recentlyAddedSectionID(forHubPath path: String) -> Int? {
+        sampleSections.compactMap { Int($0["key"] ?? "") }.first { path == "/hubs/" + recentlyAddedHub(sectionID: $0).identifier }
     }
 
     private static func hubResponse(title: String, identifier: String, items: [[String: Any]]) -> DemoFixtureResponse {

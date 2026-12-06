@@ -180,6 +180,7 @@ struct AppearanceSettingsView: View {
             .accessibilityIdentifier("\(focusID).increase")
             .plinxSettingsFocus("\(focusID).increase", exitsLeft: false)
         }
+        .plinxSettingsControlRow()
         #else
         VStack(alignment: .leading, spacing: PlinxSettingsMetrics.rowSpacing) {
             PlinxSettingsRowLabel(title, value: value)

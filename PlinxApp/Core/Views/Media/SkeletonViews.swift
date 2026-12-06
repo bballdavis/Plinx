@@ -1,8 +1,9 @@
 import SwiftUI
 import PlinxUI
 
-// Loading placeholders for rails and grids, drawn with the shared card's placeholder
-// (`PlinxMediaCard.placeholder`) so a loading page keeps the footprint of the cards it is waiting for.
+// Loading placeholders for rails and pages of rails, drawn with the shared card's placeholder
+// (`PlinxMediaCard.placeholder`) so a loading page keeps the footprint of the cards it is waiting for. A grid draws
+// `PlinxMediaCard.placeholder` cards in its own columns.
 
 struct CarouselSkeleton: View {
     let layout: MediaCarousel.Layout
@@ -67,19 +68,6 @@ struct RailsSkeleton: View {
             SectionSkeleton(layout: .landscape, count: 4, showsLabels: showsLabels)
             SectionSkeleton(layout: .portrait, showsLabels: showsLabels)
             SectionSkeleton(layout: .portrait, showsLabels: showsLabels)
-        }
-    }
-}
-
-/// Poster placeholders to drop into a `PosterGrid` while its first page loads.
-struct PosterSkeletonCards: View {
-    let width: CGFloat
-    var count = 12
-    var showsLabels = true
-
-    var body: some View {
-        ForEach(0 ..< count, id: \.self) { _ in
-            PlinxMediaCard.placeholder(shape: .poster, width: width, showsLabels: showsLabels)
         }
     }
 }

@@ -39,6 +39,10 @@ struct PlinxSearchView: View {
     @EnvironmentObject private var tvFocusCoordinator: PlinxTVFocusCoordinator
     @FocusState private var focusedResultID: String?
     @State private var contentFocusGeneration = 0
+    /// The height of the shell clearance, the field and the hairline under it, and the page's visible height, so the
+    /// empty state centers in the space below the field.
+    @State private var tvFieldBlockHeight: CGFloat = 0
+    @State private var tvVisibleHeight: CGFloat = 0
     #endif
 
     init(
@@ -64,23 +68,32 @@ struct PlinxSearchView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                if let topContent {
-                    topContent
+                VStack(spacing: 0) {
+                    if let topContent {
+                        topContent
+                    }
+
+                    searchBar
+                        .padding(.horizontal, Self.fieldHorizontalInset)
+                        .padding(.top, Self.fieldTopPadding)
+                        .padding(.bottom, 8)
+
+                    PlinxHairline()
                 }
-
-                searchBar
-                    .padding(.horizontal, PlinxRootContentMetrics.horizontalMargin)
-                    .padding(.top, 12)
-                    .padding(.bottom, 8)
-
-                PlinxHairline()
+                #if os(tvOS)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tvFieldBlockHeight = $0 }
+                #endif
 
                 resultsContent
-                    .padding(.top, 12)
+                    .padding(.top, Self.resultsTopPadding)
             }
             .padding(.bottom, bottomContentPadding)
         }
         #if os(tvOS)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            // The visible height the content lays out in, inside the safe area.
+            proxy.size.height - proxy.safeAreaInsets.top - proxy.safeAreaInsets.bottom
+        } action: { tvVisibleHeight = $0 }
         .plinxTVScrollsBelowShell()
         #endif
         .onChange(of: ContentSafetyGate.shared.revision) { _, _ in
@@ -146,6 +159,28 @@ struct PlinxSearchView: View {
         120
         #endif
     }
+
+    /// The field's inset from the page's sides. Apple TV: none, so the field spans the safe area, whose edges are the
+    /// content edge (`LayoutMetrics.tvContentEdgeInset`), like Discover's fields (`DiscoverContentInsets`).
+    private static var fieldHorizontalInset: CGFloat {
+        #if os(tvOS)
+        0
+        #else
+        PlinxRootContentMetrics.horizontalMargin
+        #endif
+    }
+
+    /// On Apple TV the field is the first control under the shell's band: the room above it keeps its focus scale
+    /// and glow clear of the tab capsule, as Discover's chips are.
+    private static var fieldTopPadding: CGFloat {
+        #if os(tvOS)
+        24
+        #else
+        12
+        #endif
+    }
+
+    private static let resultsTopPadding: CGFloat = 12
 
     // MARK: - Query
 
@@ -303,21 +338,32 @@ struct PlinxSearchView: View {
     private var libraryResults: some View {
         let results = visibleResults
         if viewModel.isLoading && results.isEmpty {
-            PlinxLoadingStateView(
-                role: .content,
-                accessibilityLabel: LocalizedStringResource(
-                    "search.loading",
-                    table: "Plinx"
-                ),
-                accessibilityIdentifier: "search.loading"
-            )
-            .frame(maxWidth: .infinity)
-            .padding(.top, 24)
+            loadingState
         } else if results.isEmpty {
             noResults
         } else {
             resultsList(results)
         }
+    }
+
+    /// While the sources search and nothing has come back yet.
+    @ViewBuilder
+    private var loadingState: some View {
+        let loading = PlinxLoadingStateView(
+            role: .content,
+            accessibilityLabel: LocalizedStringResource(
+                "search.loading",
+                table: "Plinx"
+            ),
+            accessibilityIdentifier: "search.loading"
+        )
+        #if os(tvOS)
+        loading.frame(maxWidth: .infinity, minHeight: tvEmptyStateHeight)
+        #else
+        loading
+            .frame(maxWidth: .infinity)
+            .padding(.top, 24)
+        #endif
     }
 
     /// Seerr's titles for **Ask a grown-up**: those still passing the boundary, minus the library's own.
@@ -362,16 +408,7 @@ struct PlinxSearchView: View {
             )
             #endif
         } else if isSearching {
-            PlinxLoadingStateView(
-                role: .content,
-                accessibilityLabel: LocalizedStringResource(
-                    "search.loading",
-                    table: "Plinx"
-                ),
-                accessibilityIdentifier: "search.loading"
-            )
-            .frame(maxWidth: .infinity)
-            .padding(.top, 24)
+            loadingState
         } else {
             noResults
         }
@@ -379,6 +416,16 @@ struct PlinxSearchView: View {
 
     @ViewBuilder
     private var noResults: some View {
+        #if os(tvOS)
+        noResultsState
+            .frame(maxWidth: .infinity, minHeight: tvEmptyStateHeight)
+        #else
+        noResultsState
+        #endif
+    }
+
+    @ViewBuilder
+    private var noResultsState: some View {
         if viewModel.errorMessage != nil {
             // Every server failed to answer, and no other source found anything.
             PlinxStateView(.error, titleIdentifier: "search.error", onRetry: submitSearch)
@@ -392,7 +439,20 @@ struct PlinxSearchView: View {
         }
     }
 
+    /// Before a query. Apple TV draws the shared state (`PlinxStateView`, as My asks does when it is empty) in the
+    /// middle of the empty space below the field, where every state Search shows in place of results stands (loading,
+    /// no results, an error and the typing prompt); iPhone and iPad keep the short prompt under the field.
+    @ViewBuilder
     private var emptyPrompt: some View {
+        #if os(tvOS)
+        PlinxStateView(
+            .empty,
+            title: LocalizedStringResource("search.placeholder.prompt", table: "Plinx"),
+            verbatimMessage: nil,
+            titleIdentifier: "search.prompt"
+        )
+        .frame(maxWidth: .infinity, minHeight: tvEmptyStateHeight)
+        #else
         VStack(spacing: 12) {
             Image(systemName: "sparkle.magnifyingglass")
                 .font(.system(size: IconSize.prompt, weight: .bold))
@@ -404,7 +464,16 @@ struct PlinxSearchView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 20)
+        #endif
     }
+
+    #if os(tvOS)
+    /// The space between the field block and the bottom of the visible page, less the results' top and the page's
+    /// bottom padding, so the page fits without scrolling.
+    private var tvEmptyStateHeight: CGFloat {
+        max(tvVisibleHeight - tvFieldBlockHeight - Self.resultsTopPadding - bottomContentPadding, 0)
+    }
+    #endif
 
     private var liveSearchPrompt: some View {
         VStack(spacing: 12) {
@@ -417,8 +486,12 @@ struct PlinxSearchView: View {
                 .foregroundStyle(.textSecondary)
                 .multilineTextAlignment(.center)
         }
+        #if os(tvOS)
+        .frame(maxWidth: .infinity, minHeight: tvEmptyStateHeight)
+        #else
         .frame(maxWidth: .infinity)
         .padding(.top, 20)
+        #endif
     }
 
     private func resultsList(_ results: [MergedSearchResult]) -> some View {
@@ -484,6 +557,8 @@ struct PlinxSearchView: View {
 
     #if os(tvOS)
     private func restoreContentFocus() {
+        // While a pushed page or the player covers Search the request is the cover's, and Search keeps its results.
+        guard isActive else { return }
         let ids = visibleResults.map(\.id)
         let remembered: String? = tvFocusCoordinator.rememberedContentTarget(
             in: .search,

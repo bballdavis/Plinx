@@ -95,29 +95,54 @@ final class SeerrArtworkLoader: ObservableObject {
     }
 }
 
+/// What Seerr artwork draws while it has no image: a plain title tile when there is none to load (no URL, because image
+/// caching is off, or the proxy failed), a quiet placeholder, or nothing at all.
+enum SeerrArtworkStandIn: Equatable {
+    case titleTile
+    case placeholder
+    case nothing
+
+    /// - Parameters:
+    ///   - hasFailed: Whether there is no image to wait for: no URL, or the proxy failed. Otherwise it is loading.
+    ///   - showsTitleTile: Whether a title with no image shows its name on a tile; a backdrop has none.
+    ///   - showsPlaceholder: Whether a placeholder stands in while the image loads, and for an image that never comes
+    ///     when there is no title tile.
+    static func resolve(hasFailed: Bool, showsTitleTile: Bool, showsPlaceholder: Bool) -> Self {
+        if hasFailed, showsTitleTile {
+            return .titleTile
+        }
+        return showsPlaceholder ? .placeholder : .nothing
+    }
+}
+
 /// A Seerr title's artwork filling its frame: the proxy image, a placeholder while it loads, and the plain title tile
-/// when there is no URL (image caching off) or the proxy fails.
+/// when there is no URL (image caching off) or the proxy fails. A backdrop behind a page passes
+/// `showsTitleTile: false, showsPlaceholder: false`: it draws nothing until its image has loaded, then fades it in, so
+/// the page's own background shows meanwhile and when there is no image.
 struct SeerrArtworkImage: View {
     let url: URL?
     let title: String
     var systemImage = "film.fill"
     /// A backdrop has no title tile: it stays a quiet placeholder.
     var showsTitleTile = true
+    /// Whether a placeholder stands in until the image loads; without one, nothing is drawn but the loaded image.
+    var showsPlaceholder = true
 
     var body: some View {
         if let url {
-            SeerrLoadedArtwork(url: url, title: title, systemImage: systemImage, showsTitleTile: showsTitleTile)
+            SeerrLoadedArtwork(
+                url: url,
+                title: title,
+                systemImage: systemImage,
+                showsTitleTile: showsTitleTile,
+                showsPlaceholder: showsPlaceholder
+            )
         } else {
-            fallback
-        }
-    }
-
-    @ViewBuilder
-    private var fallback: some View {
-        if showsTitleTile {
-            PlinxCardTitleTile(title: title)
-        } else {
-            PlinxCardArtworkPlaceholder(systemImage: systemImage)
+            SeerrArtworkStandInView(
+                standIn: .resolve(hasFailed: true, showsTitleTile: showsTitleTile, showsPlaceholder: showsPlaceholder),
+                title: title,
+                systemImage: systemImage
+            )
         }
     }
 }
@@ -127,23 +152,50 @@ private struct SeerrLoadedArtwork: View {
     let title: String
     let systemImage: String
     let showsTitleTile: Bool
+    let showsPlaceholder: Bool
     @StateObject private var loader = SeerrArtworkLoader()
 
     var body: some View {
-        Group {
+        // A container rather than a group, so the load still starts when nothing stands in for the image.
+        ZStack {
             if let image = loader.image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
                     .accessibilityHidden(true)
-            } else if loader.phase == .failed, showsTitleTile {
-                PlinxCardTitleTile(title: title)
             } else {
-                PlinxCardArtworkPlaceholder(systemImage: systemImage)
+                SeerrArtworkStandInView(
+                    standIn: .resolve(
+                        hasFailed: loader.phase == .failed,
+                        showsTitleTile: showsTitleTile,
+                        showsPlaceholder: showsPlaceholder
+                    ),
+                    title: title,
+                    systemImage: systemImage
+                )
             }
         }
+        // With nothing standing in for it, the image fades in rather than appearing at once.
+        .animation(showsPlaceholder ? nil : Motion.crossfade, value: loader.phase)
         .task(id: url) {
             await loader.load(url)
+        }
+    }
+}
+
+private struct SeerrArtworkStandInView: View {
+    let standIn: SeerrArtworkStandIn
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        switch standIn {
+        case .titleTile:
+            PlinxCardTitleTile(title: title)
+        case .placeholder:
+            PlinxCardArtworkPlaceholder(systemImage: systemImage)
+        case .nothing:
+            Color.clear
         }
     }
 }

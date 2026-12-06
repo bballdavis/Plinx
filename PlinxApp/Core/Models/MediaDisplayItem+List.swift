@@ -15,16 +15,26 @@ extension MediaDisplayItem {
         }
     }
 
-    /// Year, runtime, content rating and rating, skipping missing values; `nil` when none is known.
+    /// Year, runtime and content rating, skipping missing values; `nil` when none is known. The row follows it with
+    /// `listLeadRating`.
     var listMetadataLine: String? {
         guard let item = playableItem else { return nil }
         let parts = [
             item.year.map(String.init),
             item.duration.flatMap { $0 >= 60 ? $0.mediaDurationText() : nil },
             item.contentRating.flatMap { $0.isEmpty ? nil : $0 },
-            item.rating.map { "★ " + $0.formatted(.number.precision(.fractionLength(1))) },
         ].compactMap(\.self)
-        return parts.isEmpty ? nil : parts.joined(separator: " • ")
+        return parts.isEmpty ? nil : parts.joined(separator: Self.listMetadataSeparator)
+    }
+
+    static let listMetadataSeparator = " • "
+
+    /// The rating a list row shows after its metadata line, with its source's mark: the first of the ratings the row's
+    /// own item carries, in the title pages' order (`inDisplayOrder`). A Plex playlist entry carries only the two
+    /// scores its rating images name, so it may lead with another source than the title page, which has the full
+    /// `Rating` list. A score with no source (`MediaItem.rating`) is never shown.
+    var listLeadRating: MediaRating? {
+        playableItem?.ratings.inDisplayOrder.first
     }
 
     /// The title of a playable item, or its stand-in when it would spoil an unwatched episode.

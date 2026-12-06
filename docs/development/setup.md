@@ -107,7 +107,9 @@ xcodebuild build \
 ```
 
 Use `-scheme Plinx-iOS` with `generic/platform=iOS Simulator` for the iPhone
-and iPad target. To compile the unit and UI test bundles as well, run
+and iPad target. This build is unsigned and only checks that the code
+compiles; a build that runs keeps signing on
+([signed simulator builds](testing.md#signed-simulator-builds)). To compile the unit and UI test bundles as well, run
 `xcodebuild build-for-testing` with the same destination and settings.
 
 The pinned LibDovi simulator binary supplies arm64. An unrestricted generic

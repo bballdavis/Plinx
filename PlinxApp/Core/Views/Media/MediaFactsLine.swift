@@ -3,12 +3,22 @@ import PlinxUI
 
 /// Facts separated by middle dots, followed by the content rating and technical badges.
 struct MediaFactsLine: View {
+    /// The space between the facts and each badge. Ratings that follow the facts on the same line, as on the Apple TV
+    /// hero, space themselves the same (`MediaRatingsLine`).
+    nonisolated static var itemSpacing: CGFloat {
+        #if os(tvOS)
+            14
+        #else
+            8
+        #endif
+    }
+
     let facts: MediaFacts
     var badges: [String] = []
 
     var body: some View {
         if !facts.isEmpty || !badges.isEmpty {
-            HStack(spacing: spacing) {
+            HStack(spacing: Self.itemSpacing) {
                 if !facts.tokens.isEmpty {
                     Text(facts.tokens.joined(separator: " · "))
                         .font(.facts)
@@ -23,14 +33,6 @@ struct MediaFactsLine: View {
                 }
             }
         }
-    }
-
-    private var spacing: CGFloat {
-        #if os(tvOS)
-            14
-        #else
-            8
-        #endif
     }
 }
 

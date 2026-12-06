@@ -176,7 +176,8 @@ Manage follows [decision 4](#4-manage-with-no-manageable-server).
   - Row order (Continue Watching, My Favorites, Recently Added rows, Other
     Videos)
   - Recently Added libraries (only libraries visible to this profile)
-- **Navigation**
+- **Navigation** (iPhone and iPad only: the Apple TV shell always shows
+  Search, so the section is not on Apple TV)
   - Show Search in the main navigation
 
 ### 2. Playback and audio
@@ -432,7 +433,20 @@ Restore upstream's split from `32d0881`
 - **Plinx look**: the sidebar and rows take the Plinx focus surface
   (`PlinxFocusSurfaceStyle.tvSettings`) and ambient background instead of
   upstream's white focus fill, and the layout sits below the persistent shell
-  header (`PlinxTVShellMetrics.contentClearance`).
+  header (`PlinxTVShellMetrics.contentClearance`). Every row stands on one
+  plate (`PlinxSettingsRowPlate`: `surfaceSubtle`, `Radius.row`, at least 76
+  points tall, content 22 points in). A button row draws it through its
+  button style; a row whose own controls take focus draws it with
+  `plinxSettingsControlRow()`, so Maximum Playback Level's minus and plus,
+  Appearance's Button size and Banner artwork count steppers and Home
+  screen's section-order rows (Move Up and Move Down) match the rows around
+  them, and the plate never takes focus. The split ignores the horizontal
+  safe area and pads by `LayoutMetrics.tvContentEdgeInset` (80) itself:
+  sidebar plates start at 80 points under the shell's Settings title, detail
+  rows end 80 points from the trailing edge, and the detail title,
+  breadcrumb, Back and section headers start on the detail column's leading
+  edge, in line with its rows. Each column's scroll view reaches past its
+  column for the focus glow, so no row is clipped or inset.
 - **Remote rules** (from `docs/development/ui-testing.md`): Up from the first
   sidebar row reaches the selected Settings header action; Down from the
   header returns to the selected sidebar row. Menu on a subpage pops one page;
@@ -461,7 +475,7 @@ shown).
 | Combine movies and TV | `HomeScreenSettingsView.swift:96-107` | Kids and content, Home | Keep |
 | Home row order | `HomeScreenSettingsView.swift:110-164` | Kids and content, Home | Keep |
 | Recently Added libraries | `HomeScreenSettingsView.swift:167-187` | Kids and content, Home | Keep |
-| Show Search in main navigation | Root, `PlinxSettingsView.swift:205-211` | Kids and content, Navigation | Keep |
+| Show Search in main navigation | Root, `PlinxSettingsView.swift:205-211` | Kids and content, Navigation (iPhone and iPad; Apple TV always shows Search) | Keep |
 | Maximum volume | Root, `PlinxSettingsView.swift:297-327`, tvOS `:601-618` | Playback and audio, Limits | Move |
 | Play next episode | `PlinxPlaybackSettingsView.swift:33-40` | Playback and audio, Limits | Keep |
 | Default sleep timer | `PlinxPlaybackSettingsView.swift:42-49` | Playback and audio, Limits ("Bedtime timer") | Keep |
