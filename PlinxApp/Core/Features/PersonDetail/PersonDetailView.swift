@@ -118,6 +118,7 @@ struct PersonDetailView: View {
             .padding(.horizontal, PosterGridMetrics.horizontalPadding)
             .padding(.vertical, PosterGridMetrics.verticalPadding)
         }
+        .plinxNavigationBarNeverMinimizes()
         .navigationTitle(viewModel.person.name)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

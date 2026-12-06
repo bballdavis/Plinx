@@ -153,7 +153,9 @@ struct TaskModalNavigationView<Content: View>: View {
         #if os(tvOS)
             content()
         #else
-            NavigationStack { content() }
+            // On the content inside the stack: set outside it, the bar would still minimize as the modal scrolls. A page
+            // the modal pushes needs its own call.
+            NavigationStack { content().plinxNavigationBarNeverMinimizes() }
         #endif
     }
 }

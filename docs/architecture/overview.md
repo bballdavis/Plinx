@@ -116,6 +116,9 @@ screens don't declare their own.
 - `Mascot/`: the loading indicator in its compact, regular and hero sizes, and `PlinxLoadingStateView`
 - `BabyLock/`: the touch lock the app root applies (`.babyLock(isEnabled:)`)
 - `Views/PlinxRefreshable.swift`: pull to refresh with the Plinx indicator
+- `Views/PlinxNavigationBarNeverMinimizes.swift`: `plinxNavigationBarNeverMinimizes()`, which keeps a system
+  navigation bar, with its title and buttons, while its page scrolls (iOS 27 would otherwise minimize it on a short
+  window); every page that shows the system bar applies it inside its navigation stack
 
 The app keeps only what needs app types: the accent palette, the chrome size and animation preferences and the
 chrome buttons (`PlinxApp/App/ThemeExtensions.swift`), the card adapter, the branded loading view and the branding

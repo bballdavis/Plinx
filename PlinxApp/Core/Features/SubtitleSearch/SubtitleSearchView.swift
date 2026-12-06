@@ -445,6 +445,7 @@ private struct SubtitleSearchContentView: View {
                     .contentShape(Rectangle())
                 }
             }
+            .plinxNavigationBarNeverMinimizes()
             .navigationTitle("subtitles.search.language")
             .searchable(text: $searchText, prompt: "subtitles.search.language.search")
         }

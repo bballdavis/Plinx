@@ -297,6 +297,11 @@ final class LaunchSmokeUITests: XCTestCase {
         settingsPanel.name = "demo-player-settings-panel"
         settingsPanel.lifetime = .keepAlways
         add(settingsPanel)
+
+        // The panel is a medium sheet, very short on a phone held sideways. Scrolled, it keeps its bar and Done: from
+        // iOS 27 the system would minimize the bar on a short window, such as a closed iPhone Duo.
+        app.descendants(matching: .any)["player.settings.panel"].swipeUp()
+        XCTAssertTrue(app.buttons["Done"].isHittable, "The panel's bar stays while it scrolls")
         app.buttons["Done"].tap()
     }
 }

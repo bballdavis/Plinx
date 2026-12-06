@@ -1015,6 +1015,33 @@ restarting, the timeline and Back/Settings controls remain visible, and exiting
 playback restores the browse navigation. Check Home, Library, and Discover for
 continuous ambient backgrounds underneath the side status area. Repeat the
 player check on a conventional iPhone in portrait and landscape and on iPad.
+On the closed Duo, scroll a sheet with Cancel and Done and check its bar
+stays: the closed Duo is short enough for iOS 27 to minimize a bar that does
+not opt out. `SeasonDownloadOfflineUITests` scrolls the season download picker
+and `LaunchSmokeUITests/test_playerFitFillSurvivesHiddenControls` the player's
+Settings panel, and both check that the bar's buttons stay hittable; on the
+closed Duo both fail without the opt-out. Before iOS 27 the system never
+minimizes a navigation bar, so the iOS 26.5 destinations in CI and in the
+commands above pass these checks either way. After adding a sheet or page with
+a system bar, scroll it on the closed Duo with iOS 27 and check its bar stays.
+To rerun the two tests there, put the Duo in Closed in Device Hub first, then:
+
+```bash
+source scripts/build_environment.sh
+cd PlinxApp
+xcodebuild test \
+  -project Plinx.xcodeproj \
+  -scheme Plinx-iOS \
+  -destination "platform=iOS Simulator,name=iPhone Duo" \
+  -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
+  -only-testing:Plinx-iOS-UITests/SeasonDownloadOfflineUITests \
+  -only-testing:Plinx-iOS-UITests/LaunchSmokeUITests/test_playerFitFillSurvivesHiddenControls
+```
+
+A pushed page there, full screen or in a sheet, shows its Back button in the
+side status area, outside the navigation bar, so `SettingsNavigationUITests`
+and the player Settings check in `BrandingUITests` find it by its `BackButton`
+identifier.
 
 The Duo simulator has multiple displays. If the screenshot tool cannot select
 one, use `xcrun simctl io <UDID> screenshot --display=<display-id> <output.png>`;

@@ -1,3 +1,4 @@
+import PlinxUI
 import SwiftUI
 
 /// The player's Settings panel (the header's gear). Audio and subtitles come first, then version, quality,
@@ -103,6 +104,8 @@ struct PlaybackSettingsView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .accessibilityIdentifier("player.settings.panel")
+            .plinxNavigationBarNeverMinimizes()
             .navigationTitle("settings.playback.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

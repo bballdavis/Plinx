@@ -226,7 +226,11 @@ final class BrandingUITests: XCTestCase {
         waitForExpectations(timeout: 5)
         XCTAssertFalse(englishRow.isSelected, "Choosing a track should move the selection")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // The system Back button, by its identifier: on a closed iPhone Duo the system draws it in the side status
+        // area, outside the navigation bar.
+        let back = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "The audio page shows Back")
+        back.tap()
         XCTAssertTrue(subtitles.waitForExistence(timeout: 5))
         XCTAssertTrue(audio.label.contains("Spanish"), "The Audio row follows the new selection")
         subtitles.tap()

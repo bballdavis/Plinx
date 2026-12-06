@@ -1,4 +1,5 @@
 import Observation
+import PlinxUI
 import SwiftUI
 
 @MainActor
@@ -253,6 +254,7 @@ struct DownloadConfirmationSheet: View {
             List {
                 DownloadOptionsSections(model: model)
             }
+            .plinxNavigationBarNeverMinimizes()
             .navigationTitle("downloads.options.title")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

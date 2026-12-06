@@ -159,6 +159,7 @@ private struct PlayerAudioSettingsPage: View {
             }
         }
         .listStyle(.insetGrouped)
+        .plinxNavigationBarNeverMinimizes()
         .navigationTitle("player.settings.audio")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -210,6 +211,7 @@ private struct PlayerSubtitleSettingsPage: View {
             }
         }
         .listStyle(.insetGrouped)
+        .plinxNavigationBarNeverMinimizes()
         .navigationTitle("player.settings.subtitles")
         .navigationBarTitleDisplayMode(.inline)
     }

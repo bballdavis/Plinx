@@ -58,12 +58,14 @@ struct ShowDownloadSelectionSheet: View {
             episodesSection
         }
         .accessibilityIdentifier("downloads.episodeSelection")
+        .plinxNavigationBarNeverMinimizes()
         .navigationTitle("downloads.sheet.title")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("common.actions.cancel") {
                     dismiss()
                 }
+                .accessibilityIdentifier("downloads.episodeSelection.cancel")
             }
 
             ToolbarItem(placement: .topBarTrailing) {

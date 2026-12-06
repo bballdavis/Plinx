@@ -94,6 +94,7 @@ struct PlinxLicenseDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .background(Color.appBackground.ignoresSafeArea())
         .plinxSettingsChrome()
+        .plinxNavigationBarNeverMinimizes()
         #endif
     }
 }

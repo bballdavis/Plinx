@@ -1079,6 +1079,16 @@ Rules:
   and iPad, pages that use the system navigation bar (Settings' pushed pages,
   licenses, a Youtarr channel with its search field, a playlist, a person,
   sheets with Cancel and Done) keep the system bar.
+- A system navigation bar stays in place while its page scrolls
+  (`plinxNavigationBarNeverMinimizes()` on the page's own content). From iOS
+  27 the system would otherwise minimize the bar on a short window, such as a
+  closed iPhone Duo, and a sheet's Cancel, Done or Download button would go
+  with it. The call goes on the content inside the page's navigation stack,
+  on the stack's root page and on every page pushed onto it; set on the app's
+  root, on the view that presents a sheet or around the stack, it does
+  nothing. Modals built on `TaskModalNavigationView` and Settings pages built
+  with `PlinxSettingsPage` get it from those wrappers; any other sheet or
+  pushed page with a system bar adds it itself.
 
 `PageHeaderUITests` measures the header on every reachable page of the
 sample library, on iPhone and iPad.

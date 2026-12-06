@@ -117,6 +117,7 @@ struct YoutarrChannelView: View {
             }
         #else
             pageContent
+                .plinxNavigationBarNeverMinimizes()
                 .navigationTitle(channel.title)
                 .youtarrInlineNavigationTitle()
                 .searchable(

@@ -47,9 +47,12 @@ final class SettingsNavigationUITests: XCTestCase {
         XCTAssertTrue(home.waitForExistence(timeout: 10))
         home.tap()
 
-        XCTAssertTrue(app.navigationBars.buttons.firstMatch.waitForExistence(timeout: 10), "A subpage shows Back")
+        // The system Back button, by its identifier: on a closed iPhone Duo the system draws it in the side status
+        // area, outside the navigation bar.
+        let back = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 10), "A subpage shows Back")
         XCTAssertFalse(menu.isHittable, "The section menu never jumps sections from a subpage")
-        app.navigationBars.buttons.firstMatch.tap()
+        back.tap()
 
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         XCTAssertEqual(menu.value as? String, "Kids and content", "Back returns to the same section")

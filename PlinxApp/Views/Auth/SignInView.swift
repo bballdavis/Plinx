@@ -447,6 +447,7 @@ struct PlinxSignInInformationSheet: View {
                 .frame(maxWidth: .infinity, alignment: .center)
             }
             .background(Color.appBackground.ignoresSafeArea())
+            .plinxNavigationBarNeverMinimizes()
             .navigationTitle(Text("signIn.info.title", tableName: "Plinx"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

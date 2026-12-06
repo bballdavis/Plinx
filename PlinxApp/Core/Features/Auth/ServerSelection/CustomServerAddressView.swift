@@ -184,6 +184,7 @@ struct CustomServerAddressView: View {
                     }
                 }
             }
+            .plinxNavigationBarNeverMinimizes()
             .navigationTitle("serverSelection.customAddress.title")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

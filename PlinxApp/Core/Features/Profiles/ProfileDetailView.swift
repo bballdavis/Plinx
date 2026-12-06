@@ -31,6 +31,7 @@ struct ProfileDetailView: View {
             }
         }
         .taskModalTitle(verbatim: profile?.name ?? "")
+        .plinxNavigationBarNeverMinimizes()
         .onAppear {
             name = profile?.localProfile?.name ?? ""
             guard startsWithNewConnection, !hasPresentedInitialConnection else { return }
