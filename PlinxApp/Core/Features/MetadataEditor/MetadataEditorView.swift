@@ -13,6 +13,7 @@
 
             NavigationStack {
                 content
+                    .plinxNavigationBarNeverMinimizes()
                     .navigationTitle("media.metadata.title")
                 #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)

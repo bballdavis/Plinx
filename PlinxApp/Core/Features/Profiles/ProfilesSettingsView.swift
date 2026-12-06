@@ -38,6 +38,7 @@ struct ProfilesSettingsView: View {
             }
         }
         .taskModalTitle("profiles.title")
+        .plinxNavigationBarNeverMinimizes()
         .taskPresentation(isPresented: $isCreatingProfile, style: .compactModal) {
             CreateLocalProfileView(
                 onCreate: { profile in

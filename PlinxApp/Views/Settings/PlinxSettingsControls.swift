@@ -441,5 +441,6 @@ extension View {
             #endif
             .background(Color.appBackground.ignoresSafeArea())
             .plinxSettingsChrome()
+            .plinxNavigationBarNeverMinimizes()
     }
 }

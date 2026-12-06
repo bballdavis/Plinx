@@ -23,6 +23,7 @@ struct ServerDetailView: View {
             }
         }
         .taskModalTitle(verbatim: registry.serverName(for: server) ?? "")
+        .plinxNavigationBarNeverMinimizes()
         .onAppear(perform: loadCustomAddress)
         .taskPresentation(item: $addressModel) { model in
             CustomServerAddressView(model: model)

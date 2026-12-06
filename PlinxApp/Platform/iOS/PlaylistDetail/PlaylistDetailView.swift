@@ -69,6 +69,7 @@ struct PlaylistDetailView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .plinxNavigationBarNeverMinimizes()
         .environment(\.editMode, $editMode)
         .toolbar {
             if viewModel.canEdit, viewModel.entries.count > 1 {
