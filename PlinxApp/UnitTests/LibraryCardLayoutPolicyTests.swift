@@ -119,21 +119,25 @@ final class LibraryCardLayoutPolicyTests: XCTestCase {
         XCTAssertLessThanOrEqual(thumbnails.contentWidth, 788)
     }
 
-    func test_gridMetrics_minimumCardWidthDefaultLeavesLibraryCallersUnchanged() {
-        for width in [CGFloat(200), 288, 361, 500, 788, 1000] {
-            for usesLandscapeCards in [false, true] {
-                let implicit = LibraryCardLayoutPolicy.gridMetrics(
-                    availableWidth: width,
-                    usesLandscapeCards: usesLandscapeCards
-                )
-                let explicit = LibraryCardLayoutPolicy.gridMetrics(
-                    availableWidth: width,
-                    usesLandscapeCards: usesLandscapeCards,
-                    minimumCardWidth: nil
-                )
-                XCTAssertEqual(implicit, explicit, "width \(width), landscape \(usesLandscapeCards)")
-            }
-        }
+    func test_gridMetrics_maximumCardWidthReplacesTheDefaultCap() {
+        // One column in each case, wider than the default cap.
+        let posters = LibraryCardLayoutPolicy.gridMetrics(availableWidth: 200, usesLandscapeCards: false)
+        let widerPosters = LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: 200,
+            usesLandscapeCards: false,
+            maximumCardWidth: 232
+        )
+        let thumbnails = LibraryCardLayoutPolicy.gridMetrics(availableWidth: 320, usesLandscapeCards: true)
+        let widerThumbnails = LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: 320,
+            usesLandscapeCards: true,
+            maximumCardWidth: 400
+        )
+
+        XCTAssertEqual(posters.cardWidth, 180)
+        XCTAssertEqual(widerPosters.cardWidth, 200)
+        XCTAssertEqual(thumbnails.cardWidth, 300)
+        XCTAssertEqual(widerThumbnails.cardWidth, 320)
     }
 
     func test_gridMetrics_minimumCardWidthKeepsTwoLargePostersOnAPhoneInPortrait() {
@@ -169,15 +173,23 @@ final class LibraryCardLayoutPolicyTests: XCTestCase {
         XCTAssertLessThanOrEqual(openDuo.contentWidth, 681)
     }
 
-    func test_gridMetrics_minimumCardWidthStillCapsCardsAtTheMaximum() {
-        let metrics = LibraryCardLayoutPolicy.gridMetrics(
+    func test_gridMetrics_minimumCardWidthKeepsTheDefaultCapUnlessAMaximumIsGiven() {
+        let capped = LibraryCardLayoutPolicy.gridMetrics(
             availableWidth: 300,
             usesLandscapeCards: false,
             minimumCardWidth: 150
         )
+        let filled = LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: 408,
+            usesLandscapeCards: false,
+            minimumCardWidth: 150,
+            maximumCardWidth: 232
+        )
 
-        XCTAssertEqual(metrics.columnCount, 1)
-        XCTAssertEqual(metrics.cardWidth, 180)
+        XCTAssertEqual(capped.columnCount, 1)
+        XCTAssertEqual(capped.cardWidth, 180)
+        XCTAssertEqual(filled.columnCount, 2)
+        XCTAssertEqual(filled.cardWidth, 198)
     }
 
     func test_gridMetrics_capsCardWidthAndLeavesSlackForCentering() {

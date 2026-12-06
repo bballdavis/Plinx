@@ -1,20 +1,39 @@
 import CoreGraphics
 
-/// Packs the Downloads poster grid into rows of the library's poster columns.
+/// Chooses the Downloads grid's columns and packs the downloads into rows.
 ///
-/// The columns come from `LibraryCardLayoutPolicy.GridMetrics`, the same maths Browse, Collections and the "see
-/// all" page use, so every card grid on iPhone and iPad shares one column line. This policy adds only the packing:
+/// The columns come from `LibraryCardLayoutPolicy.gridMetrics`, the same maths Browse, Collections and the "see all"
+/// page use, so every card grid on iPhone and iPad shares one column line (see `columns(for:availableWidth:
+/// heightIsCompact:)` for the sizes Downloads picks). The packing:
 ///
-/// - A portrait poster takes one column. A landscape card (a 16:9 video or a wider poster) takes two, or the whole
-///   row when the grid has one column.
+/// - On poster columns a portrait poster takes one column. A landscape card (a 16:9 video or a wider poster) takes
+///   two, or the whole row when the grid has one column. On thumbnail columns, used when every download is
+///   landscape, each card takes one column.
 /// - Items stay in their sorted order. A landscape card that does not fit the columns left in a row starts the next
-///   row, unless the item after it is a portrait poster that fits: that poster takes the free column first, and the
-///   landscape card starts the next row. No row is left ragged when a poster can fill its gap.
+///   row, unless the item right after it is a portrait poster: that poster takes the free column first, and the
+///   landscape card starts the next row. Only that one item moves, so a row keeps an empty column only when the next
+///   download cannot fill it.
 /// - A row's posters share one artwork slot, as tall as its tallest poster. Each artwork sits on the slot's bottom
 ///   edge, so every title in the row starts on one line.
 ///
-/// Pure: no UIKit, no screen size. The view measures the width and passes the metrics in.
+/// Pure: no UIKit, no screen size. The view measures the width and passes it in.
 enum DownloadsGridLayoutPolicy {
+    /// The smallest poster column when there is room for two: an iPhone in portrait keeps two large posters, where
+    /// the library's 104-point minimum gives three.
+    static let minimumPosterWidth: CGFloat = 150
+
+    /// Above the widest card a grid of two or more 150-point columns reaches (150 + 162 / 2 = 231), so the cards
+    /// always widen to fill the row. The library's 180-point cap would stop two large posters short of the trailing
+    /// margin on the larger iPhones and on 11-inch iPads.
+    static let maximumPosterWidth: CGFloat = 232
+
+    /// The columns a set of downloads is packed into.
+    struct Columns: Equatable {
+        let metrics: LibraryCardLayoutPolicy.GridMetrics
+        /// How many columns a landscape card takes.
+        let landscapeSpan: Int
+    }
+
     /// The shape one download's artwork takes in the grid.
     enum Artwork: Equatable {
         case portrait
@@ -72,9 +91,62 @@ enum DownloadsGridLayoutPolicy {
         )
     }
 
-    /// Rows for `entries`, in sorted order, with the one-item lookahead described above.
-    static func rows(for entries: [Entry], metrics: LibraryCardLayoutPolicy.GridMetrics) -> [Row] {
+    /// The columns for `entries` in `availableWidth` (the page width inside its 16-point margins).
+    ///
+    /// - When every download is landscape, the library's thumbnail columns, as Browse shows a clip library: each card
+    ///   takes one column, so every row is full at any width.
+    /// - Otherwise poster columns, with a landscape card across two. They are at least `minimumPosterWidth` wide when
+    ///   two fit and the height is regular. A phone held sideways (compact height) and a window too narrow for two
+    ///   large posters use the library's own poster minimum instead, so a whole poster fits on screen and a narrow
+    ///   window still shows two columns.
+    ///
+    /// Poster columns always widen to fill the row; thumbnail columns are Browse's own, with its 300-point cap. Either
+    /// way the grid starts on the page's leading margin.
+    static func columns(for entries: [Entry], availableWidth: CGFloat, heightIsCompact: Bool) -> Columns {
+        if !entries.isEmpty, entries.allSatisfy(\.artwork.isLandscape) {
+            let metrics = LibraryCardLayoutPolicy.gridMetrics(availableWidth: availableWidth, usesLandscapeCards: true)
+            return Columns(metrics: metrics, landscapeSpan: 1)
+        }
+
+        let metrics = posterMetrics(availableWidth: availableWidth, heightIsCompact: heightIsCompact)
+        return Columns(metrics: metrics, landscapeSpan: min(2, metrics.columnCount))
+    }
+
+    /// Poster columns for `availableWidth`: see `columns(for:availableWidth:heightIsCompact:)`.
+    static func posterMetrics(availableWidth: CGFloat, heightIsCompact: Bool) -> LibraryCardLayoutPolicy.GridMetrics {
+        if !heightIsCompact {
+            let large = LibraryCardLayoutPolicy.gridMetrics(
+                availableWidth: availableWidth,
+                usesLandscapeCards: false,
+                minimumCardWidth: minimumPosterWidth,
+                maximumCardWidth: maximumPosterWidth
+            )
+            if large.columnCount >= 2 {
+                return large
+            }
+        }
+        return LibraryCardLayoutPolicy.gridMetrics(
+            availableWidth: availableWidth,
+            usesLandscapeCards: false,
+            maximumCardWidth: maximumPosterWidth
+        )
+    }
+
+    /// Rows for `entries`, in sorted order, with the one-item lookahead described above. A landscape card takes
+    /// `landscapeSpan` columns, never more than the grid has.
+    static func rows(for entries: [Entry], columns: Columns) -> [Row] {
+        rows(for: entries, metrics: columns.metrics, landscapeSpan: columns.landscapeSpan)
+    }
+
+    /// Rows for `entries` on `metrics`, a landscape card across `landscapeSpan` columns (two, as on poster columns,
+    /// unless given).
+    static func rows(
+        for entries: [Entry],
+        metrics: LibraryCardLayoutPolicy.GridMetrics,
+        landscapeSpan: Int = 2
+    ) -> [Row] {
         let columnCount = max(metrics.columnCount, 1)
+        let landscapeSpan = min(max(landscapeSpan, 1), columnCount)
         var pending = entries
         var rows: [Row] = []
 
@@ -83,7 +155,7 @@ enum DownloadsGridLayoutPolicy {
             var usedColumns = 0
 
             while let next = pending.first {
-                let span = span(for: next.artwork, columnCount: columnCount)
+                let span = next.artwork.isLandscape ? landscapeSpan : 1
                 if usedColumns + span <= columnCount {
                     placed.append((entry: next, column: usedColumns, span: span))
                     usedColumns += span
@@ -113,10 +185,6 @@ enum DownloadsGridLayoutPolicy {
             guard aspectRatio > 0 else { return 0 }
             return width / aspectRatio
         }
-    }
-
-    private static func span(for artwork: Artwork, columnCount: Int) -> Int {
-        artwork.isLandscape ? min(2, columnCount) : 1
     }
 
     private static func makeRow(

@@ -38,7 +38,9 @@ enum LibraryCardLayoutPolicy {
         let spacing: CGFloat
 
         /// The width the columns and gutters occupy. When the card width hits
-        /// its cap this is narrower than the container, so the grid is centered.
+        /// its cap this is narrower than the container. Grids stay on the page's
+        /// leading margin, in line with the header, and leave the rest on the
+        /// trailing side.
         var contentWidth: CGFloat {
             CGFloat(columnCount) * cardWidth + CGFloat(max(columnCount - 1, 0)) * spacing
         }
@@ -48,17 +50,19 @@ enum LibraryCardLayoutPolicy {
     /// cards so the columns span the full width with equal gutters. Portrait
     /// posters and 16:9 thumbnails use separate minimums, so an iPhone in
     /// portrait shows three poster columns or two thumbnail columns instead of
-    /// a narrow, left-aligned block. A caller with its own minimum (Downloads
-    /// keeps two large posters on an iPhone in portrait) passes
-    /// `minimumCardWidth`; every other caller keeps the default minimum.
+    /// a narrow, left-aligned block. A caller with its own sizes (Downloads
+    /// keeps two large posters on an iPhone in portrait, see
+    /// `DownloadsGridLayoutPolicy`) passes `minimumCardWidth` and
+    /// `maximumCardWidth`; every other caller keeps the defaults.
     static func gridMetrics(
         availableWidth: CGFloat,
         usesLandscapeCards: Bool,
-        minimumCardWidth: CGFloat? = nil
+        minimumCardWidth: CGFloat? = nil,
+        maximumCardWidth: CGFloat? = nil
     ) -> GridMetrics {
         let spacing: CGFloat = 12
         let minimumWidth = minimumCardWidth ?? (usesLandscapeCards ? 160 : 104)
-        let maximumWidth: CGFloat = usesLandscapeCards ? 300 : 180
+        let maximumWidth = maximumCardWidth ?? (usesLandscapeCards ? 300 : 180)
         let width = availableWidth.isFinite ? max(availableWidth, 0) : 0
         let columns = max(1, Int(((width + spacing) / (minimumWidth + spacing)).rounded(.down)))
         let fittedWidth = (width - CGFloat(columns - 1) * spacing) / CGFloat(columns)

@@ -9,13 +9,9 @@ final class DownloadsGridLayoutPolicyTests: XCTestCase {
     private let portrait = Policy.Artwork.portrait
     private let landscape = Policy.Artwork.landscape(aspectRatio: 16.0 / 9.0)
 
-    /// The Downloads grid's metrics at a given content width: the same call the view makes.
+    /// The Downloads grid's poster columns at a given content width, at a regular height.
     private func metrics(width: CGFloat) -> LibraryCardLayoutPolicy.GridMetrics {
-        LibraryCardLayoutPolicy.gridMetrics(
-            availableWidth: width,
-            usesLandscapeCards: false,
-            minimumCardWidth: 150
-        )
+        Policy.posterMetrics(availableWidth: width, heightIsCompact: false)
     }
 
     private func entry(_ id: String, _ artwork: Policy.Artwork) -> Entry {
@@ -153,6 +149,23 @@ final class DownloadsGridLayoutPolicyTests: XCTestCase {
         XCTAssertEqual(rows.map(ids), [["a", "b"], ["c"], ["d"]])
     }
 
+    func test_lookaheadOnlyConsidersTheVeryNextItem() {
+        let columns = metrics(width: 500)
+        XCTAssertEqual(columns.columnCount, 3)
+
+        let rows = Policy.rows(
+            for: [
+                entry("a", portrait), entry("b", portrait), entry("c", landscape), entry("d", landscape),
+                entry("e", portrait),
+            ],
+            metrics: columns
+        )
+
+        // c doesn't fit beside a and b, and the item after it (d) is landscape, so row one keeps its free column; e,
+        // further on, is not pulled forward. e is the item right after d, so it fills the column beside c.
+        XCTAssertEqual(rows.map(ids), [["a", "b"], ["c", "e"], ["d"]])
+    }
+
     func test_sortedOrderIsKeptWithoutALookahead() {
         let columns = metrics(width: 361)
         let rows = Policy.rows(
@@ -206,31 +219,18 @@ final class DownloadsGridLayoutPolicyTests: XCTestCase {
 
     // MARK: - Edge cases
 
-    func test_allLandscapeListFillsEveryRowAtPhoneWidth() {
-        let columns = metrics(width: 361)
-        let rows = Policy.rows(
-            for: (1 ... 3).map { entry("l\($0)", landscape) },
-            metrics: columns
-        )
-
-        XCTAssertEqual(rows.count, 3)
-        for row in rows {
-            XCTAssertEqual(row.placements.map(\.span), [2])
-            XCTAssertEqual(row.placements.map(\.column), [0])
-        }
-    }
-
-    func test_allLandscapeListAtThreeColumnsKeepsOneLandscapeCardPerRow() {
-        // Each landscape card spans two of three columns and the next card is landscape too, so the lookahead has
-        // nothing to place. The free column stays empty, as it does in sorted order.
+    func test_aMixedListLeavesAColumnEmptyOnlyWhenTheNextDownloadIsWide() {
+        // A mixed list stays on poster columns. On three columns, l1 leaves one free column and the item after l2 is
+        // wide too, so that column stays empty. l2 leaves one free column and the item after l3 is a poster, which
+        // fills it.
         let columns = metrics(width: 500)
         let rows = Policy.rows(
-            for: (1 ... 3).map { entry("l\($0)", landscape) },
+            for: [entry("l1", landscape), entry("l2", landscape), entry("l3", landscape), entry("p", portrait)],
             metrics: columns
         )
 
-        XCTAssertEqual(rows.map(ids), [["l1"], ["l2"], ["l3"]])
-        XCTAssertEqual(rows.map { $0.placements.map(\.span) }, [[2], [2], [2]])
+        XCTAssertEqual(rows.map(ids), [["l1"], ["l2", "p"], ["l3"]])
+        XCTAssertEqual(rows.map { $0.placements.map(\.span) }, [[2], [2, 1], [2]])
     }
 
     func test_oneColumnClampsTheLandscapeSpanToOne() {
@@ -267,6 +267,89 @@ final class DownloadsGridLayoutPolicyTests: XCTestCase {
                 XCTAssertLessThanOrEqual(row.posterAreaHeight, portraitHeight + 0.01, "width \(width)")
             }
         }
+    }
+
+    // MARK: - Columns
+
+    func test_posterColumnsFillTheWidthWhenTwoOrMoreFit() {
+        // iPhone SE, 17 and 17 Pro; the 414 to 440pt iPhones; Stage Manager and Split View sizes; iPad mini, 11-inch
+        // and A16 iPads in portrait; the 13-inch iPad in both orientations. Each card is rounded down to a whole
+        // point, so a full row may fall short by under a point a column.
+        let widths: [CGFloat] = [343, 361, 370, 382, 388, 396, 398, 408, 468, 635, 712, 788, 802, 1000, 1148, 1344]
+        for width in widths {
+            let columns = metrics(width: width)
+            XCTAssertGreaterThanOrEqual(columns.columnCount, 2, "width \(width)")
+            XCTAssertGreaterThanOrEqual(columns.cardWidth, Policy.minimumPosterWidth, "width \(width)")
+            XCTAssertLessThan(width - columns.contentWidth, CGFloat(columns.columnCount), "width \(width)")
+        }
+    }
+
+    func test_aPhoneInPortraitKeepsTwoLargePosters() {
+        for width: CGFloat in [343, 370, 388, 408] {
+            XCTAssertEqual(metrics(width: width).columnCount, 2, "width \(width)")
+        }
+        XCTAssertEqual(metrics(width: 408).cardWidth, 198)
+    }
+
+    func test_aWindowTooNarrowForTwoLargePostersUsesTheLibraryPosterColumns() {
+        // A Slide Over or one-third Split View window: two library posters, not one large poster with space beside it.
+        let columns = metrics(width: 288)
+
+        XCTAssertEqual(columns.columnCount, 2)
+        XCTAssertEqual(columns.cardWidth, 138)
+        XCTAssertLessThan(288 - columns.contentWidth, 2)
+    }
+
+    func test_aPhoneHeldSidewaysUsesTheLibraryPosterColumns() {
+        // iPhone 17 Pro in landscape: 874 minus the side insets and margins. Large posters would run under the tab
+        // bar, so the grid uses the library's poster minimum, as Browse does.
+        let compact = Policy.posterMetrics(availableWidth: 718, heightIsCompact: true)
+
+        XCTAssertEqual(compact.columnCount, 6)
+        XCTAssertEqual(compact.cardWidth, 109)
+        XCTAssertLessThan(compact.cardWidth / DownloadsArtworkLayoutPolicy.portraitAspectRatio, 170)
+        XCTAssertGreaterThan(metrics(width: 718).cardWidth, compact.cardWidth)
+    }
+
+    func test_allLandscapeDownloadsUseTheLibraryThumbnailColumns() {
+        let videos = (1 ... 7).map { entry("l\($0)", landscape) }
+        // A phone in portrait and the widths where poster columns are odd (3, 5 and 7 columns).
+        for width: CGFloat in [361, 500, 802, 1148] {
+            let columns = Policy.columns(for: videos, availableWidth: width, heightIsCompact: false)
+            XCTAssertEqual(
+                columns.metrics,
+                LibraryCardLayoutPolicy.gridMetrics(availableWidth: width, usesLandscapeCards: true),
+                "width \(width)"
+            )
+            XCTAssertEqual(columns.landscapeSpan, 1, "width \(width)")
+
+            // Every row but the last is full.
+            let rows = Policy.rows(for: videos, columns: columns)
+            for row in rows.dropLast() {
+                XCTAssertEqual(row.placements.count, columns.metrics.columnCount, "width \(width)")
+            }
+        }
+    }
+
+    func test_allLandscapeListShowsTwoThumbnailsPerRowOnAPhone() {
+        let videos = (1 ... 3).map { entry("l\($0)", landscape) }
+        let columns = Policy.columns(for: videos, availableWidth: 361, heightIsCompact: false)
+
+        XCTAssertEqual(Policy.rows(for: videos, columns: columns).map(ids), [["l1", "l2"], ["l3"]])
+    }
+
+    func test_onePortraitDownloadKeepsPosterColumns() {
+        let mixed = [entry("l1", landscape), entry("l2", landscape), entry("p", portrait)]
+        let columns = Policy.columns(for: mixed, availableWidth: 361, heightIsCompact: false)
+
+        XCTAssertEqual(columns.metrics, metrics(width: 361))
+        XCTAssertEqual(columns.landscapeSpan, 2)
+    }
+
+    func test_noDownloadsUsePosterColumns() {
+        let columns = Policy.columns(for: [], availableWidth: 361, heightIsCompact: false)
+
+        XCTAssertEqual(columns.metrics, metrics(width: 361))
     }
 
     // MARK: - Artwork shape

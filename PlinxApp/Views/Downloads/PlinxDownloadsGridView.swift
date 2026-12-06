@@ -27,6 +27,7 @@ struct PlinxDownloadsGridView: View {
     @Environment(ServerRegistry.self) private var registry
     @Environment(SettingsManager.self) private var settingsManager
     @Environment(ParentalAccessCoordinator.self) private var parentalAccessCoordinator
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @EnvironmentObject private var mainCoordinator: MainCoordinator
     @State private var failedDownloadForActions: DownloadItem?
     @State private var failedDownloadActionError: String?
@@ -64,39 +65,37 @@ struct PlinxDownloadsGridView: View {
         }
     }
 
-    /// Poster columns, as the library's card grids use them (`LibraryCardLayoutPolicy.gridMetrics`). The minimum keeps
-    /// two large posters on an iPhone in portrait, and gives iPad and the open iPhone Duo more columns.
-    private static let gridMinimumCardWidth: CGFloat = 150
-
-    private var gridMetrics: LibraryCardLayoutPolicy.GridMetrics {
-        LibraryCardLayoutPolicy.gridMetrics(
-            availableWidth: libraryGridAvailableWidth(containerWidth: gridContainerWidth),
-            usesLandscapeCards: false,
-            minimumCardWidth: Self.gridMinimumCardWidth
-        )
-    }
-
-    /// The metadata block under each poster: two title lines and two metadata lines.
-    private let gridTextHeight: CGFloat = 74
+    /// The metadata block under each poster (two title lines and two metadata lines) is at least this tall, so rows
+    /// keep one rhythm at the default text size. Larger Dynamic Type sizes grow the block, and the row with it, rather
+    /// than letting the text run over the next row's posters.
+    private let gridTextMinimumHeight: CGFloat = 74
 
     private let gridRowSpacing: CGFloat = 18
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                if visibleDownloads.isEmpty {
+                // Filtered once per pass: the access filter reads the offline store for every download.
+                let downloads = visibleDownloads
+                if downloads.isEmpty {
                     emptyState
                 } else {
                     if layoutMode == .grid {
-                        gridRows
-                            .frame(width: gridMetrics.contentWidth, alignment: .leading)
+                        let entries = gridEntries(for: downloads)
+                        let columns = DownloadsGridLayoutPolicy.columns(
+                            for: entries.map(\.entry),
+                            availableWidth: libraryGridAvailableWidth(containerWidth: gridContainerWidth),
+                            heightIsCompact: verticalSizeClass == .compact
+                        )
+                        gridRows(entries, columns: columns)
+                            .frame(width: columns.metrics.contentWidth, alignment: .leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, libraryGridHorizontalPadding)
                             .padding(.top, 8)
                             .padding(.bottom, 120)
                     } else {
                         LazyVStack(spacing: 8) {
-                            ForEach(visibleDownloads) { item in
+                            ForEach(downloads) { item in
                                 listRow(item)
                             }
                         }
@@ -285,8 +284,8 @@ struct PlinxDownloadsGridView: View {
         let entry: DownloadsGridLayoutPolicy.Entry
     }
 
-    private var gridEntries: [GridEntry] {
-        visibleDownloads.map { item in
+    private func gridEntries(for downloads: [DownloadItem]) -> [GridEntry] {
+        downloads.map { item in
             let poster = localPosterImage(for: item)
             let artwork = DownloadsGridLayoutPolicy.artwork(
                 for: item.metadata.resolvedArtworkLayoutStyle,
@@ -303,9 +302,8 @@ struct PlinxDownloadsGridView: View {
     /// The poster grid. Rows are not lazy, so every card stays built with its accessibility hooks, even when it is
     /// scrolled off screen. Rows and cards are keyed by download id, never by position, so a re-sorted or removed
     /// download keeps its own cell.
-    private var gridRows: some View {
-        let entries = gridEntries
-        let rows = DownloadsGridLayoutPolicy.rows(for: entries.map(\.entry), metrics: gridMetrics)
+    private func gridRows(_ entries: [GridEntry], columns: DownloadsGridLayoutPolicy.Columns) -> some View {
+        let rows = DownloadsGridLayoutPolicy.rows(for: entries.map(\.entry), columns: columns)
         let entriesByID = Dictionary(entries.map { ($0.item.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         return VStack(alignment: .leading, spacing: gridRowSpacing) {
@@ -336,7 +334,6 @@ struct PlinxDownloadsGridView: View {
         let cellWidth = placement.cellWidth
         let posterSize = placement.posterSize
         let captionSpacing: CGFloat = 6
-        let cellHeight = posterAreaHeight + captionSpacing + gridTextHeight
 
         return VStack(alignment: .leading, spacing: captionSpacing) {
             posterCell(
@@ -347,9 +344,10 @@ struct PlinxDownloadsGridView: View {
                 cellWidth: cellWidth
             )
             metadataLabels(for: item, titleLineLimit: 2)
-                .frame(width: cellWidth, height: gridTextHeight, alignment: .topLeading)
+                .frame(width: cellWidth, alignment: .topLeading)
+                .frame(minHeight: gridTextMinimumHeight, alignment: .topLeading)
         }
-        .frame(width: cellWidth, height: cellHeight, alignment: .topLeading)
+        .frame(width: cellWidth, alignment: .topLeading)
         // Accessibility hooks outside the Button so XCTest finds them as .other elements
         // (Button labels are not traversable as otherElements / descendants in iOS 26).
         // Thumbnail: the artwork's own frame (portrait or landscape dimensions drive the frame check), on the bottom
@@ -373,7 +371,7 @@ struct PlinxDownloadsGridView: View {
         // resetting status to .failed doesn't make the element disappear before tests query it.
         .overlay(alignment: .bottomLeading) {
             Color.clear
-                .frame(width: max(posterSize.width - 8, 0), height: gridTextHeight)
+                .frame(width: max(posterSize.width - 8, 0), height: gridTextMinimumHeight)
                 .accessibilityIdentifier("downloads.progress.\(item.id)")
                 .allowsHitTesting(false)
         }
