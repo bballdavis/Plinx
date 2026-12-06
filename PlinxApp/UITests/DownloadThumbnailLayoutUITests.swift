@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class DownloadThumbnailLayoutUITests: XCTestCase {
@@ -57,12 +58,28 @@ final class DownloadThumbnailLayoutUITests: XCTestCase {
         attachScreenshot(named: "downloads-grid-portrait")
     }
 
-    func test_downloadGridScreenshotInLandscape() throws {
+    func test_downloadGridKeepsItsColumnsInLandscape() throws {
         XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
         XCTAssertTrue(app.otherElements["downloads.thumbnail.movie-wide"].waitForExistence(timeout: 8))
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         attachScreenshot(named: "downloads-grid-landscape")
-        XCUIDevice.shared.orientation = .portrait
+
+        // Some simulators, such as the iPhone Duo's, stay upright when XCUIDevice turns them. They have no landscape
+        // layout to check, so the test is skipped there rather than passed.
+        let window = app.windows.firstMatch.frame
+        try XCTSkipUnless(window.width > window.height, "The device did not turn to landscape")
+
+        assertCardsShareColumnsBetweenTheHeaderMargins()
+
+        // A phone held sideways uses the library's smaller posters, so a whole poster fits between the header and
+        // the tab bar. The large posters took about two thirds of the height (255 of 402 points on an iPhone 17
+        // Pro); the library's take under 55% even on the 375-point minis.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            let poster = app.otherElements["downloads.thumbnail.movie-0"]
+            XCTAssertLessThanOrEqual(poster.frame.height, window.height * 0.55,
+                                     "A poster should leave room for the header and tab bar on a phone held sideways")
+        }
     }
 
     private func attachScreenshot(named name: String) {
@@ -82,8 +99,9 @@ final class DownloadThumbnailLayoutUITests: XCTestCase {
         for index in 0..<min(thumbnails.count, 8) {
             let frame = thumbnails.element(boundBy: index).frame
             guard frame.width > 0, frame.height > 0 else { continue }
-            if distinctRows.allSatisfy({ abs($0 - frame.minY) > 20 }) {
-                distinctRows.append(frame.minY)
+            // Artwork sits on its row's shared bottom edge, so maxY, not minY, names the row.
+            if distinctRows.allSatisfy({ abs($0 - frame.maxY) > 20 }) {
+                distinctRows.append(frame.maxY)
             }
         }
         XCTAssertGreaterThanOrEqual(distinctRows.count, 2, "Fixture set should fill at least two visible rows")
@@ -98,32 +116,74 @@ final class DownloadThumbnailLayoutUITests: XCTestCase {
                              "Download progress bar should span a meaningful width inside the clip card")
     }
 
-    func test_downloadGridAlignsCardsOnSharedColumnsInsideTheWindow() throws {
-        let frames = try fixtureCards.map { card -> CGRect in
+    func test_downloadGridAlignsCardsOnSharedColumnsBetweenTheHeaderMargins() {
+        assertCardsShareColumnsBetweenTheHeaderMargins()
+    }
+
+    /// The cards start on evenly spaced column lines, one portrait poster plus the 12-point gutter apart, beginning at
+    /// the header's leading margin (its Back button). They stay inside its trailing margin (the Manage button, which
+    /// keeps clear of the open iPhone Duo's side status area), and a full row reaches that margin.
+    private func assertCardsShareColumnsBetweenTheHeaderMargins(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let back = app.buttons["downloads.back"]
+        let manage = app.buttons["downloads.manage"]
+        XCTAssertTrue(back.waitForExistence(timeout: 8), file: file, line: line)
+        XCTAssertTrue(manage.waitForExistence(timeout: 8), file: file, line: line)
+        let leading = back.frame.minX
+        let trailing = manage.frame.maxX
+
+        let frames = fixtureCards.map { card -> CGRect in
+            let thumb = app.otherElements["downloads.thumbnail.\(card.thumbnail)"]
+            XCTAssertTrue(thumb.waitForExistence(timeout: 8), "\(card.thumbnail) should be in the grid",
+                          file: file, line: line)
+            return thumb.frame
+        }
+
+        // movie-0 is a portrait poster: one column wide.
+        let pitch = frames[0].width + 12
+        XCTAssertEqual(frames.map(\.minX).min() ?? 0, leading, accuracy: 1,
+                       "The first column should start on the header's leading margin", file: file, line: line)
+        for (card, frame) in zip(fixtureCards, frames) {
+            let column = ((frame.minX - leading) / pitch).rounded()
+            XCTAssertEqual(frame.minX, leading + column * pitch, accuracy: 1,
+                           "\(card.thumbnail) should start on a column line", file: file, line: line)
+            XCTAssertLessThanOrEqual(frame.maxX, trailing + 1,
+                                     "\(card.thumbnail) should stay inside the header's trailing margin",
+                                     file: file, line: line)
+        }
+
+        // The first row is full in the fixture, so the widest edge marks the grid's width. Each card is rounded
+        // down to a whole point, so a full row may fall short by under a point a column.
+        let columnCount = ((trailing - leading + 12) / pitch).rounded(.down)
+        let widestEdge = frames.map(\.maxX).max() ?? 0
+        XCTAssertLessThanOrEqual(trailing - widestEdge, columnCount + 1,
+                                 "A full row should reach the header's trailing margin", file: file, line: line)
+    }
+
+    func test_downloadGridTextNeverOverlapsArtworkAtAnAccessibilityTextSize() throws {
+        // The text under each poster grows with the reader's text size, and its row grows with it, so no line runs
+        // over the artwork of the row below.
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+
+        let thumbnails = fixtureCards.map { card -> CGRect in
             let thumb = app.otherElements["downloads.thumbnail.\(card.thumbnail)"]
             XCTAssertTrue(thumb.waitForExistence(timeout: 8), "\(card.thumbnail) should be in the grid")
             return thumb.frame
         }
+        let texts = app.scrollViews["downloads.grid.scroll"].staticTexts.allElementsBoundByIndex
+            .map { ($0.label, $0.frame) }
+            .filter { !$0.1.isEmpty }
+        XCTAssertGreaterThanOrEqual(texts.count, fixtureCards.count, "Every card should show its text")
 
-        // Every left edge sits on a column line. Lines within 1pt are one column; the lines must be evenly spaced,
-        // as the library's columns are.
-        var lines: [CGFloat] = []
-        for frame in frames where lines.allSatisfy({ abs($0 - frame.minX) > 1 }) {
-            lines.append(frame.minX)
-        }
-        lines.sort()
-        XCTAssertLessThanOrEqual(lines.count, 8, "Cards should share a handful of column lines, not drift")
-        if lines.count >= 3 {
-            let gaps = zip(lines, lines.dropFirst()).map { $1 - $0 }
-            XCTAssertLessThanOrEqual((gaps.max() ?? 0) - (gaps.min() ?? 0), 1,
-                                     "Column lines should be evenly spaced")
-        }
-
-        // Cards stay within the window, with the page margin on the trailing side.
-        let windowWidth = app.windows.firstMatch.frame.width
-        for (card, frame) in zip(fixtureCards, frames) {
-            XCTAssertLessThanOrEqual(frame.maxX, windowWidth - 16 + 1,
-                                     "\(card.thumbnail) should stay inside the page margin")
+        for (label, textFrame) in texts {
+            for (card, thumbnail) in zip(fixtureCards, thumbnails) {
+                XCTAssertFalse(textFrame.insetBy(dx: 1, dy: 1).intersects(thumbnail),
+                               "\"\(label)\" should not run over \(card.thumbnail)'s artwork")
+            }
         }
     }
 
