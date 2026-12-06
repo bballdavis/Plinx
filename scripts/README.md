@@ -28,7 +28,11 @@ Swift packages (AetherEngine, GRDB, SwiftAssRenderer) are pinned exactly in
 `PlinxApp/project.yml` and resolved by Swift Package Manager.
 
 Build and test scripts build from your working tree, so uncommitted edits are
-part of the build. Release packaging (`build_compliance_bundle.sh`) requires a
+part of the build. Scripts that launch the app or run its tests let Xcode sign
+it for the simulator; only `run_appletv_sim.sh --compile-only` builds unsigned,
+and it launches nothing. An unsigned app can't use the Keychain, so it can't
+keep a sign-in or start the sample library
+([signed simulator builds](../docs/development/testing.md#signed-simulator-builds)). Release packaging (`build_compliance_bundle.sh`) requires a
 clean, committed checkout.
 
 Upstream Strimr is reviewed and ported by hand, not pulled. See
@@ -208,11 +212,6 @@ metadata. A folder is uploaded only when its display type is known:
 ./scripts/release/upload_app_store_screenshots.py            # dry run
 ./scripts/release/upload_app_store_screenshots.py --apply
 ```
-
-The run signs the app for the simulator (do not pass
-`CODE_SIGNING_ALLOWED=NO`): with an unsigned build the app opened on the
-welcome screen instead of the sample library on the iPhone Duo simulator,
-most likely because the sample sign-in could not be kept in the Keychain.
 
 ### `generate_xcodeproj.sh` — Generate the App Project
 

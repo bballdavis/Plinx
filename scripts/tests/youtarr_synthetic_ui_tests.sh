@@ -99,8 +99,7 @@ xcodebuild test \
   -only-testing:Plinx-iOS-UnitTests/YoutarrFoundationTests \
   -only-testing:Plinx-iOS-UnitTests/YoutarrExploreTests \
   -only-testing:Plinx-iOS-UnitTests/YoutarrRequestTests \
-  -only-testing:Plinx-iOS-UITests/YoutarrExploreOfflineUITests \
-  CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UITests/YoutarrExploreOfflineUITests
 
 echo "Synthetic Youtarr integration tests passed."
 echo "Result bundle: $RESULT_BUNDLE"

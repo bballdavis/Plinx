@@ -13,6 +13,23 @@ Plinx uses four main test layers:
 
 ## Core Commands
 
+### Signed simulator builds
+
+Leave `CODE_SIGNING_ALLOWED=NO` out of every command that tests or launches
+the app. Xcode then signs the simulator build to run locally: an ad hoc
+signature that needs no certificate or Apple account, and that carries the
+app's entitlements. An unsigned build has no entitlements, so the Keychain
+refuses it (`errSecMissingEntitlement`, -34018): no sign-in can be kept, and
+Explore the Demo Library goes back to the welcome screen with "The sample
+library couldn't start". `xcodebuild test` installs the app it built on its
+simulator, so an unsigned test run leaves that app on the simulator until a
+signed build replaces it. Turn signing off only for a compile check that never
+runs ([setup](setup.md)).
+
+Before handing a simulator over for review, `codesign -dv <app>` prints
+`flags=0x2(adhoc)` for a signed build and `adhoc,linker-signed` for an
+unsigned one.
+
 ### PlinxCore package tests
 
 ```bash
@@ -42,8 +59,7 @@ xcodebuild test \
   -destination "platform=iOS Simulator,name=iPhone 16,OS=26.5" \
   -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
   -only-testing:Plinx-iOS-UnitTests/SeasonDownloadSelectionTests \
-  -only-testing:Plinx-iOS-UnitTests \
-  CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UnitTests
 ```
 
 The home-screen and content-safety regression gate is deterministic and does
@@ -64,8 +80,7 @@ xcodebuild test \
   -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
   -only-testing:Plinx-iOS-UnitTests/HomeRecentlyAddedProjectionTests \
   -only-testing:Plinx-iOS-UnitTests/HomeFavoritesStoreTests \
-  -only-testing:Plinx-iOS-UnitTests/SafeMediaServicesTests \
-  CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UnitTests/SafeMediaServicesTests
 ```
 
 ### Player timeline regression checks
@@ -94,13 +109,13 @@ xcodebuild test -project PlinxApp/Plinx.xcodeproj -scheme Plinx-iOS \
   -destination 'platform=iOS Simulator,name=Plinx iPhone 17 Pro (26.5)' \
   -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
   -only-testing:Plinx-iOS-UnitTests/PlayerTimelineTests \
-  -only-testing:Plinx-iOS-UITests/PlayerTimelineUITests CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UITests/PlayerTimelineUITests
 
 xcodebuild test -project PlinxApp/Plinx.xcodeproj -scheme Plinx-tvOS \
   -destination 'platform=tvOS Simulator,name=Apple TV 4K (3rd generation)' \
   -derivedDataPath "$PLINX_XCODE_DERIVED_DATA_PATH" \
   -only-testing:Plinx-tvOS-UnitTests/PlayerTimelineTests \
-  -only-testing:Plinx-tvOS-UITests/PlayerTimelineUITests CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-tvOS-UITests/PlayerTimelineUITests
 ```
 
 Also verify iPhone landscape, iPad, VoiceOver, Reduce Motion, bright/dark
@@ -506,8 +521,7 @@ xcodebuild test \
   -only-testing:Plinx-iOS-UnitTests/YoutarrFoundationTests \
   -only-testing:Plinx-iOS-UnitTests/YoutarrExploreTests \
   -only-testing:Plinx-iOS-UnitTests/YoutarrRequestTests \
-  -only-testing:Plinx-iOS-UITests/SeasonDownloadOfflineUITests \
-  CODE_SIGNING_ALLOWED=NO
+  -only-testing:Plinx-iOS-UITests/SeasonDownloadOfflineUITests
 ```
 
 ### Live parity checks

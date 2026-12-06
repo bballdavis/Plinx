@@ -132,7 +132,9 @@ CI also:
 1. installs XcodeGen
 2. regenerates the checked-in Xcode project and fails on drift
 3. installs/verifies the pinned iOS runtime and creates iPhone/iPad devices
-4. builds `Plinx-iOS` for both simulator form factors
+4. builds `Plinx-iOS` for both simulator form factors, signed to run locally
+   like every simulator build that runs
+   ([signed simulator builds](testing.md#signed-simulator-builds))
 5. runs the unit and UI suites on both destinations
 
 The iPhone and iPad jobs intentionally share one `$RUNNER_TEMP/plinx-derived-data`

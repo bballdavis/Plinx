@@ -268,7 +268,6 @@ xcodebuild build \
   -destination "platform=iOS Simulator,id=$IPHONE_ID" \
   -configuration Debug \
   -derivedDataPath "$DERIVED_DATA" \
-  CODE_SIGNING_ALLOWED=NO \
   -quiet
 
 APP_PATH="$DERIVED_DATA/Build/Products/Debug-iphonesimulator/Plinx.app"

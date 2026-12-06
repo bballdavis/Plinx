@@ -588,9 +588,10 @@ xcrun xcresulttool export attachments \
   --output-path /tmp/plinx-demo-attachments
 ```
 
-Let the build sign the app for the simulator: an unsigned build
-(`CODE_SIGNING_ALLOWED=NO`) quits when it enters the sample library. Use a
-fresh result path for each run. After the test passes, inspect the named
+Let the build sign the app for the simulator
+([signed simulator builds](testing.md#signed-simulator-builds)): an unsigned
+build can't keep the sample sign-in in the Keychain and goes back to the
+welcome screen. Use a fresh result path for each run. After the test passes, inspect the named
 images and copy the selected captures to the shared documentation directory.
 The attachments use the full display to avoid rotated app-window crops on
 iPad. Normalize image orientation before stripping metadata; otherwise removing

@@ -113,7 +113,7 @@ build_app() {
   local destination="$2"
   bash "$REPO_ROOT/scripts/generate_xcodeproj.sh" >"$TEMP_ROOT/xcodegen.log" 2>&1
   xcodebuild build -project "$PROJECT_PATH" -scheme "$scheme" -destination "$destination" \
-    -configuration Debug -derivedDataPath "$DERIVED_DATA" CODE_SIGNING_ALLOWED=NO -quiet
+    -configuration Debug -derivedDataPath "$DERIVED_DATA" -quiet
 }
 
 app_path_for() {
