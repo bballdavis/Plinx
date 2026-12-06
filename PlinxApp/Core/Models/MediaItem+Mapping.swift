@@ -49,9 +49,7 @@ extension MediaItem {
             duration: plexItem.duration.map { TimeInterval($0) / 1000 },
             videoResolution: plexItem.media?.first?.videoResolution,
             rating: plexItem.rating ?? plexItem.audienceRating,
-            ratings: plexItem.ratings?.compactMap {
-                MediaRating(imageIdentifier: $0.image, value: $0.value)
-            } ?? [],
+            ratings: MediaRating.ratings(from: plexItem),
             contentRating: plexItem.contentRating,
             studio: plexItem.studio,
             tagline: plexItem.tagline,
@@ -93,5 +91,24 @@ nonisolated enum PlexDate {
 
     static func date(from value: String) -> Date? {
         try? calendarDate.parse(String(value.prefix(10)))
+    }
+}
+
+extension MediaRating {
+    /// A Plex title's ratings: its `Rating` list, then the scores its `ratingImage` and `audienceRatingImage` name that
+    /// the list doesn't. Listings, playlists and titles matched by older agents send only those two; a score whose
+    /// image names no known source is left out, and so is one that isn't a finite number (Plex may send any string).
+    /// One rating per source, the first one Plex lists.
+    static func ratings(from plexItem: PlexItem) -> [MediaRating] {
+        let listed = (plexItem.ratings ?? []).compactMap { MediaRating(imageIdentifier: $0.image, value: $0.value) }
+        let named: [MediaRating] = [
+            (plexItem.ratingImage, plexItem.rating),
+            (plexItem.audienceRatingImage, plexItem.audienceRating),
+        ].compactMap { image, value in
+            guard let image, let value else { return nil }
+            return MediaRating(imageIdentifier: image, value: value)
+        }
+        var sources: Set<MediaRatingSource> = []
+        return (listed + named).filter { $0.value.isFinite && sources.insert($0.source).inserted }
     }
 }

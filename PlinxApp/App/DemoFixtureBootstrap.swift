@@ -585,6 +585,73 @@ enum DemoFixtureCatalog {
     ]
     private static let openFilmIDs = Set(openFilms.map(\.id))
 
+    /// Sample scores of the original titles, shaped as Plex agents send them: `rating` and `audienceRating` with the
+    /// images that name their source on every listing, and the full `Rating` list on a title's own metadata only.
+    /// They show each kind of mark: fresh and rotten critics, upright and spilled audiences, IMDb and TMDB, and a title
+    /// matched by an older agent (`robot-club`, `junior-rangers`), which sends no `Rating` list. The open movies are
+    /// real films, so they carry no invented scores; the safety examples, the rating test titles and the video
+    /// library carry none either.
+    private struct SampleRatings {
+        typealias Score = (image: String, value: Double)
+        let critic: Score?
+        let audience: Score?
+        /// `nil` for a title matched by an older agent.
+        let listed: [Score]?
+    }
+
+    private enum RatingImage {
+        static let imdb = "imdb://image.rating"
+        static let tmdb = "themoviedb://image.rating"
+        static let ripe = "rottentomatoes://image.rating.ripe"
+        static let rotten = "rottentomatoes://image.rating.rotten"
+        static let upright = "rottentomatoes://image.rating.upright"
+        static let spilled = "rottentomatoes://image.rating.spilled"
+    }
+
+    private static func movieRatings(
+        critic: SampleRatings.Score,
+        audience: SampleRatings.Score,
+        imdb: Double,
+        tmdb: Double
+    ) -> SampleRatings {
+        SampleRatings(
+            critic: critic,
+            audience: audience,
+            listed: [(RatingImage.imdb, imdb), critic, audience, (RatingImage.tmdb, tmdb)]
+        )
+    }
+
+    private static func seriesRatings(tmdb: Double, imdb: Double?) -> SampleRatings {
+        SampleRatings(
+            critic: nil,
+            audience: (RatingImage.tmdb, tmdb),
+            listed: imdb.map { [(RatingImage.imdb, $0), (RatingImage.tmdb, tmdb)] }
+        )
+    }
+
+    private static let sampleRatings: [String: SampleRatings] = [
+        "moonbound": movieRatings(critic: (RatingImage.ripe, 9.2), audience: (RatingImage.upright, 8.8), imdb: 7.9, tmdb: 7.6),
+        "cloud-chasers": movieRatings(critic: (RatingImage.ripe, 8.6), audience: (RatingImage.upright, 7.9), imdb: 7.4, tmdb: 7.2),
+        "big-build": movieRatings(critic: (RatingImage.rotten, 5.1), audience: (RatingImage.upright, 7.3), imdb: 6.8, tmdb: 6.9),
+        "hidden-gardens": movieRatings(critic: (RatingImage.ripe, 9.6), audience: (RatingImage.spilled, 5.4), imdb: 7.1, tmdb: 7.0),
+        "robot-club": SampleRatings(critic: (RatingImage.imdb, 7.2), audience: (RatingImage.tmdb, 7.5), listed: nil),
+        "lighthouse-map": movieRatings(critic: (RatingImage.ripe, 8.3), audience: (RatingImage.upright, 8.1), imdb: 7.5, tmdb: 7.4),
+        "paper-airship": movieRatings(critic: (RatingImage.ripe, 7.8), audience: (RatingImage.upright, 8.4), imdb: 7.0, tmdb: 7.3),
+        "river-trail": movieRatings(critic: (RatingImage.rotten, 4.4), audience: (RatingImage.spilled, 5.2), imdb: 6.1, tmdb: 6.3),
+        "space-camp": seriesRatings(tmdb: 8.3, imdb: 8.0),
+        "kitchen-lab": seriesRatings(tmdb: 7.9, imdb: 7.6),
+        "wild-neighbors": SampleRatings(
+            critic: nil,
+            audience: (RatingImage.tmdb, 8.5),
+            listed: [(RatingImage.ripe, 9.4), (RatingImage.upright, 9.0), (RatingImage.imdb, 8.2), (RatingImage.tmdb, 8.5)]
+        ),
+        "makers-next-door": seriesRatings(tmdb: 7.4, imdb: 7.1),
+        "junior-rangers": seriesRatings(tmdb: 8.0, imdb: nil),
+        "story-station": seriesRatings(tmdb: 7.7, imdb: 7.3),
+        "music-room": seriesRatings(tmdb: 7.2, imdb: 6.9),
+        "market-day": seriesRatings(tmdb: 7.0, imdb: 6.8),
+    ]
+
     /// Family Movies, newest added first: the original titles and the open movies alternate, so both show in
     /// Recently Added and at the top of the library.
     private static var familyMovies: [Record] {
@@ -923,6 +990,20 @@ enum DemoFixtureCatalog {
         return result
     }
 
+    /// A title as its own metadata (`/library/metadata/<id>`) sends it: as listed, with the `Rating` list only this
+    /// response carries.
+    private static func metadataItemJSON(_ record: Record) -> [String: Any] {
+        var item = itemJSON(record)
+        if let listed = sampleRatings[record.id]?.listed {
+            item["Rating"] = listed.map { score in
+                let type = score.image == RatingImage.ripe || score.image == RatingImage.rotten ? "critic" : "audience"
+                return ["image": score.image, "value": score.value, "type": type] as [String: Any]
+            }
+        }
+        return item
+    }
+
+    /// A title as Plex lists it.
     private static func itemJSON(_ record: Record) -> [String: Any] {
         var item: [String: Any] = [
             "ratingKey": record.id,
@@ -940,8 +1021,6 @@ enum DemoFixtureCatalog {
             "contentRating": record.rating,
             "studio": record.channel ?? "Plinx Fixture Studio",
             "tagline": "Curiosity starts close to home.",
-            "audienceRating": 8.4,
-            "rating": 8.1,
             "Genre": record.category.map { [["tag": $0]] } ?? [["tag": "Family"], ["tag": "Adventure"]],
             "Role": [["id": 1, "tag": "Avery North"], ["id": 2, "tag": "Jordan Vale"]],
             "Media": [[
@@ -968,6 +1047,16 @@ enum DemoFixtureCatalog {
             item.removeValue(forKey: "Role")
         }
         if record.rating.isEmpty { item.removeValue(forKey: "contentRating") }
+        if let scores = sampleRatings[record.id] {
+            if let critic = scores.critic {
+                item["rating"] = critic.value
+                item["ratingImage"] = critic.image
+            }
+            if let audience = scores.audience {
+                item["audienceRating"] = audience.value
+                item["audienceRatingImage"] = audience.image
+            }
+        }
         if let releaseDate = record.releaseDate {
             item["originallyAvailableAt"] = releaseDate
         }
@@ -1015,7 +1104,7 @@ enum DemoFixtureCatalog {
             return itemContainer(episodes)
         }
         if let record = allRecords.first(where: { $0.id == id }) {
-            return itemContainer([itemJSON(record)])
+            return itemContainer([metadataItemJSON(record)])
         }
         if let season = seasonIDParts(id) {
             return itemContainer([seasonJSON(show: allShows.first(where: { $0.id == season.showID }) ?? shows[0], index: season.index)])

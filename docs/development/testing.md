@@ -636,12 +636,11 @@ App integration logic such as:
   sizes, the queue's Now Playing label reads over bright artwork, a held
   offset step button stands out with every accent, and the tabletop Unlock
   glyph and the profile badges keep fixed sizes; and
-  `test_screensDrawNoSourcelessScore`, which fails any screen source (under
-  `Views`, `ViewModels`, `Adapters`, `Core/Views`, `Core/Features` and
-  `Platform`) that turns a title's sourceless score (`MediaItem.rating`) into
-  text instead of drawing its ratings with `MediaRatingsLine`; the iPhone and
-  iPad playlist row's star score (`Core/Models/MediaDisplayItem+List.swift`)
-  is the one it leaves
+  `test_screensDrawNoSourcelessScore`, which fails any app source (under
+  `Views`, `ViewModels`, `Adapters`, `Core`, `App` and `Platform`) that turns
+  a title's sourceless score (`MediaItem.rating`) into text instead of drawing
+  its ratings with their sources' marks (`MediaRatingsLine`, or the playlist
+  row's `MediaDisplayItem.listLeadRating`)
 
 #### Manual check: launch on a locked device
 
@@ -668,6 +667,18 @@ locked launch left without servers, from the cached server list alone and
 once however many triggers arrive; that the Apple TV recovery card stays on
 screen while such a link is resolved again; and that repeated triggers start
 one connection to an unreachable server.
+
+`MediaItemMappingTests` covers the app's one rating format and Plex's rating
+sources: IMDb and TMDB out of ten, Rotten Tomatoes as percentages (from Plex,
+Seerr and Jellyfin alike), rotten and spilled images kept as Rotten Tomatoes
+scores whose mark turns at 60% with the same rounding as the score, the
+scores a Plex title's `ratingImage` and `audienceRatingImage` name added when
+its `Rating` list lacks them (one per source, the list's first), a score whose
+image names no known source left out, and the order every surface shows them
+in, and that a score that isn't a finite number is dropped or held to 0–100%
+so drawing it never traps. `MediaDisplayItemListMetadataTests` checks that a
+playlist row's metadata line never carries a sourceless score and that its
+lead rating is the first of its item's ratings in the title pages' order.
 
 Timer-driven player code (`DoubleTapSeekTests`, `PauseScreenPresentationTests`)
 runs on `CoreTests/Support/TestClock.swift`, a clock that moves only when the
@@ -924,6 +935,11 @@ and TV sample libraries answer with Plex-shaped section hubs:
 `movie.recentlyadded.<id>` titled "Recently Added Movies" and
 `tv.recentlyadded.<id>` titled "Recently Added TV". Each library's See all page
 lists its row, and no row a server sends repeats the Recommended tab's name.
+The sample titles' ratings, read as the app reads a Plex server's, show every
+mark: fresh and rotten critics, upright and spilled audiences, IMDb and TMDB,
+and titles an older agent matched, whose listings' rating images name their
+scores; only a title's own metadata carries the `Rating` list, and the open
+movies, safety examples and videos carry no scores at all.
 It also checks that Learning Videos is shaped like a YouTube library (no
 section hubs, a channel, category and release date per video, three watched,
 and section listings that honor `unwatched=1` and `sort=originallyAvailableAt:desc`), that

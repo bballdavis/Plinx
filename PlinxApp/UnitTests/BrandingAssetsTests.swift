@@ -135,6 +135,13 @@ final class BrandingAssetsTests: XCTestCase {
         }
     }
 
+    /// `MediaRatingLabel` names its marks as strings: a typo would draw an empty mark.
+    func test_everyRatingMark_resolvesInTheAppBundle() {
+        for name in ["rating.imdb", "rating.tmdb", "rating.rt", "rating.rt.rotten", "rating.rt.audience", "rating.rt.spilled"] {
+            XCTAssertNotNil(UIImage(named: name), "\(name) should resolve in the app's asset catalog")
+        }
+    }
+
     /// Only Plinx brand art, the launch art and the third-party rating marks ship in the app catalog. Upstream art
     /// or a stray color asset that bypasses the tokens (like the deleted `Background.colorset`) fails here.
     func test_assetCatalog_shipsOnlyPlinxAndRatingAssets() throws {
@@ -439,10 +446,11 @@ final class BrandingAssetsTests: XCTestCase {
 
     /// A title's ratings read one way on every surface: each score beside its source (`MediaRatingsLine`), as
     /// `MediaRating.formattedValue` gives it. A screen that turns a title's own score (`MediaItem.rating`) into text,
-    /// as the Apple TV hero's grey star once did, shows a number no title page shows and no source names. The
-    /// playlist list line (`Core/Models/MediaDisplayItem+List.swift`) keeps its star score; it is not in these folders.
+    /// as the Apple TV hero's grey star and the playlist row's once did, shows a number no title page shows and no source
+    /// names.
     func test_screensDrawNoSourcelessScore() throws {
-        let folders = ["Views/", "ViewModels/", "Adapters/", "Core/Views/", "Core/Features/", "Platform/"]
+        // All of `Core` and `App`, not only their views: the playlist row's text came from a model (`listMetadataLine`).
+        let folders = ["Views/", "ViewModels/", "Adapters/", "Core/", "App/", "Platform/"]
         // `.rating` read as a value (not `ratings`, `ratingKey` or `rating(of:)`), then a number formatter on the same
         // line or one of the next three.
         let sourcelessScore = try NSRegularExpression(
@@ -463,7 +471,7 @@ final class BrandingAssetsTests: XCTestCase {
                 if let match = sourcelessScore.firstMatch(in: source, range: range),
                    let found = Range(match.range, in: source) {
                     let line = source[found].prefix { $0 != "\n" }
-                    XCTFail("\(relative) formats a title's sourceless score (\(line)): use MediaRatingsLine")
+                    XCTFail("\(relative) formats a title's sourceless score (\(line)): draw its ratings with MediaRatingsLine")
                 }
             }
         }

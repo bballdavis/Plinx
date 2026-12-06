@@ -215,7 +215,7 @@ and stay. Only their placeholders and corner treatment are styling.
 |---|---|---|
 | `AppIcon`, `AppIconTV`, `Brand*` (8), `LaunchGradient`, `LaunchHeroIdentity` | Plinx | Canonical (branding). No Strimr art remains |
 | `Background.colorset` | Added in `fd84376` so absorbed code compiles | Duplicates `PlinxBrand.shell` (`#0B120E`). Its readers (9 places in 6 files) bypass the token. Delete it once they use `.appBackground` |
-| `rating.imdb`, `rating.rt`, `rating.rt.audience`, `rating.tmdb` | Plinx (`2cab96a`) | Third-party rating marks beside each score (`MediaRatingLabel` in `Views/MediaRatingLabel.swift`), drawn by `MediaRatingsLine` on the title page, the Apple TV hero and the player's info. Keep; they are attribution, not links |
+| `rating.imdb`, `rating.rt`, `rating.rt.audience`, `rating.tmdb`, `rating.rt.rotten`, `rating.rt.spilled` | Simple Icons (`rating.imdb`, `rating.rt`, `rating.tmdb`, added in `2cab96a`); OpenMoji's popcorn U+1F37F, unchanged (`rating.rt.audience`, CC BY-SA 4.0, credited in the licenses screen); the rotten splat and the spilled popcorn drawn for Plinx | Third-party rating marks beside each score (`MediaRatingLabel` in `Views/MediaRatingLabel.swift`), drawn by `MediaRatingsLine` on the title page, the Apple TV hero and the player's info, and for a playlist row's first score. A Rotten Tomatoes score under 60% takes the rotten or spilled mark. Keep; they are attribution, not links |
 | PlinxUI `plinx_loading_logo` | Plinx | Used by the regular loading indicator. Keep |
 | Icons | SF Symbols everywhere; no custom icon files | Weights and glyph choices vary. The components below fix one glyph per state and one weight per role |
 

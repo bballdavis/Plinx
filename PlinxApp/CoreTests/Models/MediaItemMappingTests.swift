@@ -113,6 +113,113 @@ struct MediaItemMappingTests {
         #expect(MediaRating(source: .rottenTomatoesAudience, value: 10).formattedValue == "100%")
     }
 
+    @Test func `rotten and spilled plex scores keep their rotten tomatoes source`() throws {
+        let rotten = try #require(MediaRating(imageIdentifier: "rottentomatoes://image.rating.rotten", value: 3.5))
+        let spilled = try #require(MediaRating(imageIdentifier: "rottentomatoes://image.rating.spilled", value: 4.2))
+
+        #expect(rotten.source == .rottenTomatoesCritic)
+        #expect(rotten.formattedValue == "35%")
+        #expect(spilled.source == .rottenTomatoesAudience)
+        #expect(spilled.formattedValue == "42%")
+        #expect(MediaRating(imageIdentifier: "thetvdb://image.rating", value: 8) == nil)
+    }
+
+    @Test func `a rotten tomatoes score is fresh from sixty percent, as its mark shows`() {
+        #expect(MediaRating(source: .rottenTomatoesCritic, value: 6.0).isRottenTomatoesFresh == true)
+        #expect(MediaRating(source: .rottenTomatoesCritic, value: 5.9).isRottenTomatoesFresh == false)
+        #expect(MediaRating(source: .rottenTomatoesAudience, value: 5.94).isRottenTomatoesFresh == false)
+        #expect(MediaRating(source: .rottenTomatoesAudience, value: 5.96).isRottenTomatoesFresh == true)
+        #expect(MediaRating(source: .jellyfinCritics, value: 59).isRottenTomatoesFresh == false)
+        #expect(MediaRating(source: .jellyfinCritics, value: 60).isRottenTomatoesFresh == true)
+        #expect(MediaRating(source: .imdb, value: 9).isRottenTomatoesFresh == nil)
+        #expect(MediaRating(source: .jellyfinCommunity, value: 9).isRottenTomatoesFresh == nil)
+    }
+
+    @Test func `the mark and the score round a percentage alike`() {
+        let rating = MediaRating(source: .rottenTomatoesAudience, value: 5.95)
+
+        #expect(rating.formattedValue == "60%")
+        #expect(rating.isRottenTomatoesFresh == true)
+    }
+
+    @Test func `plex ratings add the scores its rating images name that the rating list lacks`() throws {
+        let item = try plexItem("""
+        "rating": 4.1, "ratingImage": "rottentomatoes://image.rating.rotten",
+        "audienceRating": 7.8, "audienceRatingImage": "themoviedb://image.rating",
+        "Rating": [
+            {"image": "imdb://image.rating", "value": 7.0, "type": "audience"},
+            {"image": "rottentomatoes://image.rating.rotten", "value": 4.0, "type": "critic"},
+            {"image": "rottentomatoes://image.rating.spilled", "value": 5.5, "type": "audience"},
+            {"image": "imdb://image.rating", "value": 6.0, "type": "audience"}
+        ]
+        """)
+
+        #expect(MediaItem(plexItem: item, server: server).ratings == [
+            MediaRating(source: .imdb, value: 7.0),
+            MediaRating(source: .rottenTomatoesCritic, value: 4.0),
+            MediaRating(source: .rottenTomatoesAudience, value: 5.5),
+            MediaRating(source: .tmdb, value: 7.8),
+        ])
+    }
+
+    @Test func `a plex listing without a rating list takes the scores its rating images name`() throws {
+        let item = try plexItem("""
+        "rating": 9.2, "ratingImage": "rottentomatoes://image.rating.ripe",
+        "audienceRating": 8.1, "audienceRatingImage": "imdb://image.rating"
+        """)
+
+        #expect(MediaItem(plexItem: item, server: server).ratings == [
+            MediaRating(source: .rottenTomatoesCritic, value: 9.2),
+            MediaRating(source: .imdb, value: 8.1),
+        ])
+    }
+
+    @Test func `a plex score whose image names no known source is left out`() throws {
+        let item = try plexItem("""
+        "rating": 8.1, "audienceRating": 7.2, "audienceRatingImage": "thetvdb://image.rating"
+        """)
+        let media = MediaItem(plexItem: item, server: server)
+
+        #expect(media.ratings.isEmpty)
+        #expect(media.rating == 8.1)
+    }
+
+    @Test func `a plex score that isn't a finite number is dropped, and an out-of-range one draws without trapping`() throws {
+        let item = try plexItem("""
+        "rating": "nan", "ratingImage": "rottentomatoes://image.rating.ripe",
+        "audienceRating": "inf", "audienceRatingImage": "rottentomatoes://image.rating.upright",
+        "Rating": [{"image": "imdb://image.rating", "value": 1e30, "type": "audience"}]
+        """)
+
+        #expect(MediaItem(plexItem: item, server: server).ratings == [MediaRating(source: .imdb, value: 1e30)])
+        #expect(MediaRating(source: .rottenTomatoesCritic, value: 1e30).formattedValue == "100%")
+        #expect(MediaRating(source: .rottenTomatoesAudience, value: -3).formattedValue == "0%")
+        #expect(MediaRating(source: .jellyfinCritics, value: .infinity).formattedValue == "0%")
+        #expect(MediaRating(source: .jellyfinCritics, value: .nan).isRottenTomatoesFresh == false)
+    }
+
+    @Test func `ratings show rotten tomatoes first, then imdb, tmdb and the jellyfin community score`() {
+        let ratings = [
+            MediaRating(source: .jellyfinCommunity, value: 7),
+            MediaRating(source: .tmdb, value: 7.4),
+            MediaRating(source: .imdb, value: 8.1),
+            MediaRating(source: .rottenTomatoesAudience, value: 8.5),
+            MediaRating(source: .jellyfinCritics, value: 91),
+            MediaRating(source: .rottenTomatoesCritic, value: 9.2),
+        ]
+
+        #expect(ratings.inDisplayOrder.map(\.source) == [
+            .jellyfinCritics, .rottenTomatoesCritic, .rottenTomatoesAudience, .imdb, .tmdb, .jellyfinCommunity,
+        ])
+    }
+
+    private func plexItem(_ fields: String) throws -> PlexItem {
+        let json = """
+        {"ratingKey": "1", "key": "/library/metadata/1", "type": "movie", "title": "Title", \(fields)}
+        """
+        return try JSONDecoder().decode(PlexItem.self, from: Data(json.utf8))
+    }
+
     @Test func `a rating's accessibility label names its source before its score`() {
         #expect(
             MediaRating(source: .imdb, value: 8.1).accessibilityLabel

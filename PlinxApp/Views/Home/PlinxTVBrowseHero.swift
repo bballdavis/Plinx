@@ -305,7 +305,8 @@ private struct TvHeroMetadataPanel: View {
         /// The ratings of the title's full metadata: its series', for an episode or a season.
         let ratings: [MediaRating]
 
-        /// What a title's listing has: no ratings, and the logo the listing names.
+        /// What a title's listing shows: the logo the listing names, and no ratings until the full metadata's arrive
+        /// (a Plex listing names at most two scores, so the hero waits for the `Rating` list).
         init(listing media: MediaItem) {
             self.init(media: media, logoPath: media.preferredLogoPath, ratings: [])
         }

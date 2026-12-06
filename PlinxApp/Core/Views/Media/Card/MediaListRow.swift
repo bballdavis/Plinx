@@ -39,6 +39,15 @@ struct MediaListRowMetrics {
     /// Inset of the progress capsule from the thumbnail's sides and bottom edge.
     static let progressInset: CGFloat = 6
 
+    /// Height of the rating source's mark on the metadata line, about its cap height.
+    static var ratingIconHeight: CGFloat {
+        #if os(tvOS)
+            20
+        #else
+            12
+        #endif
+    }
+
     /// Gap between the title and each facts line, as on a card.
     static let lineSpacing = PlinxCardMetrics.lineSpacing
 }

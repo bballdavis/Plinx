@@ -894,16 +894,26 @@ with a Read more/Show less disclosure, and status. There are no genre pills,
 no studio and no second year line. Every title surface (the title page on
 iPhone, iPad and Apple TV, the Apple TV hero and the player's info; the Seerr
 title page shows no scores) draws a title's ratings with
-`MediaRatingsLine`, in the order its server lists them: each score in `facts`
-beside its source's mark, as `MediaRating.formattedValue` gives it, in
-`textSecondary` (the player's info keeps its scores in `textPrimary`). IMDb
-and TMDB scores read out of ten (8.1). Rotten Tomatoes scores read as the
-percentages Rotten Tomatoes shows (92%) beside its mark, whether they come
-from Plex or are Jellyfin's critic score, and Jellyfin's community score reads
-out of ten with a star. VoiceOver reads each as its source then its score. A
-title without ratings shows none: a score that names no source is never shown
-on these surfaces (the iPhone and iPad playlist row keeps its star score,
-`MediaDisplayItem+List.swift`). The content column is
+`MediaRatingsLine`: Rotten Tomatoes critics first, then its audience, IMDb,
+TMDB and Jellyfin's community score (`MediaRatingSource.displayRank`), each
+score in `facts` beside its source's mark, as `MediaRating.formattedValue`
+gives it, in `textSecondary` (the player's info keeps its scores in
+`textPrimary`). IMDb and TMDB scores read out of ten (8.1). Rotten Tomatoes
+scores read as the percentages Rotten Tomatoes shows (92%), whether they come
+from Plex or are Jellyfin's critic score: from 60% the critics' score takes
+the tomato and the audience's the upright popcorn; below it, the rotten splat
+and the spilled popcorn (`rating.rt.rotten`, `rating.rt.spilled`), as Rotten
+Tomatoes marks them. Jellyfin's community score reads out of ten with a star.
+VoiceOver reads each as its source then its score. A Plex title's ratings are
+its `Rating` list plus the scores its `ratingImage` and `audienceRatingImage`
+name, so a title an older agent matched, which sends no `Rating` list, shows
+its scores too. A title without ratings shows none: a score that names no
+source (`MediaItem.rating`) is never shown, here or anywhere else. The iPhone
+and iPad playlist row ends its year, runtime and content rating with the first
+of its entry's ratings in this order, beside its mark
+(`MediaDisplayItem.listLeadRating`); a Plex playlist entry names only two
+scores, so it can lead with another source than the title page. The
+content column is
 78% of the safe width and starts on the content edge
 (`LayoutMetrics.tvContentEdgeInset`) with no inset of its own, as do the Back,
 the season chips and every rail below it. The rows below the column take the

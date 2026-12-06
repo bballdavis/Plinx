@@ -6,7 +6,8 @@ import SwiftUI
 //
 // Plinx and the Strimr code it absorbed are GPL-3.0; the third-party list and
 // license texts are upstream's (`OpenSourceLicense`, bundled `License-*.txt`).
-// The sample library's open-movie artwork is credited here too (`sampleArtwork`).
+// The sample library's open-movie artwork is credited here too (`sampleArtwork`),
+// and so is the OpenMoji popcorn that marks an audience score (`ratingArtwork`).
 // Only reachable inside parent-gated Settings, so the source links on iPhone
 // and iPad never appear in kid-facing UI.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -18,6 +19,7 @@ struct PlinxLicensesSettingsView: View {
                 row(Self.plinx)
                 row(.strimr)
                 row(.sampleArtwork)
+                row(.ratingArtwork)
             }
 
             Section {
