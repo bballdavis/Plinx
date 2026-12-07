@@ -66,11 +66,12 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
   and 81 passed and 24 skipped on iPad. The skips are the live-server tests
   (`LibraryTabUITests`, `LiveRenderSmokeUITests`, `QuickActionMenuTests`,
   `YoutarrLiveSmokeUITests`) and the Settings layout of the other device
-  class. The one failure on both is
+  class. The one failure on both was
   `HomeScreenSectionUITests.test_homeScreen_rendersAtLeastOneSection`, which
-  needs a live Plex server: the scheme passes the literal
-  `$(PLINX_PLEX_TOKEN)` placeholder, so it fails instead of skipping without
-  credentials. `SeasonDownloadOfflineUITests` failed on iPad until it scrolled
+  needed a live Plex server: the scheme passes an unset token as an empty
+  string, which the class's own check took for a credential, so it failed
+  instead of skipping. The class now checks Home's rows in the sample library
+  and needs no server. `SeasonDownloadOfflineUITests` failed on iPad until it scrolled
   the form-sheet episode picker to its episodes; a `DesignBaselineUITests`
   failure on one iPad run passed on rerun. Still open:
   - **Apple TV.** The tvOS 27.2 simulator runtime is installed now, and the
@@ -194,9 +195,10 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
      the kid's Seerr user. To check one real request, add
      `PLINX_SEERR_REQUEST_TMDB_ID: "movie:<TMDB id of a G movie>"` and run it
      with `--request`, then approve or decline that request in Seerr.
-  2. **Devices, Debug build, preview on.** In Settings > Requests (parent
-     PIN), turn on **Seerr requests (preview)**, set the Seerr address under
-     Seerr and read each profile's link. On the owner's server the page must
+  2. **Devices.** Any build lists Seerr while `seerrKidRequestsInRelease` is
+     `true` (with it `false`, use a Debug build and turn on **Seerr requests
+     (preview)** first). In Settings > Requests (parent PIN), set the Seerr
+     address under Seerr and read each profile's link. On the owner's server the page must
      show both notices: posters need Seerr's image caching (kids see plain
      title tiles until it is on), and a Seerr local user only works once
      password sign-in is on in Seerr. Then, as each kid, use Discover (chips
@@ -219,8 +221,9 @@ Status as of 2026-11-25, on `feat/strimr-hard-fork`.
      is not.
   3. **Apple TV Remote pass** (an Apple TV, or a Mac with a tvOS simulator
      runtime). With the Remote only: Settings opens on the split (sections
-     left, page right) and every section, including Requests and its preview
-     switch, is reachable and returns with Back; **Manage** lists the
+     left, page right) and every section, including Requests (and its preview
+     switch while the constant is `false`), is reachable and returns with
+     Back; **Manage** lists the
      servers, and Delete, Unmatch and Empty Trash ask for a fresh PIN; in
      Discover, focus moves through the chips, the rows, a Seerr title page
      and **Ask a grown-up**, and Back returns to the row.
@@ -398,7 +401,8 @@ is the owner's, on the family's Seerr server:
 2. Optionally, with `PLINX_SEERR_REQUEST_TMDB_ID` set, run it with
    `--request`: this creates a real pending request; check in Seerr that it
    is the kid's and waits for you.
-3. In a Debug build, turn on **Seerr requests (preview)** and check Discover,
+3. In any build while the constant is `true` (with it `false`, a Debug build
+   with **Seerr requests (preview)** on), check Discover,
    Search, the title page and My asks on iPhone, iPad and Apple TV for each
    kind of kid the family has (Plex Home, managed Plex, Jellyfin, Seerr
    local user).
@@ -410,6 +414,9 @@ every build, lists the Seerr settings in Release and hides the preview
 switch. In the same change, update
 `SeerrParentSettingsTests` (`Release builds ship Seerr, still behind each
 profile's own link` checks the constant), the privacy pages and the parent guide.
+Setting it back to `false` brings back the kid-flow-off UI tests in
+`SeerrDiscoverUITests` and `UnifiedSearchUITests`, which skip while it is
+`true`; run them on iPhone and iPad in that change.
 
 ## Decision
 
@@ -761,7 +768,7 @@ The durations are estimates, not commitments.
 | P2 | Safety boundary, rating normalization, Seerr protocol, launcher coverage | Conformance test passes; live parity tests pass on Plex | 1–2 weeks | Done, Seerr protocol included; parity runs pending |
 | P3 | Merge shadows into originals: timeline, player chrome, detail actions, tvOS focus | No same-name overrides left; UI and focus tests pass | 1–2 weeks | Done on the branch; iPhone and iPad UI tests pass; tvOS focus tests pass on a simulator |
 | P4 | Jellyfin onboarding and accounts | Kid flow works end to end on a Jellyfin server; live parity tests on Jellyfin | ~1 week | Onboarding and accounts in place; Jellyfin verification open |
-| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split, parent settings, kid Discover, unified search and per-profile gating built; live verification open (`SeerrLiveTests`, owner-run). Seerr is off for kids (`PlinxFeatureFlags.seerrKidRequests`) |
+| P5 | Seerr kid flow | Requests attributed to the kid's Seerr user; uncertified titles never shown | 1–2 weeks | Per-profile session, boundary, navigation split, parent settings, kid Discover, unified search and per-profile gating built; live verification open (`SeerrLiveTests`, owner-run). Seerr is on for kids in every build from 2026-11-29 (`seerrKidRequestsInRelease`), each kid only with a working link of their own |
 | P6 | Parent tools: Manage, settings consolidation | No Manage entry in kid mode (UI test); destructive actions need a PIN | ~1 week | Built: settings structure steps 1 to 7 landed (sections, shells, merges, confirmations, fresh-PIN rule, Manage in Settings on every platform); iPhone and iPad UI tests pass; Apple TV Remote tests pass on a tvOS simulator |
 | P7 | Shrink pass | Items above closed or ticketed | ~1 week, then ongoing | Partly; see Status |
 | P8 | Live TV allowlist, filtered Top Shelf, in-app approvals | Separate privacy and safety review | Later | Later |

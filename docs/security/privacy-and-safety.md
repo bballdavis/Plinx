@@ -373,8 +373,10 @@ administration, on iPhone, iPad and Apple TV:
 
 ### Seerr sign-in
 
-Seerr stays off for kids, but its sign-in is built (`SeerrProfileSession`,
-held by `SessionManager.seerr`). When it is used:
+Seerr is on for kids in every build while `seerrKidRequestsInRelease` is
+true (from 2026-11-29), and a kid sees it only with a working link of their
+own. Its sign-in is `SeerrProfileSession`, held by `SessionManager.seerr`.
+When it is used:
 
 - **One Seerr user per profile.** Plinx signs in as the active profile itself:
   its own Plex Home token (`POST /auth/plex`), or its own Jellyfin user through
@@ -410,8 +412,8 @@ held by `SessionManager.seerr`). When it is used:
   them for that profile and that Seerr user; the allowance is cleared when
   either changes, and is never given for unknown permissions.
 - **Only Seerr 3.4.0 or later** is signed in to.
-- **Parent checks.** Settings › Requests › Seerr (listed in Debug builds until
-  Seerr ships, never in the sample library) reads Seerr's public settings and
+- **Parent checks.** Settings › Requests › Seerr (listed in every build while
+  `seerrKidRequestsInRelease` is true, never in the sample library) reads Seerr's public settings and
   version on a session with no cookie storage, then checks each profile by
   signing in as it in a check session of its own
   (`SeerrSessions.checkSession`), reading the Seerr user, its permissions and

@@ -4,8 +4,9 @@ import XCTest
 /// (`SeerrUITestFixture`) served next to the sample library. The app runs its real Seerr code: the demo profile signs
 /// in with the parent-made Seerr local user, and every title goes through `SafeSeerrCatalogService`.
 ///
-/// With the kid flow off, Discover shows nothing from Seerr. With it on, only titles that pass the sample library's PG
-/// and TV-PG ceilings show; Ask a grown-up sends one request as the profile's own Seerr user, the card then says
+/// A profile whose Seerr user the permission review refuses sees nothing from Seerr in Discover; so does every profile
+/// with the kid flow off, which no build has while `seerrKidRequestsInRelease` is true. With the kid flow on and a Seerr
+/// user a child may have, only titles that pass the sample library's PG and TV-PG ceilings show; Ask a grown-up sends one request as the profile's own Seerr user, the card then says
 /// Asked, My asks lists it, and the title page has no trailer and no outside link. Runs on iPhone and iPad.
 final class SeerrDiscoverUITests: XCTestCase {
     private enum Fixture {
@@ -25,19 +26,27 @@ final class SeerrDiscoverUITests: XCTestCase {
         static let otherMemberName = "Sample Parent"
     }
 
+    /// The Seerr user the fixture links to the sample profile (`PLINX_UI_TEST_SEERR`).
+    private enum SeerrUser: String {
+        /// A request-only user, which a child may have.
+        case kid = "fixture"
+        /// An administrator, which the permission review refuses after the sign-in succeeds.
+        case administrator = "fixture-admin"
+    }
+
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
     }
 
-    private func launch(kidRequests: Bool) -> XCUIApplication {
+    private func launch(kidRequests: Bool, seerrUser: SeerrUser = .kid) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["--ui-testing", "--disable-animations"]
         // The Debug preview switch is off for this launch, whatever an earlier run saved.
         app.launchArguments += ["-plinx.debug.seerrKidRequestsPreview", "NO"]
         app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
-        app.launchEnvironment["PLINX_UI_TEST_SEERR"] = "fixture"
+        app.launchEnvironment["PLINX_UI_TEST_SEERR"] = seerrUser.rawValue
         if kidRequests {
             app.launchEnvironment["PLINX_SEERR_KID_REQUESTS"] = "1"
         }
@@ -59,24 +68,40 @@ final class SeerrDiscoverUITests: XCTestCase {
         discover.tap()
     }
 
-    // MARK: - Off
+    // MARK: - Nothing from Seerr
+
+    /// The fixture would list its titles for this profile's Seerr user too, but the user is an administrator: the
+    /// permission review refuses it once the sign-in succeeds, so Discover shows nothing from Seerr.
+    func test_refusedSeerrUser_discoverShowsNothingFromSeerr() {
+        let app = launch(kidRequests: true, seerrUser: .administrator)
+        assertDiscoverShowsNothingFromSeerr(app, screenshot: "seerr-refused-discover")
+    }
 
     /// Seerr ships in Release since 2026-11-29 (`seerrKidRequestsInRelease`), so every build has the kid flow on
-    /// and the preview switch can no longer turn it off. Skipped until the constant is set back to `false`.
+    /// and the preview switch can no longer turn it off. Skipped while the constant is `true`; it runs again if the
+    /// constant goes back to `false`.
     func test_kidFlowOff_discoverShowsNothingFromSeerr() throws {
-        try XCTSkipIf(true, "Seerr is on in every build while seerrKidRequestsInRelease is true")
+        try XCTSkipIf(
+            PlinxFeatureFlags.seerrKidRequestsInRelease,
+            "Seerr is on in every build while seerrKidRequestsInRelease is true"
+        )
         let app = launch(kidRequests: false)
+        assertDiscoverShowsNothingFromSeerr(app, screenshot: "seerr-off-discover")
+    }
+
+    /// Discover is the Youtarr page alone: no chips and nothing from Seerr.
+    private func assertDiscoverShowsNothingFromSeerr(_ app: XCUIApplication, screenshot: String) {
         openDiscover(app)
         XCTAssertTrue(element(app, "youtarr.explore.screen").waitForExistence(timeout: 15))
         // Give a Seerr sign-in, if anything started one, time to land.
-        XCTAssertFalse(element(app, "discover.chip.all").waitForExistence(timeout: 5), "No chips without Seerr")
+        XCTAssertFalse(element(app, "discover.chip.all").waitForExistence(timeout: 10), "No chips without Seerr")
         for identifier in Fixture.allowedMovies + Fixture.blocked {
-            XCTAssertFalse(element(app, identifier).exists, "\(identifier) must not show with the kid flow off")
+            XCTAssertFalse(element(app, identifier).exists, "\(identifier) must not show without Seerr")
         }
         let seerrElements = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "discover.seerr."))
         XCTAssertEqual(seerrElements.count, 0)
-        attach(app, "seerr-off-discover")
+        attach(app, screenshot)
     }
 
     // MARK: - On

@@ -17,8 +17,8 @@ enum PlinxSettingsSanitizer {
     ///
     /// Seerr has no switch here. Whether a child sees Seerr is decided per
     /// profile when it becomes active (`DiscoverSeerr`, `SeerrKidAccess`): only
-    /// while `PlinxFeatureFlags.seerrKidRequests` is on (a compile-time `false`
-    /// in Release until Seerr ships there) and the profile has a working Seerr
+    /// while `PlinxFeatureFlags.seerrKidRequests` is on (in every build while
+    /// `seerrKidRequestsInRelease` is true) and the profile has a working Seerr
     /// link of its own, Seerr 3.4.0 or later and a permission review that
     /// passed.
     static func disableUnsupportedFeatures(_ settingsManager: SettingsManager) {

@@ -803,6 +803,7 @@
 		8AF353150B652DB4F2FF3A04 /* AccountRemovalFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86235B23E1A2149FF7DE91DC /* AccountRemovalFlow.swift */; };
 		8B04140826D710C6BEAB1D7D /* ThemeMusicPlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7144566B3D14D94C2D0303 /* ThemeMusicPlayerTests.swift */; };
 		8B6DFCCC67CCB7C1C733042F /* SeasonEpisodesSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 875C79A5B9303AA0144C5C0A /* SeasonEpisodesSection.swift */; };
+		8B6EFB7904324F68AB2D2C2F /* PlinxFeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E51DB9404A6FAB8A26BC6A1 /* PlinxFeatureFlags.swift */; };
 		8B98B7CDCD3DA5925A958984 /* ArtworkPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B3808252420DAE563F54EA0 /* ArtworkPickerView.swift */; };
 		8C26B8A13837150AEE1E05AC /* PlinxUI in Frameworks */ = {isa = PBXBuildFile; productRef = B17524348A6E731D83027556 /* PlinxUI */; };
 		8C37441DFEDB6953E2967722 /* LiveTVGuideGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2F1FC4319272AE9C072513 /* LiveTVGuideGrid.swift */; };
@@ -5029,6 +5030,7 @@
 				23B0C486EF61ADFB3555456B /* PageHeaderUITests.swift in Sources */,
 				D7272C824676CB34ADEB7F4C /* PlayerOverlayCaptureUITests.swift in Sources */,
 				CBCBBE28D9C31C35A1D36BFE /* PlayerTimelineUITests.swift in Sources */,
+				8B6EFB7904324F68AB2D2C2F /* PlinxFeatureFlags.swift in Sources */,
 				AC4E9FDC623CE7141CADD23E /* QuickActionMenuTests.swift in Sources */,
 				ACD678C586D6DACF13E1C439 /* SeasonDownloadOfflineUITests.swift in Sources */,
 				AFDFE1E0B170F6AC77BC939C /* SeerrDiscoverUITests.swift in Sources */,

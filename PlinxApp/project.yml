@@ -185,6 +185,8 @@ targets:
     sources:
       - path: UITests
       - path: UnitTests/LiveTestCredentials.swift
+      # The Seerr kid-flow-off tests skip while `seerrKidRequestsInRelease` is true.
+      - path: App/PlinxFeatureFlags.swift
 
     dependencies:
       - target: Plinx-iOS

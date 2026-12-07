@@ -1,15 +1,22 @@
 import XCTest
 
-/// Verifies Plinx home-screen section grouping according to spec:
+/// Home's rows in the sample library (`PLINX_UI_TEST_MODE=demo`), so every run checks them without a server:
 ///
-/// - Movies and TV are combined in a single "moviesAndTV" row.
-/// - Other-Video / Home-Video / Clip libraries appear as their **own** separate
-///   row(s) under the "otherVideos" section — NOT merged into movies+TV.
-/// - The landscape (letterbox) thumbnail style is used for Other Video rows.
+/// - Movies and TV share one "moviesAndTV" row.
+/// - An Other Videos library (the sample's Learning Videos) gets a row of its own, "otherVideos", instead of joining
+///   the Movies and TV row.
+/// - Each row's cards take its content's shape: portrait posters for Movies and TV, landscape thumbnails for Other
+///   Videos.
 ///
-/// These tests require a live Plex server. They are automatically skipped when
-/// the live environment is not configured (PLINX_PLEX_SERVER_URL + TOKEN).
+/// A row's title (a static text) and its scroll view both carry `home.hub.<key>`. Every part of a card carries
+/// `home.card.<key>.<index>`, and the card's artwork, once drawn, is the largest of them. Which titles each row holds
+/// is `HomeRecentlyAddedProjectionTests`' job: a row builds only the cards near the screen.
 final class HomeScreenSectionUITests: XCTestCase {
+    private enum Sample {
+        /// The sample library's Other Videos library, and one of its videos.
+        static let otherVideosLibrary = "Learning Videos"
+        static let otherVideo = "How Bridges Work"
+    }
 
     private let app = XCUIApplication()
 
@@ -17,107 +24,94 @@ final class HomeScreenSectionUITests: XCTestCase {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments += ["--ui-testing", "--disable-animations"]
-        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "live"
-
-        let keys = ["PLINX_PLEX_SERVER_URL", "PLINX_PLEX_TOKEN"]
-        let env = ProcessInfo.processInfo.environment
-        for key in keys where env[key] != nil {
-            app.launchEnvironment[key] = env[key]
-        }
+        app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
         app.launch()
+        XCTAssertTrue(row("moviesAndTV").waitForExistence(timeout: 30), "Demo mode should open Home")
     }
 
-    private var isLiveEnvironmentConfigured: Bool {
-        let env = ProcessInfo.processInfo.environment
-        return env["PLINX_PLEX_SERVER_URL"] != nil && env["PLINX_PLEX_TOKEN"] != nil
-    }
-
-    // MARK: - Section separation
-
-    /// Verifies that at least one recently-added section renders on the Home tab.
-    func test_homeScreen_rendersAtLeastOneSection() throws {
-        guard isLiveEnvironmentConfigured else {
-            throw XCTSkip("Live Plex credentials not configured.")
-        }
-
-        let moviesSection  = app.otherElements["home.hub.moviesAndTV"]
-        let otherSection   = app.otherElements["home.hub.otherVideos"]
-        let continueSection = app.otherElements["home.hub.continueWatching"]
-
-        let loaded = [moviesSection, otherSection, continueSection].contains {
-            $0.waitForExistence(timeout: 40)
-        }
-        XCTAssertTrue(loaded, "At least one home section must render")
-    }
-
-    /// Verifies that Other-Video rows (if present) appear under the "otherVideos"
-    /// accessibility hub — meaning they are NOT merged into the movies+TV row.
-    func test_homeScreen_otherVideosAreNotMergedIntoMoviesRow() throws {
-        guard isLiveEnvironmentConfigured else {
-            throw XCTSkip("Live Plex credentials not configured.")
-        }
-
-        // Wait for the home screen to load
-        let homeScreen = app.otherElements["home.hub.moviesAndTV"]
-            .firstMatch
-        _ = homeScreen.waitForExistence(timeout: 40)
-
-        let otherHub = app.otherElements["home.hub.otherVideos"]
-
-        // If an otherVideos hub is rendered, it must be a *separate* element from
-        // moviesAndTV — any overlap in their frames would indicate incorrect merging.
-        if otherHub.exists {
-            let moviesHub = app.otherElements["home.hub.moviesAndTV"]
-            if moviesHub.exists {
-                let moviesFrame = moviesHub.frame
-                let otherFrame  = otherHub.frame
-                XCTAssertFalse(
-                    moviesFrame.intersects(otherFrame),
-                    "otherVideos hub must be a distinct row, not overlapping moviesAndTV"
-                )
-            }
-            // Additionally, the otherVideos section title must NOT contain "Movies"
-            // (which would indicate incorrect merging of clip content into the movie row)
-            let sectionTitleText = app.staticTexts
-                .matching(NSPredicate(format: "identifier CONTAINS[c] %@", "home.section.otherVideos"))
-                .firstMatch
-            if sectionTitleText.exists {
-                let label = sectionTitleText.label.lowercased()
-                XCTAssertFalse(
-                    label.contains("movie") && !label.contains("other"),
-                    "otherVideos section title should not be the movies title: '\(sectionTitleText.label)'"
-                )
-            }
+    /// Home shows the Movies and TV row and the Other Videos row, each with a title and cards.
+    func test_homeScreen_showsTheMoviesAndTVAndOtherVideosRows() {
+        for key in ["moviesAndTV", "otherVideos"] {
+            XCTAssertTrue(reveal(row(key)), "Home shows the \(key) row")
+            XCTAssertFalse(title(key).label.isEmpty, "The \(key) row has a title")
+            XCTAssertTrue(app.buttons["home.card.\(key).0"].firstMatch.exists, "The \(key) row has cards")
         }
     }
 
-    /// Verifies that the movies+TV row uses portrait (tall) thumbnails and
-    /// the otherVideos row uses landscape (wide) thumbnails.
-    func test_homeScreen_thumbnailAspectRatioMatchesContentType() throws {
-        guard isLiveEnvironmentConfigured else {
-            throw XCTSkip("Live Plex credentials not configured.")
+    /// The Other Videos library is a row of its own below Movies and TV, named after the library, and its first video
+    /// is in that row and not among the Movies and TV cards on screen.
+    func test_homeScreen_otherVideosAreNotMergedIntoMoviesRow() {
+        let movies = row("moviesAndTV")
+        let others = row("otherVideos")
+        XCTAssertTrue(reveal(others), "Home shows the Other Videos row")
+        XCTAssertTrue(movies.exists, "The Movies and TV row is still there")
+
+        XCTAssertFalse(movies.frame.intersects(others.frame), "The rows must not overlap: \(movies.frame), \(others.frame)")
+        XCTAssertGreaterThanOrEqual(others.frame.minY, movies.frame.maxY, "Other Videos comes after Movies and TV")
+        XCTAssertEqual(title("otherVideos").label, Sample.otherVideosLibrary)
+        XCTAssertNotEqual(title("otherVideos").label, title("moviesAndTV").label)
+
+        let video = NSPredicate(format: "label == %@", Sample.otherVideo)
+        XCTAssertTrue(others.buttons.matching(video).firstMatch.exists, "\(Sample.otherVideo) is in its library's row")
+        XCTAssertFalse(movies.buttons.matching(video).firstMatch.exists, "\(Sample.otherVideo) is not in the Movies and TV row")
+    }
+
+    /// Movies and TV cards are portrait (taller than wide); Other Videos cards are landscape (wider than tall).
+    func test_homeScreen_thumbnailAspectRatioMatchesContentType() {
+        let poster = artwork(of: "moviesAndTV", 0)
+        XCTAssertGreaterThan(poster.height, poster.width, "Movies and TV cards should be portrait, not \(poster.size)")
+
+        XCTAssertTrue(reveal(row("otherVideos")), "Home shows the Other Videos row")
+        let thumbnail = artwork(of: "otherVideos", 0)
+        XCTAssertGreaterThan(thumbnail.width, thumbnail.height, "Other Videos cards should be landscape, not \(thumbnail.size)")
+    }
+
+    // MARK: - Helpers
+
+    private func row(_ key: String) -> XCUIElement {
+        app.scrollViews["home.hub.\(key)"].firstMatch
+    }
+
+    private func title(_ key: String) -> XCUIElement {
+        app.staticTexts["home.hub.\(key)"].firstMatch
+    }
+
+    /// Scrolls Home down until `element` exists: on a short iPhone a row can start below the fold, and Home makes it
+    /// only once it scrolls in.
+    private func reveal(_ element: XCUIElement) -> Bool {
+        for _ in 0..<5 where !element.exists {
+            app.swipeUp()
         }
+        return element.waitForExistence(timeout: 5)
+    }
 
-        _ = app.otherElements["home.hub.moviesAndTV"].waitForExistence(timeout: 40)
+    /// The frame of the card's artwork. Until its image is decoded a card shows only its text, a line at most 18 points
+    /// tall, so this waits for a part taller than that: the artwork, over 100 points tall in every row.
+    private func artwork(of key: String, _ index: Int) -> CGRect {
+        let identifier = "home.card.\(key).\(index)"
+        let row = row(key)
+        var frame = largestPart(identifier, in: row)
+        let deadline = Date().addingTimeInterval(10)
+        while frame.height <= 40, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            frame = largestPart(identifier, in: row)
+        }
+        XCTAssertGreaterThan(frame.height, 40, "Card \(index) of the \(key) row should draw its artwork, not only \(frame)")
+        return frame
+    }
 
-        // Movies+TV thumbnails: portrait cards are taller than wide (ratio < 1)
-        let movieCard = app.images["home.thumbnail.moviesAndTV.0"]
-        if movieCard.exists {
-            let frame = movieCard.frame
-            if frame.width > 0, frame.height > 0 {
-                XCTAssertGreaterThan(frame.height, frame.width,
-                    "Movies+TV thumbnails should be portrait (height > width)")
+    /// The largest frame of the elements carrying `identifier` in `container`, read from one snapshot so the parts
+    /// cannot change between reads.
+    private func largestPart(_ identifier: String, in container: XCUIElement) -> CGRect {
+        guard let snapshot = try? container.snapshot() else { return .zero }
+        var largest = CGRect.zero
+        var pending = [snapshot]
+        while let node = pending.popLast() {
+            if node.identifier == identifier, node.frame.width * node.frame.height > largest.width * largest.height {
+                largest = node.frame
             }
+            pending += node.children
         }
-
-        // OtherVideos thumbnails: landscape cards are wider than tall (ratio > 1)
-        let otherCard = app.images["home.thumbnail.otherVideos.0"]
-        if otherCard.exists {
-            let frame = otherCard.frame
-            if frame.width > 0, frame.height > 0 {
-                XCTAssertGreaterThan(frame.width, frame.height,
-                    "Other-Videos thumbnails should be landscape (width > height)")
-            }
-        }
+        return largest
     }
 }

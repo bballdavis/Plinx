@@ -132,8 +132,15 @@ the capture scripts already use. In a Release build these hooks do nothing:
   now, so a kid sees Seerr wherever the fixture gives them a working link;
   `PLINX_SEERR_KID_REQUESTS=1` and the
   `-plinx.debug.seerrKidRequestsPreview NO` argument
-  `SeerrDiscoverUITests` passes only matter if `seerrKidRequestsInRelease`
-  is set back to `false`;
+  `SeerrDiscoverUITests` and `UnifiedSearchUITests` pass only matter if
+  `seerrKidRequestsInRelease` is set back to `false`. Their kid-flow-off
+  tests skip until then: the UI-test target compiles `PlinxFeatureFlags` to
+  read the constant;
+- `PLINX_UI_TEST_SEERR=fixture-admin`, the same fixture, except that the
+  Seerr user it links to the demo profile is an administrator. The sign-in
+  succeeds and the fixture would answer that user's searches and lists, so
+  only the permission review keeps Seerr away from the child: Discover and
+  Search must show nothing from Seerr;
 - the live Plex sign-in used by live smoke tests;
 - screenshot capture mode, its network mutation blocker, and the screenshot
   orientation override;
