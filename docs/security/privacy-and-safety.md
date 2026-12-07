@@ -592,7 +592,8 @@ builds only. In a Release build they do nothing:
 Download fixtures replace the real downloads folder, so seeding them
 (`DownloadUITestFixtures`) needs both a Debug build and the `--ui-testing`
 launch argument; the `downloadsGrid` or `offlineDownloads` screen name alone
-is not enough.
+is not enough. The same holds for `PLINX_UI_TEST_DOWNLOADS=empty`, which
+removes every download at launch, records and files.
 
 Release builds keep one piece of the sample-library code: at launch, an
 interrupted sample session is discarded before the session loads, so its

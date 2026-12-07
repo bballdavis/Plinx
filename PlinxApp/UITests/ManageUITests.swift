@@ -67,14 +67,18 @@ final class ManageUITests: XCTestCase {
         let app = launchManage(admin: true)
         let title = openTitle("Moonbound", id: "moonbound", in: app)
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        for action in ["refreshMetadata", "fixMatch", "unmatch", "delete"] {
-            XCTAssertTrue(app.buttons["manage.title.action.\(action)"].exists, "The title offers \(action)")
-        }
-        XCTAssertFalse(app.buttons["Play"].exists, "The Manage page never plays")
         capture(app, "manage-title-page")
+        XCTAssertFalse(app.buttons["Play"].exists, "The Manage page never plays")
+        // In the page's order, top to bottom: on a short iPhone the last actions are below the fold, and the list
+        // only makes a row once it scrolls in.
+        for action in ["refreshMetadata", "fixMatch", "unmatch", "delete"] {
+            XCTAssertTrue(reveal(app.buttons["manage.title.action.\(action)"], in: app), "The title offers \(action)")
+        }
 
         // Unmatch asks first, then for the PIN; Cancel leaves the title as it was.
-        app.buttons["manage.title.action.unmatch"].tap()
+        let unmatch = app.buttons["manage.title.action.unmatch"]
+        XCTAssertTrue(reveal(unmatch, in: app))
+        unmatch.tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "Unmatch asks first")
         alert.buttons["Unmatch"].firstMatch.tap()
@@ -85,9 +89,7 @@ final class ManageUITests: XCTestCase {
 
         // Delete shows its impact first, then asks for the PIN in the same modal.
         let delete = app.buttons["manage.title.action.delete"]
-        for _ in 0..<4 where !delete.isHittable {
-            app.swipeUp()
-        }
+        XCTAssertTrue(reveal(delete, in: app))
         delete.tap()
         let confirm = app.buttons["media.manage.delete.confirm"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 10), "Delete asks first, with its impact")
@@ -179,6 +181,20 @@ final class ManageUITests: XCTestCase {
         capture(app, "manage-search-results")
         result.tap()
         return element("manage.title.page", in: app)
+    }
+
+    /// Scrolls the page until `element` can be tapped and reports whether it can. A row below the fold does not exist
+    /// until the list scrolls it in, so a missing row means scrolling down; one that exists off screen is scrolled
+    /// toward.
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        for _ in 0..<6 where !(element.exists && element.isHittable) {
+            if element.exists, element.frame.midY < app.frame.midY {
+                app.swipeDown()
+            } else {
+                app.swipeUp()
+            }
+        }
+        return element.exists && element.isHittable
     }
 
     private func enterPIN(_ pin: String, in app: XCUIApplication) {

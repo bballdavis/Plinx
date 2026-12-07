@@ -77,6 +77,18 @@ Tests/PlinxUITests/
 - targeted smoke behavior
 - deterministic visual-audit surfaces through `PLINX_UI_TEST_SCREEN`
 
+Before a test checks or presses an element, bring it on screen and uncovered
+on every device the suite runs on, from iPhone SE to iPad:
+
+- A Settings page is a list, which makes a row only once it scrolls in. On a
+  short iPhone the last rows of a page, such as Delete on a title's Manage
+  page, do not exist until the page scrolls, so `ManageUITests` scrolls each
+  of a title's actions into view before checking or tapping it.
+- Home scrolls under the floating tab bar (`main.navigation.surface`). A card
+  can be inside the window yet under the bar, where a press reaches the bar
+  instead, so `MediaDetailActionRowUITests` scrolls a card's row clear of the
+  bar before long-pressing the card.
+
 ### Debug builds only
 
 Every UI-test and screenshot launch hook works only in a Debug build. Run UI
@@ -134,7 +146,12 @@ downloads folder. Seeding needs both a Debug build and `--ui-testing`; setting
 `PLINX_UI_TEST_SCREEN=downloadsGrid` alone does nothing. A Release build never
 seeds fixtures. The `offlineDownloads` route seeds the same fixtures and draws
 the grid as the offline Downloads root (connection banner, no Back button) for
-`OfflineDownloadsRootUITests`.
+`OfflineDownloadsRootUITests`. `PLINX_UI_TEST_DOWNLOADS=empty`, with the same
+Debug build and `--ui-testing`, instead removes every download at launch, its
+record in the offline store as well as its files, before the app lists them.
+`MediaDetailActionRowUITests` sets it, so its sample title is not downloaded
+yet when the test downloads it, even after an earlier run on the same
+simulator.
 
 ### Visual-audit fixtures
 

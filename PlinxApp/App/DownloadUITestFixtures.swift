@@ -27,26 +27,59 @@ enum DownloadUITestFixtures {
         userID: "ui-test-profile"
     )
 
-    /// Replaces the downloads folder with the fixtures. Debug builds only, and
-    /// only for a UI-test launch (`--ui-testing`) of the `downloadsGrid` or
-    /// `offlineDownloads` route: it deletes whatever downloads the device
-    /// holds.
+    /// With `--ui-testing`, `PLINX_UI_TEST_DOWNLOADS=empty` starts the launch
+    /// with no downloads, so a test that downloads a sample title finds it not
+    /// downloaded yet even when an earlier run on the same simulator did.
+    static let downloadsEnvironmentKey = "PLINX_UI_TEST_DOWNLOADS"
+
+    /// Prepares downloads for a UI-test launch, before `DownloadManager` loads
+    /// them. Debug builds only, and only with `--ui-testing`:
+    /// - the `downloadsGrid` and `offlineDownloads` routes replace the
+    ///   downloads folder with the fixtures, deleting the files it held;
+    /// - `PLINX_UI_TEST_DOWNLOADS=empty` removes every download, its record in
+    ///   the offline store as well as its files.
+    @MainActor
     static func seedIfNeeded(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         environment: [String: String]
     ) {
         #if DEBUG
-        guard arguments.contains("--ui-testing"),
-              let screen = environment["PLINX_UI_TEST_SCREEN"],
-              [screenName, offlineRootScreenName].contains(screen)
-        else { return }
-        seed(Int(environment["PLINX_UI_TEST_SEED"] ?? "") ?? 17)
+        guard arguments.contains("--ui-testing") else { return }
+        if let screen = environment["PLINX_UI_TEST_SCREEN"],
+           [screenName, offlineRootScreenName].contains(screen) {
+            seed(Int(environment["PLINX_UI_TEST_SEED"] ?? "") ?? 17)
+        } else if environment[downloadsEnvironmentKey] == "empty" {
+            removeDownloads()
+        }
         #endif
     }
 }
 
 #if DEBUG
 extension DownloadUITestFixtures {
+    /// Removes every download the way deleting one does: its record and links in the offline store, releasing what
+    /// they kept for offline use, then its files. `DownloadManager` lists downloads from the store, so removing only
+    /// the files would leave a title reading as downloaded.
+    @MainActor
+    private static func removeDownloads() {
+        if let store = OfflineCoordinator.shared.store {
+            do {
+                for item in try store.allDownloads() {
+                    store.deleteDownload(id: item.id)
+                }
+            } catch {
+                assertionFailure("Failed to read the downloads to remove for a UI test: \(error)")
+            }
+        }
+        let downloadsDirectory = buildDownloadsDirectory()
+        guard FileManager.default.fileExists(atPath: downloadsDirectory.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: downloadsDirectory)
+        } catch {
+            assertionFailure("Failed to empty the downloads folder for a UI test: \(error)")
+        }
+    }
+
     private static func seed(_ seed: Int) {
         let downloadsDirectory = buildDownloadsDirectory()
 
