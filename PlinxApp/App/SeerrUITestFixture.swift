@@ -8,6 +8,10 @@
     // Compiled only in Debug builds and active only with `--ui-testing` and
     // `PLINX_UI_TEST_SEERR=fixture`, next to the sample library
     // (`PLINX_UI_TEST_MODE=demo`) and the kid flow (`PLINX_SEERR_KID_REQUESTS=1`).
+    // `PLINX_UI_TEST_SEERR=fixture-admin` runs the same server, but the Seerr
+    // user it links to the demo profile is an administrator, which a child's
+    // link must never be: the permission review has to refuse it after a sign-in
+    // that succeeds, so nothing from Seerr reaches the child.
     // The sample library's loopback server (`DemoMediaServer`) answers Seerr's
     // API with this catalog, so the app runs its real Seerr code end to end: the
     // profile's own `SeerrProfileSession` signs in with a parent-made Seerr local
@@ -32,6 +36,8 @@
     enum SeerrUITestFixture {
         static let environmentKey = "PLINX_UI_TEST_SEERR"
         static let environmentValue = "fixture"
+        /// The same fixture, with the sample kid's Seerr user an administrator.
+        static let administratorEnvironmentValue = "fixture-admin"
         static let version = "3.5.2"
 
         /// The sample family's Seerr local user, which the fixture links to the demo profile.
@@ -64,7 +70,12 @@
         static var isActive: Bool {
             let process = ProcessInfo.processInfo
             return process.arguments.contains("--ui-testing")
-                && process.environment[environmentKey] == environmentValue
+                && [environmentValue, administratorEnvironmentValue].contains(process.environment[environmentKey])
+        }
+
+        /// The sample kid's Seerr user is an administrator (`administratorEnvironmentValue`).
+        private static var linksAnAdministrator: Bool {
+            ProcessInfo.processInfo.environment[environmentKey] == administratorEnvironmentValue
         }
 
         private struct Record {
@@ -269,8 +280,11 @@
         private static func user(_ id: Int) -> [String: Any] {
             [
                 "id": id,
-                // Request only, so every request waits for a parent.
-                "permissions": SeerrPermission.request.rawValue,
+                // Request only, so every request waits for a parent; or, for `fixture-admin`, an administrator the
+                // permission review must refuse.
+                "permissions": id == kidUserID && linksAnAdministrator
+                    ? SeerrPermission.admin.rawValue
+                    : SeerrPermission.request.rawValue,
                 "displayName": id == kidUserID ? "Sample Kid" : "Sample Parent",
                 "userType": 2,
             ]

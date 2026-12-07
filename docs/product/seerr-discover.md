@@ -51,14 +51,16 @@ under [Decisions](#decisions), and the rest of the page assumes them. See
   **Stop allowing**, request limits with a suggested limit, a Seerr local user
   per profile, the parent-only **Approve Requests in Seerr** link (Seerr's
   `/requests`; Apple TV shows the address), and Remove with a confirmation.
-- **Seerr stays off for kids** until the owner tests the flow on a live Seerr
-  3.4 or later server: `PlinxFeatureFlags.seerrKidRequests` is a compile-time
-  `false` in Release. In Debug builds it follows the parent-gated **Seerr
+- **Seerr is on for kids in every build** from 2026-11-29, so parents can
+  set it up in TestFlight: `seerrKidRequestsInRelease` is `true`, which turns
+  `PlinxFeatureFlags.seerrKidRequests` on in Release and Debug alike (fork
+  plan, "Turning Seerr on"). Setting the constant back to `false` turns it
+  off in Release, and Debug builds then follow the parent-gated **Seerr
   requests (preview)** switch in Settings › Requests, off by default, or
   `PLINX_SEERR_KID_REQUESTS=1` with `--ui-testing` (the UI-test fixture and
-  live test). While it is off, Discover and Search start no Seerr session and
-  refuse Seerr routes. Even with it on, a profile sees Seerr only with a
-  working link: its own identity or a parent's local user, Seerr 3.4.0 or
+  live test). While the flag is off, Discover and Search start no Seerr
+  session and refuse Seerr routes. With it on, a profile sees Seerr only with
+  a working link: its own identity or a parent's local user, Seerr 3.4.0 or
   later, and a permission review that passed (`SeerrKidAccess`).
 - **Step 5, kid Discover: built.** `DiscoverSeerr` (`Views/Discover/`), owned
   by `RootTabView` for each profile activation, signs the profile in through
@@ -162,8 +164,9 @@ Choices the implementation made where this page left room:
   matches another server's user. Removing the server does the same.
 - **Release lists Seerr settings now that the kid flow ships.** Following decision 10A of the
   [settings structure](settings-structure.md), Release builds list Seerr in
-  Requests only once its kid flow ships there; Debug builds list it with the
-  preview switch. The sample library never lists it.
+  Requests only once its kid flow ships there, as it does from 2026-11-29, so
+  every build lists it now, with no preview switch. The sample library never
+  lists it.
 - **Rows fill before they show.** Each Seerr row reads up to three pages to
   reach ten titles; under All a row shows once it has four. Until then a
   placeholder holds the row's place: its title over card placeholders the size

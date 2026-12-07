@@ -260,8 +260,9 @@ column.
   server), each profile's link with the Seerr user it resolves to, its
   permissions with Allow anyway and Stop allowing, its request limits and a
   Seerr local user, the parent-only **Approve Requests in Seerr** link, and
-  Remove (with a confirmation). Debug builds add the **Seerr requests
-  (preview)** switch, off by default. Seerr request management
+  Remove (with a confirmation). While `seerrKidRequestsInRelease` is `false`,
+  Debug builds add the **Seerr requests (preview)** switch, off by default;
+  no build shows it while the constant is `true`. Seerr request management
   stays out of Manage.
 
 ### 8. Manage

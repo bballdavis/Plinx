@@ -7,7 +7,9 @@ import XCTest
 /// "garden" finds, in the library, Hidden Gardens and Make a Tiny Garden; in Seerr, Comet Garden (G), Hidden Gardens
 /// (G, which the library has under the same TMDB ID) and Garden Heist (R); in Youtarr, the Make a Tiny Garden video.
 /// Search must show Hidden Gardens under Watch Now only, Comet Garden under Ask a Grown-Up, never Garden Heist, and the
-/// video under Youtarr. With the kid flow off, nothing from Seerr shows.
+/// video under Youtarr. A profile whose Seerr user the permission review refuses sees nothing from Seerr, though the
+/// fixture would answer its search; so does every profile with the kid flow off, which no build has while
+/// `seerrKidRequestsInRelease` is true.
 final class UnifiedSearchUITests: XCTestCase {
     private enum Fixture {
         static let query = "garden"
@@ -18,19 +20,27 @@ final class UnifiedSearchUITests: XCTestCase {
         static let video = "youtarr.explore.video.demo0000003"
     }
 
+    /// The Seerr user the fixture links to the sample profile (`PLINX_UI_TEST_SEERR`).
+    private enum SeerrUser: String {
+        /// A request-only user, which a child may have.
+        case kid = "fixture"
+        /// An administrator, which the permission review refuses after the sign-in succeeds.
+        case administrator = "fixture-admin"
+    }
+
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
     }
 
-    private func launch(kidRequests: Bool) -> XCUIApplication {
+    private func launch(kidRequests: Bool, seerrUser: SeerrUser = .kid) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["--ui-testing", "--disable-animations"]
         // The Debug preview switch is off for this launch, whatever an earlier run saved.
         app.launchArguments += ["-plinx.debug.seerrKidRequestsPreview", "NO"]
         app.launchEnvironment["PLINX_UI_TEST_MODE"] = "demo"
-        app.launchEnvironment["PLINX_UI_TEST_SEERR"] = "fixture"
+        app.launchEnvironment["PLINX_UI_TEST_SEERR"] = seerrUser.rawValue
         if kidRequests {
             app.launchEnvironment["PLINX_SEERR_KID_REQUESTS"] = "1"
         }
@@ -94,29 +104,48 @@ final class UnifiedSearchUITests: XCTestCase {
         XCTAssertTrue(element(app, Fixture.askTitle).waitForExistence(timeout: 10), "Back returns to the results")
     }
 
-    // MARK: - Off
+    // MARK: - Nothing from Seerr
 
-    func test_kidFlowOff_searchShowsNothingFromSeerr() {
+    /// The fixture would answer "garden" with Comet Garden for this profile's Seerr user too, but the user is an
+    /// administrator: the permission review refuses it once the sign-in succeeds, so Search shows nothing from Seerr.
+    func test_refusedSeerrUser_searchShowsNothingFromSeerr() {
+        let app = launch(kidRequests: true, seerrUser: .administrator)
+        search(app, waitingFor: "search.section.videos")
+        assertNothingFromSeerr(app, screenshot: "unified-search-seerr-refused")
+    }
+
+    /// Seerr ships in Release since 2026-11-29 (`seerrKidRequestsInRelease`), so every build has the kid flow on and no
+    /// launch can turn it off. Skipped while the constant is `true`; it runs again if the constant goes back to `false`.
+    func test_kidFlowOff_searchShowsNothingFromSeerr() throws {
+        try XCTSkipIf(
+            PlinxFeatureFlags.seerrKidRequestsInRelease,
+            "Seerr is on in every build while seerrKidRequestsInRelease is true"
+        )
         let app = launch(kidRequests: false)
         search(app, waitingFor: "search.section.videos")
+        assertNothingFromSeerr(app, screenshot: "unified-search-seerr-off")
+    }
 
+    /// Search shows the library and Youtarr results, and nothing from Seerr.
+    private func assertNothingFromSeerr(_ app: XCUIApplication, screenshot: String) {
         XCTAssertTrue(element(app, "search.section.watchNow").exists)
         XCTAssertTrue(element(app, Fixture.libraryTitle).exists)
         XCTAssertTrue(element(app, Fixture.video).exists)
         // Give a Seerr search, if anything started one, time to land.
-        XCTAssertFalse(element(app, "search.section.ask").waitForExistence(timeout: 5), "No Seerr section")
+        XCTAssertFalse(element(app, "search.section.ask").waitForExistence(timeout: 10), "No Seerr section")
         let seerrElements = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "discover.seerr."))
         XCTAssertEqual(seerrElements.count, 0)
-        attach(app, "unified-search-seerr-off")
+        attach(app, screenshot)
     }
 
     // MARK: - Keyboard
 
     /// iPhone and iPad keep every tab mounted, so the search field must give up its focus when Search leaves the
-    /// screen: the keyboard never stays up over Discover or My asks, nor over a page opened from the results.
+    /// screen: the keyboard never stays up over Discover or My asks, nor over a page opened from the results. Discover
+    /// is the page with Seerr, whose header opens My asks.
     func test_leavingSearchPutsTheKeyboardAway() throws {
-        let app = launch(kidRequests: false)
+        let app = launch(kidRequests: true)
         let keyboard = app.keyboards.firstMatch
 
         let field = openSearchAndType(app)
@@ -132,7 +161,7 @@ final class UnifiedSearchUITests: XCTestCase {
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "The keyboard must not stay up over Discover")
         attach(app, "search-keyboard-discover")
 
-        let myAsks = app.buttons["youtarr.explore.myRequests"]
+        let myAsks = app.buttons["discover.myAsks"]
         XCTAssertTrue(myAsks.waitForExistence(timeout: 15), "Discover offers My asks")
         myAsks.tap()
         XCTAssertTrue(element(app, "asks.screen").waitForExistence(timeout: 15))

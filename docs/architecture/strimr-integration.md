@@ -160,8 +160,9 @@ Every title a family sees passes one boundary in `Core/Safety`.
   `Views/Search/UnifiedSearch.swift`) read Seerr only through the active
   profile's `SeerrServices`, held by `DiscoverSeerr`, never through a
   repository. They
-  show Seerr only while `PlinxFeatureFlags.seerrKidRequests` is on (`false`
-  in Release, off by default in Debug) and the profile has a working Seerr
+  show Seerr only while `PlinxFeatureFlags.seerrKidRequests` is on (in every
+  build while `seerrKidRequestsInRelease` is true; with it `false`, off in
+  Release and behind the preview switch in Debug) and the profile has a working Seerr
   link (`SeerrKidAccess`); otherwise `DiscoverSeerr` starts no session and
   holds nothing. That is the whole gate: `PlinxSettingsSanitizer` has no Seerr
   switch, and the upstream "Seerr discover tab" setting is gone, so each

@@ -591,8 +591,8 @@ App integration logic such as:
 
 - settings behavior, including the Settings section order, identifiers and
   per-platform visibility, and which devices get the iPad sidebar
-  (`SettingsSectionTests`, which also checks that Seerr stays out of
-  Requests until its kid flow ships), and that theme music never plays louder
+  (`SettingsSectionTests`, which also checks that every build lists Seerr in
+  Requests), and that theme music never plays louder
   than the volume cap (`PlaybackVolumePolicyTests`)
 - home/library grouping
 - canonical library-catalog loading and complete movie/TV/Other Videos row projection
@@ -714,6 +714,10 @@ Critical user path and rendering checks such as:
 - launch smoke
 - branding surfaces
 - library browsing
+- Home's rows in the sample library (`HomeScreenSectionUITests`): Movies and
+  TV share one row, the Other Videos library (Learning Videos) has a row of
+  its own below it with its videos in it, and Movies and TV cards are portrait
+  while Other Videos cards are landscape
 - the one-row library header, the Other Videos recommendation rows, and their
   "see all" page, through the sample library (`LibraryDetailHeaderUITests`)
 - one page header everywhere (`PageHeaderUITests`, iPhone and iPad): it walks
@@ -753,8 +757,12 @@ Critical user path and rendering checks such as:
   (`YoutarrExploreOfflineUITests`) opens My asks through the same typed
   route
 - Seerr in Discover against the Debug Seerr fixture (`SeerrDiscoverUITests`,
-  iPhone and iPad): with the kid flow off Discover shows no chips and nothing
-  from Seerr; with it on, only titles that pass the sample library's PG and
+  iPhone and iPad): when the profile's Seerr user is one the permission review
+  refuses (`PLINX_UI_TEST_SEERR=fixture-admin`), Discover shows no chips and
+  nothing from Seerr, though the fixture would answer that user; with the
+  kid flow off it shows nothing from Seerr either (skipped while
+  `seerrKidRequestsInRelease` is true, since no build can turn the flow off);
+  with a Seerr user a child may have, only titles that pass the sample library's PG and
   TV-PG ceilings show (the R, NR-only, adult-flagged and TV-MA titles never
   do), another member's request reads Asked without naming who, the title
   page has no link or trailer, **Ask a grown-up** sends one request as the
@@ -764,10 +772,12 @@ Critical user path and rendering checks such as:
   "garden" shows Watch now, Ask a grown-up and Videos in that order; the
   fixture's Hidden Gardens, which the sample library has under the same TMDB
   ID, shows under Watch now only; the R title never shows; a Seerr card opens
-  its title page on the Search tab; with the kid flow off nothing from Seerr
-  shows; and leaving Search for Discover, My asks or a page opened from the
-  results puts the software keyboard away (skipped when the simulator has a
-  hardware keyboard connected and shows none)
+  its title page on the Search tab; when the profile's Seerr user is refused,
+  nothing from Seerr shows, though the fixture would answer the search (and
+  the same with the kid flow off, skipped while `seerrKidRequestsInRelease` is
+  true); and leaving Search for Discover (the page with Seerr), its My asks or
+  a page opened from the results puts the software keyboard away (skipped
+  when the simulator has a hardware keyboard connected and shows none)
 
 ### `PlinxApp/UnitTestsTV/`
 
@@ -825,8 +835,10 @@ Keep the real `test_creds.yaml` local only.
 
 `scripts/support/test_credentials.sh` exports only the keys named here; the
 `Plinx-iOS` and `Plinx-tvOS` schemes pass them to the test process, where
-`LiveTestCredentials` reads them (an unset key arrives as `$(KEY)` and counts
-as missing).
+`LiveTestCredentials` reads them. The schemes always define the keys, so an
+unset key still arrives, as an empty string (or as `$(KEY)`), and
+`LiveTestCredentials` counts it as missing: gate a live test on
+`LiveTestCredentials`, never on a key being present.
 
 ### Live Seerr test
 
