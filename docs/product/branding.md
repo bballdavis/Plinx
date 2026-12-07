@@ -460,6 +460,12 @@ Do not substitute a separate teal or green palette for the website. Supporting
 hover shades may be derived from the two identity endpoints, but every primary
 accent must resolve to lime or teal.
 
+The repository README opens with the same look: a banner with the dark lockup,
+the site's headline and lime tag line beside the app on iPad and iPhone, then a
+card for each highlight. `scripts/release/frame_readme_art.mjs` draws them from
+the site's home-page art into `docs/assets/readme/`. The README itself stays
+short and links to this site for every guide.
+
 The sticky navigation bar must remain opaque enough to preserve text and logo
 contrast while content scrolls beneath it. Use a near-opaque white surface in
 light mode and the canonical shell in dark mode. Do not make the navigation

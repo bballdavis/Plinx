@@ -140,6 +140,21 @@ use; it needs macOS with Xcode's command-line tools. The framed sets last made
 are in `screenshots/app-store-demo/<device>/`. Look at every image before
 using it.
 
+The same captures and drawing helpers make the art for the documentation site
+and the repository README:
+
+```bash
+node scripts/release/frame_site_art.mjs <iPhone captures folder> <iPad captures folder>
+node scripts/release/frame_readme_art.mjs
+```
+
+`release/frame_site_art.mjs` writes the site home page's wall and device
+images to `website/static/home/`, with no words in them. `release/frame_readme_art.mjs`
+then draws the README's banner and its three highlight cards from that art and
+the brand lockup, with their words, into `docs/assets/readme/` as WebP with
+rounded, transparent corners so they sit on GitHub's light and dark pages. Run
+it again after the site art or a card's words change.
+
 ### `record_demo_video.sh`, `release/render_demo_video.mjs` — The Demo Video
 
 A landscape video of the app in use: the sample library inside a drawn phone
